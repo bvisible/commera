@@ -99,22 +99,17 @@ class TestTheChoicesAreReadWhereTheMerchantMadeThem(GateCase):
 		set_gate(enabled=0)
 		self.assertFalse(guest_gates.is_quote_mode())
 
-	def test_maintenance_closes_the_shop_and_lets_the_staff_through_when_asked(self):
-		set_gate(custom_maintenance=1, custom_maintenance_staff_kept_out=0)
+	def test_a_shop_closed_for_now_is_closed_to_all_but_its_team(self):
+		set_gate(custom_maintenance=1)
 		for user, closure in (
-			(VISITOR, "maintenance"),
-			(CUSTOMER, "maintenance"),
+			(VISITOR, "closed"),
+			(CUSTOMER, "closed"),
 			(STAFF, None),
 			("Administrator", None),
 		):
 			with self.subTest(user=user):
 				self.as_user(user)
 				self.assertEqual(guest_gates.get_closure(), closure)
-		set_gate(custom_maintenance_staff_kept_out=1)
-		for user in (STAFF, "Administrator"):
-			with self.subTest(user=user, kept_out=True):
-				self.as_user(user)
-				self.assertEqual(guest_gates.get_closure(), "maintenance")
 
 	def test_the_cache_key_of_a_visitor_differs_from_the_key_of_a_customer_only_while_a_choice_applies(self):
 		self.as_user(VISITOR)
@@ -294,8 +289,10 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 			set_gate(**values)
 			for prefix in ("", "/de"):
 				for path in addresses:
+					# The account and the website stay open in a shop closed for now: there, one still signs in.
+					expected = 403 if path in ("/account/orders ", "/shop_web_page") else status
 					with self.subTest(address=prefix + path, status=status):
-						self.assertEqual(self.ask(prefix + path), status)
+						self.assertEqual(self.ask(prefix + path), expected)
 		set_gate(custom_login_required=0, custom_maintenance=0, storefront_published=0)
 		for address in ("/products ", "/de/products ", "/llms-full.txt ", "/./products/list"):
 			with self.subTest(address=address, published=False):
@@ -400,12 +397,13 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 			):
 				self.assertEqual(neo_storefront_access.is_website_page(pages), open_to_a_visitor)
 
-	def test_a_shop_not_open_yet_or_in_maintenance_keeps_every_language_closed(self):
+	def test_a_shop_not_open_yet_or_closed_for_now_keeps_its_products_closed_in_every_language(self):
 		"""Only the shop for signed-in customers has visitors who ask for an account."""
 		use_storefront_languages(self, "en", published=("en", "de"))
 		self.write_page("zz-privacy")
 		set_gate(custom_login_required=1, custom_maintenance=1)
-		self.assertEqual(self.ask("/de/zz-privacy"), 503)
+		self.assertEqual(self.ask("/de/products"), 503)
+		self.assertEqual(self.ask("/de/zz-privacy"), 200)
 		set_gate(custom_maintenance=0, storefront_published=0)
 		self.assertEqual(self.ask("/de/zz-privacy"), 503)
 
@@ -429,11 +427,10 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 		self.assertIn("/login?redirect-to=", response.get_data(as_text=True))
 		self.assertNotIn(self.route, response.get_data(as_text=True))
 
-	def test_a_shop_in_maintenance_answers_503_with_the_message_to_all_but_the_staff(self):
+	def test_a_shop_closed_for_now_answers_503_with_the_message_to_all_but_the_staff(self):
 		set_gate(
 			custom_maintenance=1,
 			custom_maintenance_message="Back at nine, we are counting stock.",
-			custom_maintenance_staff_kept_out=0,
 		)
 		for user in (VISITOR, CUSTOMER):
 			with self.subTest(user=user):
@@ -444,14 +441,6 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 				self.assertIn("counting stock", response.get_data(as_text=True))
 				self.assertTrue(int(response.headers["Retry-After"]) > 0)
 		self.assertNotEqual(self.get_status("Administrator", "/products"), 503)
-
-	def test_a_visitor_of_a_shop_in_maintenance_goes_to_the_sign_in_page_when_the_merchant_asked(self):
-		set_gate(custom_maintenance=1, custom_maintenance_to_login=1)
-		frappe.set_user(VISITOR)
-		set_request(method="GET", path="/products")
-		response = get_response()
-		self.assertIn(response.status_code, (301, 302))
-		self.assertEqual(response.headers["Location"], "/login")
 
 
 class TestThePagesThatSellAreClosedWhereTheShopDoesNotSellHere(PageCase):
@@ -758,27 +747,27 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 		call_api(VISITOR, PAID)
 		call_api(STAFF, LISTING)
 
-	def test_upstreams_guard_leaves_a_shop_in_maintenance_to_ours(self):
+	def test_upstreams_guard_leaves_a_shop_closed_for_now_to_ours(self):
 		"""It would refuse a quote, or an order, opened by the link of its e-mail."""
 		by_link = "commera.api.storefront.quotes.get_quote"
-		for closure, refused in (("maintenance", False), ("login", False), ("unpublished", True)):
+		for closure, refused in ((None, False), ("login", False), ("unpublished", True)):
 			with (
 				self.subTest(closure=closure),
 				patch.object(storefront_access, "get_api_method", return_value=by_link),
-				patch.object(neo_storefront_access, "get_closure", return_value=closure),
+				patch.object(neo_storefront_access, "get_standing_closure", return_value=closure),
 			):
 				if refused:
 					self.assertRaises(frappe.PermissionError, storefront_access.block_private_storefront_api)
 				else:
 					storefront_access.block_private_storefront_api()
 
-	def test_a_shop_in_maintenance_answers_503_but_keeps_signing_in_and_payments_open(self):
+	def test_a_shop_closed_for_now_answers_503_but_keeps_signing_in_and_the_providers_calls_open(self):
+		"""The page a payment comes back to: test_a_closed_shop.py."""
 		set_gate(custom_maintenance=1)
 		for user in (VISITOR, CUSTOMER):
 			with self.subTest(user=user), self.assertRaises(frappe.SessionStopped):
 				call_api(user, LISTING)
 		call_api(VISITOR, SIGN_IN)
-		call_api(VISITOR, PAID)
 		call_api(VISITOR, "commera.commera_payment_gateways.api.handle_webhook")
 
 	def test_hidden_prices_keep_the_catalogue_but_refuse_a_visitor_a_cart(self):

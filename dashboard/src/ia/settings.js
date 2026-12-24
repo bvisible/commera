@@ -30,7 +30,7 @@ export const SETTINGS_TABS = [
           group: 'store',
           label: __('Shops'),
           icon: 'lucide-store',
-          keywords: ['shop', 'shops', 'domain', 'website', 'b2b', 'price list', 'catalogue', 'maintenance'],
+          keywords: ['shop', 'shops', 'domain', 'website', 'b2b', 'price list', 'catalogue', 'maintenance', 'open', 'close'], //// Neoffice — closed for a while
         },
       ]
     : []),

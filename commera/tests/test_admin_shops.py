@@ -15,6 +15,7 @@ from frappe.utils.nestedset import get_root_of
 from commera import shop as shops_module
 from commera import shop_names
 from commera.api.admin import catalog, shops
+from commera.api.admin import closure as admin_closure
 from commera.localization.market_prices import MarketPrices
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.tests.guest_gate_support import CUSTOMER, GateCase
@@ -172,7 +173,7 @@ class TestWhoRunsTheShops(ShopScreenCase):
 		for call in (
 			lambda: self.make_shop("ZZ Other", "zz-other.example.test"),
 			lambda: shops.save_shop(TITLE, {"title": "Taken"}),
-			lambda: shops.set_shop_state(TITLE, "offline"),
+			lambda: shops.put_site_online(TITLE),
 			lambda: shops.check_shop_domain(TITLE),
 		):
 			self.assertRaises(frappe.PermissionError, call)
@@ -389,17 +390,20 @@ class TestTheStateOfAShop(ShopScreenCase):
 		self.guard_mock = self.guard.start()
 		self.addCleanup(self.guard.stop)
 
-	def test_online_maintenance_and_offline(self):
-		self.assertEqual(shops.set_shop_state(TITLE, "online")["state"], "online")
+	def test_the_website_first_then_the_shop(self):
+		self.assertEqual(shops.get_shop(TITLE)["state"], "offline")
+		self.assertEqual(shops.put_site_online(TITLE)["state"], "open")
 
-		closed = shops.set_shop_state(TITLE, "maintenance", "<b>Back Monday</b>")
+		admin_closure.close_shop(TITLE, "<b>Back Monday</b>")
+		sheet = shops.get_shop(TITLE)
 		self.assertEqual(
-			(closed["state"], closed["maintenance"]),
-			("maintenance", {"on": True, "message": "Back Monday", "ends": None}),
+			(sheet["state"], sheet["closed"]),
+			("closed", {"by": "shop", "message": "Back Monday", "ends": None}),
 		)
 
-		self.assertEqual(shops.set_shop_state(TITLE, "offline")["state"], "offline")
-		self.assertRaises(frappe.ValidationError, shops.set_shop_state, TITLE, "closed")
+		frappe.db.set_value(PROFILE, TITLE, "maintenance_mode", 1)
+		self.assertEqual(shops.get_shop(TITLE)["state"], "maintenance")
+		self.assertEqual(shops.put_site_online(TITLE)["state"], "closed")
 
 
 class TestWhatAShopSells(ShopScreenCase):
@@ -620,22 +624,23 @@ class TestTheDomainOfAShop(ShopScreenCase):
 
 
 class TestHomeSaysWhetherVisitorsReachTheShop(ShopScreenCase):
-	def test_home_gives_the_state_of_the_website_that_carries_the_shop(self):
-		from commera.api.admin.home import get_home, get_site
+	def test_home_says_what_closes_the_shop_of_its_address(self):
+		from commera.api.admin.home import get_home
 		from commera.tests.shop_support import leave_shop, use_shop
 
 		self.make_shop()
 		use_shop(self, TITLE)
-		self.assertEqual(get_home()["site"], {"name": TITLE, "state": "offline"})
+		said = get_home()["closure"]
+		self.assertEqual((said["shop"], said["closed"]["by"]), (TITLE, "site_offline"))
 
 		with patch.object(get_controller(PROFILE), "_validate_can_go_online", create=True):
-			shops.set_shop_state(TITLE, "online")
-			self.assertEqual(get_site()["state"], "online")
-			shops.set_shop_state(TITLE, "maintenance")
-			self.assertEqual(get_site()["state"], "maintenance")
+			shops.put_site_online(TITLE)
+		self.assertIsNone(admin_closure.get_closure()["closed"])
+		admin_closure.close_shop()
+		self.assertEqual(admin_closure.get_closure()["closed"]["by"], "every_shop")
 
 		leave_shop(self)
 		with patch.object(shops_module, "get_default_name", return_value=TITLE):
-			self.assertEqual(get_site()["name"], TITLE)
+			self.assertEqual(admin_closure.get_closure()["shop"], TITLE)
 		with patch.object(shops_module, "get_default_name", return_value=""):
-			self.assertIsNone(get_site())
+			self.assertIsNone(admin_closure.get_closure()["shop"])

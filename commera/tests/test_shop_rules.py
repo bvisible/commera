@@ -2,7 +2,6 @@
 """What the old shop kept in Webshop Settings for a visitor, a price, a closed shop and a list is the merchant's choice
 in Commera Settings: read there (guest_gates.py), copied there at the switch (migration.py), kept where buyers meet it."""
 
-from types import ModuleType
 from unittest.mock import patch
 
 import frappe
@@ -10,7 +9,8 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.utils import add_days, cint, now_datetime, set_request
 from frappe.utils.nestedset import get_root_of
 
-from commera import core, guest_gates, hooks
+from commera import core, guest_gates, hooks, neo_storefront_access
+from commera.closure import OF_ALL
 from commera.commera_ecommerce.doctype.commera_settings import commera_settings
 from commera.patches import drop_free_delivery_amount
 from commera.tests.guest_gate_support import (
@@ -24,6 +24,7 @@ from commera.tests.guest_gate_support import (
 	set_gate,
 )
 from commera.tests.test_delivery_audience import get_company
+from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import filter_layout, migration, storefront
 from commera.webshop_catalog.fields import get_fields, install_fields
@@ -83,65 +84,52 @@ class TestPricesAreShownToWhoTheMerchantSays(GateCase):
 				self.assertEqual(get_buying_closure(), "prices")
 
 
-class TestAMaintenanceKeepsOpenWhatACustomerIsSentTo(GateCase):
+class TestAClosedShopKeepsOpenWhatACustomerIsSentTo(GateCase):
 	PAGES = (
 		"account/invoices/pay",
 		"account/orders/confirmation",
 		"account/orders/detail",
 		"account/orders/gift-card",
 		"account/quotes/detail",
+		"thank-you",
 		"track-order",
 		"twint-pay",
 	)
 
-	def get_closure_at(self, path: str, user: str = VISITOR):
-		self.as_user(user)
-		set_request(method="GET", path=path)
-		real = frappe.get_hooks
-
-		def get_hooks(hook=None, *args, **kwargs):
-			# Commera's hooks are hidden while the app sleeps on a bench: its own list is read as awake.
-			if hook == "website_maintenance_open_routes":
-				return [*real(hook, *args, **kwargs), *hooks.website_maintenance_open_routes]
-			return real(hook, *args, **kwargs)
-
-		with patch.object(frappe, "get_hooks", get_hooks):
-			return guest_gates.get_closure()
+	def get_closure_at(self, page: str):
+		self.as_user(VISITOR)
+		set_request(method="GET", path=f"/{page}")
+		return neo_storefront_access.get_page_closure(page)
 
 	def test_the_app_declares_the_pages_a_payment_and_an_e_mail_send_a_customer_to(self):
+		"""Read by our fork of Frappe 15 while the website itself is in maintenance."""
 		self.assertEqual(sorted(hooks.website_maintenance_open_routes), sorted(self.PAGES))
 
-	def test_a_visitor_back_from_a_payment_or_with_an_order_link_meets_the_page_not_the_maintenance(self):
+	def test_a_visitor_back_from_a_payment_or_with_an_order_link_meets_the_page(self):
 		set_gate(custom_maintenance=1)
-		for page in self.PAGES:
+		for page in (*self.PAGES, "account/orders/detail/SAL-ORD-1", "account/orders", "account/address"):
 			with self.subTest(page=page):
-				self.assertIsNone(self.get_closure_at(f"/{page}"))
-		self.assertIsNone(self.get_closure_at("/account/orders/detail/SAL-ORD-1"))
+				self.assertIsNone(self.get_closure_at(page))
 
-	def test_a_frappe_without_our_function_keeps_the_same_pages_open(self):
-		"""Frappe 16 has no `customer_service_route`: the declared pages stay open there, and no other."""
+	def test_the_pages_that_sell_meet_the_closed_page_however_they_are_typed(self):
+		use_storefront_languages(self, "en", published=("en", "de"))
 		set_gate(custom_maintenance=1)
-		stock = ModuleType("frappe.website.path_resolver")
-		with patch.dict("sys.modules", {"frappe.website.path_resolver": stock}):
-			for page in (*self.PAGES, "account/orders/detail/SAL-ORD-1"):
-				with self.subTest(page=page):
-					self.assertIsNone(self.get_closure_at(f"/{page}"))
-			for page in ("products", "account/orders", "account/orders/confirmations", ""):
-				with self.subTest(page=page):
-					self.assertEqual(self.get_closure_at(f"/{page}"), "maintenance")
-
-	def test_every_other_page_of_the_shop_still_meets_the_maintenance(self):
-		set_gate(custom_maintenance=1)
-		for page in ("products", "cart", "account/orders", "account/orders/confirmations"):
+		for page in (
+			"products",
+			"products/a-shirt",
+			"de/products",
+			"cart",
+			"CART",
+			"products.html",
+			"account/wishlist",
+		):
 			with self.subTest(page=page):
-				self.assertEqual(self.get_closure_at(f"/{page}"), "maintenance")
+				self.assertEqual(self.get_closure_at(page), "closed")
 
-	def test_the_staff_stay_through_a_maintenance_until_the_merchant_keeps_them_out(self):
-		set_gate(custom_maintenance=1, custom_maintenance_staff_kept_out=0)
+	def test_the_team_always_sees_its_closed_shop(self):
+		set_gate(custom_maintenance=1)
 		self.as_user("Administrator")
-		self.assertIsNone(guest_gates.get_closure())
-		set_gate(custom_maintenance_staff_kept_out=1)
-		self.assertEqual(guest_gates.get_closure(), "maintenance")
+		self.assertIsNone(neo_storefront_access.get_closure())
 
 
 class TestTheShopsOwnCustomerGroup(GateCase):
@@ -207,11 +195,7 @@ class TestTheRulesHaveTheirFields(GateCase):
 			guest_gates.LOGIN_REQUIRED,
 			guest_gates.PRICES_SHOWN,
 			guest_gates.QUOTE_MODE,
-			guest_gates.MAINTENANCE,
-			guest_gates.MAINTENANCE_MESSAGE,
-			guest_gates.MAINTENANCE_ENDS,
-			guest_gates.MAINTENANCE_STAFF_KEPT_OUT,
-			guest_gates.MAINTENANCE_TO_LOGIN,
+			*OF_ALL,
 			"custom_default_sort",
 			"custom_hide_currency_symbol",
 			"custom_default_customer_group",
@@ -257,11 +241,7 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		guest_gates.LOGIN_REQUIRED,
 		guest_gates.PRICES_SHOWN,
 		guest_gates.QUOTE_MODE,
-		guest_gates.MAINTENANCE,
-		guest_gates.MAINTENANCE_MESSAGE,
-		guest_gates.MAINTENANCE_ENDS,
-		guest_gates.MAINTENANCE_TO_LOGIN,
-		guest_gates.MAINTENANCE_STAFF_KEPT_OUT,
+		*OF_ALL,
 		"custom_default_sort",
 		"custom_hide_currency_symbol",
 		"custom_default_customer_group",
@@ -375,31 +355,14 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 			maintenance_website=1,
 			maintenance_message="Counting the stock.",
 			maintenance_end_time=ends,
-			redirect_to_login=1,
-			allow_system_users_during_maintenance=0,
 		)
 
-		report = self.run_migration("settings")
+		self.run_migration("settings")
 
 		self.assertEqual(cint(self.get_rule(guest_gates.LOGIN_REQUIRED)), 1)
-		self.assertEqual(cint(self.get_rule(guest_gates.MAINTENANCE)), 1)
-		self.assertEqual(self.get_rule(guest_gates.MAINTENANCE_MESSAGE), "Counting the stock.")
-		self.assertTrue(self.get_rule(guest_gates.MAINTENANCE_ENDS))
-		self.assertEqual(cint(self.get_rule(guest_gates.MAINTENANCE_TO_LOGIN)), 1)
-		# The old shop kept the staff out: Commera's box starts off, so it is ticked.
-		self.assertEqual(cint(self.get_rule(guest_gates.MAINTENANCE_STAFF_KEPT_OUT)), 1)
-		self.assertIn(guest_gates.MAINTENANCE_STAFF_KEPT_OUT, report["settings"]["set"])
-
-	def test_the_staff_stay_through_when_the_old_shop_let_them_or_never_said(self):
-		self.run_migration("settings")
-		self.assertFalse(cint(self.get_rule(guest_gates.MAINTENANCE_STAFF_KEPT_OUT)))
-
-		frappe.db.sql(
-			"delete from `tabSingles` where doctype = 'Webshop Settings'"
-			" and field = 'allow_system_users_during_maintenance'"
-		)
-		self.run_migration("settings")
-		self.assertFalse(cint(self.get_rule(guest_gates.MAINTENANCE_STAFF_KEPT_OUT)))
+		self.assertEqual(cint(self.get_rule(OF_ALL[0])), 1)
+		self.assertEqual(self.get_rule(OF_ALL[1]), "Counting the stock.")
+		self.assertTrue(self.get_rule(OF_ALL[2]))
 
 	def test_an_old_shop_that_asked_its_guests_to_sign_in_stays_so_and_the_rollback_opens_it_again(self):
 		self.set_old(enable_guest_cart=0)
@@ -488,7 +451,7 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		self.set_old(
 			show_price=0,
 			login_required_to_view_products=1,
-			allow_system_users_during_maintenance=0,
+			enable_guest_cart=0,
 		)
 		self.run_migration("settings")
 		self.assertEqual(self.get_rule(guest_gates.PRICES_SHOWN), NOBODY)
@@ -498,7 +461,6 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		for fieldname in (
 			guest_gates.PRICES_SHOWN,
 			guest_gates.LOGIN_REQUIRED,
-			guest_gates.MAINTENANCE_STAFF_KEPT_OUT,
 		):
 			with self.subTest(fieldname=fieldname):
 				self.assertFalse(self.get_rule(fieldname))

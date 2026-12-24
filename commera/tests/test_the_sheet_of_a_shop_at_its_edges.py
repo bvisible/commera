@@ -6,7 +6,9 @@ import re
 
 import frappe
 
+from commera.api.admin import closure as admin_closure
 from commera.api.admin import shops
+from commera.closure import OF_ONE
 from commera.tests import test_a_shops_own_rules as base
 from commera.tests.test_admin_shops import CLERK, GROUP, MERCHANT, PROFILE, TITLE
 
@@ -20,9 +22,8 @@ class TestTheSheetAtItsEdges(base.ShopRulesCase):
 			name,
 			[
 				*NEW_FIELDS,
+				*OF_ONE,
 				"maintenance_mode",
-				"maintenance_message",
-				"maintenance_ends",
 				"hide_price_for_guest",
 			],
 			as_dict=True,
@@ -34,8 +35,9 @@ class TestTheSheetAtItsEdges(base.ShopRulesCase):
 			lambda: shops.save_shop(TITLE, {"login_required": 1}),
 			lambda: shops.save_shop(TITLE, {"buying": "catalogue"}),
 			lambda: shops.save_shop(TITLE, {"new_account_group": GROUP}),
-			lambda: shops.set_shop_state(TITLE, "maintenance", "x", ends="2099-01-01 10:00:00"),
-			lambda: shops.set_shop_state(TITLE, message="x"),
+			lambda: admin_closure.close_shop(TITLE, "x", "2099-01-01 10:00:00"),
+			lambda: admin_closure.open_shop(TITLE),
+			lambda: shops.put_site_online(TITLE),
 			lambda: shops.create_shop("ZZ Edge Intruder", "zz-edge-intruder.example.test"),
 		)
 		for user in (CLERK, base.CUSTOMER, "Guest"):
@@ -81,18 +83,17 @@ class TestTheSheetAtItsEdges(base.ShopRulesCase):
 
 	def test_a_message_wider_than_its_field_is_cut_at_the_limit_and_its_tags_are_struck(self):
 		frappe.set_user(MERCHANT)
-		said = shops.set_shop_state(TITLE, "maintenance", "é<b>" + "m" * 600)["maintenance"]["message"]
-		self.assertEqual(len(said), shops.MESSAGE_MAX)
+		admin_closure.close_shop(TITLE, "é<b>" + "m" * 600)
+		said = shops.get_shop(TITLE)["closed"]["message"]
+		self.assertEqual(len(said), admin_closure.MESSAGE_MAX)
 		self.assertTrue(said.startswith("é" + "m"))
 		self.assertNotIn("<", said)
-		self.assertEqual(self.row()["maintenance_message"], said)
+		self.assertEqual(self.row()[OF_ONE[1]], said)
 
 	def test_an_hour_that_cannot_be_read_closes_nothing(self):
 		frappe.set_user(MERCHANT)
 		for ends in ("pas une date", "2026-13-45 99:99:99", "<b>1</b>"):
 			with self.subTest(ends=ends):
-				self.assertRaises(
-					frappe.ValidationError, shops.set_shop_state, TITLE, "maintenance", "x", ends=ends
-				)
-		self.assertEqual(self.row()["maintenance_mode"], 0)
-		self.assertIsNone(self.row()["maintenance_ends"])
+				self.assertRaises(frappe.ValidationError, admin_closure.close_shop, TITLE, "x", ends)
+		self.assertEqual(self.row()[OF_ONE[0]], 0)
+		self.assertIsNone(self.row()[OF_ONE[2]])

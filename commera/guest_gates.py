@@ -1,13 +1,12 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What a merchant chose for a visitor (prices, closed shop, how one buys, maintenance), read here for every surface: for
-every shop in Commera Settings, for one on its Website Profile (shop.py). The stricter of the two applies."""
+"""What a merchant chose for a visitor (prices, signed-in customers only, how one buys): for every shop in Commera Settings,
+for one on its Website Profile (shop.py), the stricter of the two. A shop closed for now is closure.py's."""
 
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr, format_datetime, get_datetime, now_datetime
+from frappe.utils import cint, cstr
 
-from commera import shop
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera import closure, shop
 from commera.webshop_catalog import takeover
 
 SETTINGS = "Commera Settings"
@@ -18,17 +17,9 @@ PURCHASE_OFF = "commera_purchase_switched_off"
 LOGIN_REQUIRED = "custom_login_required"
 PRICES_SHOWN = "custom_prices_shown"
 QUOTE_MODE = "custom_quote_mode"
-MAINTENANCE = "custom_maintenance"
-MAINTENANCE_MESSAGE = "custom_maintenance_message"
-MAINTENANCE_ENDS = "custom_maintenance_ends"
-MAINTENANCE_STAFF_KEPT_OUT = "custom_maintenance_staff_kept_out"
-MAINTENANCE_TO_LOGIN = "custom_maintenance_to_login"
 # Who sees the prices: the words of the Select, from the widest to the narrowest.
 PRICES_EVERYONE, PRICES_SIGNED_IN, PRICES_NOBODY = "Everyone", "Signed-in customers", "Nobody"
 PRICES_OPTIONS = (PRICES_EVERYONE, PRICES_SIGNED_IN, PRICES_NOBODY)
-# Who walks through a shop in maintenance: the shop's own staff, who check what they change while it is closed to its
-# customers, and those the webshop's own veil lets through.
-BYPASS_ROLES = (COMMERA_ADMIN, COMMERA_USER, "System Manager", "Website Manager", "Administrator")
 # The price sorts and filters of a grid: each one tells a visitor what a price is without showing it.
 PRICE_SORTS = ("price_low", "price_high", "discount")
 PRICE_FILTERS = ("min_price", "max_price", "has_discount", "min_discount")
@@ -82,7 +73,7 @@ API_CLASSES = {
 		"api.storefront.quotes.set_quote_address",
 		"api.storefront.wholesale.decline_quote",
 		"api.storefront.wholesale.start_quote_payment",
-		# What a payment provider or a carrier calls: a shop in maintenance still receives its payments.
+		# What a payment provider or a carrier calls: a closed shop still receives its payments.
 		"commera_payment_gateways.api.handle_webhook",
 		"commera_payment_gateways.api.return_from_gateway",
 		"shipping.webhook.handle",
@@ -180,6 +171,8 @@ REQUEST_CART_METHODS = frozenset(
 	)
 )
 CONFIRM_PAYMENT = "commera.api.payments.confirm_payment"
+# The two calls of the page a payment comes back to: the old one, and the one of the shop's own theme.
+PAYMENT_ENDINGS = frozenset({CONFIRM_PAYMENT, "commera.api.storefront.checkout.complete"})
 
 # //// Neoffice — the methods of the old shop's pages that read a price or fill a cart. A site that still holds the old
 # //// app has them open to a visitor whatever the settings say: they are refused as the buying methods are.
@@ -327,7 +320,12 @@ def takes_no_order() -> bool:
 
 def is_cart_closed() -> bool:
 	"""The page draws no cart for this reader, and its script asks for none: the cart methods would refuse them."""
-	return (takes_no_order() and not has_request_cart()) or hides_prices() or shop.refuses_visitor_orders()
+	return (
+		(takes_no_order() and not has_request_cart())
+		or hides_prices()
+		or shop.refuses_visitor_orders()
+		or closure.is_closed()
+	)
 
 
 def requires_sign_in() -> bool:
@@ -335,59 +333,17 @@ def requires_sign_in() -> bool:
 	return bool(cint(get_rule(LOGIN_REQUIRED))) or shop.requires_sign_in()
 
 
-def is_in_maintenance() -> bool:
-	return bool(cint(get_rule(MAINTENANCE)))
-
-
-def can_bypass_maintenance() -> bool:
-	"""A signed-in member of the staff, unless the merchant keeps them out too (the webshop's veil lets them in)."""
-	if is_visitor() or cint(get_rule(MAINTENANCE_STAFF_KEPT_OUT)):
-		return False
-	return any(role in BYPASS_ROLES for role in frappe.get_roles(frappe.session.user))
-
-
-def is_service_route() -> bool:
-	"""The customer's service pages (a payment, a quotation to accept) stay open in maintenance (neoffice-maintenance#2171),
-	the shop's own through `website_maintenance_open_routes`; the path has lost its language prefix by then."""
-	request = getattr(frappe.local, "request", None)
-	if not request:
-		return False
-	try:
-		from frappe.website.path_resolver import customer_service_route
-	except ImportError:
-		# //// Neoffice — only our fork of Frappe 15 has that function: elsewhere (Frappe 16) the hook is read here, or a
-		# //// buyer back from a payment would meet the maintenance page.
-		path = request.path.strip("/ ")
-		routes = {route.strip("/ ") for route in frappe.get_hooks("website_maintenance_open_routes")}
-		return any(path == route or path.startswith(f"{route}/") for route in routes if route)
-	return customer_service_route(request.path)
+def asks_to_sign_in() -> bool:
+	"""This request is a visitor's, in a shop that answers signed-in customers only."""
+	return is_visitor() and requires_sign_in()
 
 
 def get_closure() -> str | None:
-	"""Why this request gets a closed page: "maintenance", "login" (the shop is for signed-in customers), or None."""
-	if is_in_maintenance() and not can_bypass_maintenance() and not is_service_route():
-		return "maintenance"
-	# //// Neoffice — one shop of the ERP in maintenance (its Website Profile) while the others go on.
-	if shop.is_in_maintenance() and not shop.sees_through_maintenance() and not is_service_route():
-		return "maintenance"
-	if is_visitor() and requires_sign_in():
-		return "login"
-	return None
-
-
-def get_maintenance_context() -> dict:
-	"""The words of the maintenance page: the merchant's message and, when he gave one, when the shop is back."""
-	end_time = shop.get_maintenance_end() if shop.is_in_maintenance() else get_rule(MAINTENANCE_ENDS)
-	remaining = None
-	if end_time:
-		remaining = max(int((get_datetime(end_time) - now_datetime()).total_seconds()), 0)
-	return {
-		"message": (shop.is_in_maintenance() and shop.get_maintenance_message())
-		or get_rule(MAINTENANCE_MESSAGE)
-		or _("We are currently performing scheduled maintenance. We'll be back shortly!"),
-		"end_time": format_datetime(end_time) if end_time and remaining else None,
-		"retry_after": remaining or 3600,
-	}
+	"""Why this request meets a closed page: the shop is closed for now (closure.py), it is for signed-in customers
+	("login"), or None."""
+	if closure.is_closed():
+		return closure.CLOSED
+	return "login" if asks_to_sign_in() else None
 
 
 def get_cache_suffix() -> str:
@@ -444,27 +400,75 @@ def get_method_class(method: str) -> str | None:
 	return METHOD_CLASS.get(method)
 
 
+def sells(method: str, kind: str | None) -> bool:
+	"""Whether a call tells what the shop sells or buys there: all of them shut with it, a signed-in customer's too, and
+	those of the old shop for as long as it is installed."""
+	return (
+		kind in (CATALOGUE, BUYING)
+		or method in closure.CUSTOMER_METHODS
+		or method in closure.OLD_SHOP_METHODS
+		or method in OLD_SHOP_BUYING
+	)
+
+
 def fills_a_request(method: str) -> bool:
 	return method in REQUEST_CART_METHODS and has_request_cart()
+
+
+def read_payment(method: str) -> tuple:
+	"""(the payment opened, its quotation) of the page a payment comes back to; (None, "") for every other call."""
+	reference = cstr(frappe.form_dict.get("reference_id")) if method in PAYMENT_ENDINGS else ""
+	if not reference:
+		return None, ""
+	from commera.checkout.payments import get_gateway_payment_request, get_reference_quotation
+
+	request = get_gateway_payment_request(reference)
+	return request, get_reference_quotation(
+		request.ref_doctype, request.ref_docname
+	) if request else reference
 
 
 def confirms_a_quote(method: str) -> bool:
 	"""The page a payment comes back to, for a quote the merchant sent: a shop that takes no order online, or hides its
 	prices, is paid for its quotes. Whose payment it is stays checked (checkout/payments.validate_reference_owner)."""
-	reference = cstr(frappe.form_dict.get("reference_id")) if method == CONFIRM_PAYMENT else ""
-	if not reference:
-		return False
-	from commera.checkout.payments import get_gateway_payment_request, get_reference_quotation
-
-	request = get_gateway_payment_request(reference)
-	quotation = get_reference_quotation(request.ref_doctype, request.ref_docname) if request else reference
+	_request, quotation = read_payment(method)
 	return bool(quotation and frappe.db.get_value("Quotation", quotation, "commera_is_b2b_quote"))
 
 
-def refuse(reason: str):
-	"""Refuse the call of a visitor. Maintenance is a 503, the rest a 403 that says what to do."""
-	if reason == "maintenance":
-		raise frappe.SessionStopped(get_maintenance_context()["message"])
+def ends_a_payment(method: str) -> bool:
+	"""What a closed shop still answers of its checkout: a payment opened before it closed, a quote sent, an order already
+	placed. A cart nobody opened a payment for is ordered by no address: cash on delivery and a transfer would be, there."""
+	request, quotation = read_payment(method)
+	if request:
+		return True
+	row = quotation and frappe.db.get_value(
+		"Quotation", quotation, ["docstatus", "commera_is_b2b_quote"], as_dict=True
+	)
+	return bool(row and (cint(row.docstatus) == 1 or cint(row.commera_is_b2b_quote)))
+
+
+def ends_the_cart_of_a_closed_shop(method: str) -> bool:
+	"""A cart filled in one shop, closed since, and ordered at the address of another that is open."""
+	_request, quotation = read_payment(method)
+	if not quotation or not shop.has_profiles() or closure.is_team():
+		return False
+	name = frappe.db.get_value("Quotation", quotation, shop.STAMP_FIELD) or shop.get_default_name()
+	return bool(name and closure.find(frappe.get_cached_doc(closure.PROFILE, name)))
+
+
+class OrderedTooLate(frappe.SessionStopped):
+	"""Not a 503: the page a buyer comes back to asks again and again at one, and never tells them why."""
+
+	http_status_code = 409
+
+
+def refuse(reason: str, method: str = ""):
+	"""Refuse the call of a visitor. A shop closed for now is a 503, the rest a 403 that says what to do."""
+	if reason == closure.CLOSED:
+		words = closure.get_words()["message"]
+		if method in PAYMENT_ENDINGS:
+			frappe.throw(f"{words} {_('Your order was not placed.')}", OrderedTooLate)
+		frappe.throw(words, frappe.SessionStopped)
 	messages = {
 		"login": _("Sign in to use the shop."),
 		"unpublished": _("The shop is not open yet."),

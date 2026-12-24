@@ -7,6 +7,7 @@ import PageBody from '../components/PageBody.vue'
 import StorefrontPreview from '../components/home/StorefrontPreview.vue'
 import StoreOverview from '../components/home/StoreOverview.vue'
 import NeoGoogleReadyDrawer from '../components/home/NeoGoogleReadyDrawer.vue' //// Neoffice
+import NeoShopDoor from '../components/home/NeoShopDoor.vue' //// Neoffice
 import NeoTakeover from '../components/home/NeoTakeover.vue' //// Neoffice
 import TaskHeading from '../components/home/TaskHeading.vue'
 import TaskList from '../components/home/TaskList.vue'
@@ -19,9 +20,8 @@ import { onSettingsClose } from '../ia/settings'
 import { importsLanded } from '../data/importFlow'
 import { openAddProduct } from '../data/addProduct'
 import { buildHomeTasks, describeStoreStatus, listBlockers, storeSlug } from '../data/home'
-import { siteState } from '../data/siteState' //// Neoffice
 import { isStorefrontPublished } from '../data/storefront'
-import { callShops, shopState } from '../data/shops' //// Neoffice
+import { shopClosure } from '../data/shopClosure' //// Neoffice
 import { captureStorePreview } from '../data/storePreview' //// Neoffice
 import { describeTakeover } from '../data/takeover' //// Neoffice
 import { __ } from '../data/translation'
@@ -45,7 +45,7 @@ watch(importsLanded, () => {
 
 watch(home, (record) => {
   if (record) isStorefrontPublished.value = record.published
-  if (record) siteState.value = record.site?.state ?? 'online' //// Neoffice
+  if (record) shopClosure.value = record.closure //// Neoffice
 })
 
 const { resolvedColorScheme } = useColorScheme()
@@ -76,20 +76,7 @@ const entrance = (step) => ({
 })
 
 const isLive = isStorefrontPublished
-//// Neoffice — published is one thing, reached by visitors another: the website that carries the shop has its own switch.
-const isOpen = computed(() => isLive.value && siteState.value === 'online')
-const closedWord = computed(() => (isLive.value && !isOpen.value ? shopState({ state: siteState.value }).label : ''))
-const isPuttingOnline = ref(false)
-async function putOnline() {
-  isPuttingOnline.value = true
-  const { data, error } = await callShops('set_shop_state', { shop: home.value.site.name, state: 'online' })
-  isPuttingOnline.value = false
-  if (error) return toast.error(error.message)
-  siteState.value = data.state
-  homeRequest.reload()
-  if (isOpen.value) toast.success(__('{0} is live', [storeName.value]))
-}
-////
+const isOpen = computed(() => isLive.value && !shopClosure.value.closed) //// Neoffice — a published shop may be closed
 const host = computed(() => customDomain.value?.status === 'connected' ? customDomain.value.name : window.location.host)
 const storeUrl = computed(() => `${window.location.protocol}//${host.value}/`)
 
@@ -138,8 +125,8 @@ const nextStep = computed(() => {
   return blockers.value[0]
 })
 const status = computed(() => {
-  if (home.value?.takeover) return describeTakeover(home.value.takeover) //// Neoffice
-  const base = describeStoreStatus(isLive.value, blockers.value.length, siteState.value) //// Neoffice — siteState
+  if (home.value?.takeover) return describeTakeover(home.value.takeover, shopClosure.value) //// Neoffice
+  const base = describeStoreStatus(isLive.value, blockers.value.length, shopClosure.value) //// Neoffice — shopClosure
   if (!nextStep.value) return base
   if (needsStock.value) return {
     ...base, label: __('No available stock'), headline: __('Check your published products'),
@@ -148,8 +135,7 @@ const status = computed(() => {
   return { ...base, headline: nextStep.value.key === 'products' ? __('Add your first product') : nextStep.value.title, subline: nextStep.value.description }
 })
 
-const publishOpen = ref(false)
-const unpublishOpen = ref(false)
+const publishOpen = ref(false) //// Neoffice — upstream's « Make private » and its window are gone: NeoShopDoor closes the shop
 const storeName = computed(() => home.value?.store_name || __('your store'))
 
 async function setPublished(published, close) {
@@ -157,7 +143,7 @@ async function setPublished(published, close) {
   isStorefrontPublished.value = published
   close()
   homeRequest.reload()
-  if (published && !isOpen.value) return //// Neoffice — Home now says what is left to do: the website is offline
+  if (published && !isOpen.value) return //// Neoffice — Home now says what is left to do: the shop is closed
   toast.success(published ? __('{0} is live', [storeName.value]) : __('Your store is private again'))
 }
 
@@ -203,7 +189,7 @@ async function copyLink() {
           <!-- //// Neoffice — name and logo: what the preview shows without a picture; live only when visitors reach the shop -->
           <StorefrontPreview
             :live="isOpen"
-            :closed-word="closedWord"
+            :closed="isLive && !isOpen"
             :url="storeUrl"
             :host="host"
             :image="previewImage"
@@ -234,30 +220,10 @@ async function copyLink() {
               <div class="mt-4 flex flex-wrap items-center gap-2">
                 <!-- //// Neoffice — nothing to publish before the former shop's products are here -->
                 <NeoTakeover v-if="home?.takeover" :takeover="home.takeover" @change="homeRequest.reload()" />
-                <template v-else-if="isLive">
-                  <!-- //// Neoffice — the way to open a published shop whose website is offline -->
-                  <Button
-                    v-if="siteState === 'offline' && canPublish"
-                    variant="solid"
-                    size="md"
-                    :label="__('Put the shop online')"
-                    icon-left="lucide-globe"
-                    :disabled="!home?.site"
-                    :loading="isPuttingOnline"
-                    @click="putOnline"
-                  />
-                  <Button size="md" :label="__('Copy link')" icon-left="lucide-copy" :disabled="!home" @click="copyLink" />
-                  <Button
-                    v-if="canPublish"
-                    variant="ghost"
-                    size="md"
-                    :label="__('Make private')"
-                    icon-left="lucide-lock"
-                    :disabled="!home"
-                    @click="unpublishOpen = true"
-                  />
-                </template>
-                <template v-else>
+                <Button v-else-if="isOpen" size="md" :label="__('Copy link')" icon-left="lucide-copy" :disabled="!home" @click="copyLink" />
+                <!-- //// Neoffice — « Make private » is « Close the shop », for a while, with its words -->
+                <NeoShopDoor v-if="isLive || home?.takeover?.old_shop_serves" :closure="shopClosure" :disabled="!home" @change="homeRequest.reload()" />
+                <template v-else-if="!home?.takeover">
                   <Button
                     v-if="nextStep?.onAction || nextStep?.route"
                     variant="solid"
@@ -348,13 +314,5 @@ async function copyLink() {
     "
     :actions="publishActions"
   />
-
-  <Dialog
-    v-model:open="unpublishOpen"
-    :title="__('Make your store private?')"
-    icon="lucide-lock"
-    theme="amber"
-    :message="__('Visitors will see a coming-soon page and cannot place orders until you publish again.')"
-    :actions="[{ label: __('Make private'), variant: 'solid', onClick: ({ close }) => setPublished(false, close) }]"
-  />
+  <!-- //// Neoffice — upstream's window « Make your store private? » is gone with its button -->
 </template>

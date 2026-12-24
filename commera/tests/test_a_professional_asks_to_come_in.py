@@ -116,10 +116,10 @@ class TestTheOnePageThatOpens(ProfessionalCase):
 		self.close(business=0)
 		self.assertEqual(self.ask(PAGE), 403)
 
-	def test_a_shop_in_maintenance_or_not_open_yet_keeps_it_closed(self):
+	def test_a_shop_closed_for_now_keeps_it_open_and_one_not_open_yet_does_not(self):
 		self.close()
 		set_gate(custom_maintenance=1)
-		self.assertEqual(self.ask(PAGE), 503)
+		self.assertEqual(self.ask(PAGE), 200)
 		set_gate(custom_maintenance=0, storefront_published=0)
 		self.assertEqual(self.ask(PAGE), 503)
 
@@ -294,7 +294,6 @@ class TestTheRequestIsSent(ProfessionalCase):
 	def test_no_request_is_taken_where_its_page_is_closed(self):
 		for case, prepare in {
 			"a shop open to every customer who signs in": lambda: self.close(business=0),
-			"maintenance": lambda: (self.close(), set_gate(custom_maintenance=1)),
 		}.items():
 			prepare()
 			with (
@@ -409,8 +408,10 @@ class TestTheSitesOwnSignIn(ProfessionalCase):
 		self.assertEqual(self.leads_to(b2b_account_request_url=self.OLD_FORM), PAGE)
 		self.assertIn("commera.b2b.account_request.name_the_page", hooks.update_website_context)
 
-	def test_a_page_that_names_none_gets_none_and_a_closed_shop_keeps_the_sites(self):
+	def test_a_page_that_names_none_gets_none_and_a_shop_not_open_yet_keeps_the_sites(self):
 		self.close()
 		self.assertIsNone(self.leads_to())
 		set_gate(custom_maintenance=1)
+		self.assertEqual(self.leads_to(b2b_account_request_url=self.OLD_FORM), PAGE)
+		set_gate(custom_maintenance=0, storefront_published=0)
 		self.assertEqual(self.leads_to(b2b_account_request_url=self.OLD_FORM), self.OLD_FORM)

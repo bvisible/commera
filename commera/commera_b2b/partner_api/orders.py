@@ -33,7 +33,6 @@ from commera.commera_b2b.partner_api.access import API_TEXT, ApiError
 from commera.commera_b2b.terms import get_checkout_terms, record_acceptance
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_max_line_quantity
 from commera.commera_loyalty.product import check_card_line
-from commera.line_choices import check_line_choices  # //// Neoffice — see sells
 from commera.core import (
 	_resolve_existing_party_ref,
 	get_party,
@@ -43,6 +42,7 @@ from commera.core import (
 	retry_on_deadlock,
 	system_user_session,
 )
+from commera.line_choices import check_line_choices  # //// Neoffice — see sells
 from commera.localization.resolver import pin_localization, resolve
 from commera.orders.invoicing import create_sales_invoice
 from commera.sdk.cart import validate_items_for_sale
@@ -350,6 +350,8 @@ def make(access, order: dict, mark: Mark):
 					"The order made for this key was removed by the merchant. Use a new idempotency key to send it again.",
 				)
 			return 200, {**frappe.parse_json(ledger.result), "idempotent_replay": True}
+	# Not before: an order already placed answers its sender, whose first call was cut.
+	catalogue.refuse_while_closed(access)
 
 	with the_cart_of(access):
 		party = get_party(create=False)

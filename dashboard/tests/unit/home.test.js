@@ -115,12 +115,17 @@ test('the hero copy follows the store from blocked, to ready, to live', () => {
   assert.equal(describeStoreStatus(true, 2).label, null)
 })
 
-// //// Neoffice — published on a website visitors do not reach
-test('a published store on an offline or closed website is not said to be live', () => {
-  assert.equal(describeStoreStatus(true, 0, 'online').headline, 'Your store is live')
-  assert.equal(describeStoreStatus(true, 0, 'offline').headline, 'Your shop is offline')
-  assert.equal(describeStoreStatus(true, 0, 'maintenance').headline, 'Your shop is closed for maintenance')
-  assert.equal(describeStoreStatus(false, 0, 'offline').headline, 'Your store is ready')
+// //// Neoffice — published, then closed for a while
+test('a published store says whether it is open, what closes it and when it opens again', () => {
+  const says = (closed, shops = []) => describeStoreStatus(true, 0, { closed, shops })
+  assert.equal(says(null).headline, 'Your shop is open')
+  assert.equal(says({ by: 'shop', ends: null }).headline, 'Your shop is closed')
+  assert.match(says({ by: 'shop', ends: null }).subline, /until you open the shop again/)
+  assert.match(says({ by: 'every_shop', ends: '2027-01-02 08:00:00' }).subline, /by itself on January 2(, 2027)? at 8:00/)
+  assert.equal(says({ by: 'every_shop' }, [{}, {}]).headline, 'Your shops are closed')
+  assert.match(says({ by: 'site_offline' }).subline, /website is offline/)
+  assert.match(says({ by: 'site_maintenance' }).subline, /website is in maintenance/)
+  assert.equal(describeStoreStatus(false, 0, { closed: { by: 'site_offline' } }).headline, 'Your store is ready')
 })
 
 // //// Neoffice — the former shop's products are not here yet
@@ -130,4 +135,8 @@ test('a shop not brought over says so, and never that it is empty or live', () =
   assert.equal(describeTakeover(waiting).subline, 'Its 9 products are not in the new shop yet. Visitors still see the former shop.')
   assert.match(describeTakeover({ ...waiting, old_shop_serves: false }).subline, /closed page/)
   assert.equal(describeTakeover({ ...waiting, status: 'failed' }).headline, 'Your shop was not brought over')
+  //// Neoffice — the former shop, closed by the same button
+  const closed = describeTakeover(waiting, { closed: { by: 'every_shop', ends: null } })
+  assert.equal(closed.headline, 'Your former shop is closed')
+  assert.match(closed.subline, /^Its 9 products .* Visitors read your message/)
 })

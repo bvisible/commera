@@ -44722,3 +44722,125 @@ msgstr "Online schalten"
 #: dashboard/src/pages/ProductDetail.vue
 msgid "Not online"
 msgstr "Nicht online"
+
+#: commera/templates/storefront_private.html:52
+msgid "View the site"
+msgstr "Website ansehen"
+
+#: dashboard/src/components/home/StorefrontPreview.vue:100
+msgctxt "A shop"
+msgid "Open"
+msgstr "Offen"
+
+#: dashboard/src/data/closure.js:23
+msgctxt "A shop"
+msgid "Closed"
+msgstr "Geschlossen"
+
+#: dashboard/src/components/neo/ShopSheet.vue:346
+msgid "The shop"
+msgstr "Der Shop"
+
+#: dashboard/src/components/neo/ShopSheet.vue:349
+msgid "Open or closed"
+msgstr "Offen oder geschlossen"
+
+#: dashboard/src/components/neo/ShopSheet.vue:351
+msgid "Closed: the visitors read your message instead of the products and the cart."
+msgstr "Geschlossen: Besucher lesen Ihre Nachricht statt der Produkte und des Warenkorbs."
+
+#: dashboard/src/components/home/NeoShopDoor.vue:23
+msgid "Put the website online"
+msgstr "Website online schalten"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:86
+msgid "What the visitors read"
+msgstr "Was Besucher lesen"
+
+#: commera/closure.py:161
+msgid "Our shop is closed for the moment."
+msgstr "Unser Shop ist momentan geschlossen."
+
+#: dashboard/src/components/home/NeoShopDoor.vue:50
+msgid "Change the message"
+msgstr "Nachricht ändern"
+
+#: dashboard/src/data/neoHome.js:24
+msgid "Your shops are closed"
+msgstr "Ihre Shops sind geschlossen"
+
+#: dashboard/src/data/neoHome.js:24
+msgid "Your shop is closed"
+msgstr "Ihr Shop ist geschlossen"
+
+#: dashboard/src/data/neoHome.js:28
+msgid "Your shop is open"
+msgstr "Ihr Shop ist offen"
+
+#: dashboard/src/data/takeover.js:20
+msgid "Your former shop is closed"
+msgstr "Ihr früherer Shop ist geschlossen"
+
+#: commera/api/admin/closure.py:77
+msgid "Choose a time still to come."
+msgstr "Wählen Sie einen Zeitpunkt in der Zukunft."
+
+#: dashboard/src/components/home/NeoShopDoor.vue:24
+msgid "Open the shops again"
+msgstr "Shops wieder öffnen"
+
+#: dashboard/src/components/home/NeoShopDoor.vue:24
+msgid "Open the shop again"
+msgstr "Shop wieder öffnen"
+
+#: dashboard/src/components/home/NeoShopDoor.vue:52
+msgid "Close the shop"
+msgstr "Shop schliessen"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:74
+msgid "Close the shops"
+msgstr "Shops schliessen"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:86
+msgid "Close the shop?"
+msgstr "Shop schliessen?"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:93
+msgid "The products and the cart close. The home page, the pages and the contact stay open, and so do the payments and the quotes under way."
+msgstr "Die Produkte und der Warenkorb werden geschlossen. Startseite, Seiten und Kontakt bleiben offen, ebenso Zahlungen und laufende Offerten."
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:96
+msgid "Which shop"
+msgstr "Welcher Shop"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:103
+msgid "The {0} shops"
+msgstr "Die {0} Shops"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:129
+msgid "I open it again myself"
+msgstr "Ich öffne ihn selbst wieder"
+
+#: dashboard/src/data/closure.js:23
+msgid "Closed until {0}"
+msgstr "Geschlossen bis {0}"
+
+#: dashboard/src/data/closure.js:29
+msgid "Your website is offline: its shop is closed with it. Put the website online to open the shop."
+msgstr "Ihre Website ist offline: Ihr Shop ist damit geschlossen. Schalten Sie die Website online, um den Shop zu öffnen."
+
+#: dashboard/src/data/closure.js:30
+msgid "Your website is in maintenance: its shop is closed with it. Put the website online to open the shop."
+msgstr "Ihre Website ist in Wartung: Ihr Shop ist damit geschlossen. Schalten Sie die Website online, um den Shop zu öffnen."
+
+#: dashboard/src/data/closure.js:31
+msgid "Visitors read your message instead of the products and the cart, until you open the shop again."
+msgstr "Besucher lesen Ihre Nachricht statt der Produkte und des Warenkorbs, bis Sie den Shop wieder öffnen."
+
+#: dashboard/src/data/closure.js:32
+msgid "It opens again by itself on {0} at {1}. Visitors read your message instead of the products and the cart."
+msgstr "Er öffnet sich am {0} um {1} von selbst wieder. Bis dahin lesen Besucher Ihre Nachricht statt der Produkte und des Warenkorbs."
+
+#: commera/guest_gates.py
+msgid "Your order was not placed."
+msgstr "Ihre Bestellung wurde nicht aufgegeben."

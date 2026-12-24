@@ -10,9 +10,9 @@ from ipaddress import ip_address
 import frappe
 from frappe import _
 from frappe.model.rename_doc import rename_doc
-from frappe.utils import cint, cstr, get_datetime, get_url, now_datetime, strip_html, today
+from frappe.utils import cint, cstr, get_url, now_datetime, strip_html, today
 
-from commera import guest_gates, shop_catalogue
+from commera import closure, guest_gates, shop_catalogue
 from commera import shop as shops
 from commera.api.admin.orders import WEB_ORDER_FILTERS
 from commera.b2b import quote_settings
@@ -28,8 +28,6 @@ PAGE = shops.PAGE
 LISTING = shops.LISTING
 # The theme's field that keeps a page of the site for one shop.
 PAGE_SHOP = "neo_website_profile"
-STATES = ("online", "offline", "maintenance")
-MESSAGE_MAX = 500
 # The width of the record's name.
 TITLE_MAX = 140
 FIELDS = ("title", "domain", "audience", "groups", "new_account_group", "price_list", "hide_prices")
@@ -68,16 +66,6 @@ def read_json(value, kind: type):
 	return value
 
 
-def read_moment(value: str):
-	"""The theme refuses an hour already past."""
-	if not cstr(value).strip():
-		return None
-	try:
-		return get_datetime(value)
-	except (ValueError, OverflowError, frappe.ValidationError):
-		frappe.throw(_("What was sent cannot be read."))
-
-
 def get_profile_doc(shop: str, for_update: bool = False):
 	require_theme()
 	if not shop or not frappe.db.exists(PROFILE, shop):
@@ -89,17 +77,14 @@ def get_profile_doc(shop: str, for_update: bool = False):
 
 
 def state_of(doc) -> str:
-	if not cint(doc.get("enabled")) or not cint(doc.get("website_online")):
-		return "offline"
-	return "maintenance" if is_closed(doc) else "online"
+	"""open, closed, or what closes it with its website: offline, maintenance."""
+	found = closure.find(doc)
+	states = {closure.SITE_OFFLINE: "offline", closure.SITE_MAINTENANCE: "maintenance"}
+	return states.get(found.by, "closed") if found else "open"
 
 
 # What a shop does is its own choice or the one made for every shop at once (guest_gates.py): its sheet shows what
 # applies there.
-
-
-def is_closed(doc) -> bool:
-	return shops.is_closed_for_now(doc) or guest_gates.is_in_maintenance()
 
 
 def hides_prices(doc) -> bool:
@@ -120,12 +105,11 @@ def new_account_field(doc) -> str:
 
 
 def get_store_wide() -> list[str]:
-	"""What is decided for the whole store, that no shop can leave by its own sheet: the shops all closed, the online
-	purchase switched off (both in the Website space), the prices shown to nobody."""
+	"""What is decided for the whole store, that no shop can leave by its own sheet: the online purchase switched off (in
+	the Website space), the prices shown to nobody."""
 	return [
 		key
 		for key, applies in (
-			("maintenance", guest_gates.is_in_maintenance()),
 			("buying", guest_gates.is_purchase_switched_off()),
 			("hide_prices", guest_gates.shows_no_price()),
 		)
@@ -201,6 +185,7 @@ def summary(doc) -> dict:
 		"catalogue": "chosen" if chosen else "all",
 		"products": count_products(doc.name, chosen),
 		"state": state_of(doc),
+		"closed": closure.describe(doc),
 		"domain_state": domain_state_of(doc),
 		"domain_checked_on": cstr(doc.get("dns_checked_on") or "") or None,
 	}
@@ -242,6 +227,7 @@ def detail(doc) -> dict:
 	languages = [row.language for row in doc.get("site_languages") or [] if cint(row.enabled)]
 	return {
 		**summary(doc),
+		"last_message": closure.get_last_message(doc),
 		"https": doc.get("ssl_status") == "Active",
 		"new_account_group": doc.get(new_account_field(doc)) or None,
 		"login_required": bool(cint(doc.get(shops.LOGIN_FIELD)))
@@ -253,11 +239,6 @@ def detail(doc) -> dict:
 		"home_page_title": title,
 		"languages": [get_name_in(code, frappe.local.lang) for code in languages],
 		"language_codes": languages,
-		"maintenance": {
-			"on": is_closed(doc),
-			"message": doc.get("maintenance_message") or "",
-			"ends": cstr(doc.get("maintenance_ends") or "") or None if is_closed(doc) else None,
-		},
 		"card": card_of(doc),
 		"view_url": f"https://{domain}" if domain else None,
 	}
@@ -424,6 +405,17 @@ def set_hidden_prices(doc, hidden) -> None:
 	doc.hide_price_for_guest = cint(hidden)
 
 
+def require_a_main_shop() -> None:
+	"""An address that is no shop of the list has only the rule of the whole store: it would open to everyone."""
+	if not frappe.db.exists(PROFILE, {"is_default": 1, "enabled": 1}):
+		frappe.throw(
+			_(
+				"This rule covers the whole store, and no shop is the main one: the store's own address would lose it. "
+				"Choose the main site first, in the Website space."
+			)
+		)
+
+
 def leave_the_rules_of_the_store(values: dict) -> None:
 	"""A rule the old shop had for everything it sold holds for every shop at once. The day one of them leaves it, each of
 	the others is given that rule and goes on as it was. A shop stricter than the rule leaves nothing."""
@@ -439,14 +431,7 @@ def leave_the_rules_of_the_store(values: dict) -> None:
 		given["hide_price_for_guest"], freed[guest_gates.PRICES_SHOWN] = 1, guest_gates.PRICES_EVERYONE
 	if not given:
 		return
-	if not frappe.db.exists(PROFILE, {"is_default": 1, "enabled": 1}):
-		# An address that is no shop of the list has only the rule of the whole store: it would open to everyone.
-		frappe.throw(
-			_(
-				"This rule covers the whole store, and no shop is the main one: the store's own address would lose it. "
-				"Choose the main site first, in the Website space."
-			)
-		)
+	require_a_main_shop()
 	for row in frappe.get_all(PROFILE, fields=["name", shops.BUYING_FIELD]):
 		own = dict(given)
 		if shops.BUYING_OPTIONS.get(row.get(shops.BUYING_FIELD), shops.ONLINE) != shops.ONLINE:
@@ -609,32 +594,16 @@ def save_shop(shop: str, values: dict | str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def set_shop_state(
-	shop: str, state: str | None = None, message: str | None = None, ends: str | None = None
-) -> dict:
-	"""Going online runs the theme's own guard. `ends`: the hour a closed shop opens again at by itself, in the site's time; ""
-	takes it back. No `state`: the words and the hour of a closed shop; one that opened again meanwhile stays open."""
+def put_site_online(shop: str | None = None) -> dict:
+	"""The website of a shop, offline since it was made, or in maintenance: the theme's own guard runs. Whether its shop is
+	closed is another switch (api/admin/closure.py). A site without shops of its own has the old shop's veil alone."""
 	check_write()
-	if state is not None and state not in STATES:
-		frappe.throw(_("A shop is online, offline or in maintenance."))
+	closure.lift_the_veil_of_the_old_shop()
+	if not shop:
+		return {"shop": None}
 	doc = get_profile_doc(shop, for_update=True)
-	if state is None:
-		if not shops.is_closed_for_now(doc):
-			return detail(doc)
-		state = "maintenance"
-	doc.website_online = int(state != "offline")
-	doc.maintenance_mode = int(state == "maintenance")
-	if state != "offline":
-		doc.enabled = 1
-	if state == "maintenance" and message is not None:
-		doc.maintenance_message = strip_html(cstr(message)).strip()[:MESSAGE_MAX]
-	if state != "maintenance":
-		doc.maintenance_ends = None
-	elif ends is not None:
-		doc.maintenance_ends = read_moment(ends)
-	elif shops.is_maintenance_over(doc):
-		# Closed again: the hour was that of the time before.
-		doc.maintenance_ends = None
+	doc.enabled = doc.website_online = 1
+	doc.maintenance_mode, doc.maintenance_ends = 0, None
 	doc.flags.ignore_permissions = True
 	doc.save()
 	return detail(frappe.get_doc(PROFILE, doc.name))

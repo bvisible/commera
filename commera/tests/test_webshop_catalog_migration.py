@@ -16,6 +16,7 @@ from frappe.website.serve import get_response
 from frappe.website.utils import cleanup_page_name
 
 from commera import guest_gates, merchant_feed_rules, old_addresses, webshop_migration
+from commera.closure import OF_ALL
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
 from commera.patches import copy_the_google_feed_of_the_webshop
 from commera.tests import test_payment_hooks as hooks  # //// Neoffice
@@ -227,7 +228,7 @@ class TestSettings(MigrationCase):
 		install_fields("shop_rules")
 		for closed, rule in (
 			("login_required_to_view_products", guest_gates.LOGIN_REQUIRED),
-			("maintenance_webshop", guest_gates.MAINTENANCE),
+			("maintenance_webshop", OF_ALL[0]),
 		):
 			with self.subTest(closed):
 				frappe.db.set_single_value("Commera Settings", "storefront_published", 0)

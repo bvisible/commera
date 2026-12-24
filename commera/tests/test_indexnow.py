@@ -145,7 +145,7 @@ class TestWhoIsTold(ShopScreenCase):
 		with patch("commera.indexnow_sending.is_storefront_published", return_value=True):
 			for closed in (
 				"shop.is_business_only",
-				"shop.is_in_maintenance",
+				"closure.find",
 				"guest_gates.requires_sign_in",
 			):
 				with self.subTest(closed), patch(f"commera.{closed}", return_value=True):
@@ -193,7 +193,9 @@ class TestTheSetting(ShopScreenCase):
 		self.assertRaises(frappe.PermissionError, search_engines.save_search_engines, on=1)
 
 
-class TestTheOtherAppsSitemaps(ShopScreenCase):  # role-check: ok a crawler reads the index, no quotation is made
+class TestTheOtherAppsSitemaps(
+	ShopScreenCase
+):  # role-check: ok a crawler reads the index, no quotation is made
 	def entries(self, **methods) -> list:
 		real_hooks, real_attr = frappe.get_hooks, frappe.get_attr
 

@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from werkzeug.wrappers import Response
 
+from commera import closure
 from commera.b2b.neo_settings import get_buyer_customer
 from commera.b2b.settings import get_b2b_context
 from commera.commera_b2b.partner_api import access
@@ -159,7 +160,9 @@ def get_account_menu() -> list[dict]:
 	if frappe.session.user == "Guest":
 		return []
 
-	pages = get_shop_pages()
+	from commera.neo_storefront_access import leads_to_an_open_page
+
+	pages, closed = get_shop_pages(), closure.is_closed()
 	entries = [_shop_entry("orders", pages)]
 	if "quotes" in pages:
 		entries.append(_shop_entry("quotes", pages))
@@ -192,7 +195,9 @@ def get_account_menu() -> list[dict]:
 
 	first_of_each_address = {}
 	for entry in entries:
-		first_of_each_address.setdefault(entry.route, entry)
+		# A shop closed for now shuts the pages that show its products: the wish list, the catalogues, the quick order.
+		if not closed or leads_to_an_open_page(entry.route):
+			first_of_each_address.setdefault(entry.route, entry)
 	return list(first_of_each_address.values())
 
 

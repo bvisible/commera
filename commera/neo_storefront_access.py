@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """What a closed shop leaves open: the pages of the site it lives in, the paths of the old shop, the search and the API; and
-the shop where one asks for a quote, or only looks."""
+the shop where one asks for a quote, or only looks. Whether it is closed for now is said by closure.py."""
 
 import functools
 import importlib
@@ -8,12 +8,12 @@ import posixpath
 from urllib.parse import quote, urlsplit
 
 import frappe
-from frappe.utils import cint, cstr, get_url
+from frappe.utils import cstr, get_url
 from frappe.website.page_renderers.not_found_page import NotFoundPage
 from frappe.website.utils import build_response
 from werkzeug.wrappers import Response
 
-from commera import dormant, guest_gates, shop
+from commera import closure, dormant, guest_gates, shop
 from commera import storefront_access as upstream
 from commera.b2b import visitor_request
 from commera.builder_themes.pages import is_builder_theme_path
@@ -44,13 +44,46 @@ OLD_SHOP_DOCTYPES = {"Website Item": "published", "Item Group": "show_in_website
 
 
 def get_closure() -> str | None:
-	"""Why this request gets a closed page: "unpublished", "maintenance", "login" (signed-in customers only) or None.
-	the last two are the merchant's choices (guest_gates.py); upstream knows "unpublished" alone."""
+	"""Why the shop does not open to this request: "closed" for now (closure.py), what get_standing_closure says, or None.
+	Closed comes first: the old shop, which sells while this one waits to be opened, is closed by the same switch."""
+	return closure.CLOSED if closure.is_closed() else get_standing_closure()
+
+
+def get_standing_closure() -> str | None:
+	"""Why a page that stays open in a shop closed for now would not open: "unpublished" (never opened, all upstream knows),
+	"login" (signed-in customers only) or None."""
 	if not upstream.is_storefront_published() and (
 		frappe.session.user == "Guest" or not has_app_permission()
 	):
 		return "unpublished"
-	return guest_gates.get_closure()
+	return "login" if guest_gates.asks_to_sign_in() else None
+
+
+def get_page_closure(path: str) -> str | None:
+	"""Why this request meets a closed page at the address `path` (storefront_access.PrivateStorefrontPage), or None."""
+	if get_closure() is None:
+		return None
+	reason = get_closure_at(get_asked_pages(path))
+	# A shop not taken over yet leaves the website's home and the sitemaps as they were.
+	return None if reason == "unpublished" and takeover.keeps(path) else reason
+
+
+def get_closure_at(pages: set[str]) -> str | None:
+	"""Why the shop does not open at an address, read as `pages`."""
+	if closure.is_closed() and any(
+		closure.closes(get_buying_page(page)) or is_old_shop_page(page) for page in pages
+	):
+		return closure.CLOSED
+	reason = get_standing_closure()
+	# The pages of the old shop too. Not while this one is not open yet: the old one may still sell.
+	if reason == "login" and any(map(is_old_shop_page, pages)):
+		return reason
+	if not any(map(is_shop_page, pages)) or (reason == "login" and stays_open(pages)):
+		return None
+	# A website beside a closed shop keeps its sitemap (site_sitemap.py).
+	if all(page.startswith("/sitemap") for page in pages) and has_site_pages():
+		return None
+	return reason
 
 
 def guard_api_request():
@@ -59,11 +92,16 @@ def guard_api_request():
 	upstream's lists. Runs after the API key check: an integration signed in by key is not a visitor."""
 	method = get_api_method()
 	kind = guest_gates.get_method_class(method)
+	# A shop closed for now refuses its signed-in customers too, and the old shop's calls whoever serves.
+	if guest_gates.sells(method, kind) and not guest_gates.ends_a_payment(method):
+		if closure.is_closed() or guest_gates.ends_the_cart_of_a_closed_shop(method):
+			guest_gates.refuse(closure.CLOSED, method)
 	if kind in (None, guest_gates.OPEN):
 		return
 	# Whoever paid before the shop closed sees the payment land: open for upstream too.
-	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_closure()):
-		guest_gates.refuse(reason)
+	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_standing_closure()):
+		if not guest_gates.ends_a_payment(method):
+			guest_gates.refuse(reason)
 	if kind == guest_gates.BUYING and not guest_gates.confirms_a_quote(method):
 		# quote requests, or a catalogue only. A cart that is a request stays open.
 		if guest_gates.takes_no_order() and not guest_gates.fills_a_request(method):
@@ -103,17 +141,18 @@ def install_site_search_guard():
 
 
 def install_old_shop_guards():
-	"""Two renderers of the old shop answer before any of ours, and step aside on a site that runs
-	Commera. Its /llms.txt names the categories and brands with their counts: not where the shop is closed. Its
-	maintenance page reads the old settings, which nobody opens again: Commera has its own (guest_gates.py). The veil
-	over the whole website stays the old shop's."""
+	"""The old shop's renderers answer before ours: on a site that runs Commera they step aside, for they name its products.
+	Its maintenance page closes the shop as closure.py does; the veil over the whole website stays the old shop's."""
 	for module, renderer, steps_aside in (
 		# the old shop goes on answering while its products wait to be taken over
 		(
 			"webshop.webshop.seo.llms",
 			"LlmsTxtRenderer",
-			lambda page: get_closure() is not None and not takeover.is_awaited(),
+			lambda page: closure.is_closed() or (get_closure() is not None and not takeover.is_awaited()),
 		),
+		("webshop.webshop.seo.feeds.google", "FeedRenderer", lambda page: closure.is_closed()),
+		("webshop.webshop.catalogue.feed", "FeedRenderer", lambda page: closure.is_closed()),
+		("webshop.webshop.partner_api.renderer", "PartnerApiRenderer", shuts_the_partner_api),
 		(
 			"webshop.webshop.page_renderers.maintenance_renderer",
 			"MaintenancePageRenderer",
@@ -126,6 +165,12 @@ def install_old_shop_guards():
 			continue
 
 
+def shuts_the_partner_api(page) -> bool:
+	from commera.commera_b2b.partner_api.renderer import is_shut  # the whole API, for the calls it gets
+
+	return is_shut(page)
+
+
 def install_guard(renderer, steps_aside):
 	"""Wrap a renderer of the old shop once per process; a site where Commera sleeps keeps it whole."""
 	can_render = renderer.can_render
@@ -134,7 +179,7 @@ def install_guard(renderer, steps_aside):
 
 	@functools.wraps(can_render)
 	def can_render_beside_commera(self):
-		return not (dormant.is_active() and steps_aside(self)) and can_render(self)
+		return can_render(self) and not (dormant.is_active() and steps_aside(self))
 
 	can_render_beside_commera.closes_the_shop = True
 	renderer.can_render = can_render_beside_commera
@@ -159,8 +204,8 @@ def stays_open(pages: set[str]) -> bool:
 
 def takes_account_requests() -> bool:
 	"""Whether a visitor of this shop finds the page where a professional asks for an account."""
-	closure = get_closure()
-	return closure is None or (closure == "login" and shop.is_business_only())
+	reason = get_standing_closure()
+	return reason is None or (reason == "login" and shop.is_business_only())
 
 
 def keep_open_links(items: list[dict]) -> list[dict]:
@@ -179,7 +224,7 @@ def leads_to_an_open_page(url: str) -> bool:
 	if address.netloc and address.netloc != urlsplit(get_url()).netloc:
 		return True
 	page = "/" + posixpath.normpath("/" + address.path.strip("/")).removesuffix(".html").strip("/")
-	return stays_open({page}) and not is_old_shop_page(page)
+	return get_closure_at({page}) is None
 
 
 def get_asked_pages(endpoint: str) -> set[str]:
@@ -265,24 +310,17 @@ BUYING_REASONS = frozenset({"quote", "catalogue", "prices", "business"})
 
 
 def render_closed_page(path: str, reason: str | None):
-	"""The one page a closed shop, a shop in maintenance and a shop that does not sell here answer with.
-	upstream has the "not open yet" page alone; the reasons after it are ours (guest_gates.py)."""
-	# a visitor of a shop in maintenance goes to the sign-in page when the merchant asked for it.
-	if (
-		reason == "maintenance"
-		and frappe.session.user == "Guest"
-		and cint(guest_gates.get_rule(guest_gates.MAINTENANCE_TO_LOGIN))
-	):
-		frappe.local.flags.redirect_location = "/login"
-		raise frappe.Redirect
-	maintenance = guest_gates.get_maintenance_context() if reason == "maintenance" else {}
+	"""The one page a shop closed for now, a shop not open yet and a shop that does not sell here answer with.
+	upstream has the "not open yet" page alone; the reasons after it are ours (closure.py, guest_gates.py)."""
+	words = closure.get_words() if reason == closure.CLOSED else {}
 	# prices shown to nobody: signing in would change nothing, the page gives the shop's contact.
 	no_price = reason == "prices" and guest_gates.shows_no_price()
 	html = frappe.get_template("templates/storefront_private.html").render(
 		{
 			# the shop's name, logo and icon: what stood here moved to its own function.
 			**get_closed_page_context(reason),
-			"maintenance": maintenance,
+			"closed": words,
+			"home_url": localized_url("/"),
 			# whom to ask, for a quote request and for prices shown to nobody.
 			"no_price": no_price,
 			"contact": get_contact() if reason in ("quote", "catalogue") or no_price else {},
@@ -295,13 +333,12 @@ def render_closed_page(path: str, reason: str | None):
 			else "",
 		},
 	)
-	# "login" and "prices" are a 403 (the page exists, for someone else), "quote" and "catalogue" a 404 (no such page here),
-	# "maintenance" a 503 for as long as asked, "unpublished" a 503 for a day.
-	# "business": closed to the visitor of a shop for businesses.
+	# 403: the page exists, for someone else (signed in, a business). 404: no such page here (quote, catalogue).
+	# 503: "closed" for as long as asked, "unpublished" for a day.
 	status = {"login": 403, "prices": 403, "business": 403, "quote": 404, "catalogue": 404}.get(reason, 503)
 	headers = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 	if status == 503:
-		headers["Retry-After"] = str(maintenance.get("retry_after", 86400))
+		headers["Retry-After"] = str(words.get("retry_after", 86400))
 	return build_response(path, html, status, headers)
 
 

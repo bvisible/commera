@@ -35,6 +35,7 @@ paths:
         "403": {description: "The access may not read the catalogue, or the key has no known owner (make a new key)."}
         "422": {description: A parameter is not one.}
         "429": {description: A quota is spent; see Retry-After.}
+        "503": {description: "The shop is closed for now (shop_closed); see Retry-After."}
   /products/{code}:
     get:
       summary: One product, with its description and its pictures.
@@ -44,6 +45,7 @@ paths:
         "200": {description: The product.}
         "401": {description: "The key is missing, wrong or no longer valid, or the person who made it is no longer one of the customer's users."}
         "404": {description: "The shop does not sell it, or it is a model: read its variants."}
+        "503": {description: "The shop is closed for now (shop_closed); see Retry-After."}
   /orders:
     get:
       summary: The orders of the key's owner made in the shop of the access.
@@ -113,6 +115,7 @@ paths:
         "415": {description: The body is not application/json.}
         "422": {description: "The order is refused; the code says why (invalid_order, invalid_address, reference_already_used, item_not_for_sale, out_of_stock, credit_limit_exceeded, idempotency_conflict, ...)."}
         "429": {description: A quota is spent; see Retry-After.}
+        "503": {description: "The shop is closed for now (shop_closed); see Retry-After."}
   /orders/{id}:
     get:
       summary: One order with its lines.
