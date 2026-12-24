@@ -45,6 +45,7 @@ site_paths=(
 	'commera/patches.txt'
 	'commera/patches/**'
 	'commera/hooks.py'
+	'commera/neoffice_*' # //// Neoffice — our hooks and our patches (neoffice_hooks.py, neoffice_patches.txt)
 	'commera/modules.txt'
 	'commera/install*.py'
 	'commera/migrate.py'
