@@ -24,6 +24,7 @@ from commera.abandoned_checkout.recovery import (
 	is_recovery_unsubscribed,
 )
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
+from commera.automation.compat import has_role_permission, render_flow_template
 from commera.discounts.codes import generate_codes, normalize_code, validate_code_count
 
 # //// Neoffice — a shop discount is a Pricing Rule, see GenerateDiscountCode.
@@ -34,28 +35,17 @@ from commera.order_access import get_order_email_origin
 # //// Neoffice — Frappe 15 has no automation engine; these actions run there as steps of Quest Automations
 # //// Neoffice — (quest_nodes.py), so the engine's names come from engine15.py on that version.
 if has_automation_engine():
-	from frappe.automation_engine.actions.base import AutomationAction as EngineAction
-	from frappe.automation_engine.actions.base import AutomationParamError, render_context, render_value
-
-	# //// Neoffice — Frappe's version-16 engine has neither of these two (only develop): ours until it does.
-	try:
-		from frappe.automation_engine.actions.base import has_role_permission, render_flow_template
-	except ImportError:
-		from commera.automation.engine15 import has_role_permission, render_flow_template
-	# //// Neoffice — nor the author's permissions on a step, which the actions below build on.
-	if hasattr(EngineAction, "permitted"):
-		AutomationAction = EngineAction
-	else:
-		from commera.automation.engine15 import with_author_permissions
-
-		AutomationAction = with_author_permissions(EngineAction, AutomationParamError)
+	from frappe.automation_engine.actions.base import (
+		AutomationAction,
+		AutomationParamError,
+		render_context,
+		render_value,
+	)
 else:
 	from commera.automation.engine15 import (
 		AutomationAction,
 		AutomationParamError,
-		has_role_permission,
 		render_context,
-		render_flow_template,
 		render_value,
 	)
 

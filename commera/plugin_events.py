@@ -16,6 +16,8 @@ from rq.job import JobStatus
 from commera.automation.events import emit_commerce_event
 from commera.discounts.allocations import get_allocations
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
+from commera.push import HANDLER as PUSH_HANDLER
+from commera.push import has_devices
 from commera.sdk import API_VERSION, STORE_ORDER_TYPE, as_plugin_user
 from commera.sdk.events import HANDLER_HOOKS, CommeraEvent
 from commera.webhooks import HANDLER as WEBHOOK_HANDLER
@@ -57,7 +59,7 @@ CHANGED_ITEMS_FLAG = "commera_changed_items"
 CHANGED_STOREFRONT_FLAG = "commera_changed_storefront"
 NOTIFICATIONS_HANDLER = "commera.notifications.send"
 # Each gets a lane of its own, so a webhook waiting on retries never holds back a customer email.
-OWN_LANE_HANDLERS = (NOTIFICATIONS_HANDLER,)
+OWN_LANE_HANDLERS = (NOTIFICATIONS_HANDLER, PUSH_HANDLER)
 
 
 def fire_event(
@@ -215,7 +217,9 @@ def get_handlers(hook: str, key: str) -> list[str]:
 	return [
 		handler
 		for handler in frappe.get_hooks(hook, {}).get(key, [])
-		if is_supported_app(get_handler_app(handler)) and (handler != WEBHOOK_HANDLER or is_subscribed(key))
+		if is_supported_app(get_handler_app(handler))
+		and (handler != WEBHOOK_HANDLER or is_subscribed(key))
+		and (handler != PUSH_HANDLER or has_devices())
 	]
 
 

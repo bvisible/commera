@@ -115,6 +115,7 @@ def get_boot():
 			"can_use_automations": has_automation_engine() or quest_flows.available(),
 			# //// Neoffice — on Frappe 15 an automation opens in the Quest editor (dashboard/src/router.js).
 			"quest_automations": not has_automation_engine() and quest_flows.available(),
+			# //// Neoffice — upstream also says here whether Insights is installed: its reports stay this dashboard's own screens.
 			"onboarding_pending": is_onboarding_pending(),
 			"cloud_settings": get_cloud_settings(),
 			# //// Neoffice — no settings to connect an AI agent (21.12.2026): Nora is the only one, so upstream's

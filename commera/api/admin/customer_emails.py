@@ -274,6 +274,7 @@ def get_question_answered_args() -> dict:
 	sample = get_back_in_stock_args()
 	return {
 		**sample,
+		# //// Neoffice — see above
 		"answer": _("Hello {0},").format(_("Sample Buyer")) + "\n\n" + _("Yes, it goes in the dishwasher."),
 		"question": _("Does it go in the dishwasher?"),
 	}

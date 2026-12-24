@@ -70,9 +70,12 @@ def validate_cart_stock(items: list | str):
 	return {"success": True}
 
 
-# Guests change size on the cart before signing in; this reads catalogue sizes, price and stock, all public.
+# Guests change size on the cart before signing in; this reads catalogue sizes, price and stock,
+# which are already public.
 # //// Neoffice — permission-check: ok public read (allow_guest) of a published page this shop sells.
-@frappe.whitelist(allow_guest=True)  # nosemgrep: guest-whitelisted-method
+@frappe.whitelist(  # nosemgrep: guest-whitelisted-method
+	allow_guest=True, methods=["GET", "POST"], rate_limit=None
+)
 def update_variant(product_name: str, size: str | None = None, variant: str | None = None):
 	# Guests can call this: an unpublished variant's sizes and prices stay hidden, as on the product page.
 	# //// Neoffice — several shops: nor does a shop price what it does not sell.

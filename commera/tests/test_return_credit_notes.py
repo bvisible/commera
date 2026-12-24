@@ -285,7 +285,7 @@ class TestReturnCreditNotes(IntegrationTestCase):
 			filters={"so_detail": sales_order.items[0].name, "docstatus": 1, "qty": ["<", 0]},
 			pluck="qty",
 		)
-		return sum(flt(qty) for qty in lines)
+		return sum(flt(qty) for qty in lines)  # //// Neoffice — Frappe 15 takes no aggregate as a field
 
 	def test_a_return_on_an_order_with_no_invoice_makes_no_credit_note(self):
 		sales_order = make_order()

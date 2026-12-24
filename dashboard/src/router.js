@@ -5,6 +5,7 @@ import { ia } from './ia/store'
 import { SETTINGS_TABS } from './ia/settings'
 import { attachSettingsRouter, DEFAULT_SETTINGS_TAB, failArrival, SETTINGS_ROUTE_NAME } from './ia/settingsRoute'
 
+//// Neoffice — upstream keeps here the reports of a site without Insights: ours are always these screens, see below.
 const routes = [
   { path: '/', name: 'Home', component: () => import('./pages/Home.vue') },
   { path: '/orders', name: 'Orders', component: () => import('./pages/Orders.vue') },
@@ -60,7 +61,9 @@ const routes = [
   { path: '/questions', name: 'Questions', component: () => import('./pages/Questions.vue') },
   // Overview is the dashboard, so /analytics itself holds nothing: it opens
   // the first report.
+  //// Neoffice — upstream shows Insights dashboards at these addresses: the reports stay this dashboard's own screens.
   { path: '/analytics', redirect: '/analytics/revenue' },
+  { path: '/analytics/sales', redirect: '/analytics/revenue' },
   { path: '/analytics/revenue', name: 'RevenueReport', component: () => import('./pages/analytics/Revenue.vue') },
   { path: '/analytics/inventory', name: 'InventoryReport', component: () => import('./pages/analytics/Inventory.vue') },
   { path: '/analytics/storefront', name: 'StorefrontReport', component: () => import('./pages/analytics/Storefront.vue') },

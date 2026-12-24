@@ -264,6 +264,78 @@ class TestPriceEditors(PublicPriceTestCase):
 
 			self.assertEqual(get_default_rates([item_code]), {item_code: 140}, label)
 
+	# //// Neoffice — added: upstream corrected these two in its Insights dashboards only (90e3eb760).
+	def test_the_stock_value_rate_is_for_one_stock_unit_of_an_item_sold_in_boxes(self):
+		by_the_piece = self.get_item_code(self.make_priced_variant("STOCKPIECE", default_rate=12))
+		self.sell_in_boxes(by_the_piece)
+		by_the_box = self.get_item_code(self.make_priced_variant("STOCKBOX", default_rate=None))
+		self.sell_in_boxes(by_the_box)
+		self.make_price(by_the_box, self.default_price_list, 100, uom="ZZ Box")
+
+		self.assertEqual(get_default_rates([by_the_piece, by_the_box]), {by_the_piece: 12, by_the_box: 10})
+
+	def test_the_stock_value_rate_reads_a_box_known_to_the_whole_site_only(self):
+		by_the_piece = self.get_item_code(self.make_priced_variant("STOCKLOOSE", default_rate=12))
+		by_the_crate = self.get_item_code(self.make_priced_variant("STOCKCRATE", default_rate=None))
+		crate = get_uom("ZZ Crate")
+		self.convert(crate, "Nos", 6)
+		# ERPNext 16 refuses to write such a price, but keeps those of before.
+		price = self.make_price(by_the_crate, self.default_price_list, 90)
+		frappe.db.set_value("Item Price", price, "uom", crate)
+		for item_code in (by_the_piece, by_the_crate):
+			frappe.db.set_value("Item", item_code, "sales_uom", crate)
+
+		rates = get_default_rates([by_the_piece, by_the_crate])
+
+		self.assertEqual(rates, {by_the_piece: 12, by_the_crate: 15})
+
+	def test_a_price_by_the_piece_is_left_alone_whatever_the_box_holds(self):
+		"""A crate only a third unit ties to the piece: ERPNext converts it, the query of the prices does not."""
+		item_code = self.get_item_code(self.make_priced_variant("STOCKTHIRD", default_rate=12))
+		crate, pallet = get_uom("ZZ Crate"), get_uom("ZZ Pallet")
+		self.convert(pallet, crate, 2)
+		self.convert(pallet, "Nos", 12)
+		frappe.db.set_value("Item", item_code, "sales_uom", crate)
+
+		self.assertEqual(get_default_rates([item_code]), {item_code: 12})
+
+	def test_the_stock_value_rate_of_a_list_whose_prices_follow_no_unit(self):
+		item_code = self.get_item_code(self.make_priced_variant("STOCKFLAT", default_rate=120))
+		self.sell_in_boxes(item_code)
+		frappe.db.set_value("Price List", self.default_price_list, "price_not_uom_dependent", 1)
+
+		self.assertEqual(get_default_rates([item_code]), {item_code: 12})
+
+	def convert(self, from_uom, to_uom, value):
+		category = frappe.db.get_value("UOM Category", {}) or make_uom_category()
+		factor = {"category": category, "from_uom": from_uom, "to_uom": to_uom, "value": value}
+		frappe.get_doc({"doctype": "UOM Conversion Factor", **factor}).insert(ignore_permissions=True)
+
+	def test_the_stock_value_rate_of_the_sizes_priced_on_their_template(self):
+		template = self.make_item("STOCKTEMPLATE")
+		sizes = [
+			self.get_item_code(self.make_priced_variant(label, default_rate=None))
+			for label in ("STOCKSIZEA", "STOCKSIZEB")
+		]
+		boxes = [
+			self.get_item_code(self.make_priced_variant(label, default_rate=None))
+			for label in ("STOCKSIZEC", "STOCKSIZED")
+		]
+		boxed_template = self.make_item("STOCKBOXTEMPLATE")
+		self.sell_in_boxes(boxed_template)
+		self.make_price(template, self.default_price_list, 275)
+		self.make_price(boxed_template, self.default_price_list, 100, uom="ZZ Box")
+		for size in boxes:
+			self.sell_in_boxes(size)
+		for parent, children in ((template, sizes), (boxed_template, boxes)):
+			frappe.db.set_value("Item", parent, "has_variants", 1)
+			for size in children:
+				frappe.db.set_value("Item", size, "variant_of", parent)
+
+		self.assertEqual(
+			get_default_rates([*sizes, *boxes]), dict.fromkeys(sizes, 275) | dict.fromkeys(boxes, 10)
+		)
+
 	def test_editing_the_price_of_today_updates_its_row(self):
 		route = self.make_priced_variant("TODAYEDIT", default_rate=100)
 		item_code = self.get_item_code(route)

@@ -209,7 +209,7 @@ def email_money(amount: float | None, currency: str | None = None) -> str:
 		return f"{currency}{NO_BREAK_SPACE}{digits}"
 	if digits != formatted:
 		return formatted
-	symbol = get_currency_symbol(currency).strip()
+	symbol = get_currency_symbol(currency).strip()  # //// Neoffice — see above
 	return f"{digits} {symbol}" if is_symbol_on_right(currency) else f"{symbol} {digits}"
 
 

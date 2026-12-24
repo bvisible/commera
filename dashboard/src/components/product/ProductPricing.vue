@@ -25,7 +25,9 @@ const receiveOpen = ref(false)
 const hasDiscount = ref(false) //// Neoffice — two price fields side by side take the room of two columns
 
 const size = computed(() => props.product.variants[0].sizes[0])
-const stockRows = computed(() => [{ id: size.value.item_code, title: props.product.title, onHand: size.value.stock ?? 0 }])
+const stockRows = computed(() => [
+  { id: size.value.item_code, title: props.product.title, onHand: size.value.stock ?? 0, level: size.value.restock_level },
+])
 
 // The page's Add stock (its header, Needs stock) opens this card's dialog.
 defineExpose({ openAddStock: () => (receiveOpen.value = true) })
@@ -53,11 +55,11 @@ defineExpose({ openAddStock: () => (receiveOpen.value = true) })
     <!-- //// Neoffice — the stock reads as the fields beside it. It opens its own small window: a count is saved at once. -->
       <div>
         <p class="m-0 mb-1.5 text-sm !leading-[15px] text-ink-gray-6">{{ __('In stock') }}</p>
+        <!-- //// Neoffice — upstream's class and `sentence` are left out: the field is drawn as a box -->
         <div class="neo-boxfield">
           <EditableStock
             :size="size"
             :title="product.title"
-            :level="product.restock_level"
             align="start"
             @saved="emit('received')"
           />
@@ -78,6 +80,6 @@ defineExpose({ openAddStock: () => (receiveOpen.value = true) })
     <!-- //// Neoffice — how it sells (ProductSelling) -->
     <slot />
 
-    <ReceiveStockDialog v-model:open="receiveOpen" :rows="stockRows" :level="product.restock_level" @received="emit('received')" />
+    <ReceiveStockDialog v-model:open="receiveOpen" :rows="stockRows" @received="emit('received')" />
   </ProductSection>
 </template>

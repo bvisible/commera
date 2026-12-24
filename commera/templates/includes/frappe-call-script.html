@@ -1,7 +1,7 @@
 {% set call_localization = localization if localization is defined else get_localization() -%}
 <script>
-    {# //// Neoffice — a language of the website profile is not one of Commera's: the page said the shop's own one here, and a customer who ordered from it was made in that one #}
     // API routes have no locale prefix, so carry the page's market and language explicitly.
+    {# //// Neoffice — a language of the website profile is not one of Commera's: the page said the shop's own one here, and a customer who ordered from it was made in that one #}
     function with_page_localization(url, args, method) {
         const page_context = {
             _lang: {{ (get_profile_page_language() or call_localization.language.code) | tojson }},

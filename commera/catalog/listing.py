@@ -295,7 +295,8 @@ def read_top_products(limit: int = TOP_PRODUCTS_LIMIT) -> dict:
 		.on(variant.name == color_size_item.parent)
 		.join(configurator)
 		.on(configurator.name == variant.configurator)
-		.select(configurator.item_template, Sum(sales_order_item.qty), revenue)
+		# //// Neoffice — the units of a box, as the best sellers of the reports count them (upstream: the box)
+		.select(configurator.item_template, Sum(sales_order_item.stock_qty), revenue)
 		.where(is_webshop_order(sales_order))
 		.where(sales_order.name.isin(get_permitted_orders_query(["name"])))
 		.groupby(configurator.item_template)
@@ -355,7 +356,7 @@ def read_top_products(limit: int = TOP_PRODUCTS_LIMIT) -> dict:
 				"name": row[0],
 				"title": items_by_name.get(row[0], {}).get("item_name") or row[0],
 				"image": covers.get(row[0]),
-				"units": cint(row[1]),
+				"units": flt(row[1], 2),  # //// Neoffice — part of a box when it is stocked by the box
 				"revenue": flt(row[2]),
 				"stock": sum(
 					stock_by_item_code.get(code, 0) for code in item_codes_by_template.get(row[0], [])
@@ -684,10 +685,7 @@ def get_low_stock_levels(item_codes) -> dict:
 	return levels
 
 
-def get_restock_level(item_codes):
+def get_shared_level(low_stock_levels: dict) -> int | None:
 	"""The level this product is called low at, or None when its sizes do not share one."""
-	if not item_codes:
-		return None
-
-	levels = set(get_low_stock_levels(item_codes).values())
+	levels = set(low_stock_levels.values())
 	return levels.pop() if len(levels) == 1 else None

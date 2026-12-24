@@ -1010,3 +1010,19 @@ class TestProductSalesAccess(ProductOnboardingTestCase):
 			get_product(self.item_template)["recent_sales"],
 			{"window_days": 30, "units_sold": 6, "order_count": 2, "revenue": 600},
 		)
+
+	# //// Neoffice — added
+	def test_home_and_the_product_page_count_the_units_a_box_holds(self):
+		from commera.catalog.detail import get_recent_product_sales
+		from commera.tests.test_admin_customers import make_customer, make_webshop_order
+
+		item_code = get_product_chain(self.item_template)["item_codes"][0]
+		order = make_webshop_order(make_customer(), item_code, qty=2, submit=True)
+
+		for stock_qty in (12, 0.25):  # two boxes of six, then three bottles of a box of twelve
+			with self.subTest(stock_qty=stock_qty):
+				order.items[0].db_set("stock_qty", stock_qty)
+				top = get_top_products(100)["products"]
+				best = next(row for row in top if row["name"] == self.item_template)
+				self.assertEqual(best["units"], stock_qty)
+				self.assertEqual(get_recent_product_sales([item_code])["units_sold"], stock_qty)

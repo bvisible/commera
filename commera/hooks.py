@@ -719,7 +719,15 @@ doc_events = {
 		"on_update_after_submit": "commera.utils.clear_pos_invoice_cache",
 		# //// Neoffice — upstream's "Commera Discount" hooks are gone with the doctype: a shop discount is a Pricing Rule (discounts/records.py).
 	},
+	"Automation Action": {
+		"validate": "commera.automation.compat.check_flow_author",
+		"before_discard": "commera.automation.compat.check_flow_author",
+		"on_trash": "commera.automation.compat.check_flow_author",
+	},
 	"Automation Flow": {
+		"validate": "commera.automation.compat.check_flow_author",
+		"before_rename": "commera.automation.compat.check_flow_author",
+		"before_discard": "commera.automation.compat.check_flow_author",
 		"on_update": "commera.automation.reference_flows.sync_abandoned_checkout_email_on_flow_update",
 	},
 	"Style Attribute Variant": {
@@ -1085,6 +1093,8 @@ ignore_links_on_delete = [
 	"Commera Event",
 	"Commera Event Delivery",
 	"Commera Webhook Log",
+	"Commera Push Device",
+	"Commera Push Log",
 	"Commera Return Request",  # //// Neoffice — it says what a buyer asked; it must never hold an order back
 	# //// Neoffice — a use leaves with its order (discounts/usage.py); it must never hold a record.
 	"Commera Discount Use",
@@ -1266,7 +1276,10 @@ extend_doctype_class = {
 before_tests = "commera.install.before_tests"
 
 # Run after a store order is confirmed and committed. Each gets the Sales Order name.
-commera_order_confirmed = ["commera.taxes.verification.schedule_gstin_check"]
+commera_order_confirmed = [
+	"commera.taxes.verification.schedule_gstin_check",
+	"commera.push.schedule_low_stock_check",
+]
 
 # Overriding Methods
 # ------------------------------
@@ -1334,7 +1347,12 @@ override_whitelisted_methods = {
 export_python_type_annotations = True
 
 # //// Neoffice — the journal of the partner API's calls is kept 30 days (commera_b2b/partner_api/journal.py)
-default_log_clearing_doctypes = {"Commera Event": 14, "Commera Webhook Log": 30, "Commera Partner Call": 30}
+default_log_clearing_doctypes = {
+	"Commera Event": 14,
+	"Commera Webhook Log": 30,
+	"Commera Push Log": 30,
+	"Commera Partner Call": 30,
+}
 
 scheduler_events = {
 	# Cron entries still only fire on the scheduler tick (scheduler_tick_interval, 4 minutes by default),

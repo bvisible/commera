@@ -62,6 +62,8 @@ API_CLASSES = {
 		# //// form's token alone gives nothing, the method that receives its answers has a class of its own.
 		"api.storefront.business_account.send_request",
 		"api.storefront.guest_forms.open_form",
+		# Asked by upstream's phone app before its sign-in: the shop's name, and no client, since none is registered here.
+		"api.mobile.get_client_id",
 		# The newsletter and an order a customer follows by the link of his email: they hold no catalogue.
 		"api.storefront.shop.confirm_newsletter_subscription",
 		"api.storefront.shop.subscribe_to_newsletter",

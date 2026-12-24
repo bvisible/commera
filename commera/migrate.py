@@ -96,6 +96,8 @@ def after_install():
 	ensure_storefront_search_index()
 	seed_default_storefront_language()
 	setup_robots_txt()
+	# //// Neoffice — upstream registers here the sign-in of its phone app, open to every site: ours is another app, and a
+	# //// shop lets no other one sign in with its accounts (commera/mobile.py is kept, never called).
 	seed_default_routes()
 	# //// Neoffice — Frappe 15 does not read the importable_doctypes hook: import the Shop Theme records ourselves.
 	frappe15.import_shop_themes()
@@ -144,6 +146,7 @@ def after_migrate():
 	populate_search_settings()
 	ensure_storefront_search_index()
 	setup_robots_txt()
+	# //// Neoffice — no sign-in for upstream's phone app here either, see after_install
 	seed_default_routes()
 	give_the_shop_a_theme()  # //// Neoffice — see the function
 	validate_plugins()

@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import cstr
 
 from commera.automation import follow_ups  # //// Neoffice — the emails after an order
+from commera.automation.compat import flow_written_by_commera
 from commera.automation.events import FOLLOW_UP_EVENT  # //// Neoffice
 from commera.automation.reference_flows import EVENT_MATCHED_CONDITION
 
@@ -439,7 +440,8 @@ def create_flow_from_template(template_id: str) -> dict:
 			"stop_on_error": 1,
 		}
 	)
-	flow.insert()
+	with flow_written_by_commera():
+		flow.insert()
 	return {"name": flow.name, "title": flow.title}
 
 

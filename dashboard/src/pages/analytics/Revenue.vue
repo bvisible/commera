@@ -25,9 +25,7 @@ const { range, compare, shop } = useListQuery({ range: 'Last 12 months', compare
 if (hasShops) loadShopsOnce() //// Neoffice
 if (!Object.hasOwn(REPORT_RANGES, range.value)) range.value = 'Last 12 months'
 
-// Same convention orders.get_overview and the Home screen use: a draft Cash-on-Delivery order is
-// still real revenue (see commera.api.admin.orders.is_webshop_order), so this never disagrees with
-// what the Orders list or the Home KPI strip report for the same window.
+// A draft Cash on Delivery order counts as revenue (is_webshop_order), as on Home and the Orders list.
 const reportRequest = useAdminRead('analytics.get_revenue_report', {
   params: () => ({ ...reportParams(range.value), ...(shop.value && { website_profile: shop.value }) }), //// Neoffice — one shop
   refetch: true,
@@ -204,9 +202,7 @@ const noRevenueState = {
               <ListCell><span class="text-base text-ink-gray-6 tabular-nums">{{ item.orders }}</span></ListCell>
               <ListCell><span class="text-base text-ink-gray-6 tabular-nums">{{ money(item.discounts) }}</span></ListCell>
               <ListCell>
-                <!-- Red is a warning, and a month that refunded nothing has nothing to warn about —
-                     twelve rows of ₹0 in red read as twelve problems on a store that never took a
-                     payment. -->
+                <!-- Red is a warning, so a month with no refunds stays gray. -->
                 <span
                   class="text-base tabular-nums"
                   :class="item.refunds ? 'text-ink-red-6' : 'text-ink-gray-6'"

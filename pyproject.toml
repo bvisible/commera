@@ -19,13 +19,11 @@ dependencies = [
 ]
 
 [tool.bench.frappe-dependencies]
-# //// Neoffice — upstream asks for Frappe 17 since 22.12.2026 (#900); this branch runs on Frappe 15, through commera/frappe15.py.
+# //// Neoffice — upstream asks for Frappe 17 since 22.12.2026 (#900), then for 16.68 (24.12.2026): this branch runs on Frappe 15,
+# //// through commera/frappe15.py, and our Frappe 16 is 16.67.
 frappe = ">=16.65.0,<18.0.0"
-erpnext = ">=16.0.0,<18.0.0"
-# //// Neoffice — upstream wrote ">=1.0.0.dev0", a PEP 440 string: `bench get-app` reads these ranges with semantic_version,
-# //// which refuses it ("Invalid simple block") and the app can no longer be installed (the Tests workflow died there on
-# //// 20.12.2026). The Builder fork we run has the develop API (page workspace) from 1.40.
-builder = ">=1.40.0,<2.0.0"
+erpnext = ">=16.55.0,<18.0.0"
+builder = ">=1.0.0-dev,<2.0.0"
 
 [tool.bench]
 validation-ignore = [

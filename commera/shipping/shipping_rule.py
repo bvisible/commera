@@ -35,11 +35,10 @@ class StoreShippingRule:
 
 		self.add_shipping_rule_to_tax_table(doc, shipping_amount)
 
-	# //// Neoffice — the `apply` above calls `get_net_total`, which no released ERPNext has (read in 15 and 16 on
-	# //// 23.12.2026). ERPNext's own answers where it has one; to remove once the one of the fleet does.
 	def get_net_total(self, doc):
-		parent = getattr(super(), "get_net_total", None)
-		return parent(doc) if parent else doc.base_net_total
+		# ERPNext 16 has no such method: its apply() reads the document's net total.
+		get_net_total = getattr(super(), "get_net_total", None)
+		return get_net_total(doc) if get_net_total else doc.base_net_total
 
 	# //// Neoffice — a line ticked « free » charges nothing, whatever amount was left in it: the shop says it is free.
 	def get_shipping_amount_from_rules(self, value):

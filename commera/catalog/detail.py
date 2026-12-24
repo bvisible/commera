@@ -6,7 +6,7 @@ from frappe import _
 from frappe.utils import add_days, create_batch, nowdate
 from frappe.utils.data import cstr, flt
 
-from commera.catalog.listing import get_restock_level, get_size_stock
+from commera.catalog.listing import get_low_stock_levels, get_shared_level, get_size_stock
 from commera.catalog.options import (
 	get_current_options,
 	get_size_attribute,  # //// Neoffice — a product in "Taille" is sorted as that attribute lists its values
@@ -110,7 +110,7 @@ def build_product_detail(item_template: str) -> dict:
 	prices_by_item_code = get_size_prices(item_codes)
 	stock_by_item_code = get_size_stock(item_codes)
 	specs_by_item_code = get_shipping_specs(item_codes)
-	restock_level = get_restock_level(item_codes)
+	low_stock_levels = get_low_stock_levels(item_codes)
 
 	sizes_by_variant = {}
 	for row in sizes:
@@ -129,6 +129,7 @@ def build_product_detail(item_template: str) -> dict:
 				"sale_rate": price.get("sale_rate"),
 				"stock": stock.get("stock", 0),
 				"committed": stock.get("committed", 0),
+				"restock_level": low_stock_levels.get(cstr(row.item_code)),
 				**{key: specs.get(key) for key in SPEC_KEYS},
 			}
 		)
@@ -163,7 +164,7 @@ def build_product_detail(item_template: str) -> dict:
 		"description": read_shown_description(item_template, template.description),
 		"disabled": bool(template.disabled),
 		"updated": template.modified,
-		"restock_level": restock_level,
+		"restock_level": get_shared_level(low_stock_levels),
 		"option_attribute": option_attribute,
 		"options": [{"attribute": attribute, "values": values} for attribute, values in options],
 		"can_edit_options": bool(template.has_variants and configurators)
@@ -244,7 +245,8 @@ def get_recent_product_sales(item_codes, window_days: int = 30) -> dict:
 			frappe.qb.from_(sales_order_item)
 			.join(sales_order)
 			.on(sales_order.name == sales_order_item.parent)
-			.select(sales_order_item.qty, sales_order_item.amount, sales_order.name)
+			# //// Neoffice — the units a box holds, as the stock beside them (upstream: the box)
+			.select(sales_order_item.stock_qty, sales_order_item.amount, sales_order.name)
 			.where(
 				(sales_order_item.item_code.isin(chunk))
 				& sales_order.name.isin(get_permitted_orders_query(["name"]))
@@ -256,7 +258,7 @@ def get_recent_product_sales(item_codes, window_days: int = 30) -> dict:
 
 	return {
 		"window_days": window_days,
-		"units_sold": sum(flt(row.qty) for row in rows),
+		"units_sold": sum(flt(row.stock_qty) for row in rows),  # //// Neoffice — see above
 		"order_count": len({row.name for row in rows}),
 		"revenue": sum(flt(row.amount) for row in rows),
 	}

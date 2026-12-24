@@ -29,13 +29,27 @@ class TestBestSellers(
 		self.addCleanup(frappe.set_user, "Administrator")
 
 	def sell(
-		self, qty, net, *, date=NOW[0], product=None, gross=None, order_type=STORE_ORDER_TYPE, **order
+		self,
+		qty,
+		net,
+		*,
+		date=NOW[0],
+		product=None,
+		gross=None,
+		per_box=1,
+		order_type=STORE_ORDER_TYPE,
+		**order,
 	) -> str:
 		"""An order of one line, and the item it sold; `product` makes that item one of its sizes."""
 		sales_order = make_order()
 		values = {"order_type": order_type, "transaction_date": date, **order}
 		frappe.db.set_value("Sales Order", sales_order.name, values)
-		amounts = {"qty": qty, "base_net_amount": net, "base_amount": gross or net}
+		amounts = {
+			"qty": qty,
+			"stock_qty": qty * per_box,
+			"base_net_amount": net,
+			"base_amount": gross or net,
+		}
 		line = sales_order.items[0]
 		frappe.db.set_value("Sales Order Item", line.name, amounts)
 		if product:
@@ -66,6 +80,13 @@ class TestBestSellers(
 		self.assertEqual(report["products"][0]["product"], shirt)
 		self.assertEqual(report["products"][0]["units"]["value"], 4)
 		self.assertEqual(report["products"][0]["revenue"]["value"], 200)
+
+	def test_a_box_counts_the_units_it_holds(self):
+		wine = self.sell(2, 240, per_box=6)
+		glass = self.sell(5, 25)
+
+		self.assertEqual(self.ranking(sort_by="units"), [wine, glass])
+		self.assertEqual(self.read()["products"][0]["units"]["value"], 12)
 
 	def test_an_amount_is_what_the_lines_brought_once_the_discounts_are_off(self):
 		self.sell(1, 80, gross=100)
