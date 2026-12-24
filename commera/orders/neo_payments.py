@@ -8,6 +8,7 @@ from frappe.query_builder.functions import Sum
 from frappe.utils.data import cstr, flt
 
 from commera.commera_loyalty.returns import GIVES_BACK
+from commera.orders.unpaid_returns import less_billed_again
 
 
 def add_hours(refunds: list[dict]) -> list[dict]:
@@ -23,16 +24,19 @@ def add_hours(refunds: list[dict]) -> list[dict]:
 	return refunds
 
 
-def read_taken_off(invoice_names: list[str], *, own: bool = False) -> dict[str, float]:
+def read_taken_off(
+	invoice_names: list[str], *, own: bool = False, whole: bool | None = None
+) -> dict[str, float]:
 	"""{invoice: what credit notes took off it, themselves or by a journal, less the points and card they
-	gave back}, in its currency. `own`: its own returns alone, whole: the credit of another sale paid for it."""
+	gave back unless `whole`}, in its currency. `own`: its own returns alone: the credit of another sale paid for it."""
+	whole = own if whole is None else whole
 	if not invoice_names:
 		return {}
 	ledger = frappe.qb.DocType("Payment Ledger Entry")
 	note, journal = frappe.qb.DocType("Sales Invoice").as_("note"), frappe.qb.DocType("Journal Entry")
 	# the journal of commera_loyalty/returns.py puts back on the invoice what the card and points took.
 	by_credit = (note.is_return == 1) | (journal.voucher_type == "Credit Note")
-	if not own and frappe.get_meta("Journal Entry").has_field(GIVES_BACK):
+	if not whole and frappe.get_meta("Journal Entry").has_field(GIVES_BACK):
 		by_credit |= journal[GIVES_BACK].isnotnull() & (journal[GIVES_BACK] != "")
 	taken = (
 		frappe.qb.from_(ledger)
@@ -54,7 +58,7 @@ def read_taken_off(invoice_names: list[str], *, own: bool = False) -> dict[str, 
 		.groupby(ledger.against_voucher_no, ledger.voucher_type, ledger.voucher_no)
 	).run(as_dict=True)
 	amounts = {}
-	for row in drop_the_credit_of_other_sales(taken) if own else taken:
+	for row in drop_the_credit_of_other_sales(taken, whole) if own else taken:
 		amounts[row.against_voucher_no] = amounts.get(row.against_voucher_no, 0) + flt(row.amount)
 	if not amounts:
 		return {}
@@ -71,8 +75,9 @@ def read_taken_off(invoice_names: list[str], *, own: bool = False) -> dict[str, 
 	}
 
 
-def drop_the_credit_of_other_sales(taken: list) -> list:
-	"""A journal can also spend, on this invoice, the credit note of another sale."""
+def drop_the_credit_of_other_sales(taken: list, whole: bool = True) -> list:
+	"""A journal can also spend, on this invoice, the credit note of another sale. Not `whole`: those that put the
+	points and card of a return back on it stay."""
 	journals = [row.voucher_no for row in taken if row.voucher_type == "Journal Entry"]
 	line, note = frappe.qb.DocType("Journal Entry Account"), frappe.qb.DocType("Sales Invoice")
 	own = (
@@ -85,10 +90,16 @@ def drop_the_credit_of_other_sales(taken: list) -> list:
 			.where(line.parent.isin(journals) & (note.is_return == 1))
 		).run()
 	)
+	gifts = set()
+	if journals and not whole and frappe.get_meta("Journal Entry").has_field(GIVES_BACK):
+		filters = {"name": ["in", journals], GIVES_BACK: ["is", "set"]}
+		gifts = set(frappe.get_all("Journal Entry", filters, pluck="name"))
 	return [
 		row
 		for row in taken
-		if row.voucher_type != "Journal Entry" or (row.voucher_no, row.against_voucher_no) in own
+		if row.voucher_type != "Journal Entry"
+		or row.voucher_no in gifts
+		or (row.voucher_no, row.against_voucher_no) in own
 	]
 
 
@@ -171,14 +182,16 @@ def read_note_journals(notes: list[str]) -> dict[str, list[set[str]]]:
 	return journals
 
 
-def read_credited_off(order_names: list[str], *, own: bool = False) -> dict[str, float]:
-	"""{order: what credit notes took off its invoices}: the buyer owes that much less."""
+def read_credited_off(
+	order_names: list[str], *, own: bool = False, whole: bool | None = None
+) -> dict[str, float]:
+	"""{order: what credit notes took off its invoices}: the buyer owes that much less. `own`, `whole`: read_taken_off."""
 	names = [cstr(name) for name in order_names if name]
 	if not names:
 		return {}
 	billed = {"sales_order": ["in", names], "docstatus": 1}
 	invoices = frappe.get_all("Sales Invoice Item", billed, pluck="parent", distinct=True)
-	taken = read_taken_off(invoices, own=own)
+	taken = read_taken_off(invoices, own=own, whole=whole)
 	if not taken:
 		return {}
 	rows = frappe.get_all(
@@ -194,4 +207,4 @@ def read_credited_off(order_names: list[str], *, own: bool = False) -> dict[str,
 		for order in {row.sales_order for row in lines} & set(names):
 			own = sum(abs(flt(row.base_net_amount)) for row in lines if row.sales_order == order)
 			credited[order] = credited.get(order, 0.0) + worth * (own / total if total else 0)
-	return credited
+	return less_billed_again(credited)

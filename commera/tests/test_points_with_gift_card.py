@@ -11,6 +11,7 @@ from erpnext.controllers.sales_and_purchase_return import make_return_doc
 from frappe import _
 from frappe.utils.data import add_days, flt, today
 
+from commera.api.admin.customers import get_customer
 from commera.checkout.payments import get_checkout_payment_methods, place_order
 from commera.commera_loyalty import earning, points, points_orders, returns
 from commera.compat import make_sales_invoice, make_sales_return
@@ -495,12 +496,40 @@ class TestAReturn(TogetherCase):
 			invoice.insert()
 			invoice.submit()
 		self.assert_owed(-(self.price - 60))
+		whole = get_customer(order.customer)["bought_this_year"]
+		self.assertEqual(whole, order.rounded_total or order.grand_total)
 		self.take_back(order)
 		self.assertEqual((self.used_on(order), balance_of(card)), (100, 25))
 		self.assert_owed(-(self.price - 60) / 2)
 		self.assertEqual(get_order_due(order), (self.price - 60) / 2)
+		self.assertEqual(get_customer(order.customer)["bought_this_year"], whole / 2, "the card's part, once")
 		self.take_back(order)
 		self.assertEqual(get_order_due(order), 0)
+		self.assertEqual(get_customer(order.customer)["bought_this_year"], 0)
+
+	def test_what_is_bought_goes_down_by_what_the_buyer_owed(self):
+		"""Points alone, then one bill for two orders, one of them paid in part by a card."""
+		order = self.order(200, mode=COD_PAYMENT_MODE)
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(order.name)
+			invoice.insert()
+			invoice.submit()
+		for left in (1, 0.5, 0):
+			bought = get_customer(order.customer)["bought_this_year"]
+			self.assertAlmostEqual(bought, (self.price - 10) * left, 2)
+			if left:
+				self.take_back(order)
+
+		first = self.order(card=self.card(50, SOLD), mode=COD_PAYMENT_MODE)
+		second = self.order(mode=COD_PAYMENT_MODE)
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(second.name, target_doc=make_sales_invoice(first.name))
+			invoice.insert()
+			invoice.submit()
+			save_credit_note(
+				invoice.name, {row.so_detail: 1 for row in invoice.items if row.sales_order == first.name}
+			)
+		self.assertAlmostEqual(get_customer(first.customer)["bought_this_year"], self.price * 1.5, 2)
 
 	def test_a_credit_note_cancelled_takes_again_what_it_gave(self):
 		for kind in (None, SOLD):

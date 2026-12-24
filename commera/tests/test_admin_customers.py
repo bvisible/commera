@@ -174,7 +174,9 @@ class TestCustomerProfile(IntegrationTestCase):
 	# //// Neoffice — added test: the head adds up to the totals under it, rounded to five centimes, less the refunds.
 	def test_bought_this_year_adds_up_the_totals_the_orders_show(self):
 		order = {"transaction_date": getdate(), "rounding_adjustment": -0.01}
-		rounded = frappe._dict(order, name="A", grand_total=251.01, base_grand_total=251.01, rounded_total=251)
+		rounded = frappe._dict(
+			order, name="A", grand_total=251.01, base_grand_total=251.01, rounded_total=251
+		)
 		abroad = frappe._dict(order, name="B", grand_total=100, base_grand_total=95, rounded_total=100)
 
 		# //// last year's order is left out
@@ -650,6 +652,8 @@ class TestCustomerSpent(IntegrationTestCase):
 		self.assertAlmostEqual(row["spent"], get_customer(self.customer)["spent"])
 		self.assertAlmostEqual(row["spent"], ITEM_RATE * 2.5)
 		self.assertEqual(row["orders"], 2)
+		# //// Neoffice — a credit note paid back in money comes off once, not with its refund too
+		self.assertAlmostEqual(get_customer(self.customer)["bought_this_year"], ITEM_RATE * 2.5)
 
 		user = make_staff_user(COMMERA_ADMIN)
 		visible_payment = frappe.db.get_value(

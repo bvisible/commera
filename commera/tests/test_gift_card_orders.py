@@ -12,13 +12,16 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.utils.data import flt
 
 from commera import refunds  # //// Neoffice
+from commera.api.admin.customers import get_customer, get_customers  # //// Neoffice
 from commera.api.admin.fulfilment import fulfil_items  # //// Neoffice
+from commera.api.admin.orders import get_order, get_orders  # //// Neoffice
 from commera.api.admin.payments import save_payment_integration
 from commera.api.orders import cancel_order, create_refund_payment_entry  # //// Neoffice
 from commera.checkout.payments import place_order  # //// Neoffice — moved by upstream
 from commera.commera_loyalty import emails, ledger
-from commera.compat import make_sales_return  # //// Neoffice
+from commera.compat import make_sales_invoice, make_sales_return  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE
+from commera.doc_events.delivery_note import save_credit_note  # //// Neoffice
 from commera.orders.invoicing import get_order_due  # //// Neoffice — moved by upstream
 from commera.orders.payments import describe_payment_state, read_paid_orders  # //// Neoffice
 from commera.shop_themes.orders_view import build_order_detail_view  # //// Neoffice
@@ -310,6 +313,76 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		)
 		self.assertEqual(refund["at"], given.creation)
 		self.assert_nothing_left_open(order)
+
+	def read_customer(self) -> tuple[dict, dict]:
+		"""The customer's page and their row in the list, which count the same orders the same way."""
+		customer = self.quotation.party_name
+		page = get_customer(customer)
+		[row] = [row for row in get_customers(search=customer)["customers"] if row["id"] == customer]
+		self.assertEqual(
+			(row["orders"], row["spent"], row["refunded_orders"]),
+			(page["orders"], page["spent"], page["refunded_orders"]),
+		)
+		repeats = [row["id"] for row in get_customers(search=customer, tab="repeat")["customers"]]
+		self.assertEqual(repeats, [customer] if page["paid_orders"] >= 2 else [])
+		return page, row
+
+	def test_the_customers_list_says_an_order_its_card_paid_is_paid(self):
+		"""The page said « All paid », the list « none paid » and the Repeat tab nothing."""
+		# The list does not show them before their first order.
+		before = get_customer(self.quotation.party_name)
+		for number in (1, 2):
+			self.quotation = self.create_cart_quotation()
+			order = self.place(self.sold_without_vat(self.total() + 10), "Gift Card")
+			page, row = self.read_customer()
+			self.assertEqual(
+				(page["paid_orders"], row["paid_by_card"]), (before["paid_orders"] + number, number)
+			)
+		self.assertEqual(page["spent"], before["spent"], "the card's money came in when the card was sold")
+		self.assertAlmostEqual(page["average_order"], self.total())
+		frappe.set_user(make_staff())
+		self.assertEqual(get_order(order.name)["customer_summary"]["paid_by_card"], 2)
+		frappe.set_user("Administrator")
+
+	def test_a_card_and_money_paid_ahead_leave_nothing_to_ask_for(self):
+		"""Each alone fell short of the total: the order stayed in « Unpaid », said paid."""
+		by_card = flt(self.total() * 0.4, 2)
+		order = self.place(self.sold_without_vat(by_card))
+		order.db_set("custom_ecommerce_payment_mode", GATEWAY)
+
+		def unpaid():
+			page = get_orders(status="unpaid", conditions=[["customer", "=", order.customer]])
+			return [row["name"] for row in page["orders"]]
+
+		self.assertEqual(unpaid(), [order.name])
+		with acting_as("accountant"):
+			rest = flt(self.total() - by_card, 2)
+			entry = get_payment_entry(
+				"Sales Order", order.name, party_amount=rest, bank_account=hooks.DEFAULT_CASH_ACCOUNT
+			)
+			entry.update({"reference_no": "ZZ-AHEAD", "reference_date": order.transaction_date})
+			entry.insert()
+			entry.submit()
+		self.assertEqual(unpaid(), [])
+
+	def test_what_a_card_paid_in_part_and_what_came_back_of_it_count_once(self):
+		by_card = flt(self.total() * 0.4, 2)
+		order = self.place(self.sold_without_vat(by_card))
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(order.name)
+			invoice.insert()
+			invoice.submit()
+		page, row = self.read_customer()
+		self.assertEqual((page["paid_orders"], page["partly_paid_orders"], row["paid_by_card"]), (1, 1, 1))
+		self.assertAlmostEqual(page["bought_this_year"], self.total())
+
+		for kept, paid in ((self.total() / 2, 1), (0, 0)):
+			with acting_as("accountant"):
+				save_credit_note(invoice.name, {row.so_detail: 1 for row in invoice.items})
+			page, row = self.read_customer()
+			self.assertEqual((page["paid_orders"], row["paid_by_card"]), (paid, paid))
+			self.assertEqual(page["refunded_orders"], 1 - paid)
+			self.assertAlmostEqual(page["bought_this_year"], kept, 2)
 
 	# //// Neoffice — goods a gift card paid for still leave when only the money part was given back.
 	def mixed_order(self):

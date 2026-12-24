@@ -11,7 +11,7 @@ from frappe.utils import get_fullname
 from frappe.utils.data import add_days, cint, cstr, flt, getdate, strip_html  # //// Neoffice
 
 from commera import telemetry
-from commera.api.admin import neo_orders  # //// Neoffice
+from commera.api.admin import neo_orders, paid_elsewhere  # //// Neoffice
 from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
@@ -279,7 +279,7 @@ def is_awaiting_payment(sales_order):
 		)  # //// Neoffice — PICKUP
 		& sales_order.name.notin(build_paid_orders_query())
 		& sales_order.name.notin(zero_due_orders_query())
-		& sales_order.name.notin(neo_orders.get_orders_paid_by_card())  # //// Neoffice
+		& paid_elsewhere.is_not_paid_elsewhere(sales_order)  # //// Neoffice
 	)
 
 
@@ -602,6 +602,7 @@ def get_customer_summary(customer: str) -> dict:
 		spent, refunded_orders = read_customer_payment_metrics_batch([customer]).get(customer, (0.0, 0))
 		summary["spent"] = spent
 		summary["refunded_orders"] = refunded_orders
+		paid_elsewhere.tell_card_orders_of(customer, summary)  # //// Neoffice
 	return summary
 
 

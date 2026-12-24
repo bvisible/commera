@@ -2,7 +2,7 @@
 """What a buyer reads of an order they collect in store: prepared, ready, collected; never packed, shipped, delivered."""
 
 from frappe import _
-from frappe.utils.data import cstr, flt
+from frappe.utils.data import cstr, flt, now_datetime
 
 from commera.commera_b2b.offline import PICKUP
 from commera.localization.formatter import Formatter
@@ -140,6 +140,39 @@ def describe_visit(key: str, place: dict | None, due: float) -> dict:
 		"later": " · ".join(later),
 		"due": due,
 	}
+
+
+def tell_visit(
+	order, key, place, due, collected_on, return_line, can_cancel, told: tuple
+) -> tuple[dict, tuple]:
+	"""(what the page says of the visit, its title, line and steps): those of `told` where this order has none of its own."""
+	from commera.shop_themes import orders_view as view  # imports this file
+
+	headline, subline, steps = told
+	since = order["stage"].get("since")
+	ready = (
+		f"{view.format_day_label(since, lowercase_relative=True)}, {view.format_time_label(since)}"
+		if since
+		else ""
+	)
+	collected = view.format_day_label(
+		collected_on, lowercase_relative=True, include_year=True, with_on_prefix=True
+	)
+	headline, subline = write_headline(key, ready, collected, return_line or "", can_cancel) or (
+		headline,
+		subline,
+	)
+	if key == "returned" and steps:
+		steps[0]["label"] = _("Collected", context="Store pickup")
+	elif key not in ("cancelled", "on_hold"):
+		dates = {"placed": order["placed_on"], "ready": since, "collected": collected_on}
+		written = {
+			step: view._format_stepper_timestamp(value, now_datetime(), show_time_today=step != "placed")
+			for step, value in dates.items()
+			if value
+		}
+		steps = build_steps(key, written)
+	return describe_visit(key, place, due), (headline, subline, steps)
 
 
 def write_note_headline(state: str, collected_on) -> str:

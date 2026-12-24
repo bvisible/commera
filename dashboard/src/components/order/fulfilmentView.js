@@ -196,6 +196,8 @@ export function deriveOrderFulfilmentStatus(order) {
 export function deriveOrderPaymentBadge(order) {
   const key = order?.payment_state?.key
   if (order?.state?.key === 'cancelled' && key === 'not_charged') return null
+  //// Neoffice — all of it came back before it was paid: it was badged « Payment due », with nothing to pay.
+  if (key === 'not_charged') return { label: order.payment_state.label, theme: 'gray' }
   if (key === 'refunded') return { label: __('Refunded'), theme: 'gray' }
   if (key === 'partially_refunded') return { label: __('Partly refunded'), theme: 'gray' }
   const due = orderDueAmount(order)

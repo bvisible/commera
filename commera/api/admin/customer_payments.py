@@ -7,6 +7,7 @@ from frappe.utils.data import flt
 from pypika import Case, Table
 from pypika.terms import ExistsCriterion, Function, Term
 
+from commera.api.admin import paid_elsewhere as elsewhere  # //// Neoffice
 from commera.api.admin.orders import build_order_receipts_query
 from commera.orders.payments import (
 	attach_refund_order,
@@ -38,6 +39,7 @@ def build_spent_term(customer):
 	return Coalesce(received, 0) - Coalesce(refunded, 0) - Coalesce(gateway_refunded, 0)
 
 
+@elsewhere.count_card_orders_too  # //// Neoffice — paid too, as the customer's page says it
 def build_paid_order_count_term(customer):
 	"""How many of a customer's orders are paid, as a subquery on `customer`."""
 	return build_order_count_among(customer, build_paid_orders_query())
@@ -67,7 +69,8 @@ def build_paid_orders_query(*, customers=None):
 def build_refunded_orders_query(*, customers=None):
 	"""Webshop orders that took payments and refunded all of them, as a subquery of order names."""
 	receipts = build_net_receipts_query(customers=customers)
-	return build_receipts_by_order_query(receipts).having(Sum(receipts.received) <= Sum(receipts.refunded))
+	by_order = elsewhere.leave_card_orders(build_receipts_by_order_query(receipts), receipts)  # //// Neoffice
+	return by_order.having(Sum(receipts.received) <= Sum(receipts.refunded))
 
 
 def build_receipts_by_order_query(receipts):
@@ -168,6 +171,7 @@ def build_customer_allocations_query(*, by_order=False, customers=None):
 	)
 	if by_order:
 		allocations = allocations.select(item.sales_order.as_("order_name")).groupby(item.sales_order)
+	allocations = elsewhere.add_advances(allocations, by_order=by_order, customers=customers)  # //// Neoffice
 	fields = [allocations.receipt, allocations.order_name] if by_order else [allocations.receipt]
 	return (
 		frappe.qb.from_(allocations)
