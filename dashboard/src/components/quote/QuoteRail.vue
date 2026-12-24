@@ -151,8 +151,7 @@ const cameFrom = computed(() =>
             <dd class="text-end text-ink-gray-8">{{ cameFrom }}</dd>
           </div>
           <div v-if="quote.sales_order" class="flex justify-between gap-2">
-            <!-- //// Neoffice — the context: alone, « Order » is the sort order of another app. -->
-            <dt class="text-ink-gray-6">{{ __('Order', null, 'A customer order') }}</dt>
+            <dt class="text-ink-gray-6">{{ __('Order') }}</dt>
             <dd>
               <router-link
                 :to="orderRoute(quote.sales_order)"

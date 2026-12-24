@@ -485,8 +485,7 @@ const sizeColumns = {
           <template v-if="selection.length">
             <span class="text-sm text-ink-gray-6 tabular-nums">{{ selectionLabel }}</span>
             <Button :label="__('Set price')" :loading="bulkRunning === 'Set price'" @click="openBulkPrice" />
-            <!-- //// Neoffice — the context: alone, the word is another app's. -->
-            <Button :label="__('Clear', null, 'A selection')" variant="ghost" :disabled="Boolean(bulkRunning)" @click="selection = []" />
+            <Button :label="__('Clear')" variant="ghost" :disabled="Boolean(bulkRunning)" @click="selection = []" />
           </template>
           <Dropdown v-else-if="isCompact && bulkEdits.length" :options="bulkEdits" align="start">
             <Button :label="__('Bulk edit')" icon-right="lucide-chevron-down" />
@@ -652,8 +651,7 @@ const sizeColumns = {
                 </span>
               </ListCell>
               <ListCell v-if="showsStatus">
-                <!-- //// Neoffice — the context: alone, the word is another app's. -->
-                <Badge v-if="item.is_published" :label="__('Live', null, 'Shown in the shop')" theme="green" variant="subtle" />
+                <Badge v-if="item.is_published" :label="__('Live')" theme="green" variant="subtle" />
                 <Tooltip v-else-if="item.blockers?.length" :text="item.blockers.join(', ')">
                   <Badge :label="__('Not published')" theme="gray" variant="subtle">
                     <template #suffix><span class="lucide-info size-3" aria-hidden="true" /></template>

@@ -1,5 +1,5 @@
 """The storefront's client dictionary: Frappe's UI strings with the merchant's Translation overrides.
-Record content stays out: it lives in Commera Content Translation and comes translated from the server."""
+Record content stays out: it lives in Content Translation and comes translated from the server."""
 
 import frappe
 from frappe import _

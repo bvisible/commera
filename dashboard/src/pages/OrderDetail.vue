@@ -201,8 +201,7 @@ const erpActions = [
 
 const moreActions = computed(() =>
   [
-    //// Neoffice — the context: alone, « Order » is the sort order of another app.
-    { group: __('Order', null, 'A customer order'), options: orderActions },
+    { group: __('Order'), options: orderActions },
     actionGroup.value,
     { group: 'ERPNext', hideLabel: true, options: erpActions },
   ].filter(Boolean),

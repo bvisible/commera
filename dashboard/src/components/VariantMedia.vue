@@ -267,7 +267,7 @@ function photoActions(image, index) {
           @keydown.alt.right.prevent="shiftPhoto(index, false, $event)"
         >
           <img :src="image" class="size-full object-cover" alt="" draggable="false" />
-          <Badge v-if="index === 0" class="absolute bottom-1 start-1" :label="__('Cover', null, 'The first photo of a product')" theme="gray" variant="solid" size="sm" /><!-- //// Neoffice — with its sense: another app translates the bare word as a lid -->
+          <Badge v-if="index === 0" class="absolute bottom-1 start-1" :label="__('Cover')" theme="gray" variant="solid" size="sm" />
           <!-- Touch has no hover, so on a phone the menu is visible from the start; from sm up it
                shows on hover and on keyboard focus, never invisible while focused. -->
           <Dropdown :options="photoActions(image, index)">

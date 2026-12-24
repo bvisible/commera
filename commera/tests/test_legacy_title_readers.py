@@ -1,5 +1,5 @@
 # //// Neoffice — our doctype is `Commera Content Translation` (upstream drops the prefix).
-"""Legacy pages and search read product titles from Commera Content Translation."""
+"""Legacy pages and search read product titles from Content Translation."""
 
 import json
 

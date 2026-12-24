@@ -1,5 +1,5 @@
 {#- //// Neoffice — added file (no upstream equivalent). What a gift card still holds after an order (commera_loyalty/emails.py). -#}
-{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- import "commera/templates/emails/macros.html" as email -%}
 {%- set headline = _("The card is used up") if used_up else _("{0} left on the card").format(left) -%}
 {%- call email.layout(headline, language) -%}
 {{ email.header(brand) }}

@@ -1,5 +1,5 @@
 {#- //// Neoffice — added file (no upstream equivalent): the store accepts a return request -#}
-{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- import "commera/templates/emails/macros.html" as email -%}
 {%- set asked = asked or {} -%}
 {%- call email.layout(_("Your return for order {0} is accepted.").format(order.name), language) -%}
 {{ email.header(brand, _("Order {0}").format(order.name)) }}

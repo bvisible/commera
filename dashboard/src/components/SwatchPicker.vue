@@ -16,8 +16,7 @@ const props = defineProps({
 const emit = defineEmits(['save', 'clear'])
 
 const TABS = [
-  //// Neoffice — the context: alone, the word is another app's.
-  { label: __('Solid', null, 'A colour without a pattern'), value: 'solid' },
+  { label: __('Solid'), value: 'solid' },
   { label: __('Pattern'), value: 'pattern' },
 ]
 

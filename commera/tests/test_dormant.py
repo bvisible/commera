@@ -172,7 +172,7 @@ class TestDormantSite(IntegrationTestCase):
 				source_of("www/storefront-cart.html")
 		with site_config(1):
 			self.assertIn(f"{os.sep}commera{os.sep}www{os.sep}", source_of("www/404.html"))
-			self.assertTrue(source_of("commera/templates/emails/commera_macros.html"))
+			self.assertTrue(source_of("commera/templates/emails/macros.html"))
 		frappe.local.jloader = None
 
 	def test_an_active_site_serves_the_web_pages_of_commera_before_those_of_the_other_apps(self):

@@ -110,8 +110,7 @@ const LABELS = {
   refunded: __('Refunded'),
   partially_refunded: __('Partly refunded'),
   partially_paid: __('Partly paid'),
-  //// Neoffice — the context: alone, the word is another app's.
-  unfulfilled: __('Unfulfilled', null, 'An order'),
+  unfulfilled: __('Unfulfilled'),
   fulfilled: __('Shipped'),
   partial: __('Partly fulfilled'),
   delivered: __('Delivered'),

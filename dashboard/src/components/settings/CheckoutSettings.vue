@@ -244,9 +244,8 @@ function openWorkflowEditor() {
         </SettingsRow>
 
         <template v-if="recoveryEnabled && !recovery.is_customized">
-          <!-- //// Neoffice — the context: alone, the word is another app's. -->
           <SettingsRow
-            :title="__('Send to', null, 'Who receives an e-mail')"
+            :title="__('Send to')"
             :description="__('Choose whether to email only marketing subscribers or anyone who enters an email at checkout.')"
           >
             <Select

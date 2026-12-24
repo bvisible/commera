@@ -2,7 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
-from bwh_payments_core.currency import get_minor_unit_exponent  # //// Neoffice — upstream's, for minor units
+from bwh_payments_core.currency import get_minor_unit_exponent
 from erpnext.accounts.utils import unlink_ref_doc_from_payment_entries
 from frappe import _
 from frappe.query_builder import Case

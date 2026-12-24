@@ -276,8 +276,7 @@ async function copyTracking() {
         rel="noopener"
         class="-me-[3px] inline-flex h-7 shrink-0 items-center gap-1 rounded px-2 text-sm text-ink-gray-8 hover:bg-surface-gray-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
       >
-        <!-- //// Neoffice — the context: alone, the word is another app's. -->
-        {{ __('Track', null, 'A parcel') }}<span class="lucide-arrow-up-right size-3.5" aria-hidden="true" />
+        {{ __('Track') }}<span class="lucide-arrow-up-right size-3.5" aria-hidden="true" />
       </a>
     </div>
 

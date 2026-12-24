@@ -113,8 +113,7 @@ async function setEnabled(email, enabled) {
           </div>
 
           <div class="ms-auto flex shrink-0 items-center gap-2">
-            <!-- //// Neoffice — "Open" alone is a state in another app's French ("Ouvert"); the verb needs its context. -->
-            <Button :label="__('Open', null, 'Button')" @click="openEmail = email" />
+            <Button :label="__('Open')" @click="openEmail = email" />
             <Tooltip
               v-if="email.always_on"
               :text="__('Always on: shoppers need it to sign in or open their order.')"

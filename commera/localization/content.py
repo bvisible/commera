@@ -1,4 +1,4 @@
-"""Translated record content, such as product titles, read from Commera Content Translation rows.
+"""Translated record content, such as product titles, read from Content Translation rows.
 These rows stay out of Frappe's Translation dictionary, so the per-request and browser dictionaries stay small."""
 
 import html
@@ -92,7 +92,7 @@ def register(
 	doctype: str, name: str, field: str, language: str, value: str, market: str | None = None
 ) -> str:
 	"""Write a translation of a record's field, shop-wide or for `market`, marked current against the
-	field's source now. Returns the Commera Content Translation name."""
+	field's source now. Returns the Content Translation name."""
 	key = {
 		"reference_doctype": doctype,
 		"reference_name": name,

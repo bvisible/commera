@@ -130,12 +130,14 @@ def hide_templates():
 	import frappe.utils.jinja as jinja
 	from jinja2 import BaseLoader, TemplateNotFound
 
+	from commera.neoffice_templates import NAMES_OF_OTHER_APPS, OwnTemplates
+
 	class SleepingLoader(BaseLoader):
 		def __init__(self, loader):
 			self.loader = loader
 
 		def get_source(self, environment, template):
-			if is_active():
+			if is_active() and template not in NAMES_OF_OTHER_APPS:
 				return self.loader.get_source(environment, template)
 			raise TemplateNotFound(template)
 
@@ -148,9 +150,12 @@ def hide_templates():
 		loader = original()
 		if not getattr(loader, "commera_dormant", False):
 			loader.loaders[:] = [
-				SleepingLoader(each) if getattr(each, "package_name", None) == APP else each
+				SleepingLoader(OwnTemplates(each)) if getattr(each, "package_name", None) == APP else each
 				for each in loader.loaders
 			]
+			for each in loader.loaders:
+				if APP in getattr(each, "mapping", {}):
+					each.mapping[APP] = OwnTemplates(each.mapping[APP])
 			loader.commera_dormant = True
 		return loader
 

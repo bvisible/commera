@@ -1,4 +1,5 @@
 import { bootValue } from './boot.js'
+import { withMeanings } from './neofficeWords.js' //// Neoffice
 
 // Filled by loadTranslations() before the app modules load, because their module-level labels call `__()`.
 const messages = {}
@@ -19,7 +20,8 @@ const ENGLISH = {
   'Hi John, \n\nCan you please provide more details on this...': 'Write your message…',
 }
 
-export const __ = createTranslator(messages, ENGLISH)
+//// Neoffice — the bare « Open » is another app's word: each has the meaning it has here (neofficeWords.js).
+export const __ = withMeanings(createTranslator(messages, ENGLISH))
 
 export async function loadTranslations(fetchMessages = fetch) {
   const params = new URLSearchParams({ v: bootValue('translations_version', ''), lang: bootValue('lang', 'en') })

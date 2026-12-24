@@ -27,7 +27,6 @@ __all__ = ["API_VERSION", "STORE_ORDER_TYPE", "as_plugin_user", *MODULES]
 def as_plugin_user(app: str):
 	"""Act as Commera's plugin user, which holds every desk role, for a caller with no session of its own
 	such as a guest webhook. The only way an app escalates through the SDK."""
-	# //// Neoffice — every desk role but the server administrator's (plugin_events.WITHHELD_ROLES)
 	from commera.core import system_user_session
 	from commera.plugin_events import PLUGINS_USER
 

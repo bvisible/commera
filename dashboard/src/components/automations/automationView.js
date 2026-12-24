@@ -61,8 +61,7 @@ export const DOCTYPE_FILTER_OPTIONS = [
 
 export const DOCTYPE_LABELS = {
   'Commera Abandoned Checkout': __('Abandoned checkout'),
-  //// Neoffice — the context: alone, « Order » is the sort order of another app.
-  'Sales Order': __('Order', null, 'A customer order'),
+  'Sales Order': __('Order'),
   Customer: __('Customer'),
   //// Neoffice — the context: alone, « Review » is the review of another app, not a shop review.
   'Product Review': __('Review', null, 'Product review'),

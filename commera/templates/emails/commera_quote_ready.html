@@ -1,6 +1,5 @@
-{#- //// Neoffice — commera_macros.html is upstream's emails/macros.html: that bare name won another app's import. -#}
 {#- //// Neoffice — upstream says « custom pricing » to an approved wholesale buyer. Any buyer gets one here: what they are offered, the merchant's word, until when, and one button that opens the quote, accepts and pays it. -#}
-{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- import "commera/templates/emails/macros.html" as email -%}
 {%- call email.layout(_("Your quote {0} is ready.").format(quote.display_id), language) -%}
 {{ email.header(brand, _("Quote {0}").format(quote.display_id)) }}
 {%- call email.card(first=True) %}

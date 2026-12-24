@@ -1,4 +1,4 @@
-"""The patch that moves the Item Arabic name and description into Commera Content Translation."""
+"""The patch that moves the Item Arabic name and description into Content Translation."""
 
 import csv
 import io
@@ -174,7 +174,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 
 		rows = self.translations(kept.name)
 		self.assertEqual(rows["display_name"].translated_value, "قميص أخضر")
-		# Sanitised as a Commera Content Translation save sanitises it.
+		# Sanitised as a Content Translation save sanitises it.
 		self.assertNotIn("<script", rows["description"].translated_value)
 		self.assertEqual(self.translations(blank.name), {})
 		# The Item's own name was not copied over the kept translation, so the archive has it.
@@ -202,7 +202,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
 		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
-		self.assertIn("Commera Content Translation: 1.", log.error)
+		self.assertIn("Content Translation: 1.", log.error)
 		self.assertIn(archive.file_name, log.error)
 
 	def test_a_value_the_collation_treats_as_empty_is_still_archived(self):
@@ -247,7 +247,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 		self.assertEqual(sorted(parts), [[item] for item in loose])
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
 		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
-		self.assertIn("Commera Content Translation: 3.", log.error)
+		self.assertIn("Content Translation: 3.", log.error)
 		for name in files:
 			self.assertIn(name, log.error)
 

@@ -27,8 +27,7 @@ const emit = defineEmits(['clear', 'cancel'])
         class="-m-2 rounded p-2 text-sm text-ink-gray-6 underline decoration-outline-gray-3 underline-offset-2 hover:text-ink-gray-9 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 sm:m-0 sm:p-0"
         @click="emit('clear')"
       >
-        <!-- //// Neoffice — the context: alone, the word is another app's. -->
-        {{ __('Clear', null, 'A selection') }}
+        {{ __('Clear') }}
       </button>
     </p>
     <p v-else class="text-base font-medium text-ink-gray-8">{{ emptyTitle }}</p>

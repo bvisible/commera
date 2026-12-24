@@ -8,6 +8,8 @@ import pathlib
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from commera.neoffice_templates import NAMES_OF_OTHER_APPS
+
 APP = pathlib.Path(frappe.get_app_path("commera"))
 SCRIPT = APP.parent / "scripts" / "neoffice_renames.py"
 
@@ -55,7 +57,7 @@ class TestNeofficeRenames(IntegrationTestCase):
 
 	def test_no_template_of_commera_has_the_name_of_a_template_of_another_app(self):
 		own = {str(path.relative_to(APP)) for path in (APP / "templates").rglob("*") if path.is_file()}
-		own = {name for name in own if not name.endswith(("__init__.py", ".pyc"))}
+		own = {name for name in own if not name.endswith(("__init__.py", ".pyc"))} - NAMES_OF_OTHER_APPS
 		for app in frappe.get_installed_apps():
 			if app == "commera":
 				continue

@@ -109,8 +109,7 @@ const COMPACT_ROW_HEIGHT = 48
 // Date and Units drop below xl; below lg the id, date and both states stack under the customer.
 //// Neoffice — computed: nothing ships in the tab of the orders collected in store
 const columns = computed(() => [
-  //// Neoffice — the context: alone, « Order » is the sort order of another app.
-  { key: 'order', label: __('Order', null, 'A customer order'), width: { base: 'minmax(0,1fr)', lg: '10.5rem', xl: '11rem' } },
+  { key: 'order', label: __('Order'), width: { base: 'minmax(0,1fr)', lg: '10.5rem', xl: '11rem' } },
   { key: 'date', label: __('Date'), width: '5.5rem', hideBelow: 'xl', sortKey: 'date' },
   {
     key: 'customer',

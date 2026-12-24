@@ -1,4 +1,4 @@
-"""Shared steps of the patches that move legacy Arabic fields into Commera Content Translation rows:
+"""Shared steps of the patches that move legacy Arabic fields into Content Translation rows:
 the row writer and the private archive of the values a patch could not copy verbatim."""
 
 import csv
@@ -103,8 +103,7 @@ class Archive:
 		if not self.files:
 			return
 		message = (
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
-			f"{self.label} not copied into Commera Content Translation: {self.count}. "
+			f"{self.label} not copied into Content Translation: {self.count}. "
 			f"The values are in the private files {', '.join(self.files)} attached to {SETTINGS}."
 		)
 		frappe.log_error(self.title, message, SETTINGS, SETTINGS)

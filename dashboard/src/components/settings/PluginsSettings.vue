@@ -157,8 +157,7 @@ async function setStorefront(enabled) {
             variant="subtle"
             :label="__('{0} failed', [app.failed_deliveries])"
           />
-          <!-- //// Neoffice — "Open" alone is a state in another app's French ("Ouvert"); the verb needs its context. -->
-          <Button class="shrink-0" :label="__('Open', null, 'Button')" @click="openPlugin(app)" />
+          <Button class="shrink-0" :label="__('Open')" @click="openPlugin(app)" />
         </div>
       </div>
     </SettingsBody>

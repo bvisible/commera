@@ -126,7 +126,7 @@ async function toggleSettings() {
             class="shrink-0"
             variant="subtle"
             theme="green"
-            :label="__('Live', null, 'Shown in the shop') /* //// Neoffice — the context: alone, the word is another app's */"
+            :label="__('Live')"
           />
         </template>
       </div>

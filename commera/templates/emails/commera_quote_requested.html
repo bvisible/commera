@@ -1,5 +1,5 @@
 {#- //// Neoffice — added file (no upstream equivalent): the buyer's copy of what they asked (b2b/quote_emails.py). -#}
-{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- import "commera/templates/emails/macros.html" as email -%}
 {%- call email.layout(_("Your request {0} has been sent.").format(quote.display_id), language) -%}
 {{ email.header(brand, _("Request {0}").format(quote.display_id)) }}
 {%- call email.card(first=True) %}

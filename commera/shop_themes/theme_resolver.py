@@ -12,6 +12,7 @@ from jinja2.utils import LRUCache
 import commera.sdk
 from commera.localization import get_localization, get_request_path, get_route_path, url
 from commera.localization.routing import localize_path
+from commera.neoffice_templates import ask_for_lib  # //// Neoffice — see read_template_source
 from commera.shop_themes import schedule  # //// Neoffice — see ThemePageRenderer.render
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	get_render_theme_context,
@@ -367,7 +368,7 @@ def read_template_source(full_path):
 	else:
 		# nosemgrep: security.frappe-security-file-traversal
 		with open(full_path) as source_file:
-			source = source_file.read()
+			source = ask_for_lib(source_file.read())  # //// Neoffice — see neoffice_templates.py
 		if len(_template_source_cache) > 512:
 			_template_source_cache.clear()
 		_template_source_cache[full_path] = (modified_time, source)

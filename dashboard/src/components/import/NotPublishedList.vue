@@ -25,12 +25,11 @@ const emit = defineEmits(['open'])
           <div class="truncate text-base text-ink-gray-8">{{ product.title }}</div>
           <p class="text-p-sm text-ink-gray-6">{{ product.reasons.join(' · ') }}</p>
         </div>
-        <!-- //// Neoffice — "Open" alone is a state in another app's French ("Ouvert"); the verb needs its context. -->
         <Button
           class="shrink-0"
           variant="subtle"
           icon-right="lucide-chevron-right rtl:-scale-x-100"
-          :label="__('Open', null, 'Button')"
+          :label="__('Open')"
           :aria-label="__('Open {0}', [product.title])"
           @click="emit('open', product.item_template)"
         />
