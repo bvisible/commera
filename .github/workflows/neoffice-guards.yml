@@ -1,0 +1,28 @@
+# //// Neoffice — added file (no upstream equivalent)
+name: Neoffice guards
+# What we add to upstream's code only goes down, and each doctype of ours says why the ERP has none.
+# On a red run: `python3 scripts/neoffice_guards.py check` says which file or doctype, and what to do.
+on:
+  push:
+    branches: [version-15]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: neoffice-guards-${{ github.sha }}
+jobs:
+  guards:
+    # the robots push built files, translations and markers: none of it is weighed
+    if: github.actor != 'neoffice-fork-bot' && github.actor != 'neoffice-i18n-bot' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # the whole history, for the last commit of upstream we merged; the content of a file only when it is read
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: The guards see what they must refuse
+        run: python3 -m unittest scripts/test_neoffice_guards.py
+      - name: The weight on upstream, and the reason of each doctype
+        run: python3 scripts/neoffice_guards.py check
