@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.translate import print_language
 
 from commera.api.admin import abandoned_checkouts, automations
 from commera.automation import quest_flows, quest_nodes
@@ -243,6 +244,58 @@ class TestQuestAutomations(IntegrationTestCase):
 		paused = abandoned_checkouts.save_recovery_settings(enabled=False)
 		self.assertEqual((paused["enabled"], paused["flow_name"]), (False, saved["flow_name"]))
 		self.assertTrue(get_boot()["can_use_automations"])
+
+	def test_an_automation_of_a_colleague_is_published_once_the_administrator_agrees(self):
+		if not frappe.db.exists("Role", "Admin"):
+			frappe.get_doc({"doctype": "Role", "role_name": "Admin"}).insert(ignore_permissions=True)
+		administrator = self.make_user("zz-quest-admin@example.com", [COMMERA_ADMIN, "Automations", "Admin"])
+		frappe.set_user(self.owner)
+		name = automations.create_automation_from_template("post_delivery_review")["name"]
+		abandoned_checkouts.save_recovery_settings(enabled=False)
+
+		def asked():
+			listed = automations.get_automations()["automations"]
+			return [
+				next(row for row in listed if row["name"] == name)["ask_before_publishing"],
+				abandoned_checkouts.get_recovery_settings()["ask_before_publishing"],
+			]
+
+		self.assertEqual(asked(), [None, None])
+		frappe.set_user(administrator)
+		for question in asked():
+			self.assertIn("ZZ Quest", question)
+		with self.assertRaisesRegex(frappe.ValidationError, "ZZ Quest"):
+			automations.set_automation_enabled(name, 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "ZZ Quest"):
+			abandoned_checkouts.save_recovery_settings(enabled=True)
+
+		self.assertTrue(automations.set_automation_enabled(name, 1, take_over=1)["enabled"])
+		self.assertTrue(abandoned_checkouts.save_recovery_settings(enabled=True, take_over=1)["enabled"])
+		self.assertEqual(asked(), [None, None])
+
+	def test_the_reason_an_email_stayed_back_is_said_once(self):
+		run = {
+			"status": "succeeded",
+			"outputs": {
+				"quote": {"status": "Skipped", "detail": "Skipped: the quote is no longer open"},
+				"again": {"status": "Skipped", "detail": "Skipped: the quote is no longer open"},
+				"cart": {
+					"status": "Suppressed",
+					"detail": "Suppressed: Order already placed.",
+					"suppression_reason": "Order already placed.",
+				},
+				"steps of other apps": {"status": 200},
+				"nothing": None,
+			},
+		}
+
+		with print_language("en"):
+			said = quest_flows.why_kept_back(run)
+		self.assertEqual(said, "The quote is no longer open · Order already placed.")
+		self.assertEqual(quest_flows.status_of(run), "Skipped")
+		run["outputs"]["sent"] = {"status": "Sent"}
+		self.assertEqual(quest_flows.status_of(run), "Success")
+		self.assertIsNone(quest_flows.why_kept_back({"outputs": {"sent": {"status": "Sent"}}}))
 
 	def test_a_seller_without_the_quest_role_is_offered_no_automation(self):
 		frappe.set_user(self.seller_only)

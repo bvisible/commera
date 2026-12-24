@@ -43,6 +43,8 @@ RUN_STATUS = {
 	"needs_attention": "Failed",
 	"canceled": "Cancelled",
 }
+# What an email step answers when it wrote to nobody.
+KEPT_BACK = ("Skipped", "Suppressed")
 
 
 def available() -> bool:
@@ -73,6 +75,13 @@ def may_manage(row: dict) -> bool:
 	return may_manage(row)
 
 
+def take_over_question(row: dict | None) -> str | None:
+	"""What Quest asks before this account publishes a workflow of somebody else, which then runs with this account's rights."""
+	from quest_automations.access import take_over_warning
+
+	return take_over_warning(row) if row and may_manage(row) else None
+
+
 def require_manage(row: dict):
 	from quest_automations.access import require_manage
 
@@ -101,6 +110,13 @@ def is_shop_flow(definition: dict) -> bool:
 		if cstr(trigger.get("id")).startswith("commera_"):
 			return True
 	return any(cstr(item.get("operation")).startswith("commera_") for item in steps_of(definition))
+
+
+def workflows_without_their_runs() -> list[dict]:
+	"""`Store.list` reads up to a hundred runs of each workflow: too much for what a customer's record asks when it opens."""
+	from quest_automations.store import load, names
+
+	return [load(name) for name in names("Workflow", limit=0)]
 
 
 def shop_workflows() -> list[dict]:
@@ -172,14 +188,15 @@ def rows() -> list[dict]:
 			"last_run_at": None,
 			"last_run_status": None,
 			"is_abandoned_checkout_default": trigger.get("id") == RECOVERY_TRIGGER,
+			"ask_before_publishing": take_over_question(row),
 		}
 		if may_manage(row):
 			runs = sorted(store.runs(row["id"]), key=lambda run: run.get("created") or 0, reverse=True)
 			entry["run_count"] = len(runs)
-			entry["failed_count"] = sum(1 for run in runs if RUN_STATUS.get(run.get("status")) == "Failed")
+			entry["failed_count"] = sum(1 for run in runs if status_of(run) == "Failed")
 			if runs:
 				entry["last_run_at"] = local_time(runs[0].get("created"))
-				entry["last_run_status"] = RUN_STATUS.get(runs[0].get("status"))
+				entry["last_run_status"] = status_of(runs[0])
 		found.append(entry)
 	return found
 
@@ -193,21 +210,22 @@ def get_workflow(name: str) -> dict:
 	return row
 
 
-def set_enabled(name: str, enabled: bool) -> dict:
+def set_enabled(name: str, enabled: bool, take_over: bool = False) -> dict:
 	row = get_workflow(name)
 	store = get_store()
 	if enabled:
-		publish(store, row)
+		publish(store, row, take_over)
 	else:
 		store.pause(row["id"])
 	return next(entry for entry in rows() if entry["name"] == row["id"])
 
 
-def publish(store, row: dict):
+def publish(store, row: dict, take_over: bool = False):
+	"""`take_over`: the person answered yes to `take_over_question`. Without it Quest refuses, with that question."""
 	from quest_automations.core.definition import DefinitionError
 
 	try:
-		store.publish(row["id"], row["revision"])
+		store.publish(row["id"], row["revision"], take_over)
 	except DefinitionError as error:
 		frappe.throw(cstr(error))
 
@@ -238,16 +256,40 @@ def runs(name: str, start: int, page_length: int) -> dict:
 		page.append(
 			{
 				"name": run["id"],
-				"status": RUN_STATUS.get(run.get("status"), run.get("status")),
+				"status": status_of(run),
 				"reference_doctype": payload.get("reference_doctype") or payload.get("doctype"),
 				"reference_name": payload.get("reference_name") or payload.get("name"),
 				"started_at": local_time(run.get("created")),
 				"ended_at": local_time(run.get("claimed_at")) if done else None,
-				"error_summary": reasons.get(run.get("error"), run.get("error")),
+				"error_summary": reasons.get(run.get("error"), run.get("error")) or why_kept_back(run),
 				"creation": local_time(run.get("created")),
 			}
 		)
 	return {"automation": row["id"], "runs": page, "total": len(found)}
+
+
+def status_of(run: dict) -> str:
+	"""A run that ended without writing to anybody, though an email was due, is « Skipped », not a success."""
+	status = RUN_STATUS.get(run.get("status"), run.get("status"))
+	answers = [output.get("status") for output in outputs_of(run)]
+	if status == "Success" and "Sent" not in answers and any(answer in KEPT_BACK for answer in answers):
+		return "Skipped"
+	return status
+
+
+def why_kept_back(run: dict) -> str | None:
+	"""Why emails of this run did not leave. The steps keep their reasons in English, the language of the worker."""
+	reasons = []
+	for output in outputs_of(run):
+		if output.get("status") in KEPT_BACK:
+			detail = cstr(output.get("suppression_reason") or output.get("detail"))
+			reason = _(detail) if _(detail) != detail else _(detail.removeprefix("Skipped: "))
+			reasons.append(reason[:1].upper() + reason[1:])
+	return " · ".join(dict.fromkeys(reasons)) or None
+
+
+def outputs_of(run: dict) -> list[dict]:
+	return [output for output in (run.get("outputs") or {}).values() if isinstance(output, dict)]
 
 
 # Starter templates. Their ids, names and descriptions are upstream's (templates.py); the definitions are Quest's.
@@ -525,10 +567,11 @@ def recovery_config() -> dict:
 		"audience": audience,
 		"is_customized": customized,
 		"disabled_reason": None,
+		"ask_before_publishing": take_over_question(row),
 	}
 
 
-def save_recovery(enabled=None, delay_hours=None, audience=None) -> dict:
+def save_recovery(enabled=None, delay_hours=None, audience=None, take_over: bool = False) -> dict:
 	row = recovery_row()
 	if row:
 		require_manage(row)
@@ -555,7 +598,7 @@ def save_recovery(enabled=None, delay_hours=None, audience=None) -> dict:
 		)
 		row = store.save(new, row["id"], row["revision"]) if row else store.save(new)
 	if wanted and (changed or not was_active):
-		publish(store, row)
+		publish(store, row, take_over)
 	elif not wanted and was_active:
 		store.pause(row["id"])
 	return recovery_config()

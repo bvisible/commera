@@ -15,6 +15,7 @@ import { useAdminRead } from '../../data/api'
 // //// Neoffice — the recovery emails need Frappe 16's automation engine; who may ask for a quote, and its row of the menu.
 import { b2bEnabled, b2bQuotesEnabled, canUseAutomations } from '../../data/boot'
 import { pendingCustomerEmail } from '../../data/customerEmails'
+import { agreesToPublish } from '../../utils/agreesToPublish' //// Neoffice
 import { __ } from '../../data/translation'
 import { useSettingsTab } from '../../data/useSettingsTab'
 import { settings as settingsDialog } from '../../ia/settings'
@@ -75,8 +76,12 @@ async function saveRequesters(value) {
 }
 
 async function updateRecovery(patch, successMessage) {
+  //// Neoffice — a reminder of somebody else is published in this account's name once they agree
+  const question = (patch.enabled ?? recoveryEnabled.value) ? recovery.value?.ask_before_publishing : null
+  if (!(await agreesToPublish(__('Abandoned checkout emails'), question))) return
   savingRecovery.value = true
-  const updated = await abandonedCheckoutActions.call('save_recovery_settings', patch)
+  //// Neoffice — `take_over`: they agreed to the question above
+  const updated = await abandonedCheckoutActions.call('save_recovery_settings', { ...patch, take_over: question ? 1 : 0 })
   savingRecovery.value = false
   if (!updated) return
   recovery.value = updated

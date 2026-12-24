@@ -9,7 +9,8 @@ const go = () => {}
 const search = { label: 'Search', icon: 'lucide-search', shortcut: 'Mod+K', onClick: () => {} }
 
 test('every destination of the dashboard has a drawing the chrome knows, so a page added upstream is mapped on purpose', () => {
-  const destinations = CORE_SECTIONS.flatMap((section) => section.items).flatMap((item) => item.children ?? [item])
+  // Those of NAV_ITEMS too: a page the boot leaves out here (the automations, the questions) is a row at a merchant's.
+  const destinations = [...CORE_SECTIONS.flatMap((section) => section.items), ...Object.values(NAV_ITEMS)].flatMap((item) => item.children ?? [item])
   assert.ok(destinations.length >= 12)
   for (const item of destinations) {
     assert.notEqual(cockpitIcon(item), 'lucide-circle', `${item.label} (${item.to}) has no icon of its own in cockpitNav.js`)

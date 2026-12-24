@@ -22,6 +22,14 @@ test('a new question answers the open one "no", so no caller waits forever', asy
   assert.equal(await second, true)
 })
 
+//// Neoffice — see confirmTheme
+test('a yes that destroys nothing is not red, and the next question is red again', () => {
+  askConfirm({ ...question, confirmTheme: 'gray' })
+  assert.equal(confirmState.confirmTheme, 'gray')
+  askConfirm(question)
+  assert.equal(confirmState.confirmTheme, 'red')
+})
+
 test('a prompt is dirty only while its value differs from the one it opened with', async () => {
   const { askValue, isPromptDirty, promptState } = await import('../../src/utils/confirmDialog.js')
   askValue({ title: 'Low-stock level', label: 'Level', type: 'number', value: 5, confirmLabel: 'Save', submit: async () => true })

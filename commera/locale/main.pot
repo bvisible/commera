@@ -42517,7 +42517,7 @@ msgid "The order has no email address."
 msgstr ""
 
 #: commera/automation/follow_ups.py:60
-msgid "The buyer unsubscribed."
+msgid "The buyer refused these messages."
 msgstr ""
 
 #: commera/automation/follow_ups.py:62

@@ -23,6 +23,7 @@ import { shortDate } from '../data/format'
 import { __ } from '../data/translation'
 import { useResourceList } from '../data/useResourceList'
 import { ia } from '../ia/store'
+import { agreesToPublish } from '../utils/agreesToPublish' //// Neoffice
 import { askConfirm } from '../utils/confirmDialog'
 import { useCreateQuery } from '../utils/useCreateQuery'
 import { createWriteQueue } from '../utils/sequence'
@@ -137,11 +138,17 @@ const queueWrite = createWriteQueue()
 
 async function toggleEnabled(item, nextEnabled) {
   if (toggling[item.name]) return
+  if (nextEnabled && !(await agreesToPublish(item.title, item.ask_before_publishing))) return //// Neoffice
   toggling[item.name] = true
   let updated
   try {
+    //// Neoffice — `take_over`: they agreed to the question above
     updated = await queueWrite(() =>
-      automationActions.call('set_automation_enabled', { name: item.name, enabled: nextEnabled ? 1 : 0 }),
+      automationActions.call('set_automation_enabled', {
+        name: item.name,
+        enabled: nextEnabled ? 1 : 0,
+        take_over: item.ask_before_publishing ? 1 : 0,
+      }),
     )
   } finally {
     toggling[item.name] = false

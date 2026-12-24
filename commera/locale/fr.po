@@ -37683,8 +37683,8 @@ msgid "The buyer has ordered again."
 msgstr "L'acheteur a déjà repassé commande."
 
 #: commera/automation/follow_ups.py:60
-msgid "The buyer unsubscribed."
-msgstr "L'acheteur s'est désabonné."
+msgid "The buyer refused these messages."
+msgstr "L'acheteur a refusé ces messages."
 
 #: commera/automation/follow_ups.py:62
 msgid "The checkout did not tell this buyer that the shop may write to them, and they are not subscribed to the newsletter."
