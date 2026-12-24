@@ -4383,7 +4383,7 @@ msgstr "Chaque sélection d'article doit désigner une ligne de commande."
 
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:119
 msgid "Each one becomes a product that is not published yet. Prices and stock keep coming from ERPNext, and nothing in ERPNext changes."
-msgstr "Chacun devient un produit non encore publié. Les prix et les stocks continuent de venir d'ERPNext, et rien ne change dans ERPNext."
+msgstr "Le prix et le stock restent ceux de Neoffice. Rien n'est en ligne avant que vous le décidiez."
 
 #: dashboard/src/components/settings/webhooks/WebhookList.vue:75
 msgid "Each request is signed with the webhook's secret. Failed deliveries retry after 1, 5, 30, 120 and 360 minutes. After 10 failed attempts within 24 hours, Commera turns the webhook off."
@@ -4782,11 +4782,11 @@ msgstr "Détails de l'entrée"
 #. Payment Request'
 #: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:181
 msgid "ERPNext Payment Request"
-msgstr "Demande de paiement ERPNext"
+msgstr "Demande de paiement Neoffice"
 
 #: commera/product_collections.py:182
 msgid "ERPNext's preset collections could not be read."
-msgstr "Les collections prédéfinies d'ERPNext n'ont pas pu être lues."
+msgstr "Les collections prédéfinies de Neoffice n'ont pas pu être lues."
 
 #: commera/jobs.py:198
 #, python-brace-format
@@ -4823,7 +4823,7 @@ msgstr "Chaque article arrive non publié. Rien n'est mis en ligne tant que vous
 
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:274
 msgid "Every item ERPNext sells can come across."
-msgstr "Tous les articles qu'ERPNext vend peuvent être importés."
+msgstr "Tous les articles que Neoffice vend peuvent être importés."
 
 #: dashboard/src/pages/Customers.vue:186
 msgid "Every order except cancelled ones"
@@ -4867,7 +4867,7 @@ msgstr "Toutes les lignes de votre fichier sont ignorées. La vérification indi
 
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:227
 msgid "Every sales item in ERPNext is already a product."
-msgstr "Tous les articles de vente d'ERPNext sont déjà des produits."
+msgstr "Tous les articles de vente de Neoffice sont déjà des produits."
 
 #: dashboard/src/ia/productActions.js:72
 msgid "Every size of this product reads as Low stock on the Stock screen at or below this number. Nobody is notified."
@@ -5151,7 +5151,7 @@ msgstr "Corrigez les champs en surbrillance pour enregistrer."
 
 #: dashboard/src/components/import/steps/ErpnextRunStep.vue:47
 msgid "Fix the items below in ERPNext, then import them again."
-msgstr "Corrigez les articles ci-dessous dans ERPNext, puis importez-les à nouveau."
+msgstr "Corrigez les articles ci-dessous dans Neoffice, puis importez-les à nouveau."
 
 #: dashboard/src/components/import/steps/RunStep.vue:92
 msgid "Fix the rows below in your file, then import it again."
@@ -6126,7 +6126,7 @@ msgstr "Importer {0} produits ({1} variantes)"
 
 #: dashboard/src/components/import/steps/ErpnextRunStep.vue:75
 msgid "Importing your ERPNext items"
-msgstr "Import de vos articles ERPNext en cours"
+msgstr "Import de vos articles Neoffice en cours"
 
 #: dashboard/src/components/import/steps/RunStep.vue:101
 msgid "Importing your products"
@@ -7127,7 +7127,7 @@ msgstr "Le marché {0} est utilisé par {1} {2}. Désactivez le marché au lieu 
 #: commera/localization/market_setup.py:96
 #, python-brace-format
 msgid "Market {0} sells in {1}, but {2} keeps its accounts in {3}. ERPNext can invoice orders in {1} with {4} in Accounts Settings or a receivable account in {1}. Configure either route, or use {3}."
-msgstr "Le marché {0} vend en {1}, mais {2} tient ses comptes en {3}. ERPNext peut facturer les commandes en {1} avec {4} dans les Paramètres de comptes, ou avec un compte client en {1}. Configurez l'une de ces voies, ou utilisez {3}."
+msgstr "Le marché {0} vend en {1}, mais {2} tient ses comptes en {3}. Neoffice peut facturer les commandes en {1} avec {4} dans les Paramètres de comptes, ou avec un compte client en {1}. Configurez l'une de ces voies, ou utilisez {3}."
 
 #: commera/localization/market_setup.py:69
 #, python-brace-format
@@ -7694,7 +7694,7 @@ msgstr "Aucun commentaire ni e-mail pour l'instant."
 
 #: commera/install_analytics_demo_data.py:238
 msgid "No Company exists — run the ERPNext setup wizard first."
-msgstr "Aucune société n'existe : lancez d'abord l'assistant de configuration d'ERPNext."
+msgstr "Aucune société n'existe : lancez d'abord l'assistant de configuration de Neoffice."
 
 #: dashboard/src/components/customer/CustomerContact.vue:34
 msgid "No contact details on file."
@@ -8805,7 +8805,7 @@ msgstr "Ouvrir l'inventaire"
 
 #: dashboard/src/components/order/OrderTotals.vue:75
 msgid "Open the refund in ERPNext"
-msgstr "Ouvrir le remboursement dans ERPNext"
+msgstr "Ouvrir le remboursement dans Neoffice"
 
 #: dashboard/src/components/settings/LanguagesSettings.vue:202
 msgid "Open translations"
@@ -8825,7 +8825,7 @@ msgstr "Valeurs d'option"
 #. 'Gateway Payment Request'
 #: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:178
 msgid "Optional bridge to the ERPNext Payment Request when the flow is driven from Desk."
-msgstr "Pont facultatif vers la demande de paiement ERPNext lorsque le flux est piloté depuis le bureau."
+msgstr "Pont facultatif vers la demande de paiement Neoffice lorsque le flux est piloté depuis le bureau."
 
 #. Description of the 'llms.txt Notes' (Code) field in DocType 'Commera
 #. Settings'
@@ -9728,7 +9728,7 @@ msgstr "Choisissez la société pour laquelle votre boutique vend"
 
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:117
 msgid "Pick the items to bring in"
-msgstr "Choisissez les articles à importer"
+msgstr "Cochez les articles à mettre dans la boutique"
 
 #: commera/onboarding.py:246
 msgid "Pick the price list your store sells at"
@@ -12592,7 +12592,7 @@ msgstr "Configurer la livraison"
 #: commera/erpnext_import.py:58
 #, python-brace-format
 msgid "Set {0} in Commera Settings before importing items from ERPNext."
-msgstr "Définissez {0} dans Commera Settings avant d'importer les articles depuis ERPNext."
+msgstr "Définissez {0} dans Commera Settings avant d'importer les articles depuis Neoffice."
 
 #: dashboard/src/components/onboarding/steps/StepDone.vue:21
 msgid "Setting up your storefront"
@@ -13286,7 +13286,7 @@ msgstr "Aller au contenu"
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:110
 #, python-brace-format
 msgid "Skipped ({0})"
-msgstr "Ignorés ({0})"
+msgstr "Laissés de côté ({0})"
 
 #: commera/shipping/doctype/shipping_service/shipping_service.py:92
 #, python-brace-format
@@ -13947,7 +13947,7 @@ msgstr "Taxes non disponibles"
 #. Description of the 'Tax Template' (Link) field in DocType 'Commera Market'
 #: commera/commera_ecommerce/doctype/commera_market/commera_market.json:129
 msgid "Taxes on carts and orders in this market. Empty: ERPNext's tax rules, else the company's default template."
-msgstr "Taxes sur les paniers et commandes de ce marché. Vide : règles de taxes d'ERPNext, sinon le modèle par défaut de la société."
+msgstr "Taxes sur les paniers et commandes de ce marché. Vide : règles de taxes de Neoffice, sinon le modèle par défaut de la société."
 
 #. Description of the 'No Index' (Check) field in DocType 'Commera Collection'
 #. Description of the 'No Index' (Check) field in DocType 'Shop Web Page'
@@ -14353,7 +14353,7 @@ msgstr "Le sélecteur de thème unique pour tout le site. Laissez vide pour affi
 #: commera/api/admin/catalog.py:2178
 #, python-brace-format
 msgid "The options of product {0} come from its item attributes in ERPNext, so change them there"
-msgstr "Les options du produit {0} viennent de ses attributs d'article dans ERPNext : modifiez-les là-bas"
+msgstr "Les options du produit {0} viennent de ses attributs d'article dans Neoffice : modifiez-les là-bas"
 
 #: dashboard/src/components/order/HoldDialog.vue:32
 msgid "The package keeps its place. Release it to carry on where you left off."
@@ -14927,7 +14927,7 @@ msgstr "Ce lien de commande est ancien : l'adresse de livraison et les détails
 
 #: commera/api/admin/fulfilment.py:1333
 msgid "This order shares an invoice with another order. Record its payment in ERPNext."
-msgstr "Cette commande partage une facture avec une autre commande. Enregistrez son paiement dans ERPNext."
+msgstr "Cette commande partage une facture avec une autre commande. Enregistrez son paiement dans Neoffice."
 
 #: commera/shop_themes/orders_view.py:1096
 msgid "This order was cancelled before shipment"
@@ -15423,7 +15423,7 @@ msgstr "Activer"
 
 #: dashboard/src/components/import/steps/SourceStep.vue:16
 msgid "Turn the items you already sell in ERPNext into products."
-msgstr "Transformez en produits les articles que vous vendez déjà dans ERPNext."
+msgstr "Transformez en produits les articles que vous vendez déjà dans Neoffice."
 
 #. Label of the auto_disabled_at (Datetime) field in DocType 'Commera Webhook'
 #: commera/commera_ecommerce/doctype/commera_webhook/commera_webhook.json:86
@@ -22125,7 +22125,7 @@ msgstr "Afficher ses sous-catégories"
 
 # //// Neoffice
 msgid "This order holds money paid in advance and an invoice shared with another order: give it back in ERPNext."
-msgstr "Cette commande contient un montant payé d'avance et une facture partagée avec une autre commande : restituez-la dans ERPNext."
+msgstr "Cette commande contient un montant payé d'avance et une facture partagée avec une autre commande : restituez-la dans Neoffice."
 
 # //// Neoffice
 msgid "The provider has already sent {0} back: this entry has to keep that amount."
@@ -22137,7 +22137,7 @@ msgstr "Cette commande ne peut pas être annulée en ligne. Veuillez contacter l
 
 # //// Neoffice
 msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
-msgstr "Ce client a un montant qui n'est lié à aucune commande ni à aucune facture : {0}. Rapprochez-le dans ERPNext, puis réessayez."
+msgstr "Ce client a un montant qui n'est lié à aucune commande ni à aucune facture : {0}. Rapprochez-le dans Neoffice, puis réessayez."
 
 # //// Neoffice
 msgid "Freed by a Cancelled Order"
@@ -22672,7 +22672,7 @@ msgstr "L'URL de rappel doit utiliser https:// lorsque le mode test est désacti
 #: commera/api/admin/fulfilment.py:302
 #, python-brace-format
 msgid "Cancel Packing Slip {0} in ERPNext before unpacking this package."
-msgstr "Annulez le Packing Slip {0} dans ERPNext avant de déballer ce colis."
+msgstr "Annulez le Packing Slip {0} dans Neoffice avant de déballer ce colis."
 
 #: dashboard/src/components/order/PackageCard.vue:152
 msgid "Cancel shipment"
@@ -22686,12 +22686,12 @@ msgstr "Annulez l'envoi {0} auprès du transporteur avant de modifier ce colis."
 #: commera/api/admin/fulfilment.py:368
 #, python-brace-format
 msgid "Cannot change items linked to draft Packing Slip {0}. Update or delete it in ERPNext first."
-msgstr "Impossible de modifier les articles liés au Packing Slip brouillon {0}. Mettez-le à jour ou supprimez-le d'abord dans ERPNext."
+msgstr "Impossible de modifier les articles liés au Packing Slip brouillon {0}. Mettez-le à jour ou supprimez-le d'abord dans Neoffice."
 
 #: commera/api/admin/fulfilment.py:361
 #, python-brace-format
 msgid "Cannot change items packed on Packing Slip {0}. Cancel it in ERPNext first."
-msgstr "Impossible de modifier les articles emballés sur le Packing Slip {0}. Annulez-le d'abord dans ERPNext."
+msgstr "Impossible de modifier les articles emballés sur le Packing Slip {0}. Annulez-le d'abord dans Neoffice."
 
 #: commera/api/admin/fulfilment.py:1337
 msgid "Cannot print a label for a cancelled package."
@@ -22700,7 +22700,7 @@ msgstr "Impossible d'imprimer une étiquette pour un colis annulé."
 #: commera/api/admin/fulfilment.py:355
 #, python-brace-format
 msgid "Cannot reduce {0} below its packed quantity of {1}. Cancel the linked Packing Slip in ERPNext first."
-msgstr "Impossible de réduire {0} en dessous de sa quantité emballée, soit {1}. Annulez d'abord le Packing Slip lié dans ERPNext."
+msgstr "Impossible de réduire {0} en dessous de sa quantité emballée, soit {1}. Annulez d'abord le Packing Slip lié dans Neoffice."
 
 #: commera/api/admin/fulfilment.py:263 commera/api/admin/fulfilment.py:284
 msgid "Cannot select more units than are in this package."
@@ -24284,7 +24284,7 @@ msgstr "Retirer du colis"
 #: commera/api/admin/fulfilment.py:410
 #, python-brace-format
 msgid "Remove the Serial and Batch Bundle on {0} in ERPNext before changing this package."
-msgstr "Supprimez le Serial and Batch Bundle sur {0} dans ERPNext avant de modifier ce colis."
+msgstr "Supprimez le Serial and Batch Bundle sur {0} dans Neoffice avant de modifier ce colis."
 
 #: dashboard/src/components/customer/CustomerB2BCard.vue:89
 msgid "Remove wholesale access?"
@@ -24378,7 +24378,7 @@ msgstr "Vérifier et passer la commande"
 
 #: dashboard/src/components/order/ReturnDialog.vue:35
 msgid "Review and submit the draft in ERPNext to restock. This step does not issue a refund."
-msgstr "Vérifiez et validez le brouillon dans ERPNext pour remettre en stock. Cette étape ne rembourse pas."
+msgstr "Vérifiez et validez le brouillon dans Neoffice pour remettre en stock. Cette étape ne rembourse pas."
 
 #: dashboard/src/data/home.js:125
 msgid "Review delivery and payment options before opening your store."
@@ -25184,7 +25184,7 @@ msgstr "Désemballer le colis"
 #: commera/api/admin/fulfilment.py:385
 #, python-brace-format
 msgid "Update serial numbers on {0} in ERPNext before splitting this row."
-msgstr "Mettez à jour les numéros de série sur {0} dans ERPNext avant de scinder cette ligne."
+msgstr "Mettez à jour les numéros de série sur {0} dans Neoffice avant de scinder cette ligne."
 
 #: dashboard/src/components/PriceUpdateItem.vue:32
 msgid "updated prices"
@@ -29326,7 +29326,7 @@ msgstr "Aucun paiement à effectuer"
 #: commera/refunds.py
 #, python-brace-format
 msgid "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
-msgstr "Cette commande comporte une avance saisie par écriture de journal : {0}. Procédez à sa restitution dans ERPNext, puis réessayez."
+msgstr "Cette commande comporte une avance saisie par écriture de journal : {0}. Procédez à sa restitution dans Neoffice, puis réessayez."
 
 #: commera/shop_catalogue.py
 #, python-brace-format
@@ -29950,7 +29950,7 @@ msgstr "Au moins autant que par minute."
 
 #: dashboard/src/components/product/ProductShops.vue
 msgid "in {0} of {1} once published"
-msgstr "en vente dans {0} sur {1} une fois publié"
+msgstr "choisie dans {0} sur {1}"
 
 #: dashboard/src/components/product/ProductUsedDrawer.vue
 #, python-brace-format
@@ -41465,3 +41465,207 @@ msgstr "Il n'y a rien à retirer, et vous n'avez rien à faire."
 #: dashboard/src/components/order/HandOverDrawer.vue:74
 msgid "This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again."
 msgstr "Cette caisse a été fermée entre-temps : rien n'a été enregistré. Vérifiez où va cet argent, puis confirmez à nouveau."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:100
+msgid "The products are still being added. Open « Add product » again to see them."
+msgstr "Les produits sont encore en cours d'ajout. Rouvrez « Ajouter un produit » pour les voir."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:107
+msgid "Take an item from Neoffice"
+msgstr "Reprendre un article de Neoffice"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:108
+msgid "It is already among your items. Tick one, or several."
+msgstr "Il existe déjà dans vos articles. Cochez-en un, ou plusieurs."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:109
+msgid "All your items are in the shop already."
+msgstr "Tous vos articles sont déjà dans la boutique."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:115
+msgid "Create a new product"
+msgstr "Créer un nouveau produit"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:116
+msgid "It exists nowhere yet. Its item is created in Neoffice at the same time."
+msgstr "Il n'existe nulle part. Son article est créé dans Neoffice en même temps."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:117
+msgid "Title, price, photos"
+msgstr "Titre, prix, photos"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:124
+msgid "Tick at least one item."
+msgstr "Cochez au moins un article."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:131
+msgid "no photo"
+msgstr "sans photo"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:146
+msgid "What you ticked is in the shop already."
+msgstr "Ce que vous avez coché est déjà dans la boutique."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:149
+msgid "No product was added"
+msgstr "Aucun produit n'a été ajouté"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:149
+msgid "Not every product was added"
+msgstr "Tous les produits n'ont pas été ajoutés"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:170
+msgid "Where does this product come from?"
+msgstr "D'où vient ce produit ?"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:171
+msgid "An item you already have keeps its price and its stock."
+msgstr "Un article que vous avez déjà garde son prix et son stock."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:200
+msgid "Adding your products"
+msgstr "Ajout de vos produits"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:201
+msgid "You can close this window, it goes on."
+msgstr "Vous pouvez fermer cette fenêtre, l'ajout se poursuit."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:207
+msgid "One moment…"
+msgstr "Un instant…"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:225
+msgid "It stopped before the end. The products already added are kept: add the others again."
+msgstr "L'ajout s'est arrêté avant la fin. Les produits déjà ajoutés sont conservés : ajoutez les autres à nouveau."
+
+#: dashboard/src/components/neo/AddProductChoice.vue:234
+msgctxt "Button"
+msgid "Later"
+msgstr "Plus tard"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:251
+msgid "Give a price"
+msgstr "Donner un prix"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:251
+msgid "Open its page"
+msgstr "Ouvrir sa fiche"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:266
+msgid "1 item was not added"
+msgstr "1 article n'a pas été ajouté"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:266
+msgid "{0} items were not added"
+msgstr "{0} articles n'ont pas été ajoutés"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:275
+msgid "Many products in an Excel or CSV file?"
+msgstr "Beaucoup de produits dans un fichier Excel ou CSV ?"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:276
+msgid "Import a sheet"
+msgstr "Importer une feuille"
+
+#: dashboard/src/components/neo/AddProductChoice.vue:280
+msgid "Items already in the shop are not in this list."
+msgstr "Les articles déjà dans la boutique ne sont pas dans cette liste."
+
+#: dashboard/src/components/neo/TakenItemNote.vue:14
+msgid "Taken from Neoffice."
+msgstr "Repris de Neoffice."
+
+#: dashboard/src/components/neo/TakenItemNote.vue:15
+msgid "Read its text, then put it online."
+msgstr "Relisez son texte, puis mettez-le en ligne."
+
+#: dashboard/src/components/neo/TakenItemNote.vue:15
+msgid "Add a photo and a text, then put it online."
+msgstr "Ajoutez une photo et un texte, puis mettez-le en ligne."
+
+#: dashboard/src/components/neo/TakenItemNote.vue:17
+msgid "Take another item"
+msgstr "Reprendre un autre article"
+
+#: dashboard/src/data/addedProducts.js:5
+msgid "1 item not in the shop yet"
+msgstr "1 article pas encore dans la boutique"
+
+#: dashboard/src/data/addedProducts.js:5
+msgid "{0} items not in the shop yet"
+msgstr "{0} articles pas encore dans la boutique"
+
+#: dashboard/src/data/addedProducts.js:9
+msgid "Add 1 product"
+msgstr "Ajouter 1 produit"
+
+#: dashboard/src/data/addedProducts.js:9
+msgid "Add {0} products"
+msgstr "Ajouter {0} produits"
+
+#: dashboard/src/data/addedProducts.js:21
+msgid "No product went online"
+msgstr "Aucun produit n'a été mis en ligne"
+
+#: dashboard/src/data/addedProducts.js:22
+msgid "1 product is online"
+msgstr "1 produit est en ligne"
+
+#: dashboard/src/data/addedProducts.js:22
+msgid "{0} products are online"
+msgstr "{0} produits sont en ligne"
+
+#: dashboard/src/data/addedProducts.js:24
+msgid "1 product added, not online yet"
+msgstr "1 produit ajouté, pas encore en ligne"
+
+#: dashboard/src/data/addedProducts.js:24
+msgid "{0} products added, not online yet"
+msgstr "{0} produits ajoutés, pas encore en ligne"
+
+#: dashboard/src/data/addedProducts.js:31
+msgid "1 is ready."
+msgstr "1 est prêt."
+
+#: dashboard/src/data/addedProducts.js:31
+msgid "{0} are ready."
+msgstr "{0} sont prêts."
+
+#: dashboard/src/data/addedProducts.js:32
+msgid "1 needs a price."
+msgstr "1 attend un prix."
+
+#: dashboard/src/data/addedProducts.js:32
+msgid "{0} need a price."
+msgstr "{0} attendent un prix."
+
+#: dashboard/src/data/addedProducts.js:36
+msgid "Put online the one that is ready"
+msgstr "Mettre en ligne celui qui est prêt"
+
+#: dashboard/src/data/addedProducts.js:36
+msgid "Put online the {0} that are ready"
+msgstr "Mettre en ligne les {0} prêts"
+
+#: dashboard/src/data/addedProducts.js:39
+msgctxt "A product of the shop"
+msgid "Online"
+msgstr "En ligne"
+
+#: dashboard/src/data/addedProducts.js:40
+msgctxt "A product of the shop"
+msgid "Ready"
+msgstr "Prêt"
+
+#: dashboard/src/data/addedProducts.js:41
+msgctxt "A product of the shop"
+msgid "To complete"
+msgstr "À compléter"
+
+#: dashboard/src/pages/ProductDetail.vue:350
+msgid "Put online"
+msgstr "Mettre en ligne"
+
+#: dashboard/src/pages/ProductDetail.vue:467
+msgid "Not online"
+msgstr "Pas en ligne"

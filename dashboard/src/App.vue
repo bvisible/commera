@@ -16,6 +16,7 @@ import AppSettingsDialog from './components/settings/AppSettingsDialog.vue'
 import ShellSearch from './components/ShellSearch.vue' //// Neoffice — the search is the shell's bar (Nora's), not upstream's palette
 import ImportDialog from './components/import/ImportDialog.vue'
 import AddProductDialog from './components/AddProductDialog.vue'
+import AddProductChoice from './components/neo/AddProductChoice.vue' //// Neoffice — see its header
 import AppearanceDialog from './components/AppearanceDialog.vue'
 import LanguageDialog from './components/LanguageDialog.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
@@ -94,15 +95,15 @@ provide(routeLocationKey, shallowReactive(injectedRoute))
     </div>
 
     <!-- Both shells share these dialogs. Settings and search fetch on mount and must wait for onboarding. -->
-    <!-- //// Neoffice — the shell's search bar replaces the palette, and it is mounted for every person, not only the store
-         admin: the field and ⌘K are on every page of the shell, and a person with no shop page (no admin right) had a field
-         that opened nothing. What the bar offers a person without those rights: ia/searchScope.js. -->
+    <!-- //// Neoffice — the shell's search bar replaces the palette, for every person: the field and ⌘K are on every page, and
+         one without the admin right had a field that opened nothing. What it offers them: ia/searchScope.js. -->
     <ShellSearch v-if="!onboardingOpen" />
     <template v-if="isAdmin">
       <!-- //// Neoffice — the settings dialog waits for onboarding on its own: the bar above is no longer inside this block -->
       <AppSettingsDialog v-if="!onboardingOpen" />
       <ImportDialog />
       <AddProductDialog v-if="canAddProducts" />
+      <AddProductChoice v-if="canAddProducts" /><!-- //// Neoffice — asked before the form above -->
     </template>
     <AppearanceDialog />
     <LanguageDialog />

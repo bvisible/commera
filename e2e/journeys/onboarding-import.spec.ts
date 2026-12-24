@@ -441,7 +441,8 @@ test('ERPNext items import as drafts, publish with one click and sell on the sto
 	// //// Neoffice — « Import » is under « + Create » here.
 	await openProductImport(page);
 	const dialog = importDialog(page);
-	await dialog.getByRole('button', { name: /ERPNext/ }).click();
+	// //// Neoffice — the merchant reads « Neoffice » for the ERP.
+	await dialog.getByRole('button', { name: /Neoffice/ }).click();
 	await footerButton(dialog, 'Continue');
 	const selectionToggle = dialog.getByRole('button', {
 		name: /^(Select all|Clear selection)$/,
@@ -638,6 +639,8 @@ test('the owner adds a collection, an attribute and a product from the option an
 	await page.goto('/commera/products');
 	await page.getByRole('button', { name: 'Add product' }).first().click();
 	const dialog = page.getByRole('dialog', { name: 'Add product' });
+	// //// Neoffice — « Add product » first asks where it comes from (AddProductChoice.vue)
+	await dialog.getByRole('button', { name: 'Create a new product' }).click();
 	await dialog.getByRole('textbox', { name: /^Title/ }).fill(title);
 	await dialog
 		.getByRole('spinbutton', { name: 'Price (required)', exact: true })

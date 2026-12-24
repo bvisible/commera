@@ -8,6 +8,7 @@ import AppPageHeader from '../components/AppPageHeader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PageBody from '../components/PageBody.vue'
 import NeoRecordHead from '../components/neo/NeoRecordHead.vue' // //// Neoffice — see its header
+import TakenItemNote from '../components/neo/TakenItemNote.vue' // //// Neoffice — see its header
 import ProductShops from '../components/product/ProductShops.vue' // //// Neoffice — see its header
 import ProductStock from '../components/product/ProductStock.vue' // //// Neoffice — see its header
 import VariantEditor from '../components/VariantEditor.vue'
@@ -30,6 +31,7 @@ import ProductRecommended from '../components/product/ProductRecommended.vue' //
 import ProductSection from '../components/product/ProductSection.vue' // //// Neoffice — the card of how a product with variants sells
 import ProductSelling from '../components/product/ProductSelling.vue' // //// Neoffice — see its header
 import ProductSpecifications from '../components/product/ProductSpecifications.vue' // //// Neoffice — see its header
+import { GIFT_CARD_TABS } from '../data/giftCardTabs' // //// Neoffice
 import { SHEET_FIELDS, isBarcode, isDelay, sheetFieldsToSave, sheetPayload } from '../data/productSheet' // //// Neoffice — see its header
 import { useSectionTabs } from '../utils/sectionTabs' // //// Neoffice — tabs replace upstream's links to the sections (ProductSectionNav)
 import { hasNoStock, lowStockRows, productFromResponse } from '../components/product/productDetail'
@@ -346,7 +348,7 @@ const statusAction = computed(() => {
     return { label: __('Unpublish'), icon: 'lucide-eye-off', variant: 'subtle', loading: publishAction.loading, disabled: false, onClick: togglePublish }
   }
   return {
-    label: __('Publish'),
+    label: __('Put online'), //// Neoffice — the words of « Add product » and of the item's form
     icon: 'lucide-eye',
     variant: 'solid',
     loading: publishAction.loading,
@@ -421,11 +423,6 @@ const addStockFromHeader = () => openStock(hasNoStock(product.value) ? null : ne
 
 //// Neoffice — the page in tabs (design boards 04 and 21), upstream has one long page with links to its sections. A pane left is
 //// hidden, never closed: what was typed in it stays. The tab with a field to fix says so.
-const GIFT_CARD_TABS = [
-  { id: 'amounts', label: __('Amounts', null, 'A gift card') },
-  { id: 'card', label: __('The card', null, 'Gift card') },
-  { id: 'sending', label: __('Sending', null, 'A gift card') },
-]
 //// Neoffice — upstream's tabs in two parts: a gift card has its own in the place of the sizes and the stock.
 const productTabs = computed(() =>
   [
@@ -463,7 +460,7 @@ const publicationLabel = computed(() => {
   if (!isStorefrontPublished.value) return __('Published · Store private')
   return isGiftCard.value || stats.value.onHand > 0 ? __('Published') : __('Published · Sold out') // //// Neoffice
 })
-const statusLabels = { draft: __('Not published'), archived: __('Archived') }
+const statusLabels = { draft: __('Not online'), archived: __('Archived') } //// Neoffice — as its button, « Put online »
 
 const isMobile = useIsMobile()
 //// Neoffice — what the head says (design board 04): the shop, the list, the state, the code and the category, the public price.
@@ -473,7 +470,7 @@ const parents = computed(() => [
 ])
 //// Neoffice — a gift card has no stock: published is enough for it.
 const headState = computed(() => {
-  if (!isLive.value) return { label: statusLabels[product.value.status], tone: 'muted' }
+  if (!isLive.value) return { label: statusLabels[product.value.status], tone: product.value.status === 'draft' ? 'warn' : 'muted' }
   return { label: publicationLabel.value, tone: isStorefrontPublished.value && (isGiftCard.value || stats.value.onHand > 0) ? 'success' : 'warn' }
 })
 const headMeta = computed(() => [product.value.id, product.value.category].filter(Boolean).join(' · '))
@@ -588,6 +585,7 @@ const loadFailure = computed(() =>
             />
             <Alert v-if="publishBlocker" theme="amber" :title="publishBlocker" :primary-action="addPriceAction" />
           </div>
+          <TakenItemNote v-if="!isLive" :product="product" /><!-- //// Neoffice — see its header -->
           <!-- //// Neoffice — a phone's row has no room for it -->
           <p v-if="isDirty && hasErrors" class="m-0 mb-3 text-p-sm text-ink-red-7 md:hidden">
             {{ __('Fix the highlighted fields to save.') }}

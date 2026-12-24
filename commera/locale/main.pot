@@ -46708,3 +46708,207 @@ msgstr ""
 #: dashboard/src/components/order/HandOverDrawer.vue:74
 msgid "This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again."
 msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:100
+msgid "The products are still being added. Open « Add product » again to see them."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:107
+msgid "Take an item from Neoffice"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:108
+msgid "It is already among your items. Tick one, or several."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:109
+msgid "All your items are in the shop already."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:115
+msgid "Create a new product"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:116
+msgid "It exists nowhere yet. Its item is created in Neoffice at the same time."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:117
+msgid "Title, price, photos"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:124
+msgid "Tick at least one item."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:131
+msgid "no photo"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:146
+msgid "What you ticked is in the shop already."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:149
+msgid "No product was added"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:149
+msgid "Not every product was added"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:170
+msgid "Where does this product come from?"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:171
+msgid "An item you already have keeps its price and its stock."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:200
+msgid "Adding your products"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:201
+msgid "You can close this window, it goes on."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:207
+msgid "One moment…"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:225
+msgid "It stopped before the end. The products already added are kept: add the others again."
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:234
+msgctxt "Button"
+msgid "Later"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:251
+msgid "Give a price"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:251
+msgid "Open its page"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:266
+msgid "1 item was not added"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:266
+msgid "{0} items were not added"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:275
+msgid "Many products in an Excel or CSV file?"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:276
+msgid "Import a sheet"
+msgstr ""
+
+#: dashboard/src/components/neo/AddProductChoice.vue:280
+msgid "Items already in the shop are not in this list."
+msgstr ""
+
+#: dashboard/src/components/neo/TakenItemNote.vue:14
+msgid "Taken from Neoffice."
+msgstr ""
+
+#: dashboard/src/components/neo/TakenItemNote.vue:15
+msgid "Read its text, then put it online."
+msgstr ""
+
+#: dashboard/src/components/neo/TakenItemNote.vue:15
+msgid "Add a photo and a text, then put it online."
+msgstr ""
+
+#: dashboard/src/components/neo/TakenItemNote.vue:17
+msgid "Take another item"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:5
+msgid "1 item not in the shop yet"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:5
+msgid "{0} items not in the shop yet"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:9
+msgid "Add 1 product"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:9
+msgid "Add {0} products"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:21
+msgid "No product went online"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:22
+msgid "1 product is online"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:22
+msgid "{0} products are online"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:24
+msgid "1 product added, not online yet"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:24
+msgid "{0} products added, not online yet"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:31
+msgid "1 is ready."
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:31
+msgid "{0} are ready."
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:32
+msgid "1 needs a price."
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:32
+msgid "{0} need a price."
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:36
+msgid "Put online the one that is ready"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:36
+msgid "Put online the {0} that are ready"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:39
+msgctxt "A product of the shop"
+msgid "Online"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:40
+msgctxt "A product of the shop"
+msgid "Ready"
+msgstr ""
+
+#: dashboard/src/data/addedProducts.js:41
+msgctxt "A product of the shop"
+msgid "To complete"
+msgstr ""
+
+#: dashboard/src/pages/ProductDetail.vue:350
+msgid "Put online"
+msgstr ""
+
+#: dashboard/src/pages/ProductDetail.vue:467
+msgid "Not online"
+msgstr ""

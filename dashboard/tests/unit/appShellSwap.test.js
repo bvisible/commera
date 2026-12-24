@@ -62,6 +62,7 @@ function renderApp({ fullscreen = false, arriving = false, failed = false, route
     ShellSearch: { render: () => Vue.h('shell-search') },
     ImportDialog: nothing,
     AddProductDialog: nothing,
+    AddProductChoice: nothing, //// Neoffice
     AppearanceDialog: nothing,
     LanguageDialog: nothing,
     ConfirmDialog: nothing,

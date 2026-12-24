@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent).
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { withMeanings } from '../../src/data/neofficeWords.js'
+import { sayNeoffice, withMeanings } from '../../src/data/neofficeWords.js'
 import { createTranslator } from '../../src/data/translation.js'
 
 const FRENCH = {
@@ -28,5 +28,12 @@ test('a meaning said on the screen wins', () => {
 test('a meaning with no translation, and any other word, read as before', () => {
   assert.equal(__('Free'), 'Libre')
   assert.equal(__('Save'), 'Enregistrer')
+  assert.equal(__(undefined), undefined)
+})
+
+test('the merchant never reads the name of the ERP upstream is built on', () => {
+  assert.equal(sayNeoffice('Open in ERPNext'), 'Open in Neoffice')
+  assert.equal(sayNeoffice("Tous les articles d'ERPNext, ceux qu’ERPNext vend"), 'Tous les articles de Neoffice, ceux que Neoffice vend')
+  assert.equal(__('Importing your ERPNext items'), 'Importing your Neoffice items')
   assert.equal(__(undefined), undefined)
 })
