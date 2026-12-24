@@ -25,6 +25,11 @@ import DeliverDialog from '../components/order/DeliverDialog.vue'
 import LabelDialog from '../components/order/LabelDialog.vue'
 import ShippingLabelDrawer from '../components/order/ShippingLabelDrawer.vue' //// Neoffice
 import PaymentDialog from '../components/order/PaymentDialog.vue'
+//// Neoffice — an order its buyer collects in store
+import PickupReadyCard from '../components/order/PickupReadyCard.vue'
+import PickupReadyDrawer from '../components/order/PickupReadyDrawer.vue'
+import HandOverDrawer from '../components/order/HandOverDrawer.vue'
+////
 import {
   deriveOrderFulfilmentStatus,
   deriveOrderPaymentBadge,
@@ -106,6 +111,7 @@ const totalStoreUnits = computed(
 const partlyFulfilled = computed(
   () => shippedUnits.value > 0 && shippedUnits.value < totalStoreUnits.value,
 )
+const pickup = computed(() => order.value?.pickup ?? null) //// Neoffice — collected in store: where, by whom, and paid when
 const heldCount = computed(() => packages.value.filter((pkg) => pkg.held).length)
 const due = computed(() => orderDueAmount(order.value))
 
@@ -218,6 +224,11 @@ const deliverOpen = dialogOpen('deliver')
 const labelOpen = dialogOpen('label')
 const postLabelOpen = dialogOpen('post-label') //// Neoffice
 const paymentOpen = dialogOpen('payment')
+//// Neoffice — an order collected in store: « Ready », the handover, and a payment taken at the counter
+const readyOpen = dialogOpen('ready')
+const handOverOpen = dialogOpen('hand-over')
+const readyItems = ref(null)
+////
 const activePackage = computed(() => packages.value.find((pkg) => pkg.id === ui.packageId) ?? null)
 
 // Admin write actions.
@@ -591,6 +602,63 @@ async function handleCancelLabel(deliveryNote) {
 }
 //// Neoffice — end
 
+//// Neoffice — an order its buyer collects in store (orders/pickup.py): set aside, handed over, and what undoes each step.
+const undoReadyAction = useAdminAction('fulfilment.undo_pickup_ready')
+const undoHandoverAction = useAdminAction('fulfilment.undo_pickup_handover')
+const resendPickupAction = useAdminAction('fulfilment.resend_pickup_email')
+const packageCall = (deliveryNote) => ({ sales_order: order.value.name, delivery_note: deliveryNote })
+
+function handleReady(items) {
+  readyItems.value = items
+  openDialog('ready')
+}
+
+async function handleReadyDone({ email }) {
+  ui.dialog = null
+  toast.success(email ? __('Ready. {0} is told by e-mail.', [email]) : __('Ready. No e-mail was sent.'))
+  await orderRequest.reload()
+}
+
+async function handleCounterDone({ collected, handedOver }) {
+  ui.dialog = null
+  const paid = collected ? moneyIn(collected, order.value.currency) : ''
+  if (!handedOver) toast.success(__('Recorded {0}', [paid]))
+  else toast.success(paid ? __('Handed over · {0} collected', [paid]) : __('Handed over', null, 'Store pickup'))
+  await orderRequest.reload()
+  refundStatusRequest.reload()
+}
+
+function handleResendPickup(deliveryNote) {
+  runAction(`resend:${deliveryNote}`, resendPickupAction, packageCall(deliveryNote), (res) =>
+    __('E-mail sent again to {0}', [res?.email ?? '']),
+  )
+}
+
+async function handleUndoReady(deliveryNote) {
+  const isSure = await askConfirm({
+    title: __('No longer ready?', null, 'Store pickup'),
+    message: __('The items go back to be prepared. The customer is not told: write to them if they were already on their way.'),
+    confirmLabel: __('No longer ready', null, 'Store pickup'),
+    cancelLabel: __('Cancel'),
+  })
+  if (isSure) runAction(`undo:${deliveryNote}`, undoReadyAction, packageCall(deliveryNote), __('Back to be prepared', null, 'Store pickup'))
+}
+
+async function handleUndoHandover(deliveryNote) {
+  const isSure = await askConfirm({
+    title: __('Undo the handover?', null, 'Store pickup'),
+    message: __('The items come back into the stock of the pickup place, to be prepared again. A payment already taken stays recorded.'),
+    confirmLabel: __('Undo the handover', null, 'Store pickup'),
+    cancelLabel: __('Cancel'),
+  })
+  if (isSure) {
+    runAction(`undo:${deliveryNote}`, undoHandoverAction, packageCall(deliveryNote), __('Handover undone', null, 'Store pickup'), {
+      reloadRefund: true,
+    })
+  }
+}
+//// Neoffice — end
+
 async function handleRecordPayment({ amount, method, requestKey }) {
   if (dialogBusy.value) return
   dialogBusy.value = true
@@ -760,7 +828,8 @@ const loadFailure = computed(() =>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <p class="text-sm text-ink-gray-6">{{ metaLine }}</p>
                 <span class="flex-1" />
-                <p v-if="partlyFulfilled" class="hidden text-sm text-ink-gray-6 sm:block">
+                <!-- //// Neoffice — `pickup`: collected, never shipped -->
+                <p v-if="partlyFulfilled && !pickup" class="hidden text-sm text-ink-gray-6 sm:block">
                   <span class="tabular-nums text-ink-gray-9">{{ shippedUnits }}</span>
                   {{ __('of {0} shipped', [unitsLabel(totalStoreUnits)]) }}
                 </p>
@@ -800,16 +869,34 @@ const loadFailure = computed(() =>
                 :can-act="canActOnPool"
                 :confirmation-pending="isConfirmationPending"
                 :busy-action="busyAction"
+                :pickup="pickup /* //// Neoffice — collected in store, with @ready */"
+                @ready="handleReady"
                 @mark-processing="handleMarkProcessing"
                 @fulfil-now="handleFulfilNow"
                 @add-to-package="handleAddToPackage"
                 @print-packing-slip="printPackingSlip()"
               />
 
+              <!-- //// Neoffice — collected in store: no carrier, no label, no tracking -->
+              <PickupReadyCard
+                v-for="pkg in pickup ? packages : []"
+                :key="`pickup-${pkg.id}`"
+                :currency="order.currency"
+                :pkg="pkg"
+                :pickup="pickup"
+                :items-by-detail="itemsByDetail"
+                :busy-action="busyAction"
+                @hand-over="openDialog('hand-over', $event)"
+                @resend="handleResendPickup"
+                @undo-ready="handleUndoReady"
+                @undo-handover="handleUndoHandover"
+                @print-packing-slip="printPackingSlip($event)"
+              />
+
               <!-- //// Neoffice — `label` and `cancel-label`: see handleLabel. -->
               <PackageCard
                 :currency="order.currency"
-                v-for="pkg in packages"
+                v-for="pkg in pickup ? [] : packages /* //// Neoffice — see above */"
                 :key="pkg.id"
                 :pkg="pkg"
                 :items-by-detail="itemsByDetail"
@@ -875,7 +962,8 @@ const loadFailure = computed(() =>
           </div>
 
           <section v-if="!hasRail" class="rounded-5 border border-outline-gray-1">
-            <OrderRail :order="order" stacked @record-payment="openDialog('payment')" />
+            <!-- //// Neoffice — `pickup`: paid at the counter, through the till that is open -->
+            <OrderRail :order="order" stacked @record-payment="openDialog(pickup ? 'hand-over' : 'payment')" />
           </section>
 
           <div v-if="cards.length && !hasRail" class="space-y-4">
@@ -893,7 +981,8 @@ const loadFailure = computed(() =>
 
       <aside v-if="hasRail" class="flex w-80 shrink-0 flex-col border-s border-outline-gray-1">
         <ScrollArea v-scroll-fade class="min-h-0 flex-1">
-          <OrderRail :order="order" @record-payment="openDialog('payment')" />
+          <!-- //// Neoffice — `pickup`: as above -->
+          <OrderRail :order="order" @record-payment="openDialog(pickup ? 'hand-over' : 'payment')" />
           <div v-if="cards.length" class="border-t border-outline-gray-1 p-4">
             <PluginSlot :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />
           </div>
@@ -944,6 +1033,11 @@ const loadFailure = computed(() =>
       :loading="dialogBusy"
       @save="handleRecordPayment"
     />
+    <!-- //// Neoffice — an order collected in store -->
+    <template v-if="pickup">
+      <PickupReadyDrawer v-model:open="readyOpen" :order="order" :items="readyItems" :items-by-detail="itemsByDetail" @done="handleReadyDone" @stale="orderRequest.reload()" />
+      <HandOverDrawer v-model:open="handOverOpen" :order="order" :pkg="activePackage" :items-by-detail="itemsByDetail" @done="handleCounterDone" @stale="orderRequest.reload()" />
+    </template>
     <!-- //// Neoffice -->
     <RefuseReturnDialog v-model:open="refuseOpen" :person="refusing?.person" :loading="Boolean(refusing) && Boolean(busyAction)" @refuse="refuseReturn" />
     <PluginActionDialog v-model:entry="openAction" :record="record" @reload="reloadPlugins" />

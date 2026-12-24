@@ -20,13 +20,17 @@ TRANSFER = "Transfer Before Shipping"
 ACCOUNT = "On Account"
 GIFT_CARD = "Gift Card"  # a cart its gift card pays in full (commera_loyalty): nothing to charge
 LOYALTY = "Loyalty Points"  # a cart the shopper's points pay in full (commera_loyalty)
-OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD, LOYALTY)
+PICKUP = (
+	"Pay at Pickup"  # an order collected in store, paid there when its buyer comes for it (orders/pickup.py)
+)
+OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD, LOYALTY, PICKUP)
 # The buyer reads these names on the checkout, translated by sdk/checkout.py: listed for the template.
 METHOD_TITLES = (
 	_lt("Transfer Before Shipping"),
 	_lt("On Account"),
 	_lt("Gift Card"),
 	_lt("Loyalty Points"),
+	_lt("Pay at Pickup"),
 )
 # The method the buyer chose on the checkout, kept on the cart until the confirmation places it.
 CHOICE_FIELD = "custom_offline_method"
@@ -61,6 +65,11 @@ class OnAccount(OfflineMethod):
 	description = "Resellers buy now and pay on their invoice terms."
 
 
+class PayAtPickup(OfflineMethod):
+	label = PICKUP
+	description = "The buyer orders without paying and pays in store, in cash, by card or by TWINT."
+
+
 def is_offline(payment_mode: str | None) -> bool:
 	return (payment_mode or "").strip() in OFFLINE_METHODS
 
@@ -73,6 +82,8 @@ def get_payment_detail(method: str) -> str:
 		return _("Paid by gift card")
 	if method == LOYALTY:
 		return _("Paid with loyalty points")
+	if method == PICKUP:
+		return _("To pay in store: cash, card or TWINT")
 	settings = get_method_settings(method)
 	return (settings and settings.get("instructions")) or _("To be paid by bank transfer before shipping")
 
@@ -81,11 +92,13 @@ def get_payment_help(sales_order: str, method: str | None) -> dict:
 	"""What the buyer of a transfer or account order reads: how to pay it, and the payment slip once due.
 	Nothing once it is cancelled or paid: such an order asked for the money again."""
 	help_ = {"payment_instructions": None, "payment_slip_url": None}
-	if method not in (TRANSFER, ACCOUNT):
+	if method not in (TRANSFER, ACCOUNT, PICKUP):
 		return help_
 	order = frappe.get_doc("Sales Order", sales_order)
 	if is_still_owed(order):
 		help_["payment_instructions"] = get_payment_detail(method)
+		if method == PICKUP:
+			return help_
 		help_["payment_slip_url"] = get_order_to_pay_url(order) or None
 	return help_
 
@@ -179,7 +192,7 @@ def set_order_payment_terms(sales_order, method: str, quotation=None):
 	settings = is_offline(method) and get_method_settings(method)
 	if not settings:
 		return
-	template = settings.payment_terms_template
+	template = settings.get("payment_terms_template")
 	if not template and method == ACCOUNT and not (quotation and quotation.get("commera_is_b2b_quote")):
 		# //// Neoffice — a cart falls due as the customer's terms say today, not the day it was opened; a quote keeps
 		# those agreed on it.

@@ -7,14 +7,15 @@ import PageBody from '../components/PageBody.vue'
 import ResourceList from '../components/list/ResourceList.vue'
 import ResponsiveButton from '../components/ResponsiveButton.vue' //// Neoffice — « Export »
 import StatusBadge from '../components/StatusBadge.vue'
+import OrderStateBadge from '../components/order/OrderStateBadge.vue' //// Neoffice
 import OrderExportDialog from '../components/order/OrderExportDialog.vue' //// Neoffice
 import OrderPaymentStatus from '../components/order/OrderPaymentStatus.vue'
-import { narrowOrders } from '../components/order/orderExport' //// Neoffice
+import { STAGED_TABS, narrowOrders } from '../components/order/orderExport' //// Neoffice
 import { SORT_CHOICES } from '../components/order/orderView'
 import { useAdminAction } from '../data/api'
 import { useResourceList } from '../data/useResourceList'
 import { printUrl } from '../data/erpnext'
-import { moneyIn, shortDate } from '../data/format'
+import { count, moneyIn, shortDate } from '../data/format' //// Neoffice — count
 import { __ } from '../data/translation'
 import { useBulkAction } from '../utils/useBulkAction'
 import { ia } from '../ia/store'
@@ -25,6 +26,7 @@ import { orderRoute } from '../ia/routes'
 const TABS = [
   { label: __('All'), value: 'all' },
   { label: __('To ship'), value: 'to_ship', counted: true },
+  { label: __('To collect', null, 'Store pickup'), value: 'to_collect', counted: true }, //// Neoffice — never shipped
   { label: __('Unpaid'), value: 'unpaid', counted: true },
   { label: __('Shipped'), value: 'shipped' },
   //// Neoffice — a tab across the others: the orders with a return to answer or to receive (orders.RETURNS_TAB).
@@ -35,6 +37,8 @@ const TABS = [
 // What an empty tab says when nothing but the tab narrows the list.
 const EMPTY_TABS = {
   to_ship: { title: __('Nothing to ship'), description: __('Orders waiting to be packed and sent show up here.') },
+  //// Neoffice
+  to_collect: { title: __('Nothing to collect', null, 'Store pickup'), description: __('Orders their buyers collect in store show up here until they are handed over.') },
   unpaid: { title: __('No unpaid orders'), description: __('Orders waiting for their payment show up here.') },
   shipped: { title: __('Nothing on its way'), description: __('Orders that have left your store show up here.') },
   //// Neoffice
@@ -84,7 +88,7 @@ const isExporting = ref(false)
 const exportView = computed(() => ({
   label: TABS.find((choice) => choice.value === tab.value)?.label ?? '',
   count: list.total.value,
-  isNarrowed: Boolean(list.search.value || list.filters.value.length || (tab.value === 'to_ship' && stage.value)),
+  isNarrowed: Boolean(list.search.value || list.filters.value.length || (STAGED_TABS.includes(tab.value) && stage.value)), //// Neoffice
 }))
 const exportNarrowed = computed(() =>
   narrowOrders({
@@ -103,7 +107,8 @@ const isWide = usePageQuery('(min-width: 1280px)')
 const COMPACT_ROW_HEIGHT = 48
 
 // Date and Units drop below xl; below lg the id, date and both states stack under the customer.
-const columns = [
+//// Neoffice — computed: nothing ships in the tab of the orders collected in store
+const columns = computed(() => [
   //// Neoffice — the context: alone, « Order » is the sort order of another app.
   { key: 'order', label: __('Order', null, 'A customer order'), width: { base: 'minmax(0,1fr)', lg: '10.5rem', xl: '11rem' } },
   { key: 'date', label: __('Date'), width: '5.5rem', hideBelow: 'xl', sortKey: 'date' },
@@ -115,16 +120,36 @@ const columns = [
     sortKey: 'customer',
   },
   { key: 'payment', label: __('Payment'), width: { lg: '8rem', xl: 'minmax(9rem,1fr)' }, hideBelow: 'lg', cellClass: 'text-base' },
-  { key: 'shipping', label: __('Shipping'), width: { lg: '9.5rem', xl: 'minmax(10rem,1fr)' }, hideBelow: 'lg' },
+  {
+    key: 'shipping',
+    label: tab.value === 'to_collect' ? __('Pickup', null, 'Store pickup') : __('Shipping'), //// Neoffice
+    width: { lg: '9.5rem', xl: 'minmax(10rem,1fr)' },
+    hideBelow: 'lg',
+  },
   { key: 'units', label: __('Units'), width: '4.5rem', hideBelow: 'xl', align: 'end' },
   { key: 'total', label: __('Total'), width: { base: 'auto', lg: '6rem', xl: '7rem' }, align: 'end', sortKey: 'total' },
-]
+]) //// Neoffice — computed
 
 const STAGES = [
   { id: '', label: __('All') },
   { id: 'confirm', label: __('Awaiting confirmation') },
   { id: 'pack', label: __('Confirmed') },
 ]
+
+//// Neoffice — the stages of the orders collected in store, each with how many stand there (orders.count_pickup_stages)
+const stages = computed(() => {
+  if (tab.value !== 'to_collect') return tab.value === 'to_ship' ? STAGES : []
+  const counts = ordersRequest.data?.stage_counts ?? {}
+  const named = (id, label) => ({ id, label: counts[id] == null ? label : `${label} · ${count(counts[id])}` })
+  return [
+    { id: '', label: __('All') },
+    named('prepare', __('To prepare', null, 'Store pickup')),
+    named('ready', __('Ready', null, 'Several orders to collect')),
+  ]
+})
+// A stage belongs to its tab.
+watch(tab, () => (stage.value = ''))
+////
 
 const selectedLabel = (count) => (count === 1 ? __('1 order selected') : __('{0} orders selected', [count]))
 
@@ -149,6 +174,33 @@ async function markShipped() {
     },
   })
 }
+
+//// Neoffice — the orders collected in store, marked ready one by one: each buyer is told by e-mail (orders/pickup.py)
+const readyAction = useAdminAction('fulfilment.mark_pickup_ready', { quiet: true })
+
+async function markReady() {
+  const view = listView.value
+  const alreadyReady = new Set(rows.value.filter((row) => row.state.key === 'delivery_note_drafted').map((row) => row.name))
+  const names = selection.value.filter((name) => !alreadyReady.has(name))
+  if (!names.length) {
+    toast.info(__('These orders are already ready.'))
+    return
+  }
+  await runBulk('Ready', names, (name) => readyAction.submit({ sales_order: name }), {
+    sentences: {
+      all: (total) => (total === 1 ? __('1 order ready for its buyer') : __('{0} orders ready for their buyers', [total])),
+      some: (done, total, failed) => __('{0} of {1} orders ready. {2} failed', [done, total, failed]),
+    },
+    after: ({ failed }) => {
+      if (view === listView.value) {
+        selection.value = failed.map(({ item }) => item)
+        if (!failed.length) endSelecting()
+      }
+      return ordersRequest.reload()
+    },
+  })
+}
+////
 
 // A packing slip is the Delivery Note, not the invoice: a prepaid order is invoiced at payment,
 // long before anything is packed.
@@ -209,9 +261,15 @@ function printDeliveryNotes() {
       :search-all-label="__('Search all orders')"
     >
       <template #subtoolbar>
-        <div v-if="tab === 'to_ship'" class="mt-2 flex flex-wrap gap-1" role="group" :aria-label="__('Shipping stage')">
+        <!-- //// Neoffice — `stages`: the tab of the orders collected in store has its own -->
+        <div
+          v-if="stages.length"
+          class="mt-2 flex flex-wrap gap-1"
+          role="group"
+          :aria-label="tab === 'to_collect' ? __('Pickup stage') : __('Shipping stage')"
+        >
           <Button
-            v-for="choice in STAGES"
+            v-for="choice in stages /* //// Neoffice */"
             :key="choice.id"
             :label="choice.label"
             :aria-pressed="stage === choice.id"
@@ -222,7 +280,9 @@ function printDeliveryNotes() {
       </template>
 
       <template #bulk-actions>
-        <Button :label="__('Mark as shipped')" :loading="bulkRunning === 'Mark as shipped'" @click="markShipped" />
+        <!-- //// Neoffice — nothing ships in the tab of the orders collected in store -->
+        <Button v-if="tab === 'to_collect'" :label="__('Mark as ready', null, 'Store pickup')" :loading="bulkRunning === 'Ready'" @click="markReady" />
+        <Button v-else :label="__('Mark as shipped')" :loading="bulkRunning === 'Mark as shipped'" @click="markShipped" />
         <Button :label="__('Print packing slips')" @click="printDeliveryNotes" />
       </template>
 
@@ -234,8 +294,9 @@ function printDeliveryNotes() {
           </p>
           <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm">
             <OrderPaymentStatus :state="item.payment_state" />
-            <!-- //// Neoffice — a return to handle is said first -->
-            <StatusBadge :status="(item.return_state ?? item.state).key" :label="(item.return_state ?? item.state).label" />
+            <!-- //// Neoffice — a return to handle is said first; OrderStateBadge: an order collected in store -->
+            <StatusBadge v-if="item.return_state" :status="item.return_state.key" :label="item.return_state.label" />
+            <OrderStateBadge v-else :state="item.state" />
           </div>
         </div>
         <div class="min-w-0 max-lg:hidden">
@@ -257,8 +318,9 @@ function printDeliveryNotes() {
       </template>
 
       <template #cell-shipping="{ item }">
-        <!-- //// Neoffice — a return to handle is said first -->
-        <StatusBadge :status="(item.return_state ?? item.state).key" :label="(item.return_state ?? item.state).label" />
+        <!-- //// Neoffice — a return to handle is said first; OrderStateBadge: an order collected in store -->
+        <StatusBadge v-if="item.return_state" :status="item.return_state.key" :label="item.return_state.label" />
+        <OrderStateBadge v-else :state="item.state" />
       </template>
 
       <template #cell-units="{ item }">

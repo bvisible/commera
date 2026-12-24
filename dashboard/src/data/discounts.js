@@ -169,7 +169,7 @@ const usesInTotal = (limit) => (limit === 1 ? __('1 use in total') : __('{0} use
 
 export function limitLines(discount) {
   return [
-    Number(discount.usage_limit) && usesInTotal(Number(discount.usage_limit)),
+    Number(discount.usage_limit) && usesInTotal(Number(discount.usage_limit)), //// Neoffice
     discount.once_per_customer && __('Once per customer'),
     Number(discount.budget) && __('Stops after {0} of discounts', [moneyIn(discount.budget, discount.currency)]),
   ].filter(Boolean)

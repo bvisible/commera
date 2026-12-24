@@ -169,6 +169,7 @@ const THEMES = {
   partially_refunded: 'gray',
   partially_paid: 'amber',
   cod: 'gray',
+  at_pickup: 'amber', //// Neoffice — paid when its buyer comes for it
   not_charged: 'gray',
   awaiting_payment: 'gray',
   delivery_note_drafted: 'gray',

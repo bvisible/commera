@@ -25,7 +25,10 @@ const canCollect = computed(() => props.order.can_record_payment && balance.valu
 const error = computed(() => collected.value === 'no' ? '' : collectionError(amount.value, balance.value, money))
 const options = computed(() => canCollect.value ? [
   { label: __('Yes, in cash'), value: 'cash' },
-  { label: __('Yes, by UPI'), value: 'upi' },
+  //// Neoffice — upstream offers UPI
+  { label: __('Yes, by card'), value: 'card' },
+  { label: __('Yes, by TWINT'), value: 'twint' },
+  ////
   { label: __('Not yet'), value: 'no' },
 ] : [{ label: __('Not yet'), value: 'no' }])
 

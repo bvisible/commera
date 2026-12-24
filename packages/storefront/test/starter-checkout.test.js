@@ -109,6 +109,26 @@ test('the Starter checkout follows a change between pickup and delivery', () => 
 	assert.equal(form.editing_address, false);
 });
 
+// //// Neoffice — added test
+test('who comes for the order follows what an agent wrote on the cart', () => {
+	const form = make_checkout_form();
+	Object.assign(form.forms.collector, { first_name: 'Ana', last_name: 'Rey' });
+	const pickup = { is_store_pickup: true, store: 'Store - CO' };
+
+	form.state = { ...pickup, collector: null };
+	form.restore_state();
+	assert.equal(
+		form.forms.collector.first_name,
+		'Ana',
+		'nobody named yet: what is typed stays',
+	);
+
+	form.state = { ...pickup, collector: { name: 'Lou De Berger', phone: null } };
+	form.restore_state();
+	assert.equal(form.forms.collector.first_name, 'Lou');
+	assert.equal(form.forms.collector.last_name, 'De Berger');
+});
+
 test('the Starter checkout shows its skeleton only while a cart with lines loads', () => {
 	const form = make_checkout_form();
 	const cart = { status: 'loading', count: 0 };

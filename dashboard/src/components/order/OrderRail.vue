@@ -9,6 +9,8 @@ import { __ } from '../../data/translation'
 import { customerRoute, quoteRoute } from '../../ia/routes'
 import { orderCountLine } from '../customer/customerView'
 import { emailBreakParts, orderDueAmount, whenTime } from './fulfilmentView'
+//// Neoffice
+import PickupPlace from './PickupPlace.vue'
 
 /** What was paid, who bought it, where it goes. Right rail on xl+, folded card below xl. */
 const props = defineProps({
@@ -212,7 +214,7 @@ function copyFullAddress() {
           class="mt-3 flex items-center justify-between border-t border-outline-gray-1 pt-3"
         >
           <span v-if="due > 0" class="text-base font-medium text-ink-amber-7">
-            {{ order.is_cod ? __('To collect') : __('Still due') }}
+            {{ order.is_cod || order.pickup ? __('To collect') : __('Still due') }}<!-- //// Neoffice — pickup -->
           </span>
           <span v-else-if="refunds.length" class="text-base font-medium text-ink-gray-7">
             {{ __('Net payment') }}
@@ -237,11 +239,16 @@ function copyFullAddress() {
           {{ __("Cash on delivery. Collected when it's delivered.") }}
         </p>
 
+        <!-- //// Neoffice — paid when its buyer comes for it -->
+        <p v-if="order.pickup?.pays_there && due > 0 && !isCancelled" class="mt-1 text-sm text-ink-gray-5">
+          {{ __('Paid at pickup: cash, card or TWINT.') }}
+        </p>
+
         <Button
           v-if="order.can_record_payment && due > 0 && !isCancelled"
           class="mt-3 w-full"
           variant="subtle"
-          :label="__('Record payment')"
+          :label="order.pickup ? __('Collect the payment', null, 'Store pickup') : __('Record payment') /* //// Neoffice — pickup */"
           @click="emit('record-payment')"
         />
       </template>
@@ -322,7 +329,9 @@ function copyFullAddress() {
         </div>
       </section>
 
-      <section class="min-w-0 px-4 py-4" :aria-label="__('Ship to')">
+      <!-- //// Neoffice — an order collected in store goes nowhere: the place, its hours, and who comes -->
+      <PickupPlace v-if="order.pickup" :pickup="order.pickup" :customer="order.customer" />
+      <section v-else class="min-w-0 px-4 py-4" :aria-label="__('Ship to')">
         <p class="text-sm text-ink-gray-6">{{ __('Ship to') }}</p>
         <div v-if="addressLines.length" class="mt-2 flex items-start gap-2">
           <p class="min-w-0 flex-1 break-words pt-1 text-p-sm text-ink-gray-8">

@@ -39950,3 +39950,1037 @@ msgstr "Variation"
 #: dashboard/src/data/discounts.js
 msgid "1 use in total"
 msgstr "1 utilisation au total"
+
+#: dashboard/src/pages/Orders.vue:191
+msgid "1 order ready for its buyer"
+msgstr "1 commande prête pour son acheteur"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:167
+msgid "A word to add"
+msgstr "Un mot en plus"
+
+#: dashboard/src/components/neo/CashTender.vue:86
+msgctxt "Cash"
+msgid "Amount received"
+msgstr "Montant reçu"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:205
+msgid "Amount to collect"
+msgstr "À encaisser"
+
+#: dashboard/src/pages/OrderDetail.vue:644
+msgctxt "Store pickup"
+msgid "Back to be prepared"
+msgstr "À préparer de nouveau"
+
+#: dashboard/src/components/settings/LocationsSettings.vue:44
+msgid "Buyers can pay when they collect"
+msgstr "Les acheteurs peuvent payer au retrait"
+
+#: dashboard/src/components/settings/LocationsSettings.vue:44
+msgid "Buyers no longer pay when they collect"
+msgstr "Les acheteurs ne paient plus au retrait"
+
+#: commera/orders/fulfilment_actions.py:585
+msgid "by card"
+msgstr "par carte"
+
+#: commera/orders/fulfilment_actions.py:585
+msgid "by TWINT"
+msgstr "par TWINT"
+
+#: commera/themes/commera_standard/components/macros/pickup_visit.html:21
+msgctxt "Phone"
+msgid "Call"
+msgstr "Appeler"
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:462
+msgid "Cash, card or TWINT"
+msgstr "Espèces, carte ou TWINT"
+
+#: dashboard/src/components/settings/PickupTimes.vue:30
+msgid "Change them in Neoffice"
+msgstr "Modifier dans Neoffice"
+
+#: commera/pickup_places.py:173
+msgid "Choose a day of the week."
+msgstr "Choisissez un jour de la semaine."
+
+#: commera/pickup_places.py:135
+msgid "Choose a preparation time from the list."
+msgstr "Choisissez un délai de préparation dans la liste."
+
+#: commera/orders/till.py:80
+msgid "Choose cash, card or TWINT."
+msgstr "Choisissez espèces, carte ou TWINT."
+
+#: commera/orders/fulfilment_actions.py:552
+msgid "Choose cash, card, TWINT, or not collected."
+msgstr "Choisissez espèces, carte, TWINT ou pas encaissé."
+
+#: commera/orders/till.py:118
+msgid "Choose the Till"
+msgstr "Choisir la caisse"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:103
+msgid "Choose the till this money goes in."
+msgstr "Choisissez la caisse où va cet argent."
+
+#: commera/orders/till.py:96
+msgid "Choose which mode of payment this money was paid by."
+msgstr "Choisissez le mode de paiement de cet encaissement."
+
+#: dashboard/src/components/neo/CashTender.vue:88
+msgctxt "Cash"
+msgid "Clear"
+msgstr "Effacer"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:87
+#: dashboard/src/components/settings/PickupTimes.vue:56
+msgctxt "Opening hours"
+msgid "Closed"
+msgstr "Fermé"
+
+#: commera/pickup_places.py:212
+msgid "Closed at the moment"
+msgstr "Fermé pour le moment"
+
+#: commera/shop_themes/pickup_view.py:131
+#, python-brace-format
+msgid "closed {0}"
+msgstr "fermé {0}"
+
+#: dashboard/src/components/neo/CashTender.vue:132
+msgctxt "Cash"
+msgid "Coins"
+msgstr "Pièces"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:124
+msgctxt "Store pickup"
+msgid "Collect and hand over"
+msgstr "Encaisser et remettre"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:188
+#: dashboard/src/components/order/OrderRail.vue:248
+msgctxt "Store pickup"
+msgid "Collect the payment"
+msgstr "Encaisser le paiement"
+
+#: commera/orders/lifecycle.py:292 commera/orders/lifecycle.py:352
+#: commera/shop_themes/orders_view.py:420
+#: commera/shop_themes/orders_view.py:1189
+#: commera/shop_themes/pickup_view.py:74 commera/shop_themes/pickup_view.py:100
+#: commera/shop_themes/pickup_view.py:150
+#: dashboard/src/components/order/PickupReadyCard.vue:26
+msgctxt "Store pickup"
+msgid "Collected"
+msgstr "Retirée"
+
+#: dashboard/src/components/order/PickupPlace.vue:33
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "Collected by {0}"
+msgstr "Retirée par {0}"
+
+#: commera/shop_themes/pickup_view.py:151
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "Collected on {0}"
+msgstr "Retirée le {0}"
+
+#: commera/shop_themes/orders_view.py:418 commera/shop_themes/pickup_view.py:73
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "Collected {0}"
+msgstr "Retirée {0}"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:209
+msgid "Confirm this order before preparing it."
+msgstr "Confirmez cette commande avant de la préparer."
+
+#: commera/shop_themes/pickup_view.py:97
+msgctxt "Store pickup"
+msgid "Confirmed"
+msgstr "Confirmée"
+
+#: dashboard/src/components/neo/CashTender.vue:155
+msgctxt "Cash"
+msgid "Delete the last digit"
+msgstr "Effacer le dernier chiffre"
+
+#: dashboard/src/pages/OrderDetail.vue:633
+#, python-brace-format
+msgid "E-mail sent again to {0}"
+msgstr "Courriel renvoyé à {0}"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:76
+msgid "Enter an amount."
+msgstr "Saisissez un montant."
+
+#: commera/pickup_places.py:179
+#, python-brace-format
+msgid "Enter an opening and a closing time for {0}."
+msgstr "Saisissez une heure d'ouverture et une heure de fermeture pour {0}."
+
+#: commera/pickup_places.py:144
+msgid "Enter the opening hours of this place, or follow those of Neoffice."
+msgstr "Saisissez les horaires de ce lieu, ou suivez ceux de Neoffice."
+
+#: dashboard/src/components/neo/CashTender.vue:118
+msgctxt "Cash"
+msgid "Exact amount"
+msgstr "Montant exact"
+
+#: commera/orders/pickup.py:361
+#, python-brace-format
+msgid "For the pickup of order {0}"
+msgstr "Pour le retrait de la commande {0}"
+
+#: dashboard/src/components/RefundDialog.vue:115
+#: dashboard/src/components/RefundDialog.vue:120
+msgid "From which till?"
+msgstr "De quelle caisse ?"
+
+#: commera/templates/emails/commera_order_ready_for_pickup.html:22
+msgid "Get directions"
+msgstr "Voir l'itinéraire"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:124
+#: dashboard/src/components/order/HandOverDrawer.vue:188
+#: dashboard/src/components/order/PickupReadyCard.vue:121
+msgctxt "Store pickup"
+msgid "Hand over to the customer"
+msgstr "Remettre au client"
+
+#: dashboard/src/pages/OrderDetail.vue:626
+msgctxt "Store pickup"
+msgid "Handed over"
+msgstr "Remise au client"
+
+#: commera/orders/pickup.py:594
+#, python-brace-format
+msgid "Handed over to {0} · {1}"
+msgstr "Remise à {0} · {1}"
+
+#: dashboard/src/pages/OrderDetail.vue:626
+#, python-brace-format
+msgid "Handed over · {0} collected"
+msgstr "Remise au client · {0} encaissés"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:199
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "Handed to {0}"
+msgstr "Remis à {0}"
+
+#: dashboard/src/pages/OrderDetail.vue:655
+msgctxt "Store pickup"
+msgid "Handover undone"
+msgstr "Remise annulée"
+
+#: commera/orders/pickup.py:612
+#, python-brace-format
+msgid "Handover undone · {0} to prepare again"
+msgstr "Remise annulée · {0} à préparer à nouveau"
+
+#: commera/pickup_places.py:124
+msgid "hours of this place"
+msgstr "horaires de ce lieu"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:150
+msgid "In store: cash, card or TWINT. You choose at the next step."
+msgstr "Sur place : espèces, carte ou TWINT. Vous choisissez à l'étape suivante."
+
+#: commera/templates/emails/commera_order_ready_for_pickup.html:28
+msgid "In your order"
+msgstr "Dans votre commande"
+
+#: dashboard/src/components/settings/PickupTimes.vue:104
+msgid "Instructions for the customer"
+msgstr "Consignes pour le client"
+
+#: commera/orders/pickup.py:522
+#, python-brace-format
+msgid "It is waiting for you at {0}."
+msgstr "Elle vous attend ici : {0}."
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:176
+msgctxt "Store pickup"
+msgid "It waits here"
+msgstr "Elle attend ici"
+
+#: dashboard/src/components/order/PickupReadyCard.vue:36
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "Kept at {0}"
+msgstr "Gardé : {0}"
+
+#: dashboard/src/components/neo/CashTender.vue:165
+msgctxt "Cash"
+msgid "Keypad"
+msgstr "Pavé"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:144
+msgctxt "Store pickup"
+msgid "Left to pay after this"
+msgstr "Reste à payer après ce montant"
+
+#: dashboard/src/pages/Orders.vue:284
+msgctxt "Store pickup"
+msgid "Mark as ready"
+msgstr "Marquer comme prête"
+
+#: commera/pickup_places.py:126
+msgid "Neoffice hours"
+msgstr "Horaires de Neoffice"
+
+#: dashboard/src/components/settings/PickupTimes.vue:37
+msgid "Neoffice's hours"
+msgstr "Les horaires de Neoffice"
+
+#: dashboard/src/components/settings/PickupTimes.vue:39
+msgid "No hours are entered in Neoffice yet: nothing is announced to the buyers."
+msgstr "Aucun horaire n'est encore saisi dans Neoffice : rien n'est annoncé aux acheteurs."
+
+#: dashboard/src/components/order/PickupReadyCard.vue:57
+#: dashboard/src/pages/OrderDetail.vue:641
+msgctxt "Store pickup"
+msgid "No longer ready"
+msgstr "N'est plus prête"
+
+#: commera/orders/pickup.py:426
+#, python-brace-format
+msgid "No longer ready · {0} to prepare again"
+msgstr "N'est plus prête · {0} à préparer à nouveau"
+
+#: dashboard/src/pages/OrderDetail.vue:639
+msgctxt "Store pickup"
+msgid "No longer ready?"
+msgstr "N'est plus prête ?"
+
+#: dashboard/src/components/RefundDialog.vue:126
+#: dashboard/src/components/order/HandOverDrawer.vue:105
+msgid "No open till: this amount will not be in the day of a till."
+msgstr "Aucune caisse ouverte : ce montant ne sera pas dans la journée de caisse."
+
+#: commera/pickup_places.py:126
+msgid "no opening hours"
+msgstr "aucun horaire d'ouverture"
+
+#: commera/pickup_places.py:122
+msgid "No preparation time"
+msgstr "Aucun délai de préparation"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:192
+msgid "No shipping e-mail leaves."
+msgstr "Aucun courriel d'expédition ne part."
+
+#: dashboard/src/components/RefundDialog.vue:121
+msgid "None: this amount will not be in the day of a till."
+msgstr "Aucune caisse ouverte : ce montant ne sera pas dans la journée de caisse."
+
+#: commera/pickup_places.py:104
+msgid "Not announced"
+msgstr "Non annoncé"
+
+#: commera/orders/pickup.py:345
+msgid "Not Enough Stock"
+msgstr "Stock insuffisant"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:83
+msgctxt "A payment"
+msgid "Not yet"
+msgstr "Pas encore"
+
+#: dashboard/src/components/neo/CashTender.vue:132
+msgctxt "Cash"
+msgid "Notes"
+msgstr "Billets"
+
+#: dashboard/src/components/neo/CashTender.vue:165
+msgctxt "Cash"
+msgid "Notes and coins"
+msgstr "Billets et pièces"
+
+#: dashboard/src/pages/Orders.vue:41
+msgctxt "Store pickup"
+msgid "Nothing to collect"
+msgstr "Rien à retirer"
+
+#: commera/pickup_places.py:300
+#, python-brace-format
+msgid "open until {0}"
+msgstr "ouvert jusqu'à {0}"
+
+#: commera/pickup_places.py:302
+#, python-brace-format
+msgid "open {0}"
+msgstr "ouvert {0}"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:125
+msgctxt "Store pickup"
+msgid "Order ready"
+msgstr "Commande prête"
+
+#: commera/notifications.py:92
+msgid "Order ready for pickup"
+msgstr "Commande prête à retirer"
+
+#: commera/orders/pickup.py:315
+#, python-brace-format
+msgid "Order ready · {0} · email sent to {1}"
+msgstr "Commande prête · {0} · courriel envoyé à {1}"
+
+#: commera/orders/pickup.py:317
+#, python-brace-format
+msgid "Order ready · {0} · no email sent"
+msgstr "Commande prête · {0} · aucun courriel envoyé"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:186
+#, python-brace-format
+msgid "Order {0} · ready since {1}"
+msgstr "Commande {0} · prête depuis {1}"
+
+#: dashboard/src/pages/Orders.vue:41
+msgid "Orders their buyers collect in store show up here until they are handed over."
+msgstr "Les commandes que leurs acheteurs retirent en magasin apparaissent ici jusqu'à leur remise au client."
+
+#: dashboard/src/components/settings/PickupTimes.vue:46
+msgid "Other hours for this place"
+msgstr "D'autres horaires pour ce lieu"
+
+#: dashboard/src/components/order/OrderRail.vue:241
+msgid "Paid at pickup: cash, card or TWINT."
+msgstr "Au retrait : espèces, carte ou TWINT."
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:469
+msgid "Paid in store"
+msgstr "Payée en magasin"
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:469
+#, python-brace-format
+msgid "Paid in store on {0}"
+msgstr "Payée en magasin le {0}"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:23
+msgid "Paid on the spot, in cash, by card or by TWINT"
+msgstr "À régler sur place, en espèces, par carte ou par TWINT"
+
+#: commera/shop_themes/pickup_view.py:77
+msgid "Part of your order is collected"
+msgstr "Une partie de votre commande est retirée"
+
+#: commera/orders/pickup.py:515
+msgid "Part of your order is ready."
+msgstr "Une partie de votre commande est prête."
+
+#: commera/orders/lifecycle.py:293
+msgctxt "Store pickup"
+msgid "Partly collected"
+msgstr "Partiellement retirée"
+
+#: commera/commera_b2b/offline.py:33
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:96
+msgid "Pay at Pickup"
+msgstr "Payer au retrait"
+
+#: dashboard/src/components/settings/LocationsSettings.vue:115
+msgid "Pay at pickup"
+msgstr "Payer au retrait"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/pay_at_pickup_payment_settings/pay_at_pickup_payment_settings.json:25
+msgid "Pay at Pickup Payment Settings"
+msgstr "Réglages du paiement au retrait"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:149
+msgid "Pay online or when you collect"
+msgstr "Payer en ligne ou au retrait"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:119
+msgctxt "Store pickup"
+msgid "Pick what is ready now."
+msgstr "Choisissez ce qui est prêt maintenant."
+
+#: dashboard/src/pages/Orders.vue:125
+msgctxt "Store pickup"
+msgid "Pickup"
+msgstr "Retrait"
+
+#: commera/orders/pickup.py:482
+#, python-brace-format
+msgid "Pickup email sent again to {0}"
+msgstr "Courriel de retrait renvoyé à {0}"
+
+#: dashboard/src/components/settings/PickupAddressConfig.vue:169
+msgid "Pickup location"
+msgstr "Lieu de retrait"
+
+#: dashboard/src/components/settings/LocationsSettings.vue:66
+msgid "Pickup location saved"
+msgstr "Lieu de retrait enregistré"
+
+#: dashboard/src/components/order/PickupPlace.vue:17
+#: dashboard/src/components/order/PickupPlace.vue:18
+msgid "Pickup place"
+msgstr "Lieu de retrait"
+
+#: dashboard/src/pages/Orders.vue:269
+msgid "Pickup stage"
+msgstr "Étape du retrait"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:93
+msgctxt "Store pickup"
+msgid "Prepare a part"
+msgstr "Préparer une partie"
+
+#: commera/shop_themes/pickup_view.py:62
+msgid "Prepared once it is paid"
+msgstr "Préparée une fois payée"
+
+#: dashboard/src/pages/Orders.vue:147
+msgctxt "Several orders to collect"
+msgid "Ready"
+msgstr "Prêtes"
+
+#: commera/orders/lifecycle.py:350 commera/shop_themes/pickup_view.py:99
+#: dashboard/src/components/order/PickupReadyDrawer.vue:92
+#: dashboard/src/components/order/UnfulfilledCard.vue:231
+#: dashboard/src/components/order/UnfulfilledCard.vue:285
+msgctxt "Store pickup"
+msgid "Ready"
+msgstr "Prête"
+
+#: commera/orders/lifecycle.py:294 commera/shop_themes/pickup_view.py:25
+#: commera/shop_themes/pickup_view.py:71
+#: dashboard/src/components/order/PickupReadyCard.vue:26
+msgctxt "Store pickup"
+msgid "Ready for pickup"
+msgstr "Prête à retirer"
+
+#: commera/pickup_places.py:122 commera/pickup_places.py:286
+#, python-brace-format
+msgid "Ready in {0}"
+msgstr "Prête en {0}"
+
+#: commera/pickup_places.py:296
+#, python-brace-format
+msgid "Ready on {0} from {1}"
+msgstr "Prête le {0} dès {1}"
+
+#: commera/templates/emails/commera_order_ready_for_pickup.html:8
+#: commera/templates/emails/commera_order_ready_for_pickup.html:28
+msgid "Ready to collect"
+msgstr "Prête à retirer"
+
+#: commera/pickup_places.py:292
+#, python-brace-format
+msgid "Ready today from {0}"
+msgstr "Prête aujourd'hui dès {0}"
+
+#: commera/pickup_places.py:294
+#, python-brace-format
+msgid "Ready tomorrow from {0}"
+msgstr "Prête demain dès {0}"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:92
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "Ready, tell {0}"
+msgstr "Prête, prévenir {0}"
+
+#: dashboard/src/pages/OrderDetail.vue:618
+msgid "Ready. No e-mail was sent."
+msgstr "Prête. Aucun courriel n'a été envoyé."
+
+#: dashboard/src/pages/OrderDetail.vue:618
+#, python-brace-format
+msgid "Ready. {0} is told by e-mail."
+msgstr "Prête. {0} reçoit un courriel."
+
+#: commera/orders/pickup.py:342
+msgid "Receive the goods or correct the stock, then mark the order ready again."
+msgstr "Réceptionnez la marchandise ou corrigez le stock, puis marquez de nouveau la commande comme prête."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:234
+msgctxt "A payment"
+msgid "Recorded as"
+msgstr "Enregistré comme"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:216
+msgctxt "Store pickup"
+msgid "Select what is ready"
+msgstr "Sélectionnez ce qui est prêt"
+
+#: dashboard/src/components/order/PickupReadyCard.vue:109
+msgctxt "Store pickup"
+msgid "Send the email again"
+msgstr "Renvoyer le courriel"
+
+#: commera/sdk/checkout.py:153
+msgid "Send who collects the order as an object with a first name, a last name and a phone."
+msgstr "Indiquez la personne qui retire la commande, sous forme d'objet avec un prénom, un nom et un téléphone."
+
+#: commera/notifications.py:93
+msgid "Sent when you mark an order as ready at its pickup place."
+msgstr "Envoyé quand vous marquez une commande comme prête à son lieu de retrait."
+
+#: commera/shop_themes/pickup_view.py:148
+msgid "Set aside for you"
+msgstr "Mise de côté pour vous"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:135
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "Set aside for {0}"
+msgstr "Mis de côté pour {0}"
+
+#: commera/themes/commera_standard/components/macros/pickup_visit.html:14
+msgid "Show this at the counter"
+msgstr "Présentez ceci au comptoir"
+
+#: commera/orders/pickup.py:525
+#, python-brace-format
+msgid "Show this number when you arrive: {0}."
+msgstr "Présentez ce numéro à l'accueil : {0}."
+
+#: commera/templates/emails/commera_order_ready_for_pickup.html:33
+msgid "Somebody else can come for it with the order number."
+msgstr "Une autre personne peut venir avec le numéro de la commande."
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:324
+msgid "Still to prepare"
+msgstr "Reste à préparer"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:132
+#, python-brace-format
+msgid "Still with the supplier: {0}. The rest can be prepared."
+msgstr "Encore chez le fournisseur : {0}. Le reste peut être préparé."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:253
+msgid "Take the payment on your terminal first: this only writes it down."
+msgstr "Encaissez d'abord sur votre terminal : ceci ne fait que l'enregistrer."
+
+#: dashboard/src/components/neo/CashTender.vue:127
+msgctxt "Cash"
+msgid "The amount received is below what is owed."
+msgstr "Le montant reçu est inférieur à la somme due."
+
+#: dashboard/src/components/settings/LocationsSettings.vue:116
+msgid "The buyer orders without paying, and pays on the spot in cash, by card or by TWINT."
+msgstr "L'acheteur commande sans payer et règle sur place, en espèces, par carte ou par TWINT."
+
+#: dashboard/src/components/settings/PickupTimes.vue:39
+msgid "The closures follow."
+msgstr "Les fermetures suivent."
+
+#: dashboard/src/components/settings/PickupTimes.vue:47
+msgid "The closures of Neoffice hold here too."
+msgstr "Les fermetures de Neoffice s'appliquent aussi ici."
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:139
+#: dashboard/src/components/order/PickupReadyDrawer.vue:149
+msgid "The e-mail that leaves"
+msgstr "Le courriel qui part"
+
+#: commera/orders/pickup.py:479
+msgid "The email did not leave: check the customer's address, and that this email is on in the settings."
+msgstr "Le courriel n'est pas parti : vérifiez l'adresse du client et que ce courriel est activé dans les réglages."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:276
+msgid "The goods leave the stock of the pickup place. No delivery e-mail leaves."
+msgstr "La marchandise quitte le stock du lieu de retrait. Aucun courriel de livraison ne part."
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:191
+msgid "The item stays reserved until it is handed over."
+msgstr "L'article reste réservé jusqu'à sa remise au client."
+
+#: dashboard/src/pages/OrderDetail.vue:650
+msgid "The items come back into the stock of the pickup place, to be prepared again. A payment already taken stays recorded."
+msgstr "Les articles retournent au stock du lieu de retrait, à préparer à nouveau. Un paiement déjà encaissé reste enregistré."
+
+#: dashboard/src/pages/OrderDetail.vue:640
+msgid "The items go back to be prepared. The customer is not told: write to them if they were already on their way."
+msgstr "Les articles repassent à préparer. Le client n'est pas prévenu : écrivez-lui s'il était déjà en route."
+
+#: commera/orders/till.py:89
+#, python-brace-format
+msgid "The mode of payment {0} is off, or has no account for {1}."
+msgstr "Le mode de paiement {0} est désactivé, ou n'a pas de compte pour {1}."
+
+#: commera/orders/pickup.py:446
+#, python-brace-format
+msgid "The note is too long: {0} characters at most."
+msgstr "La note est trop longue : {0} caractères au maximum."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:108
+msgid "The open till belongs to another account: this amount will not be in its day."
+msgstr "La caisse ouverte appartient à un autre compte : ce montant ne sera pas dans sa journée."
+
+#: commera/shop_themes/pickup_view.py:64
+msgid "The rest is still to collect"
+msgstr "Le reste est encore à retirer"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:118
+#, python-brace-format
+msgid "The rest stays to prepare: {0}."
+msgstr "Le reste est encore à préparer : {0}."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:104
+#, python-brace-format
+msgid "The till {0} does not take this method: this amount will not be in its day."
+msgstr "La caisse {0} n'accepte pas ce mode : ce montant ne sera pas dans sa journée."
+
+#: commera/orders/till.py:117
+#, python-brace-format
+msgid "The till {0} is open: choose whether this money goes in it."
+msgstr "La caisse {0} est ouverte : choisissez si cet argent y va."
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:191
+#, python-brace-format
+msgid "The {0} items stay reserved until they are handed over."
+msgstr "Les {0} articles restent réservés jusqu'à leur remise au client."
+
+#: commera/orders/pickup.py:436
+msgid "These items were already handed over. Refresh the order."
+msgstr "Ces articles ont déjà été remis au client. Actualisez la commande."
+
+#: commera/orders/pickup.py:608
+msgid "These items were not handed over. Refresh the order."
+msgstr "Ces articles n'ont pas été remis au client. Actualisez la commande."
+
+#: dashboard/src/pages/Orders.vue:186
+msgid "These orders are already ready."
+msgstr "Ces commandes sont déjà prêtes."
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:97
+msgid "This e-mail is switched off in your settings: nobody is told."
+msgstr "Ce courriel est désactivé dans vos réglages : personne n'est prévenu."
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:98
+msgid "This order has no e-mail address: tell the customer yourself."
+msgstr "Cette commande n'a pas d'adresse courriel : prévenez le client vous-même."
+
+#: commera/orders/lifecycle.py:286
+msgid "This order is collected in store: mark it ready, then hand it over."
+msgstr "Cette commande est retirée en magasin : marquez-la prête, puis remettez-la au client."
+
+#: commera/orders/pickup.py:42
+msgid "This order is delivered, not collected in store."
+msgstr "Cette commande est livrée, non retirée en magasin."
+
+#: dashboard/src/components/order/PickupPlace.vue:26
+#: dashboard/src/components/order/PickupReadyDrawer.vue:189
+msgid "This place is no longer in your stocks."
+msgstr "Ce lieu ne fait plus partie de vos stocks."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:226
+#: dashboard/src/components/order/HandOverDrawer.vue:227
+msgctxt "A till"
+msgid "Till"
+msgstr "Caisse"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:102
+#, python-brace-format
+msgid "Till {0}, open since {1}."
+msgstr "Caisse {0}, ouverte depuis {1}."
+
+#: dashboard/src/components/settings/PickupTimes.vue:97
+msgid "Time to prepare an order"
+msgstr "Délai de préparation"
+
+#: dashboard/src/pages/Orders.vue:29
+msgctxt "Store pickup"
+msgid "To collect"
+msgstr "À retirer"
+
+#: commera/orders/payments.py:663
+msgid "To collect at pickup"
+msgstr "À encaisser au retrait"
+
+#: dashboard/src/components/neo/CashTender.vue:124
+msgctxt "Cash"
+msgid "To give back"
+msgstr "À rendre"
+
+#: commera/shop_themes/orders_view.py:492
+#: commera/templates/emails/commera_order_ready_for_pickup.html:13
+#: commera/themes/commera_standard/pages/account/orders/detail.html:194
+#: commera/themes/commera_standard/pages/account/orders/detail.html:461
+msgid "To pay in store"
+msgstr "À régler sur place"
+
+#: commera/commera_b2b/offline.py:86
+msgid "To pay in store: cash, card or TWINT"
+msgstr "À régler sur place : espèces, carte ou TWINT"
+
+#: commera/orders/pickup.py:280
+#, python-brace-format
+msgid "To pay in store: {0}."
+msgstr "À régler sur place : {0}."
+
+#: commera/orders/lifecycle.py:295
+#: dashboard/src/components/order/UnfulfilledCard.vue:92
+#: dashboard/src/pages/Orders.vue:146
+msgctxt "Store pickup"
+msgid "To prepare"
+msgstr "À préparer"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:140
+#, python-brace-format
+msgctxt "An e-mail"
+msgid "to {0}"
+msgstr "à {0}"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:84
+msgctxt "A payment"
+msgid "Transfer"
+msgstr "Virement"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:76
+#, python-brace-format
+msgid "Transferred from another stock: {0} from « {1} »"
+msgstr "Transféré d'un autre stock : {0} depuis « {1} »"
+
+#: dashboard/src/components/order/PickupReadyCard.vue:58
+#: dashboard/src/pages/OrderDetail.vue:651
+msgctxt "Store pickup"
+msgid "Undo the handover"
+msgstr "Annuler la remise"
+
+#: dashboard/src/pages/OrderDetail.vue:649
+msgctxt "Store pickup"
+msgid "Undo the handover?"
+msgstr "Annuler la remise ?"
+
+#: dashboard/src/components/order/PickupReadyCard.vue:33
+#, python-brace-format
+msgctxt "Store pickup"
+msgid "waiting at {0}"
+msgstr "elle attend : {0}"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:131
+msgid "Waiting for the supplier. Receive the goods before setting them aside."
+msgstr "En attente du fournisseur. Réceptionnez la marchandise avant de la mettre de côté."
+
+#: commera/shop_themes/pickup_view.py:58
+msgctxt "Store pickup"
+msgid "Waiting for you"
+msgstr "Elle vous attend"
+
+#: commera/shop_themes/pickup_view.py:58
+#, python-brace-format
+msgid "Waiting for you · {0} to pay in store"
+msgstr "Elle vous attend · {0} à régler sur place"
+
+#: commera/shop_themes/pickup_view.py:81
+msgid "We will confirm it shortly"
+msgstr "Nous la confirmerons sous peu"
+
+#: commera/shop_themes/pickup_view.py:63 commera/shop_themes/pickup_view.py:83
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:126
+msgid "We will email you as soon as it is ready"
+msgstr "Nous vous enverrons un courriel dès qu'elle sera prête"
+
+#: commera/shop_themes/pickup_view.py:77
+msgid "We will email you when the rest is ready"
+msgstr "Nous vous enverrons un courriel quand le reste sera prêt"
+
+#: commera/orders/pickup.py:523
+msgid "We'll email you again when the rest is ready."
+msgstr "Nous vous enverrons à nouveau un courriel quand le reste sera prêt."
+
+#: commera/templates/emails/commera_order_confirmation.html:12
+#, python-brace-format
+msgid "We've received your order and our team is getting it ready. We'll email you as soon as you can collect it: {0}."
+msgstr "Nous avons bien reçu votre commande et notre équipe la prépare. Nous vous enverrons un courriel dès que vous pourrez la retirer : {0}."
+
+#: dashboard/src/components/settings/PickupTimes.vue:111
+msgid "Which door, which floor, where to park"
+msgstr "Quelle porte, quel étage, où se garer"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:139
+msgid "Who will collect it?"
+msgstr "Qui la retirera ?"
+
+#: dashboard/src/components/settings/PickupTimes.vue:114
+msgid "Written in the e-mail « Your order is ready » and on the page of the order."
+msgstr "Inscrit dans le courriel « Votre commande est prête » et sur la page de la commande."
+
+#: dashboard/src/components/order/DeliverDialog.vue:29
+msgid "Yes, by card"
+msgstr "Oui, par carte"
+
+#: dashboard/src/components/order/DeliverDialog.vue:30
+msgid "Yes, by TWINT"
+msgstr "Oui, par TWINT"
+
+#: dashboard/src/components/order/pickupView.js:24
+msgctxt "Store pickup"
+msgid "yesterday"
+msgstr "hier"
+
+#: commera/shop_themes/pickup_view.py:85
+msgid "You can still cancel it"
+msgstr "Vous pouvez encore l'annuler"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:273
+msgid "Your account cannot record a payment: hand the order over, someone else records what is paid."
+msgstr "Votre compte ne peut pas enregistrer de paiement : remettez la commande, quelqu'un d'autre enregistre ce qui est payé."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:239
+#, python-brace-format
+msgid "Your books have no mode of payment for « {0} ». Add one, or choose another way to pay."
+msgstr "Votre comptabilité n'a pas de mode de paiement pour « {0} ». Ajoutez-en un, ou choisissez un autre moyen de paiement."
+
+#: commera/shop_themes/pickup_view.py:84
+msgid "Your order is being prepared"
+msgstr "Votre commande est en cours de préparation"
+
+#: commera/shop_themes/pickup_view.py:79
+msgid "Your order is prepared once it is paid"
+msgstr "Votre commande est préparée une fois payée"
+
+#: commera/orders/pickup.py:517
+msgid "Your order is ready."
+msgstr "Votre commande est prête."
+
+#: commera/notifications.py:44
+#, python-brace-format
+msgid "Your order {order_number} is ready"
+msgstr "Votre commande {order_number} est prête"
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:122
+msgid "Your pickup"
+msgstr "Votre retrait"
+
+#: dashboard/src/components/neo/TillPicks.vue:25
+msgctxt "A till"
+msgid "Your session"
+msgstr "Votre session"
+
+#: commera/pickup_places.py:366
+#, python-brace-format
+msgctxt "Weekdays"
+msgid "{0} and {1}"
+msgstr "{0} et {1}"
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:74
+#, python-brace-format
+msgid "{0} missing: receive the goods or correct the stock."
+msgstr "{0} manquant(s) : réceptionnez la marchandise ou corrigez le stock."
+
+#: dashboard/src/pages/Orders.vue:192
+#, python-brace-format
+msgid "{0} of {1} orders ready. {2} failed"
+msgstr "{0} commandes sur {1} prêtes. {2} en échec"
+
+#: dashboard/src/pages/Orders.vue:191
+#, python-brace-format
+msgid "{0} orders ready for their buyers"
+msgstr "{0} commandes prêtes pour leurs acheteurs"
+
+#: dashboard/src/components/order/HandOverDrawer.vue:109
+#, python-brace-format
+msgid "{0} tills are open under other accounts: this amount will not be in their day."
+msgstr "{0} caisses sont ouvertes sous d'autres comptes : ce montant ne sera pas dans leur journée."
+
+#: commera/api/admin/orders.py:913
+#, python-brace-format
+msgid "{0} to collect in store"
+msgstr "{0} à retirer en magasin"
+
+#: commera/pickup_places.py:352
+#, python-brace-format
+msgctxt "Opening hours"
+msgid "{0} to {1}"
+msgstr "{0} à {1}"
+
+#: commera/pickup_places.py:367
+#, python-brace-format
+msgctxt "Weekdays"
+msgid "{0} to {1}"
+msgstr "{0} à {1}"
+
+#: dashboard/src/components/neo/TillPicks.vue:27
+#, python-brace-format
+msgid "{0} · open since {1}"
+msgstr "{0} · ouverte depuis {1}"
+
+#: commera/orders/pickup.py:515
+#, python-brace-format
+msgid "{0}, part of your order is ready."
+msgstr "{0}, une partie de votre commande est prête."
+
+#: commera/orders/pickup.py:517
+#, python-brace-format
+msgid "{0}, your order is ready."
+msgstr "{0}, votre commande est prête."
+
+#: dashboard/src/components/order/PickupReadyDrawer.vue:79
+#, python-brace-format
+msgid "{0}, {1} in stock"
+msgstr "{0}, {1} en stock"
+
+#: dashboard/src/components/settings/PickupTimes.vue:87
+#, python-brace-format
+msgid "{0}: add hours"
+msgstr "{0} : ajouter des horaires"
+
+#: commera/orders/pickup.py:279
+#, python-brace-format
+msgid "{0}: closed"
+msgstr "{0} : fermé"
+
+#: dashboard/src/components/settings/PickupTimes.vue:72
+#, python-brace-format
+msgid "{0}: closes at"
+msgstr "{0} : ferme à"
+
+#: dashboard/src/components/settings/PickupTimes.vue:63
+#, python-brace-format
+msgid "{0}: opens at"
+msgstr "{0} : ouvre à"
+
+#: dashboard/src/components/settings/PickupTimes.vue:78
+#, python-brace-format
+msgid "{0}: remove these hours"
+msgstr "{0} : supprimer ces horaires"
+
+#: commera/pickup_places.py:182
+#, python-brace-format
+msgid "{0}: the closing time comes after the opening time."
+msgstr "{0} : l'heure de fermeture doit être après l'heure d'ouverture."
+
+#: commera/pickup_places.py:190
+#, python-brace-format
+msgid "{0}: two opening periods overlap."
+msgstr "{0} : deux plages d'ouverture se chevauchent."
+
+#: commera/orders/pickup.py:335
+#, python-brace-format
+msgid "{0}: {1} to set aside, {2} available."
+msgstr "{0} : {1} à mettre de côté, {2} disponibles."
+
+#: commera/orders/till.py:144
+#, python-brace-format
+msgid "{0} tills are open: give this money back from the order's page, where you choose the till."
+msgstr "{0} caisses sont ouvertes : remboursez ce montant depuis la page de la commande, où vous choisissez la caisse."
+
+#: commera/orders/pickup.py:158
+msgid "The stock of these goods has just changed. Check the list, then confirm again."
+msgstr "Le stock de ces articles vient de changer. Vérifiez la liste, puis confirmez à nouveau."
+
+#: commera/orders/pickup.py:159
+msgid "Stock Changed"
+msgstr "Stock modifié"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:118
+msgctxt "Store pickup"
+msgid "Pick up"
+msgstr "Retrait"
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:535
+msgctxt "Store pickup"
+msgid "Pickup from"
+msgstr "Retrait à"

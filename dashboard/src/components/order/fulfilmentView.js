@@ -1,6 +1,7 @@
 import { language } from '../../data/boot.js'
 import { count, formatDate } from '../../data/format.js'
 import { __ } from '../../data/translation.js'
+import { pickupTheme } from './pickupView.js' //// Neoffice
 
 export const PACKAGE_STATUS = {
   in_progress: { label: () => __('Packing'), theme: 'blue', icon: 'lucide-package-open' },
@@ -56,7 +57,8 @@ export function trackingOf(form, current) {
   }
 }
 
-export const PAYMENT_METHODS = ['Cash', 'UPI', 'Bank transfer', 'Courier remittance']
+//// Neoffice — upstream offers UPI, which no Swiss buyer has: a card and TWINT in its place.
+export const PAYMENT_METHODS = ['Cash', 'Card', 'TWINT', 'Bank transfer', 'Courier remittance']
 
 const dayAndMonth = new Intl.DateTimeFormat([language, 'en'], {
   day: 'numeric',
@@ -159,6 +161,10 @@ export function orderDueAmount(order) {
 /** Derive the Order Detail header status badge from real packages and order state. */
 export function deriveOrderFulfilmentStatus(order) {
   const stateKey = order?.state?.key
+  //// Neoffice — an order collected in store has its own steps: the server's words (orders/lifecycle.py).
+  if (order?.pickup) {
+    return { label: () => order.state.label, theme: pickupTheme(stateKey), icon: 'lucide-store' }
+  }
   if (stateKey === 'cancelled') return ORDER_STATUS_META.cancelled
   if (stateKey === 'partially_returned') return ORDER_STATUS_META.partially_returned
   if (stateKey === 'returned') return ORDER_STATUS_META.returned
@@ -201,6 +207,7 @@ export function deriveOrderPaymentBadge(order) {
   }
   if (key === 'partially_paid') return { label: __('Partly paid'), theme: 'amber' }
   if (order?.is_cod || key === 'cod') return { label: __('Cash on delivery'), theme: 'amber' }
+  if (key === 'at_pickup') return { label: order.payment_state.label, theme: 'amber' } //// Neoffice
   return { label: __('Payment due'), theme: 'amber' }
 }
 

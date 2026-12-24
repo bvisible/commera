@@ -20,6 +20,7 @@ const SHORT = {
   payrexx: __('Card and TWINT, paid with the order'),
   wallee: __('Card and TWINT, paid with the order'),
   twint: __('Paid with the order'),
+  pay_at_pickup: __('Paid on the spot, in cash, by card or by TWINT'),
   transfer_before_shipping: __('The order leaves when the money is there'),
 }
 

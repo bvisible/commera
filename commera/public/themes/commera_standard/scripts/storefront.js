@@ -1370,10 +1370,12 @@ function checkout(config, wholesale = {}) {
 		forms: {
 			shipping: blank_address(config.country),
 			billing: blank_address(config.country),
+			collector: { first_name: '', last_name: '', phone: '' }, // //// Neoffice — who comes for an order collected in store
 		},
 		phones: {
 			shipping: blank_phone(country_code(config, config.country)),
 			billing: blank_phone(country_code(config, config.country)),
+			collector: blank_phone(country_code(config, config.country)), // //// Neoffice
 		},
 		address_formats: {},
 		// //// Neoffice — the Swiss address form (localization/street.py) and its GeoAdmin suggestions.
@@ -1429,6 +1431,7 @@ function checkout(config, wholesale = {}) {
 			if (!this.restore_market_draft()) {
 				this.apply_prefill();
 			}
+			this.prefill_collector(); // //// Neoffice
 			if (!this.editing_address) {
 				await this.load_options();
 			}
@@ -1484,6 +1487,26 @@ function checkout(config, wholesale = {}) {
 				this.email = draft.email;
 			}
 			return true;
+		},
+
+		// //// Neoffice — the person already named on the cart, else whoever is signed in.
+		prefill_collector() {
+			const form = this.forms.collector;
+			if (form.first_name) return;
+			const saved = this.state?.collector;
+			const [first_name, ...rest] = (saved?.name ?? '').split(' ');
+			const known = saved
+				? { first_name, last_name: rest.join(' '), phone: saved.phone }
+				: this.config.collector ?? {};
+			Object.assign(form, {
+				first_name: known.first_name || '',
+				last_name: known.last_name || '',
+				phone: known.phone || '',
+			});
+			this.restore_phone('collector', {
+				country: this.config.country,
+				phone: known.phone,
+			});
 		},
 
 		apply_prefill() {
@@ -1749,6 +1772,11 @@ function checkout(config, wholesale = {}) {
 			this.delivery_method = state.is_store_pickup ? 'pickup' : 'ship';
 			if (state.is_store_pickup) {
 				this.pickup_location = state.store;
+				// //// Neoffice — an agent may have named who comes for it
+				if (state.collector) {
+					this.forms.collector.first_name = '';
+					this.prefill_collector();
+				}
 			} else if (state.shipping_address) {
 				this.restore_address('shipping', state.shipping_address);
 				this.billing_same =
@@ -1887,6 +1915,12 @@ function checkout(config, wholesale = {}) {
 										warehouse: this.pickup_location,
 										email,
 										business: this.business_input(),
+										// //// Neoffice — who comes for it
+										collector: {
+											first_name: this.forms.collector.first_name.trim(),
+											last_name: this.forms.collector.last_name.trim(),
+											phone: this.stored_phone('collector'),
+										},
 								  })
 								: await commera.checkout.set_addresses({
 										billing_address: this.address_input(
@@ -2391,6 +2425,14 @@ function checkout(config, wholesale = {}) {
 
 		get needs_payment_method() {
 			return !this.no_payment_due && !this.payment_method;
+		},
+
+		// //// Neoffice — an order collected in store, paid there: the button places it, it charges nothing.
+		get is_paid_in_store() {
+			return this.payment_methods.some(
+				(method) =>
+					method.id === this.payment_method && method.is_paid_in_store,
+			);
 		},
 
 		get is_cash_on_delivery() {

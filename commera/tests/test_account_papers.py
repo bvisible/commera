@@ -11,6 +11,7 @@ from frappe.utils import add_days, getdate, nowdate
 from commera import account_menu, account_papers, invoice_payments
 from commera.account_papers import DELIVERY, INVOICE
 from commera.api.storefront import papers
+from commera.commera_b2b.offline import PICKUP
 from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
 from commera.localization import url
 from commera.orders.payments import read_taken_off
@@ -276,7 +277,13 @@ class TestTheInvoicePage(PaperCase):
 		self.assertEqual((rows[invoice.name]["state"]["key"], rows[invoice.name]["due_by"]), ("to_pay", ""))
 		self.assertEqual((view["to_pay"]["overdue"], view["to_pay"]["due_by"]), (0, ""))
 
+		# Paid in store: late once the goods are gone without the money, not while they wait there.
 		frappe.set_user("Administrator")
+		for delivered, state in ((0, "to_pay"), (50, "to_pay"), (100, "overdue")):
+			self.order.db_set({"custom_ecommerce_payment_mode": PICKUP, "per_delivered": delivered})
+			self.assertEqual(self.rows()[0][invoice.name]["state"]["key"], state, delivered)
+			frappe.set_user("Administrator")
+
 		self.order.db_set("custom_ecommerce_payment_mode", None)
 		for held in ("get_credited", "get_unbooked"):
 			with patch.object(invoice_payments, held, return_value={invoice.name}):

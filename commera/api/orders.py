@@ -3,6 +3,7 @@
 
 import frappe
 
+from commera.orders import till  # //// Neoffice — the counter's till (orders/till.py)
 from commera.orders.payments import (
 	can_record_payment,
 	payment_read_scope,
@@ -24,13 +25,24 @@ def cancel_order(order_id: str):
 
 @frappe.whitelist(methods=["POST"])
 def create_refund_payment_entry(
-	order_id: str, amount: float | None = None, expected_version: str | None = None
+	order_id: str,
+	amount: float | None = None,
+	expected_version: str | None = None,
+	# //// Neoffice — given back at the counter: the till's session it leaves, and the ones the window showed (orders/till.py).
+	till_session: str | None = None,
+	tills_shown: str | list | None = None,
 ) -> str:
 	"""Refund an order from the Sales Order form. Staff who may record payments only."""
 	# The Desk dialog's bound is browser-side only; make_refund_payment_entry clamps for real.
 	require_payment_permission(order_id)
 
-	return make_refund_payment_entry(order_id, amount, expected_version=expected_version)
+	# //// Neoffice — see above; a caller that showed no till leaves the choice to the server.
+	at_the_counter = None
+	if till_session or tills_shown is not None:
+		at_the_counter = {"session": till_session, "seen": frappe.parse_json(tills_shown or [])}
+	return make_refund_payment_entry(
+		order_id, amount, expected_version=expected_version, at_the_counter=at_the_counter
+	)
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -41,6 +53,9 @@ def get_sales_order_refund_status(order_id: str):
 	may_pay = can_record_payment(order_id)
 	# //// Neoffice — what a provider gave back and the books do not show comes first (orders/sent_refunds.py).
 	sent_back = read_for_the_order(order_id, status) if may_pay else {}
+	# //// Neoffice — money given back by hand at the counter leaves an open till (orders/till.py).
+	if may_pay and status["manual"] and status["receipt"]:
+		sent_back["tills"] = till.offer_give_back(order_id, status["receipt"])
 	for key in ("fully_refunded", "remaining_captured", "receipt", "receipt_conversion"):
 		del status[key]
 	return {**status, **sent_back, "can_record_payment": may_pay}  # //// Neoffice — see above

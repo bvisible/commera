@@ -8353,3 +8353,234 @@ Return received at {0},تم استلام مرتجع في {0}
 {0} left · {1},المتبقي: {0} · {1}
 Change,التغيير,A quantity
 1 use in total,استخدام واحد إجمالًا
+1 day,يوم واحد
+1 order ready for its buyer,طلب واحد جاهز لزبونه
+A word to add,كلمة إضافية
+Amount received,المبلغ المستلم,Cash
+Amount to collect,المبلغ المطلوب تحصيله
+Back to be prepared,مجددًا قيد التحضير,Store pickup
+Buyers can pay when they collect,يمكن للزبائن الدفع عند الاستلام
+Buyers no longer pay when they collect,لم يعد الزبائن يدفعون عند الاستلام
+Call,اتصال,Phone
+"Cash, card or TWINT",نقدًا أو ببطاقة أو TWINT
+Change them in Neoffice,عدّلها في Neoffice
+Choose a day of the week.,اختر يومًا من أيام الأسبوع.
+Choose a preparation time from the list.,اختر مدة التحضير من القائمة.
+"Choose cash, card or TWINT.",اختر نقدًا أو ببطاقة أو TWINT.
+"Choose cash, card, TWINT, or not collected.",اختر نقدًا أو ببطاقة أو TWINT، أو لم يُحصَّل.
+Choose the Till,اختر الصندوق
+Choose the till this money goes in.,اختر الصندوق الذي سيُودَع فيه هذا المبلغ.
+Choose which mode of payment this money was paid by.,اختر طريقة الدفع لهذا التحصيل.
+Clear,مسح,Cash
+Closed,مغلق,Opening hours
+Closed at the moment,مغلق حاليًا
+Coins,العملات المعدنية,Cash
+Collect and hand over,تحصيل وتسليم,Store pickup
+Collect the payment,تحصيل الدفع,Store pickup
+Collect {0},تحصيل {0}
+Collected,تم الاستلام,Store pickup
+Collected by {0},تم استلامه من {0},Store pickup
+Collected on {0},تم الاستلام في {0},Store pickup
+Collected {0},تم استلام {0},Store pickup
+Confirm this order before preparing it.,أكِّد هذا الطلب قبل تحضيره.
+Confirmed,مؤكَّد,Store pickup
+Delete the last digit,احذف الرقم الأخير,Cash
+E-mail sent again to {0},أُعيد إرسال البريد الإلكتروني إلى {0}
+Enter an amount.,أدخل مبلغًا.
+Enter an opening and a closing time for {0}.,أدخل وقت فتح ووقت إغلاق لـ {0}.
+"Enter the opening hours of this place, or follow those of Neoffice.",أدخل ساعات عمل هذا المكان، أو اتبع ساعات Neoffice.
+Exact amount,المبلغ بالضبط,Cash
+For the pickup of order {0},لاستلام الطلب {0}
+From which till?,من أي صندوق؟
+Get directions,عرض الطريق
+Hand over to the customer,تسليم إلى الزبون,Store pickup
+Handed over,سُلّم إلى الزبون,Store pickup
+Handed over to {0} · {1},سُلِّم إلى {0} · {1}
+Handed over · {0} collected,سُلِّم · تم تحصيل {0}
+Handed to {0},سُلِّم إلى {0},Store pickup
+Handover undone,أُلغي التسليم,Store pickup
+Handover undone · {0} to prepare again,أُلغي التسليم · {0} لإعادة التحضير
+"In store: cash, card or TWINT. You choose at the next step.",في المتجر: نقدًا أو ببطاقة أو TWINT. تختار في الخطوة التالية.
+In your order,في طلبك
+Instructions for the customer,تعليمات للزبون
+It is waiting for you at {0}.,طلبك بانتظارك في {0}.
+It waits here,ينتظر هنا,Store pickup
+Kept at {0},محفوظ: {0},Store pickup
+Keypad,لوحة الأرقام,Cash
+Left to pay after this,المتبقي للدفع بعد هذا,Store pickup
+Mark as ready,وضع علامة جاهز,Store pickup
+Neoffice hours,ساعات Neoffice
+Neoffice's hours,ساعات Neoffice
+No hours are entered in Neoffice yet: nothing is announced to the buyers.,لم تُدخل أي ساعات في Neoffice بعد: لا يُعلن شيء للزبائن.
+No longer ready,لم يعد جاهزًا,Store pickup
+No longer ready · {0} to prepare again,لم يعد جاهزًا · {0} لإعادة التحضير
+No longer ready?,لم يعد جاهزًا؟,Store pickup
+No open till: this amount will not be in the day of a till.,لا يوجد صندوق مفتوح: لن يكون هذا المبلغ ضمن يوم الصندوق.
+No preparation time,لا توجد مدة تحضير
+No shipping e-mail leaves.,لن يُرسل أي بريد إلكتروني للشحن.
+None: this amount will not be in the day of a till.,لا يوجد: لن يكون هذا المبلغ ضمن يوم الصندوق.
+Not Enough Stock,المخزون غير كافٍ
+Not announced,غير معلن
+Not yet,ليس بعد,A payment
+Notes,الأوراق النقدية,Cash
+Notes and coins,أوراق نقدية وعملات معدنية,Cash
+Nothing to collect,لا شيء للاستلام,Store pickup
+Open until {0},مفتوح حتى {0}
+Opening hours,ساعات العمل
+Opens on {0} at {1},يفتح يوم {0} الساعة {1}
+Opens today at {0},يفتح اليوم في {0}
+Opens tomorrow at {0},يفتح غدًا في {0}
+Order ready,الطلب جاهز,Store pickup
+Order ready for pickup,الطلب جاهز للاستلام
+Order ready · {0} · email sent to {1},الطلب جاهز · {0} · تم إرسال البريد الإلكتروني إلى {1}
+Order ready · {0} · no email sent,الطلب جاهز · {0} · لم يُرسل أي بريد إلكتروني
+Order {0} · ready since {1},الطلب {0} · جاهز منذ {1}
+Orders their buyers collect in store show up here until they are handed over.,تظهر هنا الطلبات التي يستلمها الزبائن من المتجر إلى أن تُسلَّم.
+Other hours for this place,ساعات أخرى لهذا المكان
+"Paid at pickup: cash, card or TWINT.",عند الاستلام: نقدًا أو ببطاقة أو TWINT.
+Paid in store,مدفوع في المتجر
+Paid in store on {0},دُفع في المتجر في {0}
+"Paid on the spot, in cash, by card or by TWINT",يُدفع في المكان، نقدًا أو ببطاقة أو عبر TWINT
+Part of your order is collected,تم استلام جزء من طلبك
+Part of your order is ready.,جزء من طلبك جاهز.
+Partly collected,تم استلام جزء,Store pickup
+Pay at Pickup,الدفع عند الاستلام
+Pay at Pickup Payment Settings,إعدادات الدفع عند الاستلام
+Pay at pickup,الدفع عند الاستلام
+Pay online or when you collect,ادفع عبر الإنترنت أو عند الاستلام
+Pick what is ready now.,اختر ما هو جاهز الآن.,Store pickup
+Pickup,الاستلام,Store pickup
+Pickup email sent again to {0},أُعيد إرسال بريد الاستلام إلى {0}
+Pickup location,مكان الاستلام
+Pickup location saved,تم حفظ مكان الاستلام
+Pickup place,مكان الاستلام
+Pickup stage,مرحلة الاستلام
+Prepare a part,تحضير جزء,Store pickup
+Prepared once it is paid,يُحضَّر بعد الدفع
+Ready,جاهزة,Several orders to collect
+Ready,جاهز,Store pickup
+Ready for pickup,جاهز للاستلام,Store pickup
+Ready in {0},جاهز خلال {0}
+Ready on {0} from {1},جاهز يوم {0} ابتداءً من {1}
+Ready to collect,جاهز للاستلام
+Ready today from {0},جاهز اليوم ابتداءً من {0}
+Ready tomorrow from {0},جاهز غدًا ابتداءً من {0}
+"Ready, tell {0}",جاهز، أخبِر {0},Store pickup
+Ready. No e-mail was sent.,جاهز. لم يُرسل أي بريد إلكتروني.
+Ready. {0} is told by e-mail.,جاهز. تم إخبار {0} عبر البريد الإلكتروني.
+"Receive the goods or correct the stock, then mark the order ready again.",استلم البضاعة أو صحّح المخزون، ثم ضع الطلب جاهزًا من جديد.
+Recorded as,مسجَّل كـ,A payment
+Select what is ready,حدد ما هو جاهز,Store pickup
+Send the email again,إعادة إرسال البريد الإلكتروني,Store pickup
+"Send who collects the order as an object with a first name, a last name and a phone.",أرسل من يستلم الطلب ككائن يحتوي على الاسم الأول واسم العائلة والهاتف.
+Sent when you mark an order as ready at its pickup place.,يُرسل عند وضع علامة جاهز على الطلب في مكان استلامه.
+Set aside for you,محجوز لك
+Set aside for {0},محجوز لـ {0},Store pickup
+Show this at the counter,أظهره عند الكاونتر
+Show this number when you arrive: {0}.,أظهر هذا الرقم عند وصولك: {0}.
+Since {0},منذ {0}
+Somebody else can come for it with the order number.,يمكن لشخص آخر الحضور لاستلامه برقم الطلب.
+Still to prepare,ما زال يتعين تحضيره
+Still with the supplier: {0}. The rest can be prepared.,ما زال لدى المورّد: {0}. يمكن تحضير الباقي.
+Take the payment on your terminal first: this only writes it down.,حصّل الدفع أولًا على جهازك: هنا يُدوَّن فقط.
+The amount received is below what is owed.,المبلغ المستلم أقل من المستحق.,Cash
+"The buyer orders without paying, and pays on the spot in cash, by card or by TWINT.",يطلب الزبون دون أن يدفع، ويدفع في المكان نقدًا أو ببطاقة أو عبر TWINT.
+The closures follow.,تليها أيام الإغلاق.
+The closures of Neoffice hold here too.,تنطبق أيام إغلاق Neoffice هنا أيضًا.
+The e-mail that leaves,البريد الإلكتروني الذي يُرسل
+"The email did not leave: check the customer's address, and that this email is on in the settings.",لم يُرسل البريد الإلكتروني: تحقق من عنوان الزبون، ومن أن هذا البريد مفعّل في الإعدادات.
+The goods leave the stock of the pickup place. No delivery e-mail leaves.,تخرج البضاعة من مخزون مكان الاستلام. لا يُرسل أي بريد إلكتروني للتسليم.
+The item stays reserved until it is handed over.,يبقى المنتج محجوزًا حتى يُسلَّم.
+"The items come back into the stock of the pickup place, to be prepared again. A payment already taken stays recorded.",تعود المنتجات إلى مخزون مكان الاستلام لإعادة تحضيرها. يبقى أي دفع تم تحصيله مسجّلًا.
+The items go back to be prepared. The customer is not told: write to them if they were already on their way.,تعود المنتجات لإعادة التحضير. لا يُخبَر الزبون: راسله إن كان قد انطلق بالفعل.
+"The mode of payment {0} is off, or has no account for {1}.",طريقة الدفع {0} معطّلة، أو ليس لها حساب لـ {1}.
+The note is too long: {0} characters at most.,الملاحظة طويلة جدًا: {0} حرفًا كحد أقصى.
+The open till belongs to another account: this amount will not be in its day.,الصندوق المفتوح يعود إلى حساب آخر: لن يكون هذا المبلغ ضمن يومه.
+The rest is still to collect,الباقي ما زال للاستلام
+The rest stays to prepare: {0}.,يبقى الباقي لإعداده: {0}.
+The till {0} does not take this method: this amount will not be in its day.,الصندوق {0} لا يقبل هذه الطريقة: لن يكون هذا المبلغ ضمن يومه.
+The till {0} is open: choose whether this money goes in it.,الصندوق {0} مفتوح: اختر ما إذا كان هذا المبلغ سيُودَع فيه.
+The {0} items stay reserved until they are handed over.,تبقى المنتجات {0} محجوزة حتى تُسلَّم.
+These items were already handed over. Refresh the order.,سُلّمت هذه المنتجات مسبقًا. حدّث الطلب.
+These items were not handed over. Refresh the order.,لم تُسلَّم هذه المنتجات. حدّث الطلب.
+These orders are already ready.,هذه الطلبات جاهزة بالفعل.
+This e-mail is switched off in your settings: nobody is told.,هذا البريد الإلكتروني معطّل في إعداداتك: لن يُخبَر أحد.
+This order has no e-mail address: tell the customer yourself.,لا يوجد عنوان بريد إلكتروني لهذا الطلب: أخبر الزبون بنفسك.
+"This order is collected in store: mark it ready, then hand it over.",يُستلم هذا الطلب من المتجر: ضعه جاهزًا ثم سلّمه.
+"This order is delivered, not collected in store.",هذا الطلب يُوصَل، ولا يُستلم من المتجر.
+This place is no longer in your stocks.,هذا المكان لم يعد ضمن مخزونك.
+Till,الصندوق,A till
+"Till {0}, open since {1}.",الصندوق {0}، مفتوح منذ {1}.
+Time to prepare an order,مدة تحضير الطلب
+To collect,للاستلام,Store pickup
+To collect at pickup,للتحصيل عند الاستلام
+To give back,الباقي الذي يُرَدّ للزبون,Cash
+To pay in store,للدفع في المتجر
+"To pay in store: cash, card or TWINT",للدفع في المتجر: نقدًا أو ببطاقة أو TWINT
+To pay in store: {0}.,للدفع في المتجر: {0}.
+To prepare,للتحضير,Store pickup
+Tomorrow,غدًا
+Transfer,تحويل,A payment
+Transferred from another stock: {0} from « {1} »,نُقل من مخزون آخر: {0} من «{1}»
+Undo the handover,إلغاء التسليم,Store pickup
+Undo the handover?,هل تريد إلغاء التسليم؟,Store pickup
+Waiting for the supplier. Receive the goods before setting them aside.,في انتظار المورّد. استلم البضاعة قبل حجزها.
+Waiting for you,بانتظارك,Store pickup
+Waiting for you · {0} to pay in store,بانتظارك · {0} للدفع في المتجر
+We will confirm it shortly,سنؤكده قريبًا
+We will email you as soon as it is ready,سنراسلك عبر البريد الإلكتروني حين يصبح جاهزًا
+We will email you when the rest is ready,سنراسلك عندما يصبح الباقي جاهزًا
+We'll email you again when the rest is ready.,سنراسلك مجددًا عندما يصبح الباقي جاهزًا.
+We've received your order and our team is getting it ready. We'll email you as soon as you can collect it: {0}.,تلقّينا طلبك وفريقنا يجهّزه. سنراسلك حالما تتمكن من استلامه: {0}.
+"Which door, which floor, where to park",أي باب، أي طابق، أين تركن السيارة
+Who will collect it?,من سيستلمه؟
+Written in the e-mail « Your order is ready » and on the page of the order.,يُكتب في البريد الإلكتروني «طلبك جاهز» وفي صفحة الطلب.
+"Yes, by TWINT",نعم، عبر TWINT
+"Yes, by card",نعم، ببطاقة
+You can still cancel it,ما زال بإمكانك إلغاؤه
+"Your account cannot record a payment: hand the order over, someone else records what is paid.",حسابك لا يمكنه تسجيل دفعة: سلّم الطلب، ويسجّل شخص آخر ما دُفع.
+"Your books have no mode of payment for « {0} ». Add one, or choose another way to pay.",ليس لدى دفاترك طريقة دفع لـ «{0}». أضِف واحدة، أو اختر طريقة أخرى للدفع.
+Your order is being prepared,طلبك قيد التحضير
+Your order is prepared once it is paid,يُحضَّر طلبك بعد الدفع
+Your order is ready.,طلبك جاهز.
+Your order {order_number} is ready,طلبك {order_number} جاهز
+Your pickup,استلامك
+Your session,جلستك,A till
+by TWINT,عبر TWINT
+by card,ببطاقة
+closed {0},مغلق {0}
+hours of this place,ساعات هذا المكان
+no opening hours,لا توجد ساعات عمل
+open until {0},مفتوح حتى {0}
+open {0},مفتوح {0}
+since {0},منذ {0}
+to {0},إلى {0},An e-mail
+waiting at {0},الطلب ينتظر في {0},Store pickup
+yesterday,أمس,Store pickup
+{0} and {1},{0} و{1},Weekdays
+{0} hours,{0} ساعة
+{0} minutes,{0} دقيقة
+{0} missing: receive the goods or correct the stock.,ينقص {0}: استلم البضاعة أو صحّح المخزون.
+{0} of {1} orders ready. {2} failed,{0} من {1} طلبات جاهزة. فشل {2}
+{0} orders ready for their buyers,{0} طلبات جاهزة لزبائنها
+{0} tills are open under other accounts: this amount will not be in their day.,{0} صناديق مفتوحة تحت حسابات أخرى: لن يكون هذا المبلغ ضمن يومها.
+{0} to collect in store,{0} للاستلام من المتجر
+{0} to {1},{0} – {1},Opening hours
+{0} to {1},{0} – {1},Weekdays
+{0} · open since {1},{0} · مفتوح منذ {1}
+"{0}, part of your order is ready.",{0}، جزء من طلبك جاهز.
+"{0}, your order is ready.",{0}، طلبك جاهز.
+"{0}, {1} in stock",{0}، {1} في المخزون
+{0}: add hours,{0}: أضف ساعات
+{0}: closed,{0}: مغلق
+{0}: closes at,{0}: يُغلق عند
+{0}: opens at,{0}: يفتح عند
+{0}: remove these hours,{0}: احذف هذه الساعات
+{0}: the closing time comes after the opening time.,{0}: وقت الإغلاق يأتي بعد وقت الفتح.
+{0}: two opening periods overlap.,{0}: فترتا فتح تتداخلان.
+"{0}: {1} to set aside, {2} available.",{0}: {1} للحجز، {2} متاح.
+"{0} tills are open: give this money back from the order's page, where you choose the till.",{0} صناديق مفتوحة: استرجع هذا المبلغ من صفحة الطلب، حيث تختار الصندوق.
+"The stock of these goods has just changed. Check the list, then confirm again.",تغيّر المخزون لهذه السلع للتو. راجع القائمة، ثم أكِّد من جديد.
+Stock Changed,تغيّر المخزون
+Pick up,استلام,Store pickup
+Pickup from,الاستلام من,Store pickup

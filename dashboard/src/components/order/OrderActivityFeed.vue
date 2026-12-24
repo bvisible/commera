@@ -47,6 +47,7 @@ const EVENT_ICONS = {
   'lucide-circle-dot': 'lucide-circle-dot',
   'lucide-circle-pause': 'lucide-circle-pause',
   'lucide-circle-play': 'lucide-circle-play',
+  'lucide-hand-coins': 'lucide-hand-coins', //// Neoffice — an order collected in store
   'lucide-mail': 'lucide-mail',
   'lucide-map-pin': 'lucide-map-pin',
   'lucide-package-minus': 'lucide-package-minus',
@@ -57,6 +58,7 @@ const EVENT_ICONS = {
   'lucide-rotate-ccw': 'lucide-rotate-ccw',
   'lucide-shopping-bag': 'lucide-shopping-bag',
   'lucide-split': 'lucide-split',
+  'lucide-store': 'lucide-store', //// Neoffice
   'lucide-truck': 'lucide-truck',
   'lucide-undo-2': 'lucide-undo-2',
 }

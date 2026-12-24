@@ -77,17 +77,19 @@ def list_pickup_locations() -> list[PickupLocation]:
 		("shop", "stock"),
 		checkout.list_pickup_locations,
 		endpoint="commera.api.storefront.checkout.list_pickup_locations",
-		ttl=180,
-		include_locale=False,
+		ttl=180,  # //// Neoffice — for one language: a place says its hours in words
 	)
 
 
 @rate_limited_guest_api("POST", limit=100, seconds=60 * 60)
 @retry_on_deadlock
 def set_store_pickup(
-	warehouse: str, email: str | None = None, business: dict | str | None = None
+	warehouse: str,
+	email: str | None = None,
+	business: dict | str | None = None,
+	collector: dict | str | None = None,  # //// Neoffice — who comes for it
 ) -> CheckoutState:
-	return checkout.set_store_pickup(cstr(warehouse), email, business=business)
+	return checkout.set_store_pickup(cstr(warehouse), email, business=business, collector=collector)
 
 
 @rate_limited_guest_api("GET", limit=300, seconds=60 * 60)

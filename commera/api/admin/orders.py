@@ -16,6 +16,7 @@ from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
 from commera.catalog.publish import get_unpublishable_options
+from commera.commera_b2b.offline import PICKUP  # //// Neoffice — see is_awaiting_payment
 from commera.commera_loyalty.cart import TAKEN as CARD_TAKEN  # //// Neoffice
 from commera.commera_loyalty.orders import JOURNAL as CARD_JOURNAL  # //// Neoffice
 from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
@@ -25,7 +26,11 @@ from commera.discounts.allocations import get_allocations, get_discount_rows, ge
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
-from commera.orders import labels, store_returns  # //// Neoffice — the label, the buyers' returns
+from commera.orders import (  # //// Neoffice — the label, the pickup, the buyers' returns
+	labels,
+	pickup,
+	store_returns,
+)
 from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
 	PAGE_LENGTH,
@@ -37,9 +42,12 @@ from commera.orders.lifecycle import (
 	get_orders_by_latest_shipment,
 	get_returned_orders,
 	get_unshipped_orders,
+	is_pickup,  # //// Neoffice
+	is_ready_for_pickup,  # //// Neoffice
 	owes_no_delivery,  # //// Neoffice
 	read_order,
 	read_order_lifecycles,
+	refuse_pickup,  # //// Neoffice
 	refuse_without_delivery,  # //// Neoffice
 )
 from commera.orders.packages import (
@@ -89,7 +97,8 @@ WEB_ORDER_FILTERS = (["order_type", "=", STORE_ORDER_TYPE], NOT_A_PLACEHOLDER)
 ORDER_SORT_FIELDS = {"date": "transaction_date", "total": "grand_total", "customer": "customer_name"}
 
 # The Orders screen's tabs besides All. Every order is in exactly one; see build_order_tab.
-ORDER_TABS = ("to_ship", "unpaid", "shipped", "closed")
+# //// Neoffice — "to_collect": to prepare, or ready and waiting for its buyer in store.
+ORDER_TABS = ("to_ship", "to_collect", "unpaid", "shipped", "closed")
 # //// Neoffice — a tab across the others: the orders with a return the store has to answer or to receive.
 RETURNS_TAB = "returns"
 
@@ -114,6 +123,7 @@ ORDER_ROW_FIELDS = (
 	"docstatus",
 	"custom_ecommerce_payment_mode",
 	"skip_delivery_note",  # see lifecycle.owes_no_delivery
+	"custom_is_store_pickup",  # //// Neoffice — see lifecycle.is_pickup
 )
 
 
@@ -137,7 +147,29 @@ def narrow_to_tab(status: str | None, stage: str | None) -> list:
 	filters = [get_tab_condition(status)]
 	if status == "to_ship" and stage in ("confirm", "pack"):
 		filters.append(["docstatus", "=", int(stage == "pack")])
+	if status == "to_collect" and stage in PICKUP_STAGES:  # //// Neoffice
+		filters.append(get_pickup_stage_condition(stage))
 	return filters
+
+
+PICKUP_STAGES = ("prepare", "ready")  # //// Neoffice — inside the "to_collect" tab
+
+
+def get_pickup_stage_condition(stage: str):
+	"""//// Neoffice — the pickups to prepare, or those ready and waiting for their buyer."""
+	is_ready = is_ready_for_pickup(frappe.qb.DocType("Sales Order"))
+	return is_ready if stage == "ready" else is_ready.negate()
+
+
+def count_pickup_stages(filters: list, or_filters: list | None, total: int) -> dict:
+	"""//// Neoffice — how many of the `total` orders of the "to_collect" tab stand at each of its stages."""
+	if not total:
+		return dict.fromkeys(PICKUP_STAGES, 0)
+	narrowed = [*filters, get_tab_condition("to_collect"), get_pickup_stage_condition("ready")]
+	ready = cint(
+		get_permitted_orders_query([Count("*")], filters=narrowed, or_filters=or_filters).run()[0][0]
+	)
+	return {"prepare": total - ready, "ready": ready}
 
 
 @frappe.whitelist()
@@ -165,6 +197,10 @@ def get_orders(
 	# //// Neoffice — counted apart: the other tabs add up to All, this one crosses them.
 	total = sum(tab_counts.values())
 	tab_counts[RETURNS_TAB] = count_orders_with_returns(filters, or_filters)
+	# //// Neoffice — asked only on the tab that shows them
+	stage_counts = (
+		count_pickup_stages(filters, or_filters, tab_counts["to_collect"]) if status == "to_collect" else {}
+	)
 	filters.extend(tab_filters)  # //// Neoffice — see narrow_to_tab
 	if status:
 		total = tab_counts[status]
@@ -181,7 +217,12 @@ def get_orders(
 		page_length=min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH),
 	)
 	if not orders:
-		return {"orders": [], "total": total, "tab_counts": tab_counts}
+		return {
+			"orders": [],
+			"total": total,
+			"tab_counts": tab_counts,
+			"stage_counts": stage_counts,
+		}  # //// Neoffice
 
 	order_names = [row.name for row in orders]
 	sales_order_item = frappe.qb.DocType("Sales Order Item")
@@ -213,6 +254,7 @@ def get_orders(
 		],
 		"total": total,
 		"tab_counts": tab_counts,
+		"stage_counts": stage_counts,  # //// Neoffice
 	}
 
 
@@ -249,7 +291,12 @@ def get_tab_condition(tab: str):
 def build_order_tab():
 	"""Each order's one tab, pick_stage in SQL: closed (cancelled, returned, delivered, closed), shipped (all
 	out, not delivered), unpaid (no payment, not COD), else to_ship (incl. unconfirmed COD, part-shipped)."""
+	# //// Neoffice — an order collected in store is never shipped: "to_collect" until it is handed over, then closed.
 	sales_order = frappe.qb.DocType("Sales Order")
+	# //// Neoffice — the words of a pickup, in the place of upstream's two literals below
+	collected = sales_order.custom_is_store_pickup == 1
+	to_ship = Case().when(collected, "to_collect").else_("to_ship")
+	shipped = Case().when(collected, "closed").else_("shipped")
 	part_shipped = (
 		(sales_order.per_delivered > 0) & (sales_order.per_delivered < 100) & (sales_order.status != "Closed")
 	)
@@ -260,8 +307,10 @@ def build_order_tab():
 	return (
 		Case()
 		.when(sales_order.docstatus == 2, "closed")
-		.when((sales_order.status != "Closed") & sales_order.name.isin(get_unshipped_orders()), "to_ship")
-		.when(sales_order.name.isin(get_in_transit_orders()), "shipped")
+		.when(
+			(sales_order.status != "Closed") & sales_order.name.isin(get_unshipped_orders()), to_ship
+		)  # ////
+		.when(sales_order.name.isin(get_in_transit_orders()), shipped)  # ////
 		.when(sales_order.name.isin(get_returned_orders()), "closed")
 		.when(
 			(sales_order.per_delivered >= 100) & sales_order.name.isin(get_manually_delivered_orders()),
@@ -269,7 +318,7 @@ def build_order_tab():
 		)
 		.when(carrier_says("returned"), "closed")
 		.when(~part_shipped & carrier_says("delivered"), "closed")
-		.when(~part_shipped & carrier_says("shipped"), "shipped")
+		.when(~part_shipped & carrier_says("shipped"), shipped)  # ////
 		# //// Neoffice — gift cards alone: once paid, the order is done (lifecycle.owes_no_delivery)
 		.when(
 			(sales_order.skip_delivery_note == 1)
@@ -278,17 +327,19 @@ def build_order_tab():
 			"unpaid",
 		)
 		.when((sales_order.skip_delivery_note == 1) & (sales_order.status == "Completed"), "closed")
-		.when((sales_order.status == "Completed") | (sales_order.per_delivered >= 100), "shipped")
+		.when((sales_order.status == "Completed") | (sales_order.per_delivered >= 100), shipped)  # ////
 		.when(sales_order.status == "Closed", "closed")
 		.when(is_awaiting_payment(sales_order), "unpaid")
-		.else_("to_ship")
+		.else_(to_ship)  # ////
 	)
 
 
 def is_awaiting_payment(sales_order):
 	"""The SQL twin of describe_payment_state's "Payment pending"."""
 	return (
-		(Coalesce(sales_order.custom_ecommerce_payment_mode, "") != "COD")
+		Coalesce(sales_order.custom_ecommerce_payment_mode, "").notin(
+			["COD", PICKUP]
+		)  # //// Neoffice — PICKUP
 		& sales_order.name.notin(build_paid_orders_query())
 		& sales_order.name.notin(zero_due_orders_query())
 		& sales_order.name.notin(get_orders_paid_by_card())  # //// Neoffice
@@ -594,6 +645,7 @@ def get_order(sales_order: str):
 			for row in order.lines
 		],
 		"packages": packages,
+		"pickup": pickup.describe_pickup(order, packages, unfulfilled_lines),  # //// Neoffice
 		"swiss_post": offers_swiss_post(order, packages),  # //// Neoffice
 		"unfulfilled_lines": [] if owes_no_delivery(order) else unfulfilled_lines,  # //// Neoffice
 		"fulfilment_events": fulfilment_events,
@@ -607,6 +659,8 @@ def get_order(sales_order: str):
 
 def offers_swiss_post(order, packages: list) -> bool:
 	"""//// Neoffice — whether a package being packed can get a Swiss Post label (orders/labels.py)."""
+	if is_pickup(order):
+		return False
 	return any(package["status"] == "in_progress" for package in packages) and labels.is_offered(order)
 
 
@@ -694,6 +748,7 @@ def can_fulfil_order(order, state) -> bool:
 	return (
 		cint(order.docstatus) == 1
 		and not owes_no_delivery(order)  # //// Neoffice
+		and not is_pickup(order)  # //// Neoffice — handed over at the counter (orders/pickup.py)
 		and flt(order.per_delivered) < 100
 		and state["key"] not in SETTLED_STAGES
 		and bool(get_lines_the_store_ships(order.lines))
@@ -729,6 +784,7 @@ def fulfil_order(sales_order: str):
 	if order.docstatus != 1:
 		frappe.throw(_("Only a confirmed order can be shipped."))
 	refuse_without_delivery(order)  # //// Neoffice
+	refuse_pickup(order)  # //// Neoffice
 	if flt(order.per_delivered) >= 100:
 		frappe.throw(_("This order has already been shipped."))
 	if not get_lines_the_store_ships(order.items):
@@ -815,6 +871,16 @@ def get_overview(order_status: str | None = None):
 		"Style Attribute Variant", {"is_published": 1, "creation": [">=", window_start]}
 	)
 
+	# //// Neoffice — the orders collected in store are not to ship: the figure says them beside.
+	to_collect = get_permitted_orders_query(
+		[Count("*")], filters=[*WEB_ORDER_FILTERS, build_order_tab() == "to_collect"]
+	).run()[0][0]
+	waiting = (
+		_("Oldest waiting since {0}").format(write_short_day(oldest_open, today))
+		if oldest_open
+		else _("Nothing waiting")
+	)
+
 	# Both panels show five rows while both tiles count the whole store, so the totals travel with the
 	# preview: get_inventory already returns the filtered total, and limit=0 counts in the same pass.
 	running_low = get_inventory(availability="low", page_length=OVERVIEW_PANEL_LENGTH)
@@ -846,9 +912,9 @@ def get_overview(order_status: str | None = None):
 				"format": "number",
 				"delta": None,
 				# //// Neoffice — the day in the order of the reader's language; upstream wrote the English one in all.
-				"note": _("Oldest waiting since {0}").format(write_short_day(oldest_open, today))
-				if oldest_open
-				else _("Nothing waiting"),
+				"note": f"{waiting} · {_('{0} to collect in store').format(to_collect)}"
+				if to_collect
+				else waiting,
 			},
 			{
 				"key": "products_live",

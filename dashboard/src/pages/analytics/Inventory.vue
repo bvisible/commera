@@ -10,7 +10,7 @@ import EmptyState from '../../components/EmptyState.vue'
 import ListSkeleton from '../../components/ListSkeleton.vue'
 import { useAdminRead } from '../../data/api'
 import { hasValues, reportParams, REPORT_RANGES } from '../../data/analytics'
-import { chartFigure, compactMoney, count, money } from '../../data/format'
+import { chartFigure, compactMoney, count, money } from '../../data/format' //// Neoffice — chartFigure
 import { __ } from '../../data/translation'
 import { ia } from '../../ia/store'
 

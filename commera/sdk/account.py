@@ -7,6 +7,7 @@ from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, cstr
 from pypika import Order
 
+from commera import pickup_places  # //// Neoffice
 from commera.checkout.addresses import add_customer_address, delete_shopper_address
 from commera.commera_b2b.offline import get_payment_help  # //// Neoffice
 from commera.commera_loyalty.account import (  # //// Neoffice
@@ -206,12 +207,19 @@ def get_order(name: str, key: str | None = None) -> ShopperOrderDetail:
 	return {
 		**order,
 		**get_payment_help(name, order.get("payment_mode")),
+		"pickup": None if access == LIMITED_ACCESS else get_order_pickup(name),  # //// Neoffice
 		"loyalty": loyalty,
 		"gift_cards": get_order_cards(name) if reads_codes else [],  # //// Neoffice
 		"gift_cards_due": is_waiting_for_cards(order),  # //// Neoffice
 		"gift_card_left": get_left_on_card(name) if reads_codes else None,  # //// Neoffice
 		"access": access,
 	}
+
+
+def get_order_pickup(name: str) -> dict | None:
+	"""//// Neoffice — the place an order is collected from, as its buyer reads it (pickup_places.py)."""
+	is_pickup, store = frappe.db.get_value("Sales Order", name, ["custom_is_store_pickup", "custom_store"])
+	return pickup_places.describe_place(store) if is_pickup else None
 
 
 def validate_order_read(name: str, key: str | None) -> str:

@@ -8,6 +8,7 @@ import PackageActionFooter from './PackageActionFooter.vue'
 import SplitFooter from './SplitFooter.vue'
 import SplitSelectCheckbox from './SplitSelectCheckbox.vue'
 import { hasSplittableLines, sumLinesUnits, unitsLabel } from './fulfilmentView'
+import { stockText } from './pickupView' //// Neoffice
 import { usePackageSplit } from './usePackageSplit'
 
 /**
@@ -21,9 +22,12 @@ const props = defineProps({
   canAct: { type: Boolean, default: true },
   confirmationPending: { type: Boolean, default: false },
   busyAction: { type: String, default: null },
+  //// Neoffice — an order its buyer collects in store (orders/pickup.py): these lines are to set aside, not to pack.
+  pickup: { type: Object, default: null },
 })
 
-const emit = defineEmits(['mark-processing', 'fulfil-now', 'add-to-package', 'print-packing-slip'])
+//// Neoffice — `ready`: see `pickup`
+const emit = defineEmits(['mark-processing', 'fulfil-now', 'add-to-package', 'print-packing-slip', 'ready'])
 
 const isPhone = usePageQuery('(max-width: 639px)')
 const buttonSize = computed(() => (isPhone.value ? 'lg' : 'sm'))
@@ -83,6 +87,11 @@ const target = () => (splitting.value && picked.value && (somePicked.value || wa
 const markProcessing = () => emit('mark-processing', target())
 const fulfilNow = () => emit('fulfil-now', target())
 const addTo = (id) => emit('add-to-package', { deliveryNote: id, items: target() })
+const markReady = () => emit('ready', target()) //// Neoffice — see `pickup`
+//// Neoffice — the same: its lines are set aside in part, never split into parcels
+const title = computed(() => (props.pickup ? __('To prepare', null, 'Store pickup') : __('To ship')))
+const splitLabel = computed(() => (props.pickup ? __('Prepare a part', null, 'Store pickup') : __('Split into packages')))
+////
 
 const addMenu = computed(() =>
   packing.value.map((pkg) => ({
@@ -96,13 +105,20 @@ const addMenu = computed(() =>
 
 const menu = computed(() => [
   ...(canSplit.value && !splitting.value
-    ? [{ label: __('Split into packages'), icon: 'lucide-split', onClick: enterSplit }]
+    ? [{ label: splitLabel.value, icon: 'lucide-split', onClick: enterSplit }] //// Neoffice — splitLabel
     : []),
   { label: __('Print packing slip'), icon: 'lucide-file-text', onClick: () => emit('print-packing-slip') },
-  ...(props.canAct ? addMenu.value : []),
+  ...(props.canAct && !props.pickup ? addMenu.value : []), //// Neoffice — `pickup`: what is ready is not added to
 ])
 
 const splitHint = computed(() => {
+  //// Neoffice — see `pickup`
+  if (props.pickup) {
+    return remaining.value && picked.value
+      ? __('The rest stays to prepare: {0}.', [unitsLabel(remaining.value)], 'Store pickup')
+      : __('Pick what is ready now.', null, 'Store pickup')
+  }
+  ////
   if (!picked.value) return __('Pick the items or quantities to pack together.')
   if (allPicked.value && !waiting.value) return __('Packs all items into one package.') //// Neoffice — unless some are awaited
   return remaining.value === 1
@@ -112,6 +128,8 @@ const splitHint = computed(() => {
 
 //// Neoffice — what a supplier still owes, said once for the whole card (each line says its own count).
 const waitingHint = computed(() => {
+  if (!ready.value && props.pickup) return __('Waiting for the supplier. Receive the goods before setting them aside.')
+  if (waiting.value && props.pickup) return __('Still with the supplier: {0}. The rest can be prepared.', [unitsLabel(waiting.value)])
   if (!ready.value) return __('Waiting for the supplier. Receive the goods before shipping them.')
   if (waiting.value) return __('Still with the supplier: {0}. The rest can ship.', [unitsLabel(waiting.value)])
   return ''
@@ -132,14 +150,14 @@ const waitingHint = computed(() => {
         @clear="clearPicks"
         @toggle-all="toggleAll"
       />
-      <h2 id="unfulfilled-title" class="text-base font-semibold text-ink-gray-9">{{ __('To ship') }}</h2>
+      <h2 id="unfulfilled-title" class="text-base font-semibold text-ink-gray-9">{{ title }}</h2><!-- //// Neoffice — see `pickup` -->
       <span class="text-sm tabular-nums text-ink-gray-5">{{ unitsLabel(count) }}</span>
       <span class="flex-1" />
       <Dropdown :options="menu" align="end">
         <Button
           variant="ghost"
           icon="lucide-ellipsis"
-          :label="__('Items to ship actions')"
+          :label="pickup ? __('{0} actions', [title]) : __('Items to ship actions') /* //// Neoffice — see `pickup` */"
           class="max-sm:relative max-sm:before:absolute max-sm:before:-inset-1"
         />
       </Dropdown>
@@ -160,6 +178,7 @@ const waitingHint = computed(() => {
         :selectable="selectable"
         :disabled="shippable(line) <= 0 /* //// Neoffice: nothing of it has arrived */"
         :waiting="line.waiting || 0"
+        :place-text="pickup ? stockText(pickup.stock[line.so_detail]) : null /* //// Neoffice — see `pickup` */"
         :picked="picks[line.so_detail] || 0"
         show-discounts
         @toggle="toggle(line)"
@@ -186,21 +205,34 @@ const waitingHint = computed(() => {
       :aria-label="splitting ? __('Selection') : undefined"
     >
       <p v-if="confirmationPending" class="text-sm text-ink-gray-6">
-        {{ __('Confirm this order before packing or shipping items.') }}
+        <!-- //// Neoffice — see `pickup` -->
+        {{ pickup ? __('Confirm this order before preparing it.') : __('Confirm this order before packing or shipping items.') }}
       </p>
 
       <SplitFooter
         v-else-if="splitting"
         :picked="picked"
         :total-units="count"
-        :empty-title="__('Select items for a new package')"
+        :empty-title="pickup ? __('Select what is ready', null, 'Store pickup') : __('Select items for a new package') /* //// Neoffice — see `pickup` */"
         :hint="splitHint"
         :button-size="buttonSize"
         :busy="Boolean(busyAction)"
         @clear="clearPicks"
         @cancel="exitSplit"
       >
-        <Dropdown v-if="picked && addMenu.length" :options="addMenu" align="end">
+        <!-- //// Neoffice — `pickup`: one action, and upstream's three only for a delivery -->
+        <Button
+          v-if="pickup"
+          class="w-full max-sm:!text-base sm:w-auto"
+          variant="solid"
+          theme="gray"
+          :size="buttonSize"
+          icon-left="lucide-package-check"
+          :label="__('Ready', null, 'Store pickup')"
+          :disabled="!picked || Boolean(busyAction)"
+          @click="markReady"
+        />
+        <Dropdown v-if="!pickup && picked && addMenu.length" :options="addMenu" align="end">
           <Button
             class="w-full max-sm:!text-base sm:w-auto"
             variant="outline"
@@ -212,6 +244,7 @@ const waitingHint = computed(() => {
           />
         </Dropdown>
         <Button
+          v-if="!pickup /* //// Neoffice */"
           class="w-full max-sm:!text-base sm:w-auto"
           variant="outline"
           :size="buttonSize"
@@ -221,6 +254,7 @@ const waitingHint = computed(() => {
           @click="fulfilNow"
         />
         <Button
+          v-if="!pickup /* //// Neoffice */"
           class="w-full max-sm:!text-base sm:w-auto"
           variant="solid"
           theme="gray"
@@ -235,12 +269,25 @@ const waitingHint = computed(() => {
       <PackageActionFooter
         v-else
         :can-split="canSplit"
-        :split-label="__('Split into packages')"
+        :split-label="splitLabel /* //// Neoffice */"
         :button-size="buttonSize"
         :busy="Boolean(busyAction)"
         @split="enterSplit"
       >
+        <!-- //// Neoffice — see `pickup` -->
         <Button
+          v-if="pickup"
+          class="w-full max-sm:!text-base sm:w-auto"
+          variant="solid"
+          theme="gray"
+          :size="buttonSize"
+          icon-left="lucide-package-check"
+          :label="__('Ready', null, 'Store pickup')"
+          :disabled="!ready || Boolean(busyAction)"
+          @click="markReady"
+        />
+        <Button
+          v-if="!pickup /* //// Neoffice */"
           class="w-full max-sm:!text-base sm:w-auto"
           variant="outline"
           :size="buttonSize"
@@ -250,6 +297,7 @@ const waitingHint = computed(() => {
           @click="fulfilNow"
         />
         <Button
+          v-if="!pickup /* //// Neoffice */"
           class="w-full max-sm:!text-base sm:w-auto"
           variant="solid"
           theme="gray"

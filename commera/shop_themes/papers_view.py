@@ -36,6 +36,7 @@ from commera.orders.packages import (
 from commera.orders.payments import is_credited_whole, read_taken_off
 from commera.shipping.tracking import read_delivered_scans
 from commera.shop import STAMP_FIELD
+from commera.shop_themes.pickup_view import write_note_headline
 from commera.utils import get_item_images
 
 INVOICE_PAGE_SIZE = 20
@@ -280,8 +281,10 @@ def get_overdue_notice() -> dict | None:
 # -- deliveries ------------------------------------------------------------------------------------------
 
 
-def get_parcel_steps(state: str) -> list[dict]:
-	"""The four steps of a parcel; the one it is at is current."""
+def get_parcel_steps(state: str, is_pickup: bool = False) -> list[dict]:
+	"""The four steps of a parcel; the one it is at is current. An order collected in store travels nowhere."""
+	if is_pickup:
+		return []
 	reached = {"preparing": 0, "on_hold": 0, "shipped": 1, "out_for_delivery": 2, "delivered": 3}[state]
 	labels = (
 		_("Prepared", context="Parcel"),
@@ -307,7 +310,9 @@ def get_parcel_state(status: str, shipment, is_held: bool) -> str:
 	return "shipped"
 
 
-def get_parcel_headline(state: str, delivered_at) -> str:
+def get_parcel_headline(state: str, delivered_at, is_pickup: bool = False) -> str:
+	if is_pickup:
+		return write_note_headline(state, delivered_at)
 	if state != "delivered":
 		return {
 			"preparing": _("Being prepared"),
@@ -401,12 +406,14 @@ def build_delivery_list_view(page: int = 1, page_size: int = DELIVERY_PAGE_SIZE)
 	names = [note.name for note in notes]
 	shipments = read_package_shipments(names)
 	scans = read_delivered_scans(get_undated_shipments(notes, shipments)) if notes else {}
-	statuses = read_order_statuses(list(by_order))
+	statuses, pickups = read_order_statuses(list(by_order))
 	states, early = {}, set()
 	for note in notes:
 		shipment = shipments.get(note.name)
 		order = next((order for order, parcels in by_order.items() if note.name in parcels), None)
 		status = resolve_package_status(note, shipment, statuses.get(order))
+		if order in pickups and status == "fulfilled":
+			status = "delivered"
 		states[note.name] = get_parcel_state(status, shipment, bool(resolve_package_hold(note, shipment)))
 		if shipment and is_number_early(status, shipment.custom_label_details):
 			early.add(note.name)
@@ -427,6 +434,7 @@ def build_delivery_list_view(page: int = 1, page_size: int = DELIVERY_PAGE_SIZE)
 				get_delivered_at(note, shipments.get(note.name), scans),
 				by_order,
 				complete,
+				pickups,
 			)
 			for note in shown
 		],
@@ -436,11 +444,19 @@ def build_delivery_list_view(page: int = 1, page_size: int = DELIVERY_PAGE_SIZE)
 	}
 
 
-def read_order_statuses(orders: list[str]) -> dict[str, str]:
+def read_order_statuses(orders: list[str]) -> tuple[dict[str, str], set[str]]:
+	"""What the store says of each order, and those collected in store."""
 	if not orders:
-		return {}
-	rows = frappe.get_all("Sales Order", {"name": ["in", orders]}, ["name", "custom_ecommerce_status"])
-	return {cstr(row.name): row.custom_ecommerce_status for row in rows}
+		return {}, set()
+	rows = frappe.get_all(
+		"Sales Order",
+		{"name": ["in", orders]},
+		["name", "custom_ecommerce_status", "custom_is_store_pickup"],
+	)
+	return (
+		{cstr(row.name): row.custom_ecommerce_status for row in rows},
+		{cstr(row.name) for row in rows if cint(row.custom_is_store_pickup)},
+	)
 
 
 def read_complete_orders(orders: list[str]) -> set[str]:
@@ -466,9 +482,10 @@ def read_complete_orders(orders: list[str]) -> set[str]:
 	return {order for order, qty in ordered.items() if packed.get(order, 0) >= qty}
 
 
-def describe_parcel(note, state, lines, images, tracking, delivered_at, by_order, complete) -> dict:
+def describe_parcel(note, state, lines, images, tracking, delivered_at, by_order, complete, pickups) -> dict:
 	orders = [order for order, parcels in by_order.items() if note.name in parcels]
 	order = orders[0] if orders else None
+	is_pickup = order in pickups
 	details = [order] if order else []
 	parcels = by_order.get(order, [])
 	if len(parcels) > 1:
@@ -485,9 +502,9 @@ def describe_parcel(note, state, lines, images, tracking, delivered_at, by_order
 	return {
 		"name": note.name,
 		"state": state,
-		"headline": get_parcel_headline(state, delivered_at),
+		"headline": get_parcel_headline(state, delivered_at, is_pickup),
 		"details": details,
-		"steps": get_parcel_steps(state),
+		"steps": get_parcel_steps(state, is_pickup),
 		"items": [
 			{"title": row.item_name or row.item_code, "image": images.get(row.item_code)}
 			for row in lines[:MAX_THUMBNAILS]

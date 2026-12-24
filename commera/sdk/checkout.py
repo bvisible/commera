@@ -30,13 +30,14 @@ from commera.checkout_state import (
 	rebuild_changed_checkout,
 	validate_checkout_version,
 )
-from commera.commera_b2b.offline import CHOICE_FIELD  # //// Neoffice
+from commera.commera_b2b.offline import CHOICE_FIELD, PICKUP, get_payment_detail  # //// Neoffice
 from commera.commera_payment_gateways.connectors import is_phone_collected
 from commera.commera_swiss_payments.actions import get_payment_action, page_draws_forms  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, is_cod, is_shoppers_address
 from commera.guest import is_guest, validate_guest_checkout_enabled
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.orders.packages import payable_total
+from commera.pickup_places import describe_places  # //// Neoffice
 from commera.sdk.cart import get_open_cart_quotation
 from commera.sdk.lines import LineProducts
 from commera.sdk.types import (
@@ -49,7 +50,7 @@ from commera.sdk.types import (
 	ShippingOptions,
 )
 from commera.taxes.business import get_billing_identity_input
-from commera.utils import get_directions_url, get_pickup_addresses, get_pickup_warehouses
+from commera.utils import get_pickup_warehouses  # //// Neoffice — the addresses: see pickup_places
 
 __all__ = [
 	"complete",
@@ -128,15 +129,34 @@ def set_addresses(
 	return save_checkout_address(address, email)
 
 
-def set_store_pickup(warehouse: str, email: str | None = None, business: dict | None = None) -> CheckoutState:
+def set_store_pickup(
+	warehouse: str, email: str | None = None, business: dict | None = None, collector: dict | None = None
+) -> CheckoutState:
+	"""`collector` is who comes for the order, {"first_name", "last_name", "phone"}."""  # //// Neoffice
 	email = get_checkout_email(email)
 	address = {
 		"is_store_pickup": True,
 		"store_pickup_warehouse": cstr(warehouse),
-		"billing_address": {"email": email},
+		"billing_address": {"email": email, **get_collector_input(collector)},  # //// Neoffice — `collector`
 		"billing_identity": get_business_input(business),
 	}
 	return save_checkout_address(address, email)
+
+
+# //// Neoffice — added function
+def get_collector_input(collector: dict | str | None) -> dict:
+	collector = frappe.parse_json(collector) if isinstance(collector, str) else collector
+	if not collector:
+		return {}
+	if not isinstance(collector, dict):
+		frappe.throw(
+			_("Send who collects the order as an object with a first name, a last name and a phone.")
+		)
+	return {
+		"first_name": cstr(collector.get("first_name")),
+		"last_name": cstr(collector.get("last_name")),
+		"phone_number": cstr(collector.get("phone")),
+	}
 
 
 def get_business_input(business: dict | str | None) -> dict | None:
@@ -151,20 +171,10 @@ def get_business_input(business: dict | str | None) -> dict | None:
 def list_pickup_locations() -> list[PickupLocation]:
 	if not frappe.get_cached_value("Commera Settings", "Commera Settings", "store_pickup_enabled"):
 		return []
-	return [
-		{
-			"id": warehouse,
-			"title": address.address_title or warehouse,
-			**{
-				fieldname: address.get(fieldname)
-				for fieldname in ADDRESS_FIELDS
-				if fieldname != "address_title"
-			},
-			"lines": street.get_address_lines(address),  # //// Neoffice — ready to show
-			"directions_url": get_directions_url(address.custom_store_location) or None,
-		}
-		for warehouse, address in get_pickup_addresses(get_pickup_warehouses()).items()
-	]
+	# //// Neoffice — upstream gives the address alone. A buyer asks when it is ready and until when it is open: the same
+	# //// description as on the order and in its e-mail (pickup_places.py). A place without an address is not one.
+	places = describe_places(get_pickup_warehouses())
+	return [place for place in places.values() if place["lines"]]
 
 
 def save_checkout_address(address: dict, email: str | None) -> CheckoutState:
@@ -293,6 +303,9 @@ def list_payment_methods() -> list[PaymentMethod]:
 			"title": _("Cash on Delivery") if is_cod(payment_method) else _(payment_method),
 			"is_cash_on_delivery": is_cod(payment_method),
 			"collects_phone": not is_cod(payment_method) and is_phone_collected(payment_method),
+			# //// Neoffice — paid at the counter, and how
+			"is_paid_in_store": payment_method == PICKUP,
+			"note": get_payment_detail(PICKUP) if payment_method == PICKUP else None,
 		}
 		for payment_method in get_checkout_payment_methods(quotation)
 	]
@@ -409,6 +422,13 @@ def get_checkout_state(quotation) -> CheckoutState:
 		"shipping_address": addresses.get(quotation.shipping_address_name),
 		"is_store_pickup": bool(quotation.custom_is_store_pickup),
 		"store": quotation.custom_store or None,
+		# //// Neoffice — who comes for it
+		"collector": {
+			"name": quotation.get("commera_pickup_person"),
+			"phone": quotation.get("commera_pickup_phone") or None,
+		}
+		if quotation.custom_is_store_pickup and quotation.get("commera_pickup_person")
+		else None,
 		"shipping_option": quotation.custom_delivery_option or None,
 		"business": get_billing_identity_input(quotation),
 		"summary": get_priced_checkout_summary(quotation),

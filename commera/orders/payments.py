@@ -12,7 +12,11 @@ from pypika import Table
 from pypika.terms import Criterion, ExistsCriterion, Function, Term
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
-from commera.commera_b2b.offline import GIFT_CARD, LOYALTY  # //// Neoffice — see describe_payment_state
+from commera.commera_b2b.offline import (  # //// Neoffice — see describe_payment_state
+	GIFT_CARD,
+	LOYALTY,
+	PICKUP,
+)
 from commera.commera_loyalty.orders import get_card_receipts, read_given_back  # //// Neoffice
 from commera.commera_loyalty.returns import GIVES_BACK  # //// Neoffice
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
@@ -639,7 +643,7 @@ def read_paid_orders(
 
 
 def describe_payment_state(order, paid_orders: dict) -> dict:
-	"""paid | cod | pending | not_charged | refunded | partially_refunded, the one payment wording for
+	"""paid | cod | at_pickup | pending | not_charged | refunded | partially_refunded, the one payment wording for
 	the list and the order. `paid_orders` comes from read_paid_orders."""
 	totals = paid_orders.get(cstr(order.name))
 	if not (totals and totals.received) and is_cancelled(order):  # //// Neoffice — by a credit note too
@@ -650,6 +654,13 @@ def describe_payment_state(order, paid_orders: dict) -> dict:
 		return {"key": "paid", "label": _("Paid") if took_it_all else _("No payment due")}
 	if not (totals and totals.received) and order.custom_ecommerce_payment_mode == "COD":
 		return {"key": "cod", "label": _("Cash on delivery")}
+	# //// Neoffice — to be paid when its buyer comes for it; once it has left, the money is simply missing.
+	if (
+		not (totals and totals.received)
+		and order.custom_ecommerce_payment_mode == PICKUP
+		and flt(order.get("per_delivered")) < 100
+	):
+		return {"key": "at_pickup", "label": _("To collect at pickup")}
 	if not (totals and totals.received):
 		return {"key": "pending", "label": _("Payment pending")}
 	if totals.refunded >= totals.received:

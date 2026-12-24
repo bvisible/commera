@@ -1190,3 +1190,17 @@ type
 # Technical values of the Platform field of a phone record: the same in every language.
 android
 ios
+# Collecting an order in store (24.12.2026): the hours and the days speak as the theme and ERPNext say them.
+Tomorrow
+{0}: {1}
+{0} hours
+Opening hours
+Opens on {0} at {1}
+Opens today at {0}
+Opens tomorrow at {0}
+Open until {0}
+Collect {0}
+Since {0}
+1 day
+since {0}
+{0} minutes

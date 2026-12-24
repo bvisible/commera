@@ -22,6 +22,7 @@ GATEWAY_SETTINGS = [
 	# //// Neoffice — paying without a gateway (commera_b2b)
 	"Transfer Before Shipping Payment Settings",
 	"On Account Payment Settings",
+	"Pay at Pickup Payment Settings",
 ]
 
 

@@ -7,9 +7,11 @@ import SettingsLinkControl from './SettingsLinkControl.vue'
 import { useAdminAction, trySubmit } from '../../data/api'
 import { __ } from '../../data/translation'
 import { createSequence } from '../../utils/sequence'
+import PickupTimes from './PickupTimes.vue' //// Neoffice
 
 const props = defineProps({
   warehouse: { type: Object, required: true },
+  choices: { type: Object, required: true }, //// Neoffice — see PickupTimes
   saving: { type: Boolean, default: false },
 })
 
@@ -39,6 +41,13 @@ const values = reactive(
 )
 values.address_title ||= props.warehouse.warehouse_name
 values.country ||= props.warehouse.country
+
+//// Neoffice — its hours, its preparation time and its instructions, which leave with the address (null: a place without any)
+const own = props.warehouse.pickup
+const pickup = ref(own ? { delay: own.delay, instructions: own.instructions, own_hours: own.own_hours, hours: own.hours } : null)
+const before = JSON.stringify([values, pickup.value])
+const isDirty = computed(() => JSON.stringify([values, pickup.value]) !== before)
+////
 
 const findLocation = useAdminAction('settings.find_address_location')
 
@@ -157,7 +166,8 @@ async function useCurrentLocation() {
 <template>
   <SettingsConfigHeader
     :title="warehouse.warehouse_name"
-    :description="__('Pickup address')"
+    :description="__('Pickup location') /* //// Neoffice — more than its address */"
+    :dirty="isDirty /* //// Neoffice */"
     @back="emit('back')"
   >
     <template #actions>
@@ -174,7 +184,7 @@ async function useCurrentLocation() {
   </SettingsConfigHeader>
 
   <SettingsBody v-scroll-fade>
-    <form :id="formId" class="flex flex-col gap-4 pt-4" @submit.prevent="emit('save', { ...values })">
+    <form :id="formId" class="flex flex-col gap-4 pt-4" @submit.prevent="emit('save', { ...values }, pickup)"><!-- //// Neoffice — pickup -->
       <FormControl
         v-model="values.address_title"
         :label="__('Name at checkout')"
@@ -205,6 +215,9 @@ async function useCurrentLocation() {
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormControl v-model="values.phone" :label="__('Phone')" type="tel" />
       </div>
+
+      <!-- //// Neoffice — when it is open, when an order is ready there -->
+      <PickupTimes v-if="pickup" v-model:values="pickup" :choices="choices" />
 
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">

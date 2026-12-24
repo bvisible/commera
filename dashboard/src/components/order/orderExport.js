@@ -2,9 +2,12 @@
 // What the export window says and asks for (api/admin/order_export.py).
 import { __ } from '../../data/translation.js'
 
+// The tabs that split their orders by stage (api/admin/orders.narrow_to_tab).
+export const STAGED_TABS = ['to_ship', 'to_collect']
+
 // What the server narrows and sorts the list by: the list and its export ask with the same words.
 export const narrowOrders = ({ tab, stage, search, sort, filters }) => ({
-  stage: tab === 'to_ship' && stage ? stage : undefined,
+  stage: STAGED_TABS.includes(tab) && stage ? stage : undefined,
   status: tab === 'all' ? undefined : tab,
   search: search || undefined,
   sort_by: sort.key,

@@ -277,17 +277,17 @@ class TestAdminFulfilment(IntegrationTestCase):
 		self.assertEqual(detail["packages"][0]["status"], "fulfilled")
 
 	def test_cod_delivery_with_collection_and_later_payment(self):
-		# Case 1: COD collected by UPI on delivery.
-		order_upi = make_multi_item_order(is_cod=True)
-		dn_upi = fulfil_items(order_upi.name)["delivery_note"]
-		mark_package_delivered(order_upi.name, dn_upi, collected="upi")
+		# //// Neoffice — Case 1: COD collected by TWINT on delivery (upstream: UPI, an Indian payment).
+		order_twint = make_multi_item_order(is_cod=True)
+		dn_twint = fulfil_items(order_twint.name)["delivery_note"]
+		mark_package_delivered(order_twint.name, dn_twint, collected="twint")
 
-		detail = get_order(order_upi.name)
+		detail = get_order(order_twint.name)  # //// Neoffice
 		self.assertEqual(detail["state"]["key"], "delivered")
 		self.assertEqual(detail["payment_state"]["key"], "paid")
 		self.assertEqual(len(detail["payments"]), 1)
-		self.assertEqual(detail["payments"][0]["method"], "UPI on delivery")
-		self.assertEqual(flt(detail["paid_amount"]), flt(order_upi.grand_total))
+		self.assertEqual(detail["payments"][0]["method"], "TWINT")  # //// Neoffice
+		self.assertEqual(flt(detail["paid_amount"]), flt(order_twint.grand_total))
 
 		# Case 2: COD delivered without collection yet, then paid in two parts later.
 		order_later = make_multi_item_order(is_cod=True)
@@ -328,7 +328,7 @@ class TestAdminFulfilment(IntegrationTestCase):
 		self.assertEqual(len(read_order_payments_detail(order.name)), 1)
 
 	def test_linked_cod_delivery_preserves_collection_choice(self):
-		for collected in (None, "no", "upi"):
+		for collected in (None, "no", "card"):  # //// Neoffice — upstream: UPI
 			with self.subTest(collected=collected):
 				order = make_multi_item_order(is_cod=True)
 				dn = fulfil_items(order.name)["delivery_note"]
@@ -338,9 +338,9 @@ class TestAdminFulfilment(IntegrationTestCase):
 				mark_package_delivered(order.name, dn, **kwargs)
 				self.assertEqual(len(read_order_invoices(order.name)), 1)
 				payments = read_order_payments_detail(order.name)
-				if collected == "upi":
+				if collected == "card":  # //// Neoffice
 					self.assertEqual(len(payments), 1)
-					self.assertEqual(payments[0]["method"], "UPI on delivery")
+					self.assertEqual(payments[0]["method"], "Card")  # //// Neoffice
 					self.assertEqual(payments[0]["amount"], amount)
 					self.assertEqual(get_order_due(order), amount)
 				else:
@@ -390,7 +390,7 @@ class TestAdminFulfilment(IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.assertTrue(frappe.has_permission("Delivery Note", doc=dn, ptype="write"))
 		self.assertFalse(get_order(order.name)["can_record_payment"])
-		for collected in ("cash", "upi"):
+		for collected in ("cash", "card", "twint"):  # //// Neoffice — upstream: cash and UPI
 			with self.assertRaises(frappe.PermissionError):
 				mark_package_delivered(order.name, dn, collected=collected)
 		with self.assertRaises(frappe.PermissionError):

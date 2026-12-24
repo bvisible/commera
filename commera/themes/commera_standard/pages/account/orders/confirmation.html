@@ -59,7 +59,7 @@
 				</template>
 				{# //// Neoffice — gift cards alone travel by email: no line for the delivery #}
 				<div x-show="shipping_amount || !(details?.items ?? []).every((item) => item.gift_card)" class="flex justify-between gap-3">
-					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Shipping") }}</span>
+					<span class="min-w-0 [overflow-wrap:anywhere]">{# //// Neoffice — pickup #}<span x-show="!details?.pickup">{{ _("Shipping") }}</span><span x-cloak x-show="details?.pickup">{{ _("Store pickup") }}</span></span>
 					<span x-show="shipping_amount" class="shrink-0 whitespace-nowrap" x-html="money(shipping_amount)"></span>
 					<span x-show="!shipping_amount" class="shrink-0 whitespace-nowrap font-medium text-ink-green-6">{{ _("Free", context="Price") }}</span> {# //// Neoffice — "Free" as a price #}
 				</div>
@@ -93,7 +93,7 @@
 				<div x-show="details?.payment_mode" class="flex justify-between gap-3 border-t border-outline-gray-2 pt-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Payment") }}</span>
 					<!-- //// Neoffice — the shop's own methods are stored as codes, the buyer reads their names. -->
-					<span class="text-ink-gray-7"><bdi x-text="JSON.parse($el.dataset.names)[details?.payment_mode] || details?.payment_mode" data-names="{{ {'COD': _('Cash on Delivery'), 'Transfer Before Shipping': _('Transfer Before Shipping'), 'On Account': _('On Account'), 'Gift Card': _('Gift Card'), 'Loyalty Points': _('Loyalty Points'), 'Free Order': _('Free Order')} | tojson | forceescape }}"></bdi></span>
+					<span class="text-ink-gray-7"><bdi x-text="JSON.parse($el.dataset.names)[details?.payment_mode] || details?.payment_mode" data-names="{{ {'COD': _('Cash on Delivery'), 'Transfer Before Shipping': _('Transfer Before Shipping'), 'On Account': _('On Account'), 'Gift Card': _('Gift Card'), 'Loyalty Points': _('Loyalty Points'), 'Free Order': _('Free Order'), 'Pay at Pickup': _('Pay at Pickup')} | tojson | forceescape }}"></bdi></span>
 				</div>
 				<div class="mt-2 flex justify-between gap-3 border-t border-outline-gray-2 pt-4 text-2xl font-medium">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Order total") }}</span>
@@ -116,6 +116,16 @@
 			<span x-html="money(order?.grand_total)"></span>
 		</div>
 
+		{# //// Neoffice — an order collected in store: when it is ready, where, and until when it is open. #}
+		<template x-if="details?.pickup">
+			<div class="flex flex-col gap-1 rounded-2xl border border-outline-gray-2 p-6 text-p-md text-ink-gray-7">
+				<h2 class="mb-2 text-3xl">{{ _("Your pickup") }}</h2>
+				<p class="font-medium text-ink-gray-9"><bdi x-text="details.pickup.title"></bdi></p>
+				<p x-show="details.pickup.lines?.length"><bdi x-text="details.pickup.lines?.join(', ')"></bdi></p>
+				<p x-show="details.pickup.hours?.now" x-text="details.pickup.hours?.now"></p>
+				<p class="mt-2">{{ _("We will email you as soon as it is ready") }}.</p>
+			</div>
+		</template>
 		{# //// Neoffice — a transfer or account order says here how it is paid, as its e-mail does. #}
 		<div x-cloak x-show="details?.payment_instructions" class="flex flex-col items-start gap-3 rounded-2xl border border-outline-gray-2 p-6">
 			<h2 class="text-3xl">{{ _("How to pay") }}</h2>

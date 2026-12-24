@@ -15,11 +15,13 @@ from commera.notifications import (
 	is_customer_email_enabled,
 	send_order_email,
 )
+from commera.orders import till  # //// Neoffice
 from commera.orders.invoicing import (
 	ensure_sales_invoice,
 	get_order_due,
 	submit_order_payment_entry,
 )
+from commera.orders.lifecycle import refuse_pickup  # //// Neoffice
 from commera.orders.packages import (
 	attach_package_label_revisions,
 	build_label_order_context,
@@ -78,6 +80,7 @@ def start_packing_package(sales_order: str, items: str | list | None = None) -> 
 	frappe.has_permission("Delivery Note", ptype="create", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	selected, ratio = resolve_picks_against_order(order, items)
 	pkg_no = next_package_number(order.name)
 
@@ -102,6 +105,7 @@ def fulfil_order_items(sales_order: str, items: str | list | None = None) -> dic
 	frappe.has_permission("Delivery Note", ptype="submit", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	selected, ratio = resolve_picks_against_order(order, items)
 	pkg_no = next_package_number(order.name)
 
@@ -116,6 +120,7 @@ def add_items_to_package(sales_order: str, delivery_note: str, items: str | list
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	dn = validate_package_dn(order.name, delivery_note)
 	if dn.docstatus != 0:
 		frappe.throw(_("Items can only be added to a package that is still being packed."))
@@ -177,6 +182,7 @@ def split_order_package(sales_order: str, delivery_note: str, items: str | list)
 	frappe.has_permission("Delivery Note", ptype="create", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	dn = validate_editable_packing_dn(order, delivery_note)
 
 	selected, selects_all = resolve_picks_against_package(dn, items)
@@ -219,6 +225,7 @@ def remove_items_from_package(sales_order: str, delivery_note: str, items: str |
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	dn = validate_editable_packing_dn(order, delivery_note)
 
 	selected, selects_all = resolve_picks_against_package(dn, items)
@@ -265,6 +272,7 @@ def fulfil_draft_package(sales_order: str, delivery_note: str) -> dict:
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="submit", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	dn = validate_package_dn(order.name, delivery_note)
 	if dn.docstatus != 0:
 		frappe.throw(_("This package has already been shipped."))
@@ -539,14 +547,16 @@ def deliver_package(
 	collected: str | None = None,
 	amount: float | None = None,
 ) -> dict:
-	if collected not in (None, "", "cash", "upi", "no"):
-		frappe.throw(_("Choose cash, UPI, or not collected."))
+	# //// Neoffice — upstream collects in cash or by UPI, an Indian payment: here it is cash, a card or TWINT.
+	if collected not in (None, "", *till.METHODS, "no"):
+		frappe.throw(_("Choose cash, card, TWINT, or not collected."))
 	collected = collected or "no"
-	if collected in ("cash", "upi"):
+	if collected in till.METHODS:  # //// Neoffice
 		require_payment_permission(sales_order)
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	dn = validate_package_dn(order.name, delivery_note)
 	if cstr(dn.custom_fulfilment_status) == "Delivered":
 		frappe.throw(_("Already delivered. Refresh this order before recording a payment."))
@@ -557,18 +567,22 @@ def deliver_package(
 
 	due = get_order_due(order)
 	collection_amount = due if amount is None else flt(amount)
-	if collected in ("cash", "upi") and (collection_amount <= 0 or collection_amount > due):
+	if collected in till.METHODS and (collection_amount <= 0 or collection_amount > due):  # //// Neoffice
 		frappe.throw(_("Collection amount must be positive and cannot exceed the order balance."))
 	# Ensure a Sales Invoice exists for COD orders so `invoice_cod_order` does not auto-book uncollected cash.
 	is_cod = order.custom_ecommerce_payment_mode == COD_PAYMENT_MODE
-	if is_cod and collected in ("cash", "upi", "no"):
+	if is_cod:  # //// Neoffice — `collected` was checked above
 		due = get_order_due(order)
 		if due > 0:
 			invoice = ensure_sales_invoice(order, collection_amount if collected != "no" else 0)
-			if collected in ("cash", "upi"):
-				display_method = _("UPI on delivery") if collected == "upi" else _("Cash on delivery")
-				submit_order_payment_entry(order, invoice, collection_amount, display_method)
-				how = _("by UPI") if collected == "upi" else _("in cash")
+			if collected in till.METHODS:  # //// Neoffice — see above
+				is_cash = collected == till.CASH
+				display_method = _("Cash on delivery") if is_cash else till.get_method_label(collected)
+				mode = None if is_cash else till.guess_mode(collected, order.company)
+				submit_order_payment_entry(
+					order, invoice, collection_amount, display_method, mode_of_payment=mode
+				)
+				how = {till.CASH: _("in cash"), till.CARD: _("by card"), till.TWINT: _("by TWINT")}[collected]
 				log_fulfilment_event(
 					order.name,
 					_("{0} collected {1} on delivery").format(
@@ -609,6 +623,7 @@ def fail_package_delivery(sales_order: str, delivery_note: str) -> dict:
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
 
 	order = lock_sales_order(sales_order)
+	refuse_pickup(order)  # //// Neoffice
 	dn = validate_package_dn(order.name, delivery_note)
 	if dn.docstatus != 1:
 		frappe.throw(_("Only a delivered package can be marked as not delivered."))

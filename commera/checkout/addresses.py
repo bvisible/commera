@@ -63,6 +63,8 @@ from commera.utils import (
 )
 
 ADDRESS_KINDS = ("billing_address", "shipping_address")
+COLLECTOR_FIELDS = ("commera_pickup_person", "commera_pickup_phone")  # //// Neoffice — see set_collector
+MAX_PHONE_LENGTH = 40  # //// Neoffice
 
 
 def save_guest_cart(
@@ -158,6 +160,7 @@ def save_quotation_address(quotation, address: dict, *, guarded: bool = False, i
 		validate_store_pickup(address.get("store_pickup_warehouse"))
 		quotation.custom_store = address.get("store_pickup_warehouse")
 		quotation.custom_is_store_pickup = True
+		set_collector(quotation, address)  # //// Neoffice — who comes for it
 		# A delivery option picked before store pickup would otherwise still be charged at payment time.
 		clear_delivery_option(quotation, recalculate=False)
 		set_billing_identity(quotation, address.get("billing_identity"))
@@ -174,6 +177,7 @@ def save_quotation_address(quotation, address: dict, *, guarded: bool = False, i
 		return get_address_saved_response(quotation) if include_response else None
 	quotation.custom_is_store_pickup = False
 	quotation.custom_store = ""
+	quotation.update(dict.fromkeys(COLLECTOR_FIELDS, ""))  # //// Neoffice
 	validate_guest_address_is_new(quotation, address)
 	validate_saved_addresses_belong_to_party(quotation, address)
 	validate_address_countries(quotation, address)
@@ -222,6 +226,22 @@ def save_quotation_address(quotation, address: dict, *, guarded: bool = False, i
 	record_checkout_activity(email=quotation.contact_email, quotation=quotation)
 
 	return get_address_saved_response(quotation) if include_response else None
+
+
+# //// Neoffice — added function: upstream asks for no name, the shop did not know who stands at its counter, and a guest
+# //// was a customer named after his e-mail.
+def set_collector(quotation, address: dict):
+	"""Who comes for the order, in `billing_address`. Said by nobody, what the cart already knows stays."""
+	person = address.get("billing_address") or {}
+	first_name = cstr(person.get("first_name")).strip()
+	if not first_name:
+		return
+	last_name, phone = cstr(person.get("last_name")).strip(), cstr(person.get("phone_number")).strip()
+	validate_user_names(first_name, last_name)
+	names = " ".join(name for name in (first_name, last_name) if name)
+	quotation.update(dict(zip(COLLECTOR_FIELDS, (names, phone[:MAX_PHONE_LENGTH]), strict=True)))
+	# The holder of an account may send somebody else: neither that person's name nor phone is the account's.
+	save_contact_details(quotation, address if quotation.custom_guest_cart_key else {})
 
 
 def save_contact_details(quotation, address: dict):

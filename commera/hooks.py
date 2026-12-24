@@ -296,6 +296,7 @@ commera_hooks = {
 		# //// Neoffice — paying without a gateway (commera_b2b)
 		"Transfer Before Shipping Payment Settings",
 		"On Account Payment Settings",
+		"Pay at Pickup Payment Settings",
 	],
 	# //// Neoffice — a method limited to a customer group is offered to it only (commera_b2b)
 	"payment_methods": ["commera.commera_b2b.audience.filter_methods_by_audience"],
@@ -345,6 +346,7 @@ doc_events = {
 		"Twint Gateway Settings",
 		"Transfer Before Shipping Payment Settings",
 		"On Account Payment Settings",
+		"Pay at Pickup Payment Settings",  # //// Neoffice
 	): {"validate": "commera.commera_b2b.method_rules.validate_method_rules"},
 	"*": {
 		# Move translations only when the rename runs, after Frappe validates the target.
@@ -572,6 +574,7 @@ doc_events = {
 			"commera.discounts.pricing.drop_copied_discounts",
 			"commera.commera_loyalty.orders.prepare_order",  # //// Neoffice — the gift card (commera_loyalty)
 			"commera.commera_loyalty.points_orders.prepare_order",  # //// Neoffice
+			"commera.orders.pickup.hold_goods_at_the_place",  # //// Neoffice — reserved where it is collected
 		],
 		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # //// Neoffice — points
 		"before_validate": [

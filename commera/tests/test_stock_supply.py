@@ -282,6 +282,42 @@ class TestStockSupply(IntegrationTestCase):
 
 		self.assertEqual(frappe.db.get_value("Delivery Note Item", {"parent": note}, "qty"), 1)
 
+	def test_goods_that_arrived_in_two_places_are_all_there(self):
+		"""A part packed where it was brought: the rest, held elsewhere, is not waited for any more."""
+		line = frappe._dict(delivered_qty=0)
+
+		def held(**places):
+			return [
+				frappe._dict(warehouse=name, reserved_qty=qty, delivered_qty=0, received_qty=qty)
+				for name, qty in places.items()
+			]
+
+		cases = {
+			"packed at the counter, the rest in the store": (
+				(None, held(counter=3, store=2), {"counter": 3}),
+				(5, {"store": 2}),
+			),
+			"nothing packed: a package leaves from one place": (
+				(None, held(counter=3, store=2), None),
+				(3, {"counter": 3}),
+			),
+			"brought from the store it was received in": (
+				(held(store=4), None, {"counter": 3}),
+				(4, {"store": 1}),
+			),
+			"brought in part from there": (
+				(held(counter=1, store=2), None, {"counter": 2}),
+				(3, {"store": 1}),
+			),
+		}
+		for case, (places, expected) in cases.items():
+			with self.subTest(case):
+				self.assertEqual(supply.read_arrived(line, *places), expected)
+		self.assertEqual(
+			supply.read_arrived(line, None, held(counter=2, store=1), is_collected=True),
+			(3, {"counter": 2, "store": 1}),
+		)
+
 	def test_the_stores_line_leaves_without_waiting_for_the_suppliers(self):
 		order = self.make_order(self.store, self.supplier_stock)
 		store_line, supplier_line = order.items

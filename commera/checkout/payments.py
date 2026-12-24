@@ -82,6 +82,7 @@ from commera.commera_b2b.offline import (  # //// Neoffice — paying without a 
 	ACCOUNT,
 	GIFT_CARD,
 	LOYALTY,
+	PICKUP,  # //// Neoffice
 	is_offline,
 	place_offline_order,
 	remember_offline_choice,
@@ -364,7 +365,8 @@ def get_checkout_payment_methods(quotation, strict: bool = False) -> list[str]:
 		if is_cod_chargeable(quotation):  # //// Neoffice — see its definition
 			payment_methods.append(COD_PAYMENT_MODE)
 	if not quotation:
-		return payment_methods
+		# //// Neoffice — paying in store is offered once a pickup place is chosen (commera_b2b/audience.py).
+		return [method for method in payment_methods if method != PICKUP]
 	if is_delivery_unavailable(quotation):
 		return []
 	if settled_by := get_settling_method(

@@ -24,7 +24,7 @@ const options = computed(() => {
       const name = __(country.name)
       return { label: owner ? __('{0} (in {1})', [name, owner]) : name, value: country.name }
     })
-    .sort((one, other) => one.label.localeCompare(other.label))
+    .sort((one, other) => one.label.localeCompare(other.label)) //// Neoffice
 })
 
 // The picker is only a way to add one: re-rendered empty after each pick.
@@ -53,10 +53,10 @@ function remove(country) {
           size="sm"
           variant="subtle"
           icon-right="lucide-x"
-          :aria-label="__('Remove {0}', [__(country)])"
+          :aria-label="__('Remove {0}', [__(country)]) /* //// Neoffice */"
           @click="remove(country)"
         >
-          {{ __(country) }}
+          {{ __(country) /* //// Neoffice */ }}
         </Button>
       </div>
       <p v-else class="text-p-sm text-ink-gray-5">{{ __('Add at least one country.') }}</p>

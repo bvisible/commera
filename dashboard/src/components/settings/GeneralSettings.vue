@@ -243,7 +243,7 @@ const companyLink = computed(() =>
         <SettingsRow :title="__('Currency')">
           <SkeletonText v-if="!company.data" class="w-24 text-base" />
           <p v-else class="text-base text-ink-gray-7">
-            {{ company.data.currency }}<span v-if="company.data.country"> · {{ __(company.data.country) }}</span>
+            {{ company.data.currency }}<span v-if="company.data.country"> · {{ __(company.data.country) /* //// Neoffice */ }}</span>
           </p>
         </SettingsRow>
         <SettingsRow

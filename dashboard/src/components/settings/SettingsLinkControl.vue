@@ -35,7 +35,7 @@ const search = useLinkSearch(
 const options = computed(() => {
   const merged = new Map((search.results.data ?? []).map((option) => [option.value, option]))
   if (props.modelValue && !merged.has(props.modelValue)) {
-    merged.set(props.modelValue, { label: chosen.value, value: props.modelValue })
+    merged.set(props.modelValue, { label: chosen.value, value: props.modelValue }) //// Neoffice
   }
   return [...merged.values()]
 })

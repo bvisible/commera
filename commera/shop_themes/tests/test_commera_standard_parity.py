@@ -238,12 +238,14 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		self.assertEqual(_get_pickup_store(warehouse)["address_line1"], "1 ZZ Street")
+		# //// Neoffice — a buyer reads the name of the place, never the id that ends with the company's letters.
+		name = frappe.db.get_value("Warehouse", warehouse, "warehouse_name")
 
 		for values in ({"disabled": 1}, {"disabled": 0, "address_type": "Billing"}):
 			with self.subTest(values):
 				address.db_set(values)
 				store = _get_pickup_store(warehouse)
-				self.assertEqual((store["title"], store["address_line1"]), (warehouse, ""))
+				self.assertEqual((store["title"], store["address_line1"]), (name, ""))  # //// Neoffice
 
 	def test_order_detail_renders_pickup_store_and_return_comment_input(self):
 		view = {
@@ -302,6 +304,7 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 				"net_paid": 100.0,
 				"refunded_on_label": "",
 				"cod_due_amount": 0.0,
+				"due_in_store": 0.0,  # //// Neoffice — what is left to pay where the order is collected
 				"is_not_charged": False,
 			},
 			"delivery_option": None,

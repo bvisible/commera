@@ -24,7 +24,7 @@ from commera.migrate import add_payment_mode
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
 
 # //// Neoffice — the modes with no provider: no credential to protect.
-OFFLINE_SLUGS = ("transfer_before_shipping", "on_account")
+OFFLINE_SLUGS = ("transfer_before_shipping", "on_account", "pay_at_pickup")
 PROFILE_DOCTYPE = "Payment Gateway Profile"
 PROFILE_SETTINGS_FIELDNAME = "gateway_settings"
 WEBHOOK_PATH = "/api/method/commera.commera_payment_gateways.api.handle_webhook?gateway={profile}"

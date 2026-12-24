@@ -239,7 +239,7 @@ watch(
       :error="missing === 'country' ? __('Required') : ''"
       required
       :placeholder="__('Search countries')"
-      :options="countries"
+      :options="countries /* //// Neoffice */"
       :disabled="isLocked"
     />
     <div v-if="hasAccounting">

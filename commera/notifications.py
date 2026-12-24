@@ -40,6 +40,8 @@ EMAIL_SUBJECTS = {
 	"sign_in_code": _lt("Your {store_name} sign-in code"),
 	# //// Neoffice — the double opt-in mail of the newsletter (see commera/sdk/shop.py).
 	"newsletter_confirmation": _lt("Confirm your {store_name} newsletter subscription"),
+	# //// Neoffice — an order collected in store: the only mail between its confirmation and its pickup (orders/pickup.py).
+	"order_ready_for_pickup": _lt("Your order {order_number} is ready"),
 	"order_shipped": _lt("Your order {order_number} has shipped"),
 	"order_delivered": _lt("Your order {order_number} was delivered"),
 	"order_refunded": _lt("Your refund for order {order_number} is on its way"),
@@ -84,6 +86,11 @@ EMAIL_LABELS = {
 	"newsletter_confirmation": {
 		"label": _lt("Newsletter confirmation"),
 		"description": _lt("Sent when someone subscribes to your newsletter, to confirm their address."),
+	},
+	# //// Neoffice — label of the pickup's mail.
+	"order_ready_for_pickup": {
+		"label": _lt("Order ready for pickup"),
+		"description": _lt("Sent when you mark an order as ready at its pickup place."),
 	},
 	"order_shipped": {
 		"label": _lt("Order shipped"),
@@ -371,6 +378,9 @@ def send(event):
 		return
 	email = EVENT_EMAILS[event.name]
 	sales_order = frappe.get_doc("Sales Order", event.reference_name)
+	# //// Neoffice — an order collected in store is neither shipped nor delivered to anyone.
+	if email in ("order_shipped", "order_delivered") and sales_order.get("custom_is_store_pickup"):
+		return
 	if email == "order_refunded":
 		from commera.plugin_events import gateway_refund_status
 
@@ -430,6 +440,13 @@ def add_shipped_context(context: dict, sales_order, event_data: dict):
 		"awb": event_data.get("awb"),
 		"tracking_url": event_data.get("tracking_url"),
 	}
+
+
+def add_ready_for_pickup_context(context: dict, sales_order, event_data: dict):
+	"""//// Neoffice — the place, its hours, what is ready and what is left to pay there."""
+	from commera.orders.pickup import add_ready_context
+
+	add_ready_context(context, sales_order, event_data)
 
 
 def get_parcel_items(sales_order, order_items: list[dict], shipped_lines: list[dict]) -> list[dict]:
@@ -538,6 +555,7 @@ def add_answered_return_context(context: dict, sales_order, event_data: dict):
 
 
 EMAIL_CONTEXT = {
+	"order_ready_for_pickup": add_ready_for_pickup_context,  # //// Neoffice
 	"return_accepted": add_answered_return_context,  # //// Neoffice
 	"return_refused": add_answered_return_context,  # //// Neoffice
 	"order_shipped": add_shipped_context,
@@ -722,6 +740,7 @@ def get_order_context(sales_order) -> dict:
 			**get_order_addresses(sales_order),
 			"facts": get_order_facts(sales_order, total),
 			"nothing_to_ship": has_nothing_to_ship(sales_order),  # //// Neoffice — gift cards alone
+			"pickup_place": get_pickup_place(sales_order),  # //// Neoffice — collected in store: where
 			"link": order_link,
 			"links": [{"label": _("Track order"), "url": order_link}] if order_link else [],
 		},
@@ -832,7 +851,8 @@ def get_order_addresses(sales_order) -> dict:
 			"name": titles.get(sales_order.customer_address) or sales_order.customer_name,
 			"lines": get_address_lines(sales_order.address_display),
 		}
-	if has_nothing_to_ship(sales_order):  # //// Neoffice — "Shipping to" for gift cards sent by email
+	# //// Neoffice — "Shipping to" for gift cards sent by email, and for an order nobody ships
+	if has_nothing_to_ship(sales_order) or sales_order.get("custom_is_store_pickup"):
 		return {"shipping": None, "billing": billing or shipping}
 	return {"shipping": shipping, "billing": billing}
 
@@ -858,14 +878,28 @@ def get_order_facts(sales_order, total: float) -> list[dict]:
 		if sales_order.get("custom_is_store_pickup")
 		else sales_order.get("custom_delivery_option")
 	)
+	place = get_pickup_place(sales_order)  # //// Neoffice — the buyer reads where, not only « store pickup »
 	facts = []
 	if payment_mode:
 		facts.append({"label": _("Payment"), "title": _(payment_mode), "detail": payment_detail})
 	elif flt(total) <= 0:  # //// Neoffice — an order that asks for nothing says it
 		facts.append({"label": _("Payment"), "title": _("No payment due"), "detail": None})
-	if delivery:
+	if place:  # //// Neoffice
+		facts.append({"label": delivery, "title": place["name"], "detail": ", ".join(place["lines"]) or None})
+	elif delivery:
 		facts.append({"label": _("Delivery"), "title": delivery, "detail": None})
 	return facts
+
+
+# //// Neoffice — added function
+def get_pickup_place(sales_order) -> dict | None:
+	"""The name and the address of the place an order is collected from; None when it is delivered, or when the place is gone."""
+	if not sales_order.get("custom_is_store_pickup"):
+		return None
+	from commera.pickup_places import describe_place
+
+	place = describe_place(sales_order.get("custom_store"))
+	return {"name": place["title"], "lines": place["lines"]} if place else None
 
 
 def get_back_in_stock_context(item_code: str, style_attribute_variant) -> dict:
