@@ -119,21 +119,18 @@ def new_shipping_provider(label: str, app: str | None):
 def check_translations(lang: str):
 	"""List missing or broken translations in the starter theme, SDK, API, packages and dashboard.
 	Exits with 1 when the language file needs a fix: translations/<lang>.csv (ar) or locale/<lang>.po (fr, de, it)."""
-	# //// Neoffice — the file is a CSV for Arabic and a PO for French, German and Italian.
-	from commera.localization.neo_untranslated import get_translation_file  # //// Neoffice
+	from commera.localization.neo_untranslated import get_file_name  # //// Neoffice — see there
 	from commera.localization.untranslated import check_translations, get_messages
 
 	problems = check_translations(lang)
 	for problem in problems:
 		click.echo(str(problem))
 	total = len(get_messages())
-	# //// Neoffice — say which file was checked: a CSV for Arabic, a PO for French, German and Italian.
-	file_name = get_translation_file(lang).name
 	if problems:
-		click.secho(f"{len(problems)} of {total} strings need a fix in {file_name}", fg="red")
+		# //// Neoffice — the file checked: a CSV (ar) or a PO (fr, de, it).
+		click.secho(f"{len(problems)} of {total} strings need a fix in {get_file_name(lang)}", fg="red")
 		raise SystemExit(1)
-	# //// Neoffice — the same file name.
-	click.secho(f"All {total} strings are translated in {file_name}", fg="green")
+	click.secho(f"All {total} strings are translated in {get_file_name(lang)}", fg="green")  # //// Neoffice
 
 
 @commera_commands.group("payment-gateway", help="Payment gateways: a connector and the settings it reads.")

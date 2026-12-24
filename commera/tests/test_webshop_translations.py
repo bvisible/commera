@@ -9,7 +9,7 @@ from babel.messages.pofile import read_po
 from frappe.tests import IntegrationTestCase
 
 from commera.localization.gettext_extractors import extract_field_labels
-from commera.localization.untranslated import POT_FILE
+from commera.localization.neo_untranslated import POT_FILE
 from commera.webshop_catalog import fields
 
 

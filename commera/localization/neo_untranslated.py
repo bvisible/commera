@@ -1,5 +1,7 @@
-# //// Neoffice — added file (no upstream equivalent)
-"""What of the shop's texts has no translation yet, read in the PO files (upstream reads CSV files)."""
+# //// Neoffice — added file (no upstream equivalent): what the check of missing translations (untranslated.py) needs to
+# //// know of our own ways: PO files, and the words of the theme's section schemas.
+"""French, German and Italian ship as PO files (`commera/locale/<lang>.po`), Arabic stays upstream's CSV: one check for the
+four languages. A bare word another app of the fleet translates better is left empty on purpose, and is not a defect."""
 
 import io
 import json
@@ -8,24 +10,39 @@ from pathlib import Path
 from babel.messages.extract import extract_python
 from babel.messages.pofile import read_po
 
-from commera.localization import untranslated as upstream
-
+PACKAGE = Path(__file__).resolve().parent.parent
+CSV_DIR = PACKAGE / "translations"
+LOCALE_DIR = PACKAGE / "locale"
+# What `bench generate-pot-file` writes.
+POT_FILE = LOCALE_DIR / "main.pot"
+# The bare words the app leaves untranslated on purpose: one per line, `#` starts a comment.
+KEEP_EMPTY_FILE = LOCALE_DIR / "keep_empty.txt"
+THEME_SECTIONS = PACKAGE / "themes" / "commera_standard" / "sections"
 # A `#, fuzzy` entry that repeats its source and carries this comment is a word that reads the same in the language
 # (a brand, an acronym): Frappe does not compile a fuzzy entry, so the screen shows the source, as it should.
 NO_OPINION = "no opinion on purpose"
 
 
-# Where the translations of a language live (a CSV for Arabic, a PO for the others).
-def get_translation_file(lang: str) -> Path:
-	"""The file that holds Commera's own translations in `lang`: the CSV when there is one, else the PO."""
-	path = upstream.TRANSLATIONS_DIR / f"{lang}.csv"
-	return path if path.exists() else upstream.LOCALE_DIR / f"{lang}.po"
+# The PO files
 
 
-# The PO side of the check (the PO catalogs, the fuzzy entries, the words left empty).
+def get_file_name(lang: str) -> str:
+	"""The file that holds Commera's own translations in `lang`."""
+	return f"{lang}.csv" if is_csv(lang) else f"{lang}.po"
+
+
+def is_csv(lang: str) -> bool:
+	return (CSV_DIR / f"{lang}.csv").exists()
+
+
+def get_translations(lang: str) -> dict[str, str]:
+	"""A fuzzy entry is not compiled, so it says nothing."""
+	return {key: message.string for key, message in read_po_messages(lang).items() if is_translated(message)}
+
+
 def read_po_messages(lang: str, path: Path | None = None) -> dict:
 	"""{key: Babel message} of a PO file, keyed as Frappe keys it. Plural entries have no place in Commera's UI."""
-	path = path or upstream.LOCALE_DIR / f"{lang}.po"
+	path = path or LOCALE_DIR / f"{lang}.po"
 	if not path.exists():
 		return {}
 	with open(path, "rb") as file:
@@ -41,16 +58,22 @@ def is_translated(message) -> bool:
 	return bool(message.string) and isinstance(message.string, str) and not message.fuzzy
 
 
+def leave_out_left_empty(messages: list, translations: dict[str, str], lang: str) -> list:
+	"""The messages to check: one left empty on purpose is no defect."""
+	left_empty = get_left_empty(lang)
+	return [message for message in messages if translations.get(message.key) or message.key not in left_empty]
+
+
 def get_left_empty(lang: str) -> set[str]:
 	"""Keys a PO language leaves untranslated on purpose: a word said through a context, one in `keep_empty.txt`
 	(another app of the fleet translates it), and a fuzzy entry marked `no opinion on purpose`."""
-	if (upstream.TRANSLATIONS_DIR / f"{lang}.csv").exists():
+	if is_csv(lang):
 		return set()
 	po = read_po_messages(lang)
 	left_empty = {
 		key for key, message in po.items() if message.fuzzy and NO_OPINION in " ".join(message.user_comments)
 	}
-	pot = read_po_messages(lang, upstream.POT_FILE)
+	pot = read_po_messages(lang, POT_FILE)
 	contexted = {message.id for message in pot.values() if message.context}
 	declared = read_keep_empty()
 	for message in pot.values():
@@ -60,16 +83,22 @@ def get_left_empty(lang: str) -> set[str]:
 
 
 def read_keep_empty() -> set[str]:
-	if not upstream.KEEP_EMPTY_FILE.exists():
+	if not KEEP_EMPTY_FILE.exists():
 		return set()
-	lines = upstream.KEEP_EMPTY_FILE.read_text(encoding="utf-8").splitlines()
+	lines = KEEP_EMPTY_FILE.read_text(encoding="utf-8").splitlines()
 	return {line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")}
 
 
-def readable_name(code: str) -> str:
-	"""The name the editor shows for an option or a page code, as the dashboard builds it (`readableName`)."""
-	words = code.replace("_", " ").replace("-", " ")
-	return words[:1].upper() + words[1:]
+# The words of the theme's section schemas, which no call marks
+
+
+def get_theme_schemas() -> list[Path]:
+	return sorted(THEME_SECTIONS.glob("*.json"))
+
+
+def extract_schema_labels(path: Path, content: str) -> list[tuple[int, str, None]]:
+	"""The words of a section schema as an extractor gives them, nothing for another file."""
+	return [(1, word, None) for word in theme_schema_labels(content)] if path.suffix == ".json" else []
 
 
 def theme_schema_labels(content: str) -> list[str]:
@@ -93,9 +122,18 @@ def theme_schema_labels(content: str) -> list[str]:
 	return [word for word in words if word]
 
 
-def extract_python_messages(code: str) -> list[tuple[int, str, str | None]]:
-	# babel gives one argument as a bare string, which Frappe's extractor splits into a text and
-	# a context: the message "No" came out as "N" in context "o". Frappe 15 and 16 both do it.
+def readable_name(code: str) -> str:
+	"""The name the editor shows for an option or a page code, as the dashboard builds it (`readableName`)."""
+	words = code.replace("_", " ").replace("-", " ")
+	return words[:1].upper() + words[1:]
+
+
+# Python
+
+
+def extract_messages_from_python_code(code: str) -> list[tuple[int, str, str | None]]:
+	"""In place of Frappe's own, on 15 and 16: babel gives one argument as a bare string, which Frappe splits into a text
+	and a context, so the message "No" came out as "N" in context "o"."""
 	messages = []
 	for line, _function, args, _comments in extract_python(
 		io.BytesIO(code.encode()), keywords=["_", "_lt", "N_"], comment_tags=(), options={}
