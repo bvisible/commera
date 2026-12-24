@@ -225,7 +225,8 @@ class TestTheShopsItGoesTo(PutOnlineCase):
 
 class TestTheWebsiteItemNeedsNoWebshop(PutOnlineCase):
 	def test_an_app_that_owns_the_type_is_enough(self):
-		with patch.object(website_items.frappe, "get_installed_apps", return_value=["frappe", "commera"]):
+		without_webshop = [app for app in frappe.get_installed_apps() if app != "webshop"]
+		with patch.object(website_items.frappe, "get_installed_apps", return_value=without_webshop):
 			made = website_items.ensure_website_items(self.plain)
 
 		self.assertEqual(len(made), 1)
