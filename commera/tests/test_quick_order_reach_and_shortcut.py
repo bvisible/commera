@@ -42,13 +42,20 @@ class TestTheShortcutSendsFromACell(IntegrationTestCase):
 		handlers = re.findall(r"@keydown\.enter([\w.]*)=", page)
 		self.assertEqual(len(handlers), 2, "the search field and the cells each have their Enter")
 		for handler in handlers:
-			self.assertNotIn("stop", handler, "an Enter of the page stops the key before the page's Ctrl+Enter")
+			self.assertNotIn(
+				"stop", handler, "an Enter of the page stops the key before the page's Ctrl+Enter"
+			)
 
 
 class TestACallWithoutItsArgumentIsARefusal(IntegrationTestCase):
 	def test_a_method_a_visitor_may_call_has_no_required_argument_that_makes_a_500(self):
 		# A call with no argument at all is a TypeError (an HTTP 500 and one Error Log row per call, from a visitor).
-		for method in (quick_order.add_lines, quick_order.get_matrix, quick_order.resolve_code, quick_order.search_references):
+		for method in (
+			quick_order.add_lines,
+			quick_order.get_matrix,
+			quick_order.resolve_code,
+			quick_order.search_references,
+		):
 			function = getattr(method, "__wrapped__", method)
 			required = [
 				name

@@ -334,6 +334,13 @@ def get_rates(item_codes: list, prices: MarketPrices) -> dict:
 	return rates
 
 
+def get_model_name(style: str, pages: list) -> str:
+	"""A model sold in several colours has one page per colour, whose name often says that colour: the model is then
+	called by its item's name, not by its first colour's."""
+	names = {page.display_name for page in pages}
+	return (pages[0].display_name if len(names) == 1 else None) or get_item_name(style)
+
+
 def get_item_name(item_code: str) -> str:
 	return frappe.get_cached_value("Item", item_code, "item_name") or item_code
 
@@ -421,7 +428,7 @@ def get_matrix(template=None):
 	return {
 		"template": {
 			"item_code": style,
-			"name": pages[0].display_name or get_item_name(style),
+			"name": get_model_name(style, pages),
 			"image": image,
 			"route": product_url(pages[0].route),
 		},
@@ -586,7 +593,7 @@ def build_cards(styles: list) -> list:
 			{
 				"kind": "template" if count > 1 else "item",
 				"item_code": style,
-				"name": pages[0].display_name or get_item_name(style),
+				"name": get_model_name(style, pages),
 				"image": next((images[page.name] for page in pages if page.name in images), None),
 				"route": product_url(pages[0].route),
 				"variant_count": count,

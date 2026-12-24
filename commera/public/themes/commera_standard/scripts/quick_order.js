@@ -209,7 +209,9 @@ function quick_order(page) {
 		async submit() {
 			const query = this.query.trim();
 			if (!query) return;
-			const cards = this.pending ? await this.search() : this.suggestions;
+			// A search on its way has not filled the list yet: what it holds is of the letters before.
+			const cards =
+				this.pending || this.searching ? await this.search() : this.suggestions;
 			const card = cards[this.highlighted >= 0 ? this.highlighted : 0];
 			if (card) {
 				await this.open_card(card);
@@ -247,9 +249,10 @@ function quick_order(page) {
 		},
 
 		// The keys of the page are the page's: not those of a window opened over it (the cart, the sign-in).
+		// A click on its text gives the focus to what holds the page (`main`): that is the page too.
 		in_page() {
 			const active = document.activeElement;
-			return !active || active === document.body || this.$root.contains(active);
+			return !active || active.contains(this.$root) || this.$root.contains(active);
 		},
 
 		to_search() {

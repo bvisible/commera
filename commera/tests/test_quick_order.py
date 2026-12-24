@@ -282,6 +282,7 @@ class TestTheGridOfAModel(unittest.TestCase):
 			patch.object(quick_order, "get_stocks", return_value=self.STOCKS if stocks is None else stocks),
 			patch.object(quick_order, "get_sales_units", return_value={"TEE-RED-M": "Nos"}),
 			patch.object(quick_order, "get_images", return_value={"P-RED": "/files/red.png"}),
+			patch.object(quick_order, "get_item_name", return_value="Tee"),
 			patch.object(
 				quick_order, "get_swatches", return_value={"Red": {"color": "#C81E1E", "image": None}}
 			),
@@ -318,6 +319,13 @@ class TestTheGridOfAModel(unittest.TestCase):
 
 		self.assertEqual(cells["TEE-RED-M"]["item_name"], "Tee - Red · M")
 		self.assertEqual(cells["TEE-BLUE-S"]["item_name"], "Tee · Blue · S")
+
+	def test_a_model_of_several_colours_is_not_called_by_its_first_one(self):
+		red = frappe._dict(**{**self.RED, "display_name": "Tee - Red"})
+		blue = frappe._dict(**{**self.BLUE, "display_name": "Tee - Blue"})
+		self.serve(pages=[red, blue])
+
+		self.assertEqual(quick_order.get_matrix("TEE")["template"]["name"], "Tee")
 
 	def test_the_model_carries_its_name_picture_and_page(self):
 		self.serve()
