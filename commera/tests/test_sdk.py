@@ -117,8 +117,6 @@ PUBLIC_NAMES = {
 	],
 	"commera.sdk.orders": ["get_order", "get_orders", "record_shipment"],
 	"commera.sdk.shop": [
-		# //// Neoffice — the page of the mailed link confirms a newsletter subscription (double opt-in).
-		"confirm_newsletter_subscription",
 		"get_address_format",
 		"get_localization",
 		"get_menu",

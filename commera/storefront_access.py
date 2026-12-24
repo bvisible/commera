@@ -25,7 +25,6 @@ STOREFRONT_SEGMENTS = frozenset(
 		"track-order",
 		"storefront-cart",
 		"storefront-login",
-		"storefront-newsletter",  # //// Neoffice — the page the newsletter confirmation mail links to
 		"og-image",
 		"og_image_render",  # //// Neoffice — the files behind /og-image and /page answer at their own names too
 		"shop_web_page",  # //// Neoffice — see above

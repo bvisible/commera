@@ -66,7 +66,6 @@ API_CLASSES = {
 		# Asked by upstream's phone app before its sign-in: the shop's name, and no client, since none is registered here.
 		"api.mobile.get_client_id",
 		# The newsletter and an order a customer follows by the link of his email: they hold no catalogue.
-		"api.storefront.shop.confirm_newsletter_subscription",
 		"api.storefront.shop.subscribe_to_newsletter",
 		# Opting out of a recovery email by the signed link of that email: it must work in a closed shop too.
 		"api.checkout.confirm_abandoned_checkout_unsubscribe",

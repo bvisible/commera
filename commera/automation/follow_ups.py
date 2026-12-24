@@ -10,7 +10,6 @@ from frappe.translate import print_language
 from frappe.utils import cint, cstr, flt
 
 from commera.abandoned_checkout.recovery import (
-	NEWSLETTER_EMAIL_GROUP,
 	get_sellable_recovery_lines,
 	is_email_subscribed,
 	resolve_language_code,
@@ -19,6 +18,7 @@ from commera.automation.engine import quest_is_installed, quest_runs_the_shop
 from commera.discounts.shop_discount import get_item_group_tree
 from commera.localization.resolver import pin_localization, resolve
 from commera.message_rules import REVIEW_ASKED, ask_the_others, has_refused
+from commera.newsletter import get_groups
 from commera.order_access import get_order_email_origin
 from commera.plugin_events import get_event_key
 from commera.product_collections import get_mirrored_categories, get_product_categories
@@ -265,7 +265,7 @@ def handed_over_on(order_name: str):
 def is_unsubscribed(email: str, customer: str | None = None) -> bool:
 	"""They refused these messages, here or in another app (`message_rules.py`), or left the shop's newsletter."""
 	email = cstr(email).strip().lower()
-	left_newsletter = {"email_group": NEWSLETTER_EMAIL_GROUP, "email": email, "unsubscribed": 1}
+	left_newsletter = {"email_group": ["in", get_groups()], "email": email, "unsubscribed": 1}
 	return bool(has_refused(email, customer) or frappe.db.exists("Email Group Member", left_newsletter))
 
 

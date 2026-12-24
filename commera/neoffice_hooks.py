@@ -461,8 +461,6 @@ scheduler_events = {
 		"commera.api.admin.shops.check_shop_domains",  # whether the domain of each shop leads here, with its certificate
 	],
 	"daily": [
-		# Pending Newsletter confirmations are rows of a table, not cache entries.
-		"commera.jobs.delete_expired_newsletter_confirmations",
 		# A cart keeps counting and forgets whose it was, as the abandoned checkouts of upstream.
 		"commera.analytics.carts.forget_old_buyers",
 		# The partner API's idempotency keys are forgotten 90 days after their order, never while it waits.

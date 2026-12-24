@@ -136,23 +136,7 @@ class TestSdkStorefront(ProductDetailPriceTestCase):
 
 		self.assertEqual(catalog.get_recommendations(route), [])
 
-	# //// Neoffice — upstream subscribes the address at once; ours mails a confirmation link first
-	# (double opt-in).
-	def test_newsletter_subscribe_waits_for_the_link_of_the_mail(self):
-		email = f"news-{self.suffix}@example.com"
-		member = {"email_group": shop.NEWSLETTER_EMAIL_GROUP, "email": email}
-
-		# //// Neoffice — the mail is mocked: nobody is in the group yet; the link's code is read from it.
-		with patch("commera.notifications.send_customer_email") as send:
-			shop.subscribe_to_newsletter(f" {email} ")
-		self.assertEqual(frappe.db.count("Email Group Member", member), 0)
-		code = parse_qs(urlsplit(send.call_args.args[2]["confirm_url"]).query)["code"][0]
-
-		# //// Neoffice — the address joins when the code of the link is used; upstream's test cleared an
-		# unsubscribe by subscribing again, which ours no longer does (it would undo an opt-out).
-		self.assertTrue(shop.confirm_newsletter_subscription(code))
-		self.assertEqual(frappe.db.count("Email Group Member", member), 1)
-		self.assertRaises(frappe.InvalidEmailAddressError, shop.subscribe_to_newsletter, "not-an-email")
+	# //// Neoffice — upstream's test of the newsletter subscribed at once: ours is test_newsletter_door.py
 
 	def test_money_uses_the_storefront_currency_symbol(self):
 		symbol = frappe.db.get_value("Currency", "INR", "symbol")
