@@ -665,6 +665,9 @@ neoffice_refuses_messages = ["commera.message_rules.refuses"]
 # The reviews the shop asked for, so that another app does not ask again after the same delivery.
 neoffice_review_asked = ["commera.automation.follow_ups.asked_for_a_review"]
 
+# The shop's own messages on the ERP's page « Bring back », with their switch.
+neoffice_comeback_rows = ["commera.neoffice_comeback.rows"]
+
 # The gear of the website space (neoffice_theme's settings window) leads to the shop's
 # product list settings.
 neoffice_document_settings_sections = ["commera.neoffice_settings.document_settings_sections"]
