@@ -198,6 +198,13 @@ function quick_order(page) {
 			}
 		},
 
+		// Enter alone is the field's; with Ctrl or Cmd it is the page's, which sends: the field leaves it alone.
+		enter_in_search(event) {
+			if (event.ctrlKey || event.metaKey) return;
+			event.preventDefault();
+			this.submit();
+		},
+
 		// Enter opens what is highlighted; a code typed whole or scanned opens its model.
 		async submit() {
 			const query = this.query.trim();
@@ -370,6 +377,12 @@ function quick_order(page) {
 
 		step(model, cell, direction) {
 			this.set_quantity(model, cell, (model.q[cell.item_code] || 0) + direction);
+		},
+
+		enter_in_cell(event) {
+			if (event.ctrlKey || event.metaKey) return;
+			event.preventDefault();
+			this.next_cell(event.target);
 		},
 
 		next_cell(input) {

@@ -12,7 +12,7 @@ from commera.api.storefront import rate_limited_guest_api
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
-def add_lines(lines):
+def add_lines(lines=None):
 	"""Takes the place of `webshop.webshop.quick_order.api.add_lines` (hooks.py)."""
 	if account_menu.shop_account_is_on():
 		return quick_order.add_lines(lines)
@@ -22,7 +22,7 @@ def add_lines(lines):
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
-def get_matrix(template):
+def get_matrix(template=None):
 	"""Takes the place of `webshop.webshop.quick_order.api.get_matrix` (hooks.py)."""
 	if account_menu.shop_account_is_on():
 		return quick_order.get_matrix(template)

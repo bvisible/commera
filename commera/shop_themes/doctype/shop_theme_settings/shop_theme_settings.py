@@ -72,6 +72,9 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/track_order.html",
 		"requires_auth": 0,
 	},
+	# //// Neoffice — the quick order. Without this row the old shop's page, at the same address, answered in its place.
+	# //// requires_auth 0: a visitor orders too; the page itself asks for the sign-in where the shop wants one.
+	{"url_pattern": r"^quick-order$", "template_path": "pages/quick_order.html", "requires_auth": 0},
 	{
 		"url_pattern": r"^abandoned-checkout-unsubscribe$",
 		"template_path": "pages/abandoned_checkout_unsubscribe.html",

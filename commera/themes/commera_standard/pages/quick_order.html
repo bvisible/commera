@@ -56,7 +56,7 @@
 				placeholder="{{ _('Reference, name or barcode…') }}" aria-label="{{ _('Reference, name or barcode') }}"
 				role="combobox" aria-autocomplete="list" aria-controls="qo-suggestions" :aria-expanded="listing && suggestions.length > 0"
 				:aria-activedescendant="highlighted >= 0 ? 'qo-option-' + highlighted : null"
-				@input="typed()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent.stop="submit()" @keydown.escape.stop="leave_search()" @blur="close_list()">
+				@input="typed()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter="enter_in_search($event)" @keydown.escape.stop="leave_search()" @blur="close_list()">
 			<span x-cloak x-show="searching" class="qo-search-busy">{{ spinner("searching", "size-4") }}</span>
 			<ul x-cloak x-show="listing && suggestions.length" id="qo-suggestions" class="qo-suggestions" role="listbox">
 				<template x-for="(card, index) in suggestions" :key="card.kind + card.item_code">
@@ -115,7 +115,7 @@
 													<input type="number" inputmode="numeric" min="0" step="1" :data-qo-cell="cell.item_code" :disabled="state(cell).disabled" :value="model.q[cell.item_code] || 0"
 														:aria-label="cell_label(model, row, cell)"
 														@focus="$event.target.select()" @input="set_quantity(model, cell, $event.target.value)" @change="$event.target.value = model.q[cell.item_code] || 0"
-														@keydown.enter.prevent.stop="next_cell($event.target)">
+														@keydown.enter="enter_in_cell($event)">
 													<button type="button" tabindex="-1" :disabled="state(cell).disabled" :aria-label="labels.increase" @click="step(model, cell, 1)">+</button>
 												</span>
 												<span class="qo-stock" :class="state(cell).tone" x-text="state(cell).text"></span>

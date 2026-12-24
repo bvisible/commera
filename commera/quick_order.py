@@ -212,7 +212,7 @@ def get_refusal(item_code: str, shelf: frappe._dict) -> str | None:
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
-def add_lines(lines):
+def add_lines(lines=None):
 	"""Puts the lines in the shop's cart, one at a time, so that a line the cart refuses leaves the others in.
 	Answers {added, capped, refused, cart}: each ask the shop could not serve as asked is named."""
 	require_offer()
@@ -339,7 +339,7 @@ def get_item_name(item_code: str) -> str:
 
 
 @rate_limited_guest_api("POST", limit=1800, seconds=60 * 60)
-def get_matrix(template):
+def get_matrix(template=None):
 	"""The grid of a model: its cells (one per size of each colour) with their price for this buyer and their stock,
 	and the axes to draw (a model of one colour has no colour axis, a model of one size no size axis)."""
 	require_offer()
@@ -514,7 +514,7 @@ def resolve(code) -> frappe._dict | None:
 
 
 @rate_limited_guest_api("POST", limit=1800, seconds=60 * 60)
-def resolve_code(code):
+def resolve_code(code=None):
 	"""A code scanned or typed whole: the item it names with its model, `unknown`, or `ambiguous`."""
 	require_offer()
 	code = cstr(code).strip()
@@ -596,7 +596,7 @@ def build_cards(styles: list) -> list:
 
 
 @rate_limited_guest_api("POST", limit=1800, seconds=60 * 60)
-def search_references(query, limit=SEARCH_LIMIT):
+def search_references(query=None, limit=SEARCH_LIMIT):
 	"""The models to suggest for what was typed. A code typed whole comes first: as its cell where the model has
 	several, as the model where it has one."""
 	require_offer()

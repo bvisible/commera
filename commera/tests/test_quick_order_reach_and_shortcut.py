@@ -37,10 +37,12 @@ class TestTheShortcutSendsFromACell(IntegrationTestCase):
 		root = re.search(r"@keydown\.ctrl\.enter\.window[^\s>]*", page)
 		self.assertIsNotNone(root, "the page lost its Ctrl+Enter shortcut")
 
-		# A cell's own Enter (next cell) stops the key: it must leave Ctrl+Enter and Cmd+Enter to the page.
-		for handler in re.findall(r"@keydown\.enter([\w.]*)=", page):
-			if "stop" in handler:
-				self.assertIn("exact", handler, "a cell's Enter stops the key before the page's Ctrl+Enter")
+		# The Enter of a cell and of the search field must leave Ctrl+Enter and Cmd+Enter to the page: Alpine's
+		# `.enter` hears them too, and has no modifier that says "alone", so neither may stop the key.
+		handlers = re.findall(r"@keydown\.enter([\w.]*)=", page)
+		self.assertEqual(len(handlers), 2, "the search field and the cells each have their Enter")
+		for handler in handlers:
+			self.assertNotIn("stop", handler, "an Enter of the page stops the key before the page's Ctrl+Enter")
 
 
 class TestACallWithoutItsArgumentIsARefusal(IntegrationTestCase):
