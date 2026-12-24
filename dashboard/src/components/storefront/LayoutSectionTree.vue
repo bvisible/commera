@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { Button, Dropdown, Tree } from 'frappe-ui'
-import { canAddBlocks, maxBlocks, pageLabel, useSchedule } from '../../data/themeLayout' //// Neoffice — useSchedule
+import { canAddBlocks, maxBlocks, pageLabel } from '../../data/themeLayout'
+import { useSchedule } from '../../data/sectionDates' //// Neoffice — a section with dates says where it stands
 import { __ } from '../../data/translation'
 
 const props = defineProps({

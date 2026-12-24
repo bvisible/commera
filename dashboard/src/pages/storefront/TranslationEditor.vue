@@ -9,7 +9,8 @@ import EmptyState from '../../components/EmptyState.vue'
 import TranslationItemPicker from '../../components/translations/TranslationItemPicker.vue'
 import TranslationRecord from '../../components/translations/TranslationRecord.vue'
 //// Neoffice — « add a language » goes where the store is (data/translations.js)
-import { addLanguage, getItems, saveTranslations, useTranslationOverview } from '../../data/translations'
+import { getItems, saveTranslations, useTranslationOverview } from '../../data/translations'
+import { addLanguage } from '../../data/neoTranslations' //// Neoffice — the theme has its own screen for the languages
 import { groupResources, languageChoices, parseFieldKey } from '../../data/translationStatus'
 import { changePending, useTranslationSave, useOpenedTranslation } from '../../data/translationEditorState'
 import { useTranslationItems } from '../../data/translationItems'

@@ -10,7 +10,8 @@ import EmptyState from '../../components/EmptyState.vue'
 import ListSkeleton from '../../components/ListSkeleton.vue'
 import CartReport from '../../components/neo/CartReport.vue' //// Neoffice
 import { useAdminRead } from '../../data/api'
-import { AREA_UNDER_THE_LINE, hasValues, reportParams, REPORT_RANGES } from '../../data/analytics' //// Neoffice — AREA_UNDER_THE_LINE
+import { hasValues, reportParams, REPORT_RANGES } from '../../data/analytics'
+import { AREA_UNDER_THE_LINE } from '../../data/neoAnalytics' //// Neoffice
 import { count } from '../../data/format'
 import { loadShopsOnce } from '../../data/shops' //// Neoffice
 import { hasShops } from '../../ia/shopsTab' //// Neoffice

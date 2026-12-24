@@ -9,7 +9,8 @@ import TranslationCounts from '../../components/translations/TranslationCounts.v
 import { errorMessage } from '../../data/errors'
 import { exportTranslationsUrl, translatableLanguages } from '../../data/translationExchange'
 //// Neoffice — the languages are added where the translations are held (data/translations.js)
-import { addLanguage, useTranslationOverview } from '../../data/translations'
+import { useTranslationOverview } from '../../data/translations'
+import { addLanguage } from '../../data/neoTranslations' //// Neoffice — the theme has its own screen for the languages
 import { groupResources, languageTotals } from '../../data/translationStatus'
 import { onSettingsClose } from '../../ia/settings'
 import { __ } from '../../data/translation'
