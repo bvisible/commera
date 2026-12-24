@@ -17,7 +17,7 @@ SLOT = ("Shop Theme Settings", "header_menu")
 
 
 def read_patches() -> list[str]:
-	with open(frappe.get_app_path("commera", "patches.txt")) as handle:
+	with open(frappe.get_app_path("commera", "neoffice_patches.txt")) as handle:
 		return [line.split()[0] for line in handle if line.startswith("commera.")]
 
 

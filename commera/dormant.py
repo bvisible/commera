@@ -45,12 +45,16 @@ def install():
 	import frappe.model.sync as sync
 	import frappe.modules.patch_handler as patch_handler
 
+	from commera.neoffice_patches import with_ours
+
 	original = patch_handler.get_patches_from_app
 	if getattr(original, "commera_dormant", False):
 		return
 
-	def get_patches_from_app(app, *args, **kwargs):
-		return [] if app == APP and not is_active() else original(app, *args, **kwargs)
+	def get_patches_from_app(app, patch_type=None):
+		if app != APP:
+			return original(app, patch_type)
+		return with_ours(original(app, patch_type), patch_type) if is_active() else []
 
 	get_patches_from_app.commera_dormant = True
 	patch_handler.get_patches_from_app = get_patches_from_app
