@@ -13,6 +13,7 @@ from frappe.utils import (
 	validate_email_address,
 )
 
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see engine.py
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
 from commera.guest import get_guest_cart_key, is_guest
 from commera.localization import get_localization
@@ -178,8 +179,8 @@ def recover_single_checkout(name: str, sales_order_name: str):
 	checkout.flags.ignore_links = True
 	set_checkout_recovered(checkout, sales_order_name)
 	emit_order_placed_event(checkout, sales_order_name)
-	# //// Neoffice — Frappe 15 has no event to wake or end the wait of the reminder: the order ends it itself.
-	# //// Neoffice — Frappe 16's engine does it by the event above; nothing is done there.
+	# //// Neoffice — Quest has no event to wake or end the wait of the reminder: the order ends it itself.
+	# //// Neoffice — Frappe 16's engine does it by the event above.
 	end_quest_waits(checkout.name, by_order=True)
 
 
@@ -197,7 +198,7 @@ def set_checkout_recovered(checkout, sales_order_name: str):
 
 
 def end_quest_waits(checkout_name: str, by_order: bool = False):
-	# //// Neoffice — added function: where Frappe has no engine of its own, the wait of the reminder is a Quest run.
+	# //// Neoffice — added function: where Quest runs the shop, the wait of the reminder is one of its runs.
 	from commera.automation.quest_flows import cancel_waiting_runs
 
 	try:
@@ -212,8 +213,8 @@ def end_quest_waits(checkout_name: str, by_order: bool = False):
 
 def cancel_pending_waits(checkout_name: str):
 	"""Cancel waiting automation runs and event subscriptions when a shopper resumes checkout."""
-	if not frappe.db.exists("DocType", "Automation Trigger Queue"):
-		# //// Neoffice — Frappe 15 has no queue of its own: the wait is a Quest run, ended here. Without it a
+	if quest_runs_the_shop():
+		# //// Neoffice — the wait is a Quest run, ended here (upstream returns where Frappe has no queue). Without it a
 		# //// Neoffice — shopper who came back and left again was reminded when his first wait was over.
 		end_quest_waits(checkout_name)
 		return
@@ -302,7 +303,8 @@ def find_recent_order_for_checkout(checkout) -> str | None:
 def emit_abandoned_event(checkout):
 	from frappe.automation_engine import emit, is_enabled
 
-	if not is_enabled() or frappe.flags.in_install or frappe.flags.in_migrate:
+	# //// Neoffice — nothing is told to Frappe's engine where Quest runs the shop
+	if quest_runs_the_shop() or not is_enabled() or frappe.flags.in_install or frappe.flags.in_migrate:
 		return
 	emit(
 		"commera.checkout_abandoned",
@@ -315,7 +317,8 @@ def emit_abandoned_event(checkout):
 def emit_order_placed_event(checkout, sales_order_name: str):
 	from frappe.automation_engine import emit, is_enabled
 
-	if not is_enabled() or frappe.flags.in_install or frappe.flags.in_migrate:
+	# //// Neoffice — nothing is told to Frappe's engine where Quest runs the shop
+	if quest_runs_the_shop() or not is_enabled() or frappe.flags.in_install or frappe.flags.in_migrate:
 		return
 	payload = {
 		"abandoned_checkout": checkout.name,

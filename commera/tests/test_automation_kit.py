@@ -14,15 +14,15 @@ from frappe.utils import add_to_date, now_datetime, today
 from commera.abandoned_checkout.recovery import NEWSLETTER_EMAIL_GROUP, unsubscribe_recovery_email
 from commera.api.admin import automations
 from commera.automation.compat import FRAPPE_CHECKS_FLOW_AUTHORS
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see below
 from commera.automation.templates import TEMPLATE_CATALOG
-from commera.frappe15 import has_automation_engine  # //// Neoffice — see below
 from commera.plugin_events import fire_event
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests import get_test_configurator, shop_discounts  # //// Neoffice — discounts are Pricing Rules
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 
-# //// Neoffice — Frappe 15 has no automation engine: what needs it is imported only where it exists.
-if has_automation_engine():
+# //// Neoffice — Frappe 15 has no automation engine: what needs it is imported only where it runs the shop.
+if not quest_runs_the_shop():
 	from frappe.automation_engine import runner
 	from frappe.automation_engine.actions.base import AutomationParamError, get_action
 	from frappe.automation_engine.relationships import query_related, resolve_one
@@ -55,8 +55,8 @@ def subscribe_to_newsletter(email: str):
 	).insert(ignore_permissions=True)
 
 
-# //// Neoffice — these tests play Frappe 16's automation engine.
-@unittest.skipUnless(has_automation_engine(), "needs the automation engine of Frappe 16")
+# //// Neoffice — these tests play Frappe 16's automation engine, which runs nothing of the shop where Quest is installed.
+@unittest.skipIf(quest_runs_the_shop(), "needs a Frappe 16 whose own automation engine runs the shop")
 class TestAutomationKit(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()

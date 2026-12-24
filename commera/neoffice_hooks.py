@@ -105,7 +105,7 @@ automation_actions = [
 	"commera.automation.follow_up_steps.SendFollowUpEmail",
 ]
 
-# Frappe 15 has no automation engine: Quest Automations offers Commera's steps to its flows.
+# Quest runs the shop's automations (automation/engine.py): it offers Commera's steps to its flows.
 quest_automation_extensions = ["commera.automation.quest_nodes"]
 
 # The webshop writes a used unit's `sold` without saving: it says so here.
@@ -657,6 +657,16 @@ pos_next_shop_discounts = ["commera.discounts.till.get_provider"]
 # What the online shop owns, so that a site that has not switched it on shows none of it (14.12.2026): the
 # theme's `neoffice_trade_footprint` hook, which nothing reads on a site without the theme. Upstream has no such hook.
 neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
+
+# Who refused the shop's messages, asked by the other apps before they write by themselves (neoffice_theme's
+# « Bring back »). Upstream has no such hook.
+neoffice_refuses_messages = ["commera.message_rules.refuses"]
+
+# The reviews the shop asked for, so that another app does not ask again after the same delivery.
+neoffice_review_asked = ["commera.automation.follow_ups.asked_for_a_review"]
+
+# The shop's own messages on the ERP's page « Bring back », with their switch.
+neoffice_comeback_rows = ["commera.neoffice_comeback.rows"]
 
 # The gear of the website space (neoffice_theme's settings window) leads to the shop's
 # product list settings.

@@ -33,13 +33,13 @@ from commera.abandoned_checkout.tracker import (
 	sweep_abandoned_checkouts,
 )
 from commera.api.admin import abandoned_checkouts, customer_emails
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see requires_automation_engine
 from commera.automation.reference_flows import (
 	ensure_abandoned_checkout_flow,
 	get_abandoned_checkout_flow_config,
 	update_abandoned_checkout_flow_config,
 )
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
-from commera.frappe15 import has_automation_engine  # //// Neoffice — see requires_automation_engine
 from commera.guest import GUEST_CART_COOKIE
 from commera.notifications import (
 	get_abandoned_checkout_context,
@@ -52,12 +52,12 @@ from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import 
 from commera.tests.test_admin_customers import make_customer, make_webshop_order
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
-# //// Neoffice — the recovery email is sent by Frappe 16's automation engine; Frappe 15 has none, so the tests that
-# //// read or run a flow wait for it. The rest (sweep, cart recovery, unsubscribe, rendering) runs on both.
-requires_automation_engine = unittest.skipUnless(
-	has_automation_engine(), "needs the automation engine of Frappe 16"
+# //// Neoffice — the tests that read or run a flow of Frappe 16's engine need it to run the shop: Quest does wherever it is
+# //// installed. The rest (sweep, cart recovery, unsubscribe, rendering) runs everywhere.
+requires_automation_engine = unittest.skipIf(
+	quest_runs_the_shop(), "needs a Frappe 16 whose own automation engine runs the shop"
 )
-if has_automation_engine():
+if not quest_runs_the_shop():  # //// Neoffice — see above
 	from frappe.automation_engine import runner
 
 
@@ -81,7 +81,7 @@ class TestAbandonedCheckout(ProductDetailPriceTestCase):
 
 	def reset_seeded_flow(self):
 		frappe.set_user("Administrator")
-		if not has_automation_engine():  # //// Neoffice — no Automation Flow doctype on Frappe 15
+		if quest_runs_the_shop():  # //// Neoffice — no Automation Flow of ours there
 			return
 		existing = frappe.get_all(
 			"Automation Flow",
@@ -456,8 +456,8 @@ class TestAbandonedCheckout(ProductDetailPriceTestCase):
 		)
 
 	def test_suppression_rules_cover_subscribers_unsubscribe_duplicate_and_oos(self):
-		# //// Neoffice — Frappe 15 has no flow to save: the email is switched on by its own row of the settings.
-		if has_automation_engine():
+		# //// Neoffice — where Quest runs the shop there is no flow to save: the email is switched on by its own row.
+		if not quest_runs_the_shop():
 			abandoned_checkouts.save_recovery_settings(enabled=True, audience=AUDIENCE_SUBSCRIBERS)
 		else:
 			abandoned_checkouts.sync_abandoned_checkout_email_enabled(True)

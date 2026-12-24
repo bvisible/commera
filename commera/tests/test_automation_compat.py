@@ -8,6 +8,7 @@ from frappe.tests import IntegrationTestCase
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE
 from commera.api.admin import automations
 from commera.automation.compat import FRAPPE_CHECKS_FLOW_AUTHORS, has_role_permission
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see the class
 from commera.automation.reference_flows import (
 	EVENT_MATCHED_CONDITION,
 	LEGACY_TIMED_OUT_CONDITION,
@@ -16,12 +17,11 @@ from commera.automation.reference_flows import (
 	update_abandoned_checkout_flow_config,
 )
 from commera.automation.templates import TEMPLATE_CATALOG
-from commera.frappe15 import has_automation_engine  # //// Neoffice — see the class
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 
 
-# //// Neoffice — these tests play Frappe 16's automation engine, which Frappe 15 does not have.
-@unittest.skipUnless(has_automation_engine(), "needs the automation engine of Frappe 16")
+# //// Neoffice — these tests play Frappe 16's automation engine, which runs nothing of the shop where Quest is installed.
+@unittest.skipIf(quest_runs_the_shop(), "needs a Frappe 16 whose own automation engine runs the shop")
 class TestFlowAuthorsOnFrappe16(IntegrationTestCase):
 	"""Frappe 16 runs every flow as a trusted one, so Commera must decide who may write one."""
 

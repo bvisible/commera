@@ -8,8 +8,6 @@ from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
-
-# //// Neoffice — the engine's names are imported further down: from engine15.py on Frappe 15.
 from frappe.translate import print_language
 from frappe.utils import cint, cstr, sanitize_html, validate_email_address
 
@@ -25,29 +23,14 @@ from commera.abandoned_checkout.recovery import (
 )
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.automation.compat import has_role_permission, render_flow_template
+
+# //// Neoffice — upstream imports these from Frappe 16's engine: the steps also run in Quest (engine.py).
+from commera.automation.engine import AutomationAction, AutomationParamError, render_context, render_value
 from commera.discounts.codes import generate_codes, normalize_code, validate_code_count
 
 # //// Neoffice — a shop discount is a Pricing Rule, see GenerateDiscountCode.
 from commera.discounts.records import SHOP
-from commera.frappe15 import has_automation_engine  # //// Neoffice — see below
 from commera.order_access import get_order_email_origin
-
-# //// Neoffice — Frappe 15 has no automation engine; these actions run there as steps of Quest Automations
-# //// Neoffice — (quest_nodes.py), so the engine's names come from engine15.py on that version.
-if has_automation_engine():
-	from frappe.automation_engine.actions.base import (
-		AutomationAction,
-		AutomationParamError,
-		render_context,
-		render_value,
-	)
-else:
-	from commera.automation.engine15 import (
-		AutomationAction,
-		AutomationParamError,
-		render_context,
-		render_value,
-	)
 
 STORE_EMAIL_DOCTYPES = [
 	"Sales Order",

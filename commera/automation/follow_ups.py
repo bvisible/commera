@@ -13,12 +13,12 @@ from commera.abandoned_checkout.recovery import (
 	NEWSLETTER_EMAIL_GROUP,
 	get_sellable_recovery_lines,
 	is_email_subscribed,
-	is_recovery_unsubscribed,
 	resolve_language_code,
 )
+from commera.automation.engine import quest_is_installed, quest_runs_the_shop
 from commera.discounts.shop_discount import get_item_group_tree
-from commera.frappe15 import has_automation_engine
 from commera.localization.resolver import pin_localization, resolve
+from commera.message_rules import REVIEW_ASKED, ask_the_others, has_refused
 from commera.order_access import get_order_email_origin
 from commera.plugin_events import get_event_key
 from commera.product_collections import get_mirrored_categories, get_product_categories
@@ -31,6 +31,8 @@ FOLLOW_UP = "commera_follow_up"
 FOLLOW_UP_ACTION = "SendFollowUpEmail"
 # Kept by the Commera Event of the order: one row for each email of each automation, so none leaves twice.
 SENT = "follow_up_sent"
+# One row for each order somebody was asked to review, by whichever automation.
+ASKED = "review_asked"
 PLACED = "order_placed"
 HANDED_OVER = "order_delivered"
 NOTICE_FIELD = "commera_follow_up_notice"
@@ -57,6 +59,7 @@ def reasons() -> dict[str, str]:
 		),
 		"not_confirmed": _("The order is not confirmed yet."),
 		"already_sent": _("This email was already sent for this order."),
+		"review_asked": _("A review was already asked for after this order."),
 		"ordered_again": _("The buyer has ordered again."),
 		"bought_again": _("The buyer has bought these products again."),
 		"not_for_sale": _("These products can no longer be bought in the shop."),
@@ -242,7 +245,7 @@ def why_ended(order, *, started_by=None, starts_at_handover=False, outputs=None)
 	email = get_order_recipient(order)
 	if not email:
 		return "no_email"
-	if is_unsubscribed(email):
+	if is_unsubscribed(email, order.customer):
 		return "unsubscribed"
 	if not cint(order.get(NOTICE_FIELD)) and not is_email_subscribed(email):
 		return "not_told"
@@ -250,21 +253,20 @@ def why_ended(order, *, started_by=None, starts_at_handover=False, outputs=None)
 
 
 def is_handed_over(order_name: str) -> bool:
+	return bool(handed_over_on(order_name))
+
+
+def handed_over_on(order_name: str):
 	"""Delivered, or collected at the store: the event is fired once and kept."""
-	return bool(
-		frappe.db.exists("Commera Event", get_event_key(HANDED_OVER, "Sales Order", order_name, None))
-	)
+	key = get_event_key(HANDED_OVER, "Sales Order", order_name, None)
+	return frappe.db.get_value("Commera Event", key, "creation")
 
 
-def is_unsubscribed(email: str) -> bool:
-	"""They refused the shop's reminders, left its newsletter, or refused every email of the company."""
+def is_unsubscribed(email: str, customer: str | None = None) -> bool:
+	"""They refused these messages, here or in another app (`message_rules.py`), or left the shop's newsletter."""
 	email = cstr(email).strip().lower()
 	left_newsletter = {"email_group": NEWSLETTER_EMAIL_GROUP, "email": email, "unsubscribed": 1}
-	return bool(
-		is_recovery_unsubscribed(email)
-		or frappe.db.exists("Email Group Member", left_newsletter)
-		or frappe.db.exists("Email Unsubscribe", {"email": email, "global_unsubscribe": 1})
-	)
+	return bool(has_refused(email, customer) or frappe.db.exists("Email Group Member", left_newsletter))
 
 
 def bought_since(order) -> set[str]:
@@ -319,18 +321,47 @@ def was_sent(order_name: str, automation: str, step: str) -> bool:
 
 
 def mark_sent(order_name: str, automation: str, step: str) -> None:
+	keep(SENT, order_name, get_sent_key(order_name, automation, step))
+
+
+def keep(event: str, order_name: str, key: str) -> None:
 	"""Written without the hooks of a new document: Quest took it for an event of the shop, inside the run that wrote it,
 	refused the loop and left a line in the error log for each email."""
 	frappe.get_doc(
 		{
 			"doctype": "Commera Event",
-			"event": SENT,
-			"commerce_event": SENT,
+			"event": event,
+			"commerce_event": event,
 			"reference_doctype": "Sales Order",
 			"reference_name": order_name,
-			"event_key": get_sent_key(order_name, automation, step),
+			"event_key": key,
 		}
 	).db_insert()
+
+
+# One review for one delivery.
+
+
+def is_review_asked(order, address: str) -> bool:
+	"""By another automation of the shop, or by another app since this order was handed over (`message_rules.py`)."""
+	if frappe.db.exists("Commera Event", get_event_key(ASKED, "Sales Order", order.name, None)):
+		return True
+	since = handed_over_on(order.name) or order.creation
+	return ask_the_others(REVIEW_ASKED, customer=order.customer, address=address, since=since)
+
+
+def mark_review_asked(order_name: str) -> None:
+	keep(ASKED, order_name, get_event_key(ASKED, "Sales Order", order_name, None))
+
+
+def asked_for_a_review(customer: str | None = None, address: str | None = None, since=None) -> bool:
+	"""The shop's own answer to the other apps (`neoffice_review_asked`)."""
+	buyer = {
+		field: value for field, value in {"customer": customer, "contact_email": address}.items() if value
+	}
+	orders = frappe.get_all("Sales Order", or_filters=buyer, pluck="name") if buyer else []
+	asked = {"commerce_event": ASKED, "reference_name": ["in", orders], "creation": [">", since]}
+	return bool(orders and frappe.db.exists("Commera Event", asked))
 
 
 # What the email shows.
@@ -383,14 +414,14 @@ def get_buyer_name(order) -> str:
 
 def are_on() -> bool:
 	"""An automation that writes after an order is switched on: the checkout tells the buyer that they may refuse."""
-	if has_automation_engine():
+	if not quest_runs_the_shop():
 		flows = frappe.get_all(
 			"Automation Action",
 			filters={"parenttype": "Automation Flow", "action_type": FOLLOW_UP_ACTION},
 			pluck="parent",
 		)
 		return bool(flows and frappe.db.exists("Automation Flow", {"name": ["in", flows], "enabled": 1}))
-	if "quest_automations" not in frappe.get_installed_apps():
+	if not quest_is_installed():
 		return False
 	return bool(
 		frappe.db.exists(

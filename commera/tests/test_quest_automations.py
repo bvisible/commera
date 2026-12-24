@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""Frappe 15 has no automation engine: the shop's automations are Quest workflows.
+"""Where Quest is installed, the shop's automations are its workflows, on Frappe 15 and 16 (automation/engine.py).
 
 The acts are played by the shop's owner (Commera Admin, with the role that opens Quest), never by Administrator.
 """
@@ -12,13 +12,13 @@ from frappe.tests import IntegrationTestCase
 
 from commera.api.admin import abandoned_checkouts, automations
 from commera.automation import quest_flows, quest_nodes
-from commera.frappe15 import has_automation_engine
+from commera.automation.engine import quest_is_installed
 from commera.plugin_events import fire_event
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests import shop_discounts
 from commera.www.commera import get_boot
 
-QUEST_HERE = "quest_automations" in frappe.get_installed_apps() and not has_automation_engine()
+QUEST_HERE = quest_is_installed()
 SHOPPER = "zz-quest-shopper@example.com"
 
 
@@ -36,7 +36,7 @@ class TestStoreEventName(IntegrationTestCase):
 		self.assertEqual(latest[0].commerce_event, "menu_updated")
 
 
-@unittest.skipUnless(QUEST_HERE, "needs Quest Automations on a Frappe without its own automation engine")
+@unittest.skipUnless(QUEST_HERE, "needs Quest Automations")
 class TestQuestAutomations(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()

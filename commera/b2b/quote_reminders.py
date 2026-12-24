@@ -11,6 +11,7 @@ from commera.b2b.quote_settings import NOBODY, get_requesters  # //// Neoffice
 from commera.b2b.quotes import effective_quote_status
 from commera.b2b.settings import is_b2b_enabled
 from commera.core import get_existing_party_ref, get_user_email
+from commera.message_rules import has_refused  # //// Neoffice
 
 
 def get_reminder_block_reason(quotation) -> str | None:
@@ -28,6 +29,9 @@ def get_reminder_block_reason(quotation) -> str | None:
 		return _("the quote is no longer open")
 	if not is_quote_buyer(quotation):
 		return _("the quote contact cannot open this quote")
+	# //// Neoffice — upstream reminds whoever refused the shop's messages too.
+	if has_refused(quotation.contact_email, quotation.party_name):
+		return _("the buyer refused these messages")
 	return None
 
 

@@ -28156,7 +28156,7 @@ msgstr "Teilweise fehlgeschlagen"
 
 #: dashboard/src/components/settings/CheckoutSettings.vue:152
 msgid "Powered by a Frappe Automation Flow that waits for an order before emailing the shopper."
-msgstr "Angetrieben von einem Frappe Automation Flow, der auf eine Bestellung wartet, bevor die Käuferin bzw. der Käufer eine E-Mail erhält."
+msgstr "Eine Automatisierung wartet ab, ob der Kunde bestellt, und schreibt ihm nur, wenn er es nicht tut."
 
 #: dashboard/src/components/settings/CheckoutSettings.vue:215
 msgid "Preview the abandoned checkout email, send yourself a test, or pick a custom Email Template."
@@ -43556,3 +43556,58 @@ msgstr "Er ist deaktiviert oder ist kein Artikel, den Sie verkaufen."
 #: commera/webshop_catalog/put_online.py
 msgid "This product is already on sale: its variants are sold on the same sites as the product."
 msgstr "Dieses Produkt ist bereits im Verkauf: Seine Varianten werden auf denselben Websites verkauft wie das Produkt."
+
+#: commera/b2b/quote_reminders.py
+msgid "the buyer refused these messages"
+msgstr "der Käufer hat diese Nachrichten abgelehnt"
+
+#: commera/automation/follow_ups.py
+msgid "A review was already asked for after this order."
+msgstr "Nach dieser Bestellung wurde bereits eine Bewertung angefragt."
+
+#: commera/automation/follow_up_steps.py
+msgid "Asks for a review"
+msgstr "Fragt nach einer Bewertung"
+
+#: commera/automation/follow_up_steps.py
+msgid "Leaves only if no other message has asked for one since the delivery."
+msgstr "Wird nur versendet, wenn seit der Lieferung keine andere Nachricht eine Bewertung angefragt hat."
+
+#: commera/automation/quest_nodes.py
+msgid "Asks for a review (one for each delivery)"
+msgstr "Fragt nach einer Bewertung (eine pro Lieferung)"
+
+#: commera/neoffice_comeback.py
+msgid "Remind of a cart left behind"
+msgstr "Erinnerung an verlassenen Warenkorb"
+
+#: commera/neoffice_comeback.py
+msgid "By email, as set in its automation"
+msgstr "Per E-Mail, gemäss den Einstellungen der Automatisierung"
+
+#: commera/neoffice_comeback.py
+#, python-brace-format
+msgid "By email, {0} hours after the cart was left"
+msgstr "Per E-Mail, {0} Stunden nach dem Verlassen des Warenkorbs"
+
+#: commera/neoffice_comeback.py
+#, python-brace-format
+msgid "Emails: {0}"
+msgstr "E-Mails: {0}"
+
+#: commera/neoffice_comeback.py
+msgid "By email, at once"
+msgstr "Per E-Mail, sofort"
+
+#: commera/neoffice_comeback.py
+#, python-brace-format
+msgid "By email, after {0} days"
+msgstr "Per E-Mail, nach {0} Tagen"
+
+#: commera/neoffice_comeback.py
+msgid "By email, one hour after the cart was left"
+msgstr "Per E-Mail, eine Stunde nach dem Verlassen des Warenkorbs"
+
+#: commera/neoffice_comeback.py
+msgid "By email, after one day"
+msgstr "Per E-Mail, nach einem Tag"

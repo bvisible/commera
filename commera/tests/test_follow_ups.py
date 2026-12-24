@@ -19,11 +19,11 @@ from commera.abandoned_checkout.recovery import (
 from commera.api.admin import automations
 from commera.automation import events, follow_up_steps, follow_ups
 from commera.automation.actions import AutomationParamError
-from commera.frappe15 import has_automation_engine
+from commera.automation.engine import quest_is_installed, quest_runs_the_shop
 from commera.plugin_events import fire_event
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 
-QUEST_HERE = "quest_automations" in frappe.get_installed_apps() and not has_automation_engine()
+QUEST_HERE = quest_is_installed()
 
 
 def make_item() -> str:
@@ -455,7 +455,7 @@ class AutomationCase(FollowUpCase):
 		return [texts[email]["subject"].replace("{product}", order.items[0].item_name) for email in emails]
 
 
-@unittest.skipUnless(QUEST_HERE, "needs Quest Automations on a Frappe without its own automation engine")
+@unittest.skipUnless(QUEST_HERE, "needs Quest Automations")
 class TestFollowUpsOnQuest(AutomationCase):
 	def setUp(self):
 		super().setUp()
@@ -641,7 +641,7 @@ class TestFollowUpsOnQuest(AutomationCase):
 		quest_nodes.validate(quest_nodes.CHOOSE_ORDERS, {"products": [self.item], "categories": []})
 
 
-@unittest.skipUnless(has_automation_engine(), "needs the automation engine of Frappe 16")
+@unittest.skipIf(quest_runs_the_shop(), "needs a Frappe 16 whose own automation engine runs the shop")
 class TestFollowUpsOnFrappe16(AutomationCase):
 	def happens(self, event, order, automation) -> str | None:
 		fire_event(event, "Sales Order", order.name)

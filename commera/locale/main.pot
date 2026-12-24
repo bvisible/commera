@@ -46231,3 +46231,58 @@ msgstr ""
 #: commera/webshop_catalog/put_online.py
 msgid "This product is already on sale: its variants are sold on the same sites as the product."
 msgstr ""
+
+#: commera/b2b/quote_reminders.py
+msgid "the buyer refused these messages"
+msgstr ""
+
+#: commera/automation/follow_ups.py
+msgid "A review was already asked for after this order."
+msgstr ""
+
+#: commera/automation/follow_up_steps.py
+msgid "Asks for a review"
+msgstr ""
+
+#: commera/automation/follow_up_steps.py
+msgid "Leaves only if no other message has asked for one since the delivery."
+msgstr ""
+
+#: commera/automation/quest_nodes.py
+msgid "Asks for a review (one for each delivery)"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+msgid "Remind of a cart left behind"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+msgid "By email, as set in its automation"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+#, python-brace-format
+msgid "By email, {0} hours after the cart was left"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+#, python-brace-format
+msgid "Emails: {0}"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+msgid "By email, at once"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+#, python-brace-format
+msgid "By email, after {0} days"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+msgid "By email, one hour after the cart was left"
+msgstr ""
+
+#: commera/neoffice_comeback.py
+msgid "By email, after one day"
+msgstr ""

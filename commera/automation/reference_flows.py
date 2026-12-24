@@ -10,6 +10,7 @@ from commera.abandoned_checkout.recovery import (
 )
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.automation.compat import flow_written_by_commera
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see engine.py
 
 ABANDONED_CHECKOUT_FLOW_TITLE = "Abandoned checkout recovery"
 ABANDONED_CHECKOUT_EVENT = "commera.checkout_abandoned"
@@ -81,7 +82,7 @@ def build_abandoned_checkout_flow(
 
 
 def find_abandoned_checkout_flow_name() -> str | None:
-	if not frappe.db.exists("DocType", "Automation Flow"):
+	if quest_runs_the_shop():  # //// Neoffice — then it is Quest's; upstream asks for the doctype
 		return None
 	if name := frappe.db.get_value(
 		"Automation Flow",
@@ -106,7 +107,7 @@ def find_abandoned_checkout_flow_name() -> str | None:
 
 def ensure_abandoned_checkout_flow() -> str | None:
 	"""Create the default disabled abandoned checkout Automation Flow once on install/migrate."""
-	if not frappe.db.exists("DocType", "Automation Flow"):
+	if quest_runs_the_shop():  # //// Neoffice — see find_abandoned_checkout_flow_name
 		return None
 	if existing := find_abandoned_checkout_flow_name():
 		normalize_legacy_outcome_branch(existing)
@@ -154,15 +155,11 @@ def get_abandoned_checkout_flow_config() -> dict:
 	}
 
 
-# //// Neoffice — Frappe 15 has no automation engine, so no Automation Flow to read or change. The settings screens
-# //// ask this before they touch a flow, and say so instead of failing on a missing doctype.
+# //// Neoffice — where Quest runs the shop there is no Automation Flow to read or change. The settings screens ask this
+# //// before they touch a flow: who may not open Quest is told so, and switches nothing on in Frappe's engine.
 def require_automation_engine() -> None:
-	if not frappe.db.exists("DocType", "Automation Flow"):
-		frappe.throw(
-			_(
-				"Abandoned checkout emails need the automation engine, which this version of Frappe does not have."
-			)
-		)
+	if quest_runs_the_shop():
+		frappe.throw(_("Automations need the Automations app and the role that opens it."))
 
 
 def update_abandoned_checkout_flow_config(

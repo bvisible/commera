@@ -21,6 +21,7 @@ from commera.discounts.shop_discount import (
 from commera.guest import is_guest
 from commera.localization import StorefrontLanguages, url
 from commera.localization.market_prices import MarketPrices
+from commera.message_rules import refused_elsewhere  # //// Neoffice
 from commera.order_access import get_order_email_origin
 from commera.sdk.lines import LineProducts
 from commera.utils import get_available_stocks, get_item_images
@@ -92,6 +93,7 @@ def is_recovery_unsubscribed(email: str) -> bool:
 				"unsubscribed": 1,
 			},
 		)
+		or refused_elsewhere(normalized)  # //// Neoffice — said to another app (message_rules.py)
 	)
 
 
