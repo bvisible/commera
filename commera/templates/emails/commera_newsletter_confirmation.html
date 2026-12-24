@@ -1,5 +1,5 @@
 {#- //// Neoffice — added file (no upstream equivalent) -#}
-{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- import "commera/templates/emails/macros.html" as email -%}
 {%- call email.layout(_("Confirm your {0} newsletter subscription.").format(brand.name), language) -%}
 {{ email.header(brand) }}
 {%- call email.card(first=True) %}

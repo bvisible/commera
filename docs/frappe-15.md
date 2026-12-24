@@ -36,9 +36,9 @@ Flipping the key needs a `bench restart`; `activate` and `deactivate` clear the 
 
 ## Names that collide with other apps
 
-Module, doctype and template names belong to a whole site, so three names Commera shares with other apps are renamed:
-the module `Payment Gateways` (the `payments` app owns it) is `Commera Payment Gateways`; the doctype `Content Translation` (a theme owns it, with other fields) is `Commera Content Translation`;
-the template `templates/emails/macros.html` (the suite and helpdesk apps import it without their app name) is `templates/emails/commera_macros.html`.
+Module, doctype and template names belong to a whole site, so two names Commera shares with other apps are renamed:
+the module `Payment Gateways` (the `payments` app owns it) is `Commera Payment Gateways`; the doctype `Content Translation` (a theme owns it, with other fields) is `Commera Content Translation`.
+The template `templates/emails/macros.html`, which the suite app imports without its app name, keeps its name: Commera's loader never answers it (`commera/neoffice_templates.py`).
 After each merge of upstream, run `python3 scripts/neoffice_renames.py`; `--check` lists what came back, and `commera/tests/test_neoffice_renames.py` fails on it.
 
 ## What Frappe 15 does not have

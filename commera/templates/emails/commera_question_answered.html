@@ -1,6 +1,5 @@
-{#- //// Neoffice — added file (no upstream equivalent): the shop's answer to a question about a product (product_questions.py).
-  commera_macros.html is upstream's emails/macros.html: that bare name won another app's import. -#}
-{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{#- //// Neoffice — added file (no upstream equivalent): the shop's answer to a question about a product (product_questions.py). -#}
+{%- import "commera/templates/emails/macros.html" as email -%}
 {#- The merchant's words keep their lines, an empty one is the space between two paragraphs: nl2br would let an
   address in them become markup. -#}
 {%- macro words(text, style) %}

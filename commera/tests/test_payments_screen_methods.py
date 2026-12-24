@@ -72,7 +72,7 @@ class TestPaymentsScreenMethods(IntegrationTestCase):
 		typed = "Banque <b>Café</b> & Cie"
 		fact = {"label": "Payment", "title": "Transfer", "detail": typed}
 		on_paper = "{% import 'commera/templates/print/macros.html' as ui %}{{ ui.fact(fact.label, fact.title, fact.detail) }}"
-		in_mail = "{% import 'commera/templates/emails/commera_macros.html' as mail %}{{ mail.fact_columns([fact]) }}"
+		in_mail = "{% import 'commera/templates/emails/macros.html' as mail %}{{ mail.fact_columns([fact]) }}"
 		for template in (on_paper, in_mail):
 			shown = frappe.render_template(template, {"fact": fact})
 			self.assertIn("Banque &lt;b&gt;Café&lt;/b&gt; &amp; Cie", shown)

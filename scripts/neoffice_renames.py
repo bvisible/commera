@@ -11,10 +11,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-# Module, doctype and template names are global to a site: `payments` owns "Payment Gateways", a theme
-# owns "Content Translation", and other apps import `templates/emails/macros.html` without their app name.
+# Module and doctype names are global to a site: `payments` owns "Payment Gateways", a theme owns "Content Translation".
+# A template name is too, and needs no rename: Commera's loader does not answer another app's (commera/neoffice_templates.py).
 MOVES = [
-	("commera/templates/emails/macros.html", "commera/templates/emails/commera_macros.html"),
 	("commera/payment_gateways", "commera/commera_payment_gateways"),
 	(
 		"commera/commera_ecommerce/doctype/content_translation",
@@ -32,7 +31,6 @@ MOVES = [
 
 # (old text, new text); a negative look-behind keeps a rename from being applied twice.
 TEXT = [
-	(r"commera/templates/emails/macros\.html", "commera/templates/emails/commera_macros.html"),
 	(r"commera\.payment_gateways\b", "commera.commera_payment_gateways"),
 	(r'"commera" / "payment_gateways"', '"commera" / "commera_payment_gateways"'),
 	(r'"Payment Gateways"', '"Commera Payment Gateways"'),

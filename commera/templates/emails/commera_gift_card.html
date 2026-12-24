@@ -1,5 +1,5 @@
 {#- //// Neoffice — added file (no upstream equivalent). A gift card bought, to its buyer (commera_loyalty/emails.py). -#}
-{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- import "commera/templates/emails/macros.html" as email -%}
 {%- call email.layout(_("Your gift card worth {0}: {1}").format(worth, code), language) -%}
 {{ email.header(brand) }}
 {%- call email.card(first=True) %}
