@@ -12,6 +12,7 @@ const ICON_OF = {
   '/quotes': 'file-pen',
   '/customers': 'users',
   '/discounts': 'tag',
+  '/automations': 'network', // one box that leads to two, as upstream draws it
   '/analytics/revenue': 'trending-up',
   '/analytics/inventory': 'warehouse',
   '/analytics/storefront': 'store',
