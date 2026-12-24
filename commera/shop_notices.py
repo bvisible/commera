@@ -3,17 +3,30 @@
 (tests/test_no_email_by_role.py). By the bell for whoever runs the shop and may open what the notice speaks of."""
 
 import re
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.email.doctype.email_account.email_account import EmailAccount
+from frappe.translate import print_language
 from frappe.utils import cstr, validate_email_address
 
 from commera.b2b import visitor_request
 
 NOTICES_FIELD = "custom_shop_notice_emails"
 MAX_ADDRESSES = 10
+
+
+def get_team_language() -> str:
+	return frappe.db.get_default("lang") or "en"
+
+
+@contextmanager
+def in_team_language():
+	"""Around the words of a notice: written while a buyer pays or in a job, they came in the buyer's language or in English."""
+	with print_language(get_team_language()):
+		yield
 
 
 def get_addresses() -> list[str]:
@@ -67,10 +80,19 @@ def tell(doctype: str, name: str, subject: str, message: str, link: str | None =
 	)
 
 
-def ring(doctype: str, name: str, subject: str, message: str | None = None, link: str | None = None) -> None:
+def ring(
+	doctype: str,
+	name: str,
+	subject: str,
+	message: str | None = None,
+	link: str | None = None,
+	once: bool = False,
+) -> None:
+	"""`once`: whoever already has this very notice is not told again."""
 	if people := get_people(doctype, name):
 		notice = {"type": "Alert", "subject": subject, "document_type": doctype, "document_name": name}
-		enqueue_create_notification(people, notice | {"email_content": message, "link": link})
+		same = ["document_type", "document_name", "subject"] if once else None
+		enqueue_create_notification(people, notice | {"email_content": message, "link": link}, dedupe_on=same)
 
 
 def get_people(doctype: str, name: str) -> list[str]:

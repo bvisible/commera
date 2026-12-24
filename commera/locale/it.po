@@ -43663,3 +43663,7 @@ msgstr "Via e-mail, dopo un giorno"
 msgctxt "Price tag"
 msgid "Sale"
 msgstr "In saldo"
+
+#: commera/order_notice.py
+msgid "New order {0}: {1}, {2}"
+msgstr "Nuovo ordine {0}: {1}, {2}"

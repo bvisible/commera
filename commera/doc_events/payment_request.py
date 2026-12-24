@@ -12,6 +12,10 @@ from commera.commera_b2b.method_rules import get_quote_total_with_fee  # //// Ne
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.invoice_payments import settle_invoice  # //// Neoffice — an invoice paid from the account
 from commera.notifications import send_payment_failed_email
+from commera.shop_notices import (  # //// Neoffice — see get_amount_mismatch
+	get_team_language,
+	in_team_language,
+)
 
 # //// Neoffice — money without an order is flagged and told to the shop.
 from commera.unplaced_payments import (
@@ -107,7 +111,8 @@ def on_payment_request_update(doc, method=None):
 			reference_name=doc.name,
 		)
 		reason = _(
-			"The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment."
+			"The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment.",
+			get_team_language(),  # //// Neoffice — the shop reads it, not the buyer who paid
 		)
 		report_unplaced_payment(doc, reason.format(doc.ref_docname, error))
 		return
@@ -117,6 +122,7 @@ def on_payment_request_update(doc, method=None):
 
 
 # //// Neoffice — the reason a paid amount cannot become this cart's order.
+@in_team_language()  # //// Neoffice — the shop reads the reason, not the buyer who paid
 def get_amount_mismatch(quotation, payment_request) -> str | None:
 	try:
 		validate_charged_amount_matches_cart(quotation, payment_request)

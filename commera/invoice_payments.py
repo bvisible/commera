@@ -39,6 +39,7 @@ from commera.orders.invoicing import create_advance_entry, create_payment_entry,
 from commera.orders.neo_payments import read_taken_off
 from commera.plugin_events import STORE_ORDER_TYPE, fire_event
 from commera.sdk.format import money
+from commera.shop_notices import in_team_language
 from commera.store_config import get_store_company
 from commera.unplaced_payments import (
 	FLAG,
@@ -420,16 +421,21 @@ def settle_invoice(request):
 			reference_doctype=request.doctype,
 			reference_name=request.name,
 		)
-		reason = _(
-			"The payment of the invoice {0} could not be booked: {1}. Enter it by hand with the reference {2}, or"
-			" refund it."
-		)
-		report_unplaced_payment(
-			request,
-			reason.format(request.ref_docname, error, request.order_ref),
-			title="Payment of an invoice not booked",
-			subject=_("Payment to book by hand: {0}").format(request.ref_docname),
-		)
+		tell_about_a_payment_not_booked(request, error)
+
+
+@in_team_language()
+def tell_about_a_payment_not_booked(request, error: Exception):
+	reason = _(
+		"The payment of the invoice {0} could not be booked: {1}. Enter it by hand with the reference {2}, or"
+		" refund it."
+	)
+	report_unplaced_payment(
+		request,
+		reason.format(request.ref_docname, error, request.order_ref),
+		title="Payment of an invoice not booked",
+		subject=_("Payment to book by hand: {0}").format(request.ref_docname),
+	)
 
 
 def book_late_payment(doc, method=None, payment_request=None):
@@ -478,6 +484,7 @@ def require_current_reads(invoice):
 		raise frappe.QueryDeadlockError(f"{invoice.name} changed while its payment was read")
 
 
+@in_team_language()
 def tell_about_an_advance(request, invoice, surplus: float, given_back: float = 0, credit_notes=()):
 	"""Money the customer did not owe: booked as an advance, or `given_back` by credit notes nobody has used yet."""
 	reasons = []

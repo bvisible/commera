@@ -10,7 +10,7 @@ from frappe import _
 from frappe.utils import escape_html, get_url_to_form
 from rq.timeouts import JobTimeoutException
 
-from commera.shop_notices import tell
+from commera.shop_notices import in_team_language, tell
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
 FLAG = "custom_unplaced_reason"
@@ -85,6 +85,7 @@ def is_booked(payment_request) -> bool:
 	return bool(frappe.db.exists("Payment Entry", receipt))
 
 
+@in_team_language()
 def report_paid_cart_without_order(payment_request, docstatus: int | None):
 	"""Paid for a cart that cannot be ordered any more, unless this replays the payment that ordered it."""
 	saved = frappe.db.get_value(
@@ -103,6 +104,7 @@ def report_paid_cart_without_order(payment_request, docstatus: int | None):
 	report_unplaced_payment(payment_request, reason.format(payment_request.ref_docname))
 
 
+@in_team_language()
 def get_spent_elsewhere(quotation) -> str | None:
 	"""Why this cart's card, points or code can no longer pay what it priced: another cart spent it since.
 	Each is read under a lock kept until the order is placed, so a second payment waits for the first."""
@@ -135,6 +137,7 @@ def report_unplaced_payment(
 		frappe.log_error(title="Could not tell the shop about a payment without an order")
 
 
+@in_team_language()
 def tell_the_shop(request_name: str, reason: str, subject: str | None = None):
 	link = get_url_to_form(REQUEST_DOCTYPE, request_name)
 	tell(

@@ -15,7 +15,7 @@ from commera.account_papers import INVOICE
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 from commera.core import system_user_session
-from commera.shop_notices import tell
+from commera.shop_notices import in_team_language, tell
 from commera.unplaced_payments import is_booked
 
 MOVED_STATUSES = ("succeeded", "failed", "canceled", "refunded")
@@ -69,6 +69,7 @@ def get_paid_after_closing(window) -> list[str]:
 	return [requests[intent] for intent in frappe.get_all("Payment Intent", paid, pluck="name")]
 
 
+@in_team_language()
 def report_refund(intent_name: str):
 	"""Money sent back without the shop asking is told to it: the books still hold it as received."""
 	fields = ["name", "gateway", "status", "order_ref", "ref_doctype", "ref_docname"]
@@ -120,6 +121,7 @@ def report_refund(intent_name: str):
 		frappe.log_error(title="Could not tell the shop about money sent back at the provider")
 
 
+@in_team_language()
 def send_to_the_shop(message: str, doctype: str, name: str):
 	link = get_url_to_form(doctype, name)
 	tell(
