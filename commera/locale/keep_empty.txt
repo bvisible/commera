@@ -1185,3 +1185,5 @@ View the cart
 Reference, name or barcode…
 Indicative total
 Send everything to the cart
+# An extractor false positive (a key read as _(section["type"])), never shown on a screen: left empty.
+type

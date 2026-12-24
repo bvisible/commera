@@ -44860,3 +44860,19 @@ msgstr ""
 #, python-brace-format
 msgid "The shop does not know what to write for {0}. Write {1}, {2} or {3}."
 msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:281
+msgid "The shop lists the product in each of these collections."
+msgstr ""
+
+#: commera/templates/macros/user_dashboard_product.html:13
+msgid "One Size"
+msgstr ""
+
+#: dashboard/src/components/order/fulfilmentView.js:59
+msgid "Bank transfer"
+msgstr ""
+
+#: dashboard/src/components/order/fulfilmentView.js:59
+msgid "Courier remittance"
+msgstr ""

@@ -344,6 +344,28 @@ class TestServerCart(DiscountCodeTestCase):
 				self.use_guest_cart(token, header=True, path=path)
 				self.assertIsNone(get_session_cart())
 
+	# //// Neoffice — the quick order adds a visitor's lines one after the other in one request: a first-time visitor
+	# has no cookie yet, and every line used to open a cart of its own (the last one alone survived).
+	def test_a_first_time_visitor_keeps_every_line_added_in_the_same_request(self):
+		if not hasattr(frappe.local, "request"):
+			self.addCleanup(delattr, frappe.local, "request")
+		path = "/api/method/commera.quick_order.add_lines"
+		frappe.local.request = Request(EnvironBuilder(path=path).get_environ())
+		frappe.local.cookie_manager = CookieManager()
+		frappe.set_user("Guest")
+		carts_before = set(frappe.get_all("Commera Cart", pluck="name"))
+
+		cart_sdk.add_lines([{"item_code": self.shirt, "qty": 3}])
+		cart_sdk.add_lines([{"item_code": self.cap, "qty": 2}])
+
+		made = set(frappe.get_all("Commera Cart", pluck="name")) - carts_before
+		self.assertEqual(len(made), 1, "every line goes to the one cart of the visitor")
+		lines = frappe.get_all("Commera Cart Line", {"parent": ["in", list(made)]}, ["item_code", "qty"])
+		self.assertEqual(
+			sorted((line.item_code, line.qty) for line in lines),
+			sorted([(self.shirt, 3), (self.cap, 2)]),
+		)
+
 	def test_a_short_cart_token_header_is_refused(self):
 		self.use_guest_cart("too-short", header=True)
 

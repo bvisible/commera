@@ -33,7 +33,15 @@ def get_guest_cart_token() -> str | None:
 	if (token := request.headers.get(CART_TOKEN_HEADER)) and STOREFRONT_API_PATH.match(request.path):
 		validate_cart_token(token)
 		return token
-	return request.cookies.get(GUEST_CART_COOKIE)
+	# //// Neoffice — a visitor's first call gets its cart token only in the response: the lines a call adds one
+	# after the other (the quick order) must all go to that cart, not each to a cart of its own.
+	return request.cookies.get(GUEST_CART_COOKIE) or get_issued_guest_cart_token(request)
+
+
+def get_issued_guest_cart_token(request) -> str | None:
+	"""The token issued earlier in this very request, which the browser sends back only from the next one."""
+	issued = getattr(frappe.local, "issued_guest_cart", None)
+	return issued[1] if issued and issued[0] is request else None
 
 
 def validate_cart_token(token: str):
@@ -52,11 +60,14 @@ def set_guest_cart_cookie(token: str | None = None) -> str:
 	frappe.local.cookie_manager.set_cookie(
 		GUEST_CART_COOKIE, token, max_age=GUEST_CART_COOKIE_MAX_AGE, httponly=True, samesite="Lax"
 	)
+	# //// Neoffice — remembered for the rest of this request (see get_guest_cart_token).
+	frappe.local.issued_guest_cart = (getattr(frappe.local, "request", None), token)
 	return sha256_hash(token)
 
 
 def clear_guest_cart_cookie():
 	frappe.local.cookie_manager.delete_cookie(GUEST_CART_COOKIE)
+	frappe.local.issued_guest_cart = None  # //// Neoffice — see set_guest_cart_cookie.
 
 
 def get_guest_cart_name(cart_key: str | None = None) -> str | None:
