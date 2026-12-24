@@ -1,0 +1,1 @@
+import{Jn as e,Rn as t}from"./vue.runtime.esm-bundler-DfE959Yv.js";import{s as n}from"./translation-CcSp0Wo-.js";t();var r=e(n(`option_kinds`,{colour:[`Color`],size:[`Size`]}));function i(e,t){for(let t of[r.colour,r.size]){let n=t.indexOf(e);n!==-1&&t.splice(n,1)}t===`Colour`&&r.colour.push(e),t===`Size`&&r.size.push(e)}export{i as n,r as t};
