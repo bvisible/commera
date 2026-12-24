@@ -124,6 +124,15 @@ def get_variants_off_sale(item_codes: list) -> set:
 	}
 
 
+def leave_out_off_sale(sizes_by_page: dict[str, list]) -> dict[str, list]:
+	"""{page: its sizes}, without those the store must not offer."""
+	off = get_variants_off_sale([size["item_code"] for sizes in sizes_by_page.values() for size in sizes])
+	return {
+		page: [size for size in sizes if size["item_code"] not in off]
+		for page, sizes in sizes_by_page.items()
+	}
+
+
 def keep_store_address(website_item, method=None) -> None:
 	"""A form opened before the page gave its address holds the former one: saving it would make the two
 	addresses redirect to each other."""

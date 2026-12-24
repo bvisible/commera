@@ -36,6 +36,12 @@ def get_closed_collections() -> set[str]:
 	return get_hidden_collections() | unsold
 
 
+def leave_out_closed(rows: list) -> list:
+	"""The collections among `rows` that have a page here: the others are nothing to suggest."""
+	closed = get_closed_collections()
+	return [row for row in rows if row.name not in closed]
+
+
 def get_unsold_nodes() -> list[dict]:
 	"""The categories whose products are all sold by other shops. One with no product at all is only empty."""
 	if not shop.get_listing_scope():

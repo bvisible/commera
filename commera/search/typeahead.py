@@ -6,17 +6,12 @@ from urllib.parse import quote
 import frappe
 from frappe.utils import cint, cstr
 
-from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.localization import url
+from commera.search import engine_limits  # //// Neoffice — see get_typeahead
 from commera.search.engine_cache import get_search_engine
-from commera.search.query import build_product_cards, read_or_fall_back
-
-# //// Neoffice — a code typed whole (see search/references.py)
-from commera.search.references import referenced_products
+from commera.search.query import read_or_fall_back
 from commera.shop_data import get_storefront_menu, translate_categories
-from commera.webshop_catalog.closed_categories import (
-	get_closed_collections,  # //// Neoffice — see get_hidden_collection_nodes
-)
+from commera.webshop_catalog import closed_categories  # //// Neoffice — see get_hidden_collection_nodes
 
 DEFAULT_LIMIT = 6
 MAX_LIMIT = 20
@@ -45,10 +40,7 @@ def get_typeahead(query: str, limit: int = DEFAULT_LIMIT) -> Typeahead:
 	if not query:
 		return result
 
-	# //// Neoffice — the engine does not know the codes: the grid answers a code typed whole
-	# //// Neoffice — several shops: nor does a narrowed shop read the engine (search/query.py).
-	engine = None if shop.narrows_catalog() else get_search_engine()
-	if engine and engine.can_rank(query) and not referenced_products(query):
+	if engine_limits.index_knows(query) and get_search_engine().can_rank(query):  # //// Neoffice — see there
 		ranked = read_or_fall_back(lambda: rank(query, limit), lambda: None)
 		if ranked is not None:
 			return {"query": query, **ranked}
@@ -63,7 +55,7 @@ def get_typeahead(query: str, limit: int = DEFAULT_LIMIT) -> Typeahead:
 def rank(query, limit):
 	hits = get_search_engine().typeahead(query, limit)
 	return {
-		"products": build_product_cards(hits["product_names"]),
+		"products": engine_limits.suggest(hits["product_names"]),  # //// Neoffice — at the buyer's own prices
 		"categories": get_category_links(hits["category_names"]),
 		"corrected_query": get_corrected_query(query, hits["corrected_words"]),
 	}
@@ -91,9 +83,7 @@ def get_hidden_collection_nodes(names: list[str]) -> dict[str, dict]:
 		filters={"name": ("in", names), "enabled": 1, "route_slug": ("is", "set")},
 		fields=["name", "title", "route_slug"],
 	)
-	# //// Neoffice — a category this shop does not show has no page to suggest.
-	closed = get_closed_collections()
-	rows = [row for row in rows if row.name not in closed]
+	rows = closed_categories.leave_out_closed(rows)  # //// Neoffice — a category this shop does not show
 	for row in rows:
 		row.label = row.title
 	return {
