@@ -38,6 +38,8 @@ NOTICE_FIELD = "commera_follow_up_notice"
 TEXT_LANGUAGES = ("en", "fr", "de", "it")
 MAX_PRODUCTS = 5
 PLACEHOLDER = re.compile(r"\{(product|order|customer)\}")
+# A word between single braces: Quest and Frappe 16 fill in what stands between two.
+BRACED = re.compile(r"(?<!\{)\{[^{}%\n]{1,60}\}(?!\})")
 
 
 def reasons() -> dict[str, str]:
@@ -145,6 +147,11 @@ def in_the_buyers_language(copy: dict) -> dict:
 		return words[email][field] if email else value
 
 	return {field: read(value) for field, value in copy.items()}
+
+
+def find_unknown_word(text: str) -> str | None:
+	"""The first word in braces that nothing fills in: `{produit}` would reach the buyer as it is written."""
+	return next((word for word in BRACED.findall(cstr(text)) if not PLACEHOLDER.fullmatch(word)), None)
 
 
 def fill(text: str, values: dict[str, str]) -> str:

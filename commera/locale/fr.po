@@ -37538,7 +37538,7 @@ msgstr "Commander de nouveau"
 
 #: dashboard/src/components/automations/automationView.js:29
 msgid "Order placed, then handed over"
-msgstr "Commande passée, puis remise à l'acheteur"
+msgstr "Commande passée, puis reçue par l'acheteur"
 
 #: commera/automation/quest_nodes.py:147
 msgid "Products (name or code)"
@@ -37611,7 +37611,7 @@ msgstr "La commande a été annulée."
 
 #: commera/automation/follow_ups.py:57
 msgid "The order was handed over: the days are now counted from there."
-msgstr "La commande a été remise à l'acheteur : les jours sont désormais comptés à partir de cette date."
+msgstr "La commande a été reçue : les jours se comptent désormais à partir de là."
 
 #: commera/www/abandoned-checkout-unsubscribe.html:10
 #, python-brace-format
@@ -37637,7 +37637,7 @@ msgstr "Cette étape nécessite une commande."
 
 #: dashboard/src/components/automations/automationView.js:135
 msgid "Three emails after delivery, or after the order if delivery is not recorded: how it is going, a review, what goes with it."
-msgstr "Trois courriels après la remise, ou après la commande si la remise n'est pas enregistrée : une question pour savoir si tout se passe bien, un avis à donner, puis ce qui va bien avec votre achat."
+msgstr "Trois courriels après la livraison, ou après la commande si la livraison n'est pas enregistrée : une question pour savoir si tout se passe bien, un avis à donner, ce qui va bien avec l'achat."
 
 #: dashboard/src/components/automations/automationView.js:139
 msgid "Three emails to bring the buyer back. They stop as soon as the buyer orders again."
@@ -39786,3 +39786,12 @@ msgstr "{0} prix catalogue"
 #: commera/quick_order.py:100
 msgid "↵ open the grid"
 msgstr "↵ ouvrir la grille"
+
+#: commera/automation/follow_up_steps.py:132
+#, python-brace-format
+msgid "The shop does not know what to write for {0}. Write {1}, {2} or {3}."
+msgstr "La boutique ne sait pas quoi écrire pour {0}. Écrivez {1}, {2} ou {3}."
+
+#: commera/automation/quest_flows.py:266
+msgid "Wait again"
+msgstr "Attendre encore"

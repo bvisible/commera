@@ -261,8 +261,10 @@ def on_store_event(event: str) -> dict:
 	}
 
 
-def wait(minutes: int) -> dict:
-	return {"kind": "wait", "label": _("Wait"), "durationMinutes": cint(minutes)}
+def wait(minutes: int, *, again: bool = False) -> dict:
+	"""`again`: the days are added to those of the wait before, and the step says so."""
+	label = _("Wait again") if again else _("Wait")
+	return {"kind": "wait", "label": label, "durationMinutes": cint(minutes)}
 
 
 def action(label: str, operation: str, config: dict | None = None) -> dict:
@@ -291,9 +293,9 @@ def follow_up_7_14_21(user: str) -> tuple[list[dict], list]:
 	return after_an_order(
 		wait(7 * DAY),
 		follow_up("check_in"),
-		wait(7 * DAY),
+		wait(7 * DAY, again=True),
 		follow_up("review"),
-		wait(7 * DAY),
+		wait(7 * DAY, again=True),
 		follow_up("go_with", button_url="/products", unless_ordered_since=True),
 	)
 
@@ -302,9 +304,9 @@ def follow_up_30_60_90(user: str) -> tuple[list[dict], list]:
 	return after_an_order(
 		wait(30 * DAY),
 		follow_up("still_happy", unless_ordered_since=True),
-		wait(30 * DAY),
+		wait(30 * DAY, again=True),
 		follow_up("next_time", button_url="/products", unless_ordered_since=True),
-		wait(30 * DAY),
+		wait(30 * DAY, again=True),
 		follow_up("been_a_while", button_url="/products", unless_ordered_since=True),
 	)
 

@@ -42231,3 +42231,12 @@ msgstr "{0} Listenpreis"
 #: commera/quick_order.py:100
 msgid "↵ open the grid"
 msgstr "↵ Raster öffnen"
+
+#: commera/automation/follow_up_steps.py:132
+#, python-brace-format
+msgid "The shop does not know what to write for {0}. Write {1}, {2} or {3}."
+msgstr "Der Shop weiss nicht, was er für {0} schreiben soll. Schreiben Sie {1}, {2} oder {3}."
+
+#: commera/automation/quest_flows.py:266
+msgid "Wait again"
+msgstr "Noch einmal warten"
