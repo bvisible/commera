@@ -35,6 +35,8 @@ class TestSectionSchedule(IntegrationTestCase):
 	def setUp(self):
 		self.enterContext(without_builder_chrome())
 		self.enterContext(patch("commera.storefront_access.is_storefront_published", return_value=True))
+		# The home of the shop, whatever website of its own the site has.
+		self.enterContext(patch("frappe.website.path_resolver.get_home_page", return_value="index"))
 		self.addCleanup(frappe.clear_cache)
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
@@ -122,7 +124,6 @@ class TestSectionSchedule(IntegrationTestCase):
 		frappe.flags.enable_storefront_cache_in_test = True
 		self.addCleanup(frappe.flags.pop, "enable_storefront_cache_in_test", None)
 		self.addCleanup(storefront_cache.clear_all_storefront_caches)
-		self.enterContext(patch("commera.storefront_access.is_storefront_published", return_value=True))
 		self.enterContext(patch.object(storefront_cache, "is_domain_dirty", return_value=False))
 		# A page that lists products is not kept while the shop has none.
 		self.publish("index", {"sections": []})
@@ -132,9 +133,18 @@ class TestSectionSchedule(IntegrationTestCase):
 		response = self.visit()
 		return BAR in response.get_data(as_text=True), response.headers.get("X-Commera-Cache", "")[:3]
 
+	def soon(self):
+		"""A moment ahead by more than a publish and three visits take on this machine, which may be busy."""
+		started = time.monotonic()
+		self.publish(shows_from="2020-01-01")
+		self.visit()
+		took = time.monotonic() - started
+		storefront_cache.clear_all_storefront_caches()
+		return now_datetime().replace(microsecond=0) + timedelta(seconds=min(50, 5 + int(3 * took)))
+
 	def test_a_page_in_the_cache_does_not_outlive_the_bar(self):
 		self.use_the_cache()
-		ends = now_datetime().replace(microsecond=0) + timedelta(seconds=6)
+		ends = self.soon()
 		self.publish(shows_until=ends.strftime(schedule.MOMENT))
 
 		self.assertEqual(self.served(), (True, "MIS"))
@@ -148,7 +158,7 @@ class TestSectionSchedule(IntegrationTestCase):
 
 	def test_a_page_in_the_cache_does_not_hold_back_a_bar_that_starts(self):
 		self.use_the_cache()
-		starts = now_datetime().replace(microsecond=0) + timedelta(seconds=5)
+		starts = self.soon()
 		self.publish(shows_from=starts.strftime(schedule.MOMENT))
 
 		self.assertEqual(self.served(), (False, "MIS"))
