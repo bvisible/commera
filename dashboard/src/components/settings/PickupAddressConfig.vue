@@ -68,6 +68,9 @@ const searchText = computed(() =>
     .join(', '),
 )
 
+//// Neoffice — a field left as it was is no search: the pin it brought changed an address nobody had touched
+if (address.name) lastSearched = searchText.value
+
 const otherMatches = computed(() => matches.value.filter((match) => match !== chosenMatch.value))
 
 // Split around the placeholder so the match keeps its emphasis inside one translatable sentence.

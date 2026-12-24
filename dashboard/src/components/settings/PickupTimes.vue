@@ -8,7 +8,7 @@ import { __ } from '../../data/translation'
 import { addPeriod, periodsOf, removePeriod, setPeriod } from './pickupTimes'
 
 const props = defineProps({
-  // settings.get_locations: business_week, has_business_hours, weekdays, delays
+  // settings.get_locations: business_week, has_business_hours, can_open_business_hours, weekdays, delays
   choices: { type: Object, required: true },
 })
 // { delay, instructions, own_hours, hours: [{ weekday, opens, closes }] }
@@ -26,7 +26,7 @@ const days = computed(() => props.choices.weekdays.map((day) => ({ ...day, perio
     <div v-if="choices.has_business_hours">
       <div class="mb-1.5 flex items-center justify-between gap-2">
         <span id="pickup-hours" class="text-base text-ink-gray-7">{{ __('Opening hours') }}</span>
-        <a class="neo-help inline-flex items-center gap-1 hover:underline" href="/app/opening-hours-settings" target="_blank" rel="noopener">
+        <a v-if="choices.can_open_business_hours" class="neo-help inline-flex items-center gap-1 hover:underline" href="/app/opening-hours-settings" target="_blank" rel="noopener">
           {{ __('Change them in Neoffice') }}<span class="lucide-arrow-up-right size-3.5" aria-hidden="true" />
         </a>
       </div>

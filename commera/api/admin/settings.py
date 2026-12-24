@@ -14,6 +14,7 @@ from commera.commera_b2b.offline import PICKUP  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_available_payment_modes  # //// Neoffice
 from commera.data.product_taxonomy import CATEGORY_OPTIONS
 from commera.install_store_demo import can_install_demo
+from commera.localization import street  # //// Neoffice
 from commera.localization.country_names import get_country_options  # //// Neoffice
 from commera.orders.return_requests import SWITCH  # //// Neoffice
 from commera.shop_contact import get_contact  # //// Neoffice
@@ -462,6 +463,7 @@ def format_pickup_address(address) -> dict | None:
 
 	return {
 		**{fieldname: address.get(fieldname) or "" for fieldname in PICKUP_ADDRESS_FIELDS},
+		"address_line1": street.get_street_line(address),  # //// Neoffice — with its house number
 		"name": address.name,
 		"display": format_addresses([address], address_type="Shop")[0]["display"],
 	}
@@ -475,7 +477,7 @@ def save_store_pickup(enabled: int):
 
 @frappe.whitelist(methods=["POST"])
 def save_warehouse_pickup(warehouse: str, allow_pickup: int):
-	warehouse_doc = frappe.get_doc("Warehouse", warehouse)
+	warehouse_doc = pickup_places.open_place(warehouse)  # //// Neoffice
 	warehouse_doc.custom_store_pickup = cint(allow_pickup)
 	warehouse_doc.save()
 	return get_locations()
@@ -496,7 +498,7 @@ def save_pickup_address(
 ):  # //// Neoffice
 	"""Create or update the one Shop address checkout sends shoppers to for this warehouse."""
 	values = frappe.parse_json(values)
-	warehouse_doc = frappe.get_doc("Warehouse", warehouse)
+	warehouse_doc = pickup_places.open_place(warehouse)  # //// Neoffice
 	warehouse_doc.check_permission("write")
 	# //// Neoffice — `pickup`: its hours, its preparation time and its instructions, saved by the same button
 	if pickup:
@@ -504,6 +506,9 @@ def save_pickup_address(
 		warehouse_doc.save()
 
 	existing = get_pickup_addresses([warehouse]).get(warehouse)
+	if pickup_places.is_unchanged(existing, values):  # //// Neoffice
+		return get_locations()
+	existing = pickup_places.leave_shared_address(warehouse_doc, existing)  # //// Neoffice
 	if existing:
 		address = frappe.get_doc("Address", existing.name)
 	else:
@@ -516,6 +521,7 @@ def save_pickup_address(
 		# The pin arrives as GeoJSON; cstr would store a parsed one as a Python repr Desk cannot draw.
 		address.set(fieldname, frappe.as_json(value) if isinstance(value, dict) else cstr(value).strip())
 	address.address_title = address.address_title or warehouse_doc.warehouse_name
+	pickup_places.open_address(address, warehouse_doc)  # //// Neoffice
 	if address.is_new():
 		address.insert(set_name=get_untranslated_address_name(address))
 	else:
