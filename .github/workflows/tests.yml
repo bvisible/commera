@@ -38,20 +38,20 @@ jobs:
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
-  # Frappe 16, from the same workflow (frappe_major): UPSTREAM frappe, erpnext and builder at the tags of
-  # the reference bench (the pins are in neoffice-ci/scripts/ci_frappe_target.sh), Python 3.14, Node 24.
-  # Both calls run at every pass, so the suite is proven on Frappe 15 AND 16. This one reports nothing to the
-  # hub (it has no key for a second Frappe): its verdict is this run. No payments app (Frappe 16 carries
-  # Payment Gateway itself), and no erpnext bootstrap: the site is born empty and commera.install.before_tests
-  # passes the setup wizard itself. 150 minutes: the whole suite, one module after the other.
+  # Frappe 16, from the same workflow (frappe_major): OUR forks at their branch version-16, what the fleet runs after its
+  # move, as the CI of every other app of ours. It was upstream's Frappe 16 until 24.12.2026: a redirect of the shop that
+  # looped for ever on our Frappe 16 only was green there. Python 3.14, Node 24. Both calls run at every pass, so the suite is
+  # proven on Frappe 15 AND 16. This one reports nothing to the hub (it has no key for a second Frappe): its verdict is this
+  # run. No erpnext bootstrap: the site is born empty and commera.install.before_tests passes the setup wizard itself.
   ci-frappe16:
     uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
     with:
       app: commera
-      install_apps: erpnext,builder
+      # payments: it brings the role the shop's owner is played with (frappe/tests/roles.py of our fork, « client_admin »)
+      install_apps: erpnext,payments,builder
       python-version: "3.14"
       node_version: "24"
-      frappe_major: "16"
+      frappe_major: "fleet-16"
       erpnext_bootstrap: false
       switch_on_keys: commera_active
       also_compile: frappe
