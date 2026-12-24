@@ -29739,7 +29739,7 @@ msgstr "Noch kein Aufruf"
 
 #: commera/themes/commera_standard/pages/b2b/request.html:52
 msgid "No."
-msgstr "Nein."
+msgstr "Nr."
 
 #: commera/themes/commera_standard/pages/account/api_access.py:21
 msgid "Not accepted"

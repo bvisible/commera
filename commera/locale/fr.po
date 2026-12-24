@@ -28990,7 +28990,7 @@ msgstr "Aucun appel pour l'instant"
 
 #: commera/themes/commera_standard/pages/b2b/request.html:52
 msgid "No."
-msgstr "Non."
+msgstr "N°"
 
 #: commera/themes/commera_standard/pages/account/api_access.py:21
 msgid "Not accepted"
