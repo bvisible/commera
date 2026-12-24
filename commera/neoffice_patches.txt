@@ -72,3 +72,5 @@ commera.patches.open_the_shop_in_the_sites_language
 commera.patches.close_coupon_codes_to_commera_admin
 # What only the shop says of a product leaves the ERP's Item for its Website Item: after every patch that still reads the Item
 commera.patches.move_the_shops_fields_to_the_website_item
+# A page carried from the old shop has the options of its sizes, which the filters of a list read
+commera.patches.fill_the_options_of_the_shops_pages

@@ -35,6 +35,7 @@ from commera.order_access import NOT_A_PLACEHOLDER
 from commera.orders.return_requests import add_first_reasons  # //// Neoffice
 from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
 from commera.product_collections import add_category_collection, add_collection_products
+from commera.product_options import VARIANT_OPTION_VALUE  # //// Neoffice — see prune_sizes
 from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
@@ -50,6 +51,7 @@ from commera.webshop_catalog import (
 	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
 	listing,
+	option_rows,  # //// Neoffice — see note_option_rows
 	payment_methods,
 	preflight,
 	ranking,
@@ -891,6 +893,7 @@ def add_option_sizes(journal: dict, plan: dict, configurator: str, option: str, 
 		for label, code in sizes:
 			doc.append("sizes", {"size": label, "item_code": code})
 		doc.insert()
+		note_option_rows(journal, doc.name)
 		return len(sizes)
 	idx = frappe.db.count("Color Size Item", {"parent": page, "parenttype": PAGE})
 	for offset, (label, code) in enumerate(sizes, 1):
@@ -904,7 +907,14 @@ def add_option_sizes(journal: dict, plan: dict, configurator: str, option: str, 
 			idx + offset,
 			{"size": label, "item_code": code},
 		)
+	note_option_rows(journal, page)
 	return len(sizes)
+
+
+def note_option_rows(journal: dict, page: str):
+	"""The options of the sizes just added, which the filters read, noted to be removed with them."""
+	if names := option_rows.add_missing_option_rows([page]):
+		journal.setdefault("pages", {}).setdefault("option_values", []).extend(names)
 
 
 def prune_sizes(journal: dict, included: list[dict]) -> int:
@@ -921,6 +931,10 @@ def prune_sizes(journal: dict, included: list[dict]) -> int:
 				"Color Size Item", {"parent": page, "item_code": ["not in", group["item_codes"]]}
 			)
 			removed += before - frappe.db.count("Color Size Item", {"parent": page})
+			# A size no longer sold leaves the filters with its page's row.
+			frappe.db.delete(
+				VARIANT_OPTION_VALUE, {"parent": page, "item_code": ["not in", group["item_codes"]]}
+			)
 			if not frappe.db.count("Color Size Item", {"parent": page}):
 				frappe.delete_doc(PAGE, page, force=True, ignore_permissions=True)
 	return removed
@@ -1988,6 +2002,7 @@ def undo_pages(journal: dict) -> dict:
 		"images": IMAGE,
 		"recommended": "Recommended Variant",
 		"sizes": "Color Size Item",
+		"option_values": VARIANT_OPTION_VALUE,
 	}
 	for bucket, doctype in rows.items():
 		frappe.db.delete(doctype, {"name": ["in", pages.get(bucket, [])]})
