@@ -44544,3 +44544,8 @@ msgstr "Conceda a questo cliente l'accesso all'ingrosso prima di scegliere per l
 #, python-brace-format
 msgid "They lose the price list {0}, in the shop and at the desk. Past orders stay the same."
 msgstr "Questo cliente perde il listino {0}, nello shop e nel gestionale. Gli ordini passati restano invariati."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html dashboard/src/data/neofficeWords.js
+msgctxt "Edit a choice"
+msgid "Change"
+msgstr "Modifica"

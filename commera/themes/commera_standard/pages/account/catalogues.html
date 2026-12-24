@@ -29,7 +29,7 @@
 				<span class="grid size-7.5 shrink-0 place-items-center rounded-full text-base font-medium {{ 'bg-brand text-on-brand' if step.now else 'bg-surface-green-2 text-ink-green-7' if step.done else 'border-[1.5px] border-outline-gray-3 text-ink-gray-6' }}">{% if step.done %}{{ icon("check", "size-4") }}<span class="sr-only">{{ _("Done") }}</span>{% else %}{{ loop.index }}{% endif %}</span>
 				<div class="min-w-0 flex-1"><p class="text-lg font-medium text-ink-gray-9">{{ step.title }}</p><p class="text-md text-ink-gray-6">{{ step.text }}</p></div>
 				{% if step.now %}<a href="{{ step.address | e }}" class="button-primary button-small shrink-0">{{ _("Start") if loop.first else _("Continue") }}</a>
-				{% elif step.done %}<a href="{{ step.address | e }}" class="link inline-flex h-10 shrink-0 items-center text-base text-ink-gray-7">{{ _("Change") }}</a>{% endif %}
+				{% elif step.done %}<a href="{{ step.address | e }}" class="link inline-flex h-10 shrink-0 items-center text-base text-ink-gray-7">{{ _("Change", context="Edit a choice") }}</a>{% endif %}
 			</li>
 			{% endfor %}
 		</ol>

@@ -42239,3 +42239,8 @@ msgstr "Donnez d'abord l'accès grossiste à ce client, avant de choisir une lis
 #, python-brace-format
 msgid "They lose the price list {0}, in the shop and at the desk. Past orders stay the same."
 msgstr "Ce client perd la liste de prix {0}, dans la boutique et au bureau. Les commandes passées ne changent pas."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html dashboard/src/data/neofficeWords.js
+msgctxt "Edit a choice"
+msgid "Change"
+msgstr "Modifier"

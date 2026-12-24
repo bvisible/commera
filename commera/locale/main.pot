@@ -47482,3 +47482,8 @@ msgstr ""
 #, python-brace-format
 msgid "They lose the price list {0}, in the shop and at the desk. Past orders stay the same."
 msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/checkout.html dashboard/src/data/neofficeWords.js
+msgctxt "Edit a choice"
+msgid "Change"
+msgstr ""
