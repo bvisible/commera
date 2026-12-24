@@ -35,6 +35,7 @@ from commera.api.admin.orders import (
 )
 from commera.b2b.settings import is_b2b_enabled
 from commera.commera_b2b import account_requests  # //// Neoffice
+from commera.commera_b2b.bought_this_year import get_bought_this_year  # //// Neoffice
 from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
@@ -566,19 +567,6 @@ def read_customer_webshop_orders(customer: str) -> list:
 		.orderby(sales_order.transaction_date)
 		.orderby(sales_order.creation)
 	).run(as_dict=True)
-
-
-# //// Neoffice — added function: « spent » is money received, so a reseller who pays at 30 days would read 0. This is what
-# //// they ordered since January, by the totals the orders show, less what was given back.
-def get_bought_this_year(lifetime_orders: list, paid_orders: dict) -> float:
-	bought = 0.0
-	for row in lifetime_orders:
-		if getdate(row.transaction_date).year != getdate().year:
-			continue
-		rate = flt(row.base_grand_total) / flt(row.grand_total) if flt(row.grand_total) else 1
-		refunded = paid_orders[row.name].base_refunded if row.name in paid_orders else 0
-		bought += flt(payable_total(row) * rate, 2) - flt(refunded)
-	return flt(bought, 2)
 
 
 def get_days_between_orders(lifetime_orders: list) -> int | None:

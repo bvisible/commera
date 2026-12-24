@@ -8,6 +8,7 @@ import ResourceList from '../components/list/ResourceList.vue'
 //// Neoffice — every business account asked for, in one list; a link to them works from this page too
 import NeoRequestList from '../components/neo/NeoRequestList.vue'
 import { followTab } from '../components/neo/followTab'
+import { sayWebsiteCustomers } from '../components/neo/websiteCustomers'
 import { SORT_CHOICES, orderCountLine } from '../components/customer/customerView'
 import { useResourceList } from '../data/useResourceList'
 import { b2bEnabled } from '../data/boot'
@@ -22,30 +23,25 @@ const TABS = [
   { label: __('Repeat'), value: 'repeat' },
   { label: __('No orders yet'), value: 'no_orders', counted: true },
   { label: __('Wholesale'), value: 'b2b', wholesale: true },
-  //// Neoffice — a visitor asks too, in a shop that sells to no business yet
-  { label: __('Business account requests'), value: 'b2b_pending', counted: true, wholesale: true },
+  { label: __('Wholesale requests'), value: 'b2b_pending', counted: true, wholesale: true },
 ]
 
 // What an empty tab says when nothing but the tab narrows the list.
 const EMPTY_TABS = {
   repeat: { title: __('No repeat customers yet'), description: __('Customers with two or more paid orders show up here.') },
-  //// Neoffice — who has not ordered on the website
-  no_orders: { title: __('Every customer has ordered'), description: __('Customers who have not ordered on your website yet show up here.') },
+  no_orders: { title: __('Every customer has ordered'), description: __('Customers who have not ordered yet show up here.') },
   b2b: { title: __('No wholesale customers yet'), description: __('Approved wholesale customers show here.') },
-  //// Neoffice — see above
-  b2b_pending: { title: __('No request to answer'), description: __('What your visitors and your customers ask for shows here.') },
+  b2b_pending: { title: __('No wholesale requests'), description: __('New wholesale requests show here.') },
 }
 
 // Orders and Spent are figures the server works out per customer (customers.CUSTOMER_FILTER_FIELDS).
 const FILTER_FIELDS = [
-  //// Neoffice — the Wholesale page opens a customer group's customers here
-  { fieldname: 'customer_group', label: __('Customer group'), fieldtype: 'Data' },
   { fieldname: 'city', label: __('City'), fieldtype: 'Data' },
-  //// Neoffice — the count is of website orders
-  { fieldname: 'orders', label: __('Website orders'), fieldtype: 'Int' },
+  { fieldname: 'orders', label: __('Orders'), fieldtype: 'Int' },
   { fieldname: 'spent', label: __('Spent'), fieldtype: 'Currency' },
   { fieldname: 'creation', label: __('Customer since'), fieldtype: 'Date' },
 ]
+sayWebsiteCustomers(TABS, EMPTY_TABS, FILTER_FIELDS) //// Neoffice — the list is the website's, its requests are anybody's
 
 const list = useResourceList({
   endpoint: 'customers.get_customers',

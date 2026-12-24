@@ -1,8 +1,8 @@
 import frappe
 from frappe import _
-from frappe.query_builder import DocType  # //// Neoffice
 from frappe.utils import cint, cstr
 
+from commera.api.admin.price_gap import get_wholesale_price_gap  # noqa: F401  //// Neoffice — read at this address
 from commera.api.permission import has_app_permission
 from commera.b2b.card import get_card  # //// Neoffice
 from commera.b2b.quotes import (
@@ -16,7 +16,6 @@ from commera.b2b.quotes import (
 	send_admin_quote,
 )
 from commera.b2b.settings import is_b2b_enabled, validate_wholesale_list
-from commera.base_prices import get_public_rates  # //// Neoffice
 from commera.commera_b2b import customer_list  # //// Neoffice
 from commera.commera_b2b.refused_accounts import note_answer  # //// Neoffice
 
@@ -78,33 +77,6 @@ def save_customer_b2b(customer: str, b2b_status: str | None = None, price_list: 
 		validate_wholesale_list(name)
 	doc.save()
 	return get_customer_b2b(customer)
-
-
-# //// Neoffice — upstream sells a wholesale buyer only what their list prices, and tells the admin nothing.
-@frappe.whitelist(methods=["GET", "POST"])
-@frappe.read_only()
-def get_wholesale_price_gap(price_list: str | None = None) -> dict:
-	"""Published products with no price on a wholesale list (the store's default without one)."""
-	if not has_app_permission():
-		raise frappe.PermissionError
-	name = cstr(price_list).strip() or frappe.get_cached_doc("Commera Settings").b2b_default_price_list
-	if not is_b2b_enabled() or not name:
-		return {"price_list": None, "unpriced": 0, "total": 0}
-	validate_wholesale_list(name)
-	variant = DocType("Style Attribute Variant")
-	size = DocType("Color Size Item")
-	rows = (
-		frappe.qb.from_(variant)
-		.inner_join(size)
-		.on((size.parent == variant.name) & (size.parenttype == "Style Attribute Variant"))
-		.select(variant.name, size.item_code)
-		.where(variant.is_published == 1)
-		.run(as_dict=True)
-	)
-	priced = {row.item_code for row in get_public_rates([row.item_code for row in rows], [name])}
-	products = {row.name for row in rows}
-	orderable = {row.name for row in rows if row.item_code in priced}
-	return {"price_list": name, "unpriced": len(products - orderable), "total": len(products)}
 
 
 @frappe.whitelist(methods=["GET", "POST"])

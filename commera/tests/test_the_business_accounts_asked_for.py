@@ -40,6 +40,7 @@ class RequestCase(WholesaleCase):
 		super().setUp()
 		self.mail = self.enterContext(patch("frappe.sendmail"))
 		self.group_priced(HOTELS, self.hotel_list)
+		frappe.set_user(MERCHANT)
 
 	def group_priced(self, group: str, price_list: str | None):
 		frappe.db.set_value("Customer Group", group, "default_price_list", price_list)
@@ -293,6 +294,7 @@ class TestAVisitorWhoAsks(RequestCase):
 		super().setUp()
 		self.mark = frappe.generate_hash(length=8)
 		self.shop = self.make_shop(audience="business", groups=[HOTELS])["name"]
+		frappe.set_user(MERCHANT)
 
 	def a_visitor_asks(self, **values) -> str:
 		asked = {
