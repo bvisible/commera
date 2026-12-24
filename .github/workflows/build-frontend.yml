@@ -9,7 +9,7 @@ on:
   # fault) can only be relaunched by pushing again otherwise.
   workflow_dispatch:
   push:
-    branches: [version-15]
+    branches: [version-16]
     paths:
       # The dashboard and the plugin tooling it builds.
       - 'dashboard/**'
@@ -43,7 +43,9 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ github.actor != 'github-actions[bot]' }}
+    # //// No guard on the robot here. `if: github.actor != 'github-actions[bot]'` ignored the robot's own artifact
+    # //// commit, which starts no workflow anyway; it also stopped the build that carry-to-16.yml asks for once
+    # //// version-15 is merged here, and version-16 kept a dashboard older than its sources (24.12.2026).
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
