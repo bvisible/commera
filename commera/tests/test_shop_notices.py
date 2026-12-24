@@ -6,17 +6,22 @@ from unittest.mock import patch
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.tests import IntegrationTestCase
+from frappe.utils import add_to_date, get_datetime, now_datetime
 
-from commera import shop_notices, unplaced_payments
+from commera import invoice_payments, order_notice, plugin_events, refunds, shop_notices, unplaced_payments
 from commera.api.admin import shop_notices as notices_page
 from commera.api.admin.settings import get_advanced_settings
-from commera.b2b import quote_requests, visitor_request
+from commera.b2b import quote_destination, quote_requests, visitor_request
 from commera.commera_b2b.customizations import CUSTOM_FIELDS
 from commera.commera_payment_gateways import late_payments
 from commera.commera_swiss_payments import bridge
+from commera.doc_events import payment_request
 from commera.orders import return_requests
+from commera.sdk.events import CommeraEvent
+from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 from commera.tests.test_order_access import make_staff_user
 
 CONTACT = "contact@example.com"
@@ -24,6 +29,10 @@ FIRST, SECOND = "first@example.com", "second@example.com"
 BELL = "commera.shop_notices.enqueue_create_notification"
 # Opened by a system manager, and not by a merchant.
 RECORD = ("Role", "Guest")
+
+
+def make_store_order():
+	return make_webshop_order(make_customer(), make_item())
 
 
 class ShopNoticeCase(IntegrationTestCase):
@@ -203,6 +212,106 @@ class TestEachNoticeOfTheShop(ShopNoticeCase):
 		self.assertEqual(self.bell.call_args.args[0], [self.merchant])
 		self.assertEqual(self.bell.call_args.args[1]["document_name"], "ZZ-RET-1")
 		self.sendmail.assert_not_called()
+
+
+class TestAnOrderRingsTheBell(ShopNoticeCase):
+	def setUp(self):
+		super().setUp()
+		self.choose(FIRST)
+		self.enterContext(patch.object(shop_notices, "get_people", return_value=[self.merchant]))
+		self.order = make_store_order()
+
+	def tell(self, **values):
+		event = {"id": "ZZ", "name": "order_placed", "reference_doctype": "Sales Order", "data": {}}
+		event |= {"reference_name": self.order.name, "created_at": now_datetime()} | values
+		order_notice.send(CommeraEvent(**event))
+
+	def test_the_bell_says_who_ordered_and_for_how_much(self):
+		self.tell()
+		self.bell.assert_called_once()
+		rung, notice = self.bell.call_args.args
+		self.assertEqual(rung, [self.merchant])
+		self.assertEqual((notice["document_type"], notice["document_name"]), ("Sales Order", self.order.name))
+		self.assertEqual(notice["link"], frappe.utils.get_url(f"/commera/orders/{self.order.name}"))
+		to_pay = self.order.rounded_total or self.order.grand_total
+		for said in (self.order.name, self.order.customer_name, f"{to_pay:.2f}"):
+			self.assertIn(said, notice["subject"])
+		self.sendmail.assert_not_called()
+
+	def test_an_event_that_comes_twice_rings_once(self):
+		self.bell.side_effect = enqueue_create_notification
+		self.tell()
+		self.tell()
+		told = {"document_name": self.order.name, "for_user": self.merchant}
+		self.assertEqual(frappe.db.count("Notification Log", told), 1)
+
+	def test_an_order_deleted_since_rings_nobody(self):
+		self.tell(reference_name="ZZ No Such Order")
+		self.tell(created_at=add_to_date(get_datetime(self.order.creation), minutes=-5))
+		self.bell.assert_not_called()
+
+	def test_every_order_is_told_and_no_webhook_holds_it_back(self):
+		handler = "commera.order_notice.send"
+		self.assertIn(handler, plugin_events.get_handlers("commera_events", "order_placed"))
+		self.assertNotIn(handler, plugin_events.get_handlers("commera_events", "order_paid"))
+		self.assertEqual(plugin_events.get_lane(handler), handler)
+
+
+class TestTheLanguageOfANotice(ShopNoticeCase):
+	"""A notice is written while a buyer pays, or in a job: its words are the team's all the same."""
+
+	def setUp(self):
+		super().setUp()
+		self.enterContext(patch.object(shop_notices, "get_team_language", return_value="it"))
+		self.enterContext(patch.object(shop_notices, "get_people", return_value=[self.merchant]))
+		self.enterContext(patch.object(frappe.local, "lang", "de"))
+		self.spoken = []
+		self.bell.side_effect = lambda *args, **kwargs: self.spoken.append(frappe.local.lang)
+
+	def test_each_notice_speaks_the_language_of_the_team(self):
+		quotation = frappe.new_doc("Quotation", name="ZZ-QTN-1", customer_name="ZZ Buyer")
+		order = frappe._dict(name="ZZ-SO-1", customer="ZZ", customer_name="ZZ Buyer")
+		paid = frappe._dict(name=frappe.generate_hash(), gateway="ZZ Pay", amount=12, currency_code="CHF")
+		with patch.object(quote_destination, "get_lines", return_value=["Street 1"]):
+			for tell in (
+				lambda: quote_requests.tell_the_shop(quotation),
+				lambda: quote_destination.tell_the_shop(quotation, "ZZ", "Italy"),
+				lambda: late_payments.send_late_payment_notice(quotation, paid),
+				lambda: unplaced_payments.tell_the_shop("ZZ-REQ-1", "Ten francs"),
+				lambda: bridge.send_to_the_shop("Sent back", "Sales Order", "ZZ-SO-1"),
+				lambda: return_requests.tell_the_store(order, ["ZZ-RET-1"]),
+				lambda: order_notice.send(
+					CommeraEvent(
+						"ZZ", "order_placed", "Sales Order", make_store_order().name, {}, now_datetime()
+					)
+				),
+			):
+				self.spoken.clear()
+				tell()
+				self.assertEqual(self.spoken, ["it"])
+				self.assertEqual(frappe.local.lang, "de")
+
+	def test_the_reason_the_shop_reads_is_in_its_language_too(self):
+		def refuse(*args):
+			frappe.throw(frappe.local.lang)
+
+		with patch.object(payment_request, "validate_charged_amount_matches_cart", refuse):
+			self.assertEqual(payment_request.get_amount_mismatch(None, None), "it")
+
+		def speak(*args, **kwargs):
+			self.spoken.append(frappe.local.lang)
+
+		paid = frappe._dict(name="ZZ-REQ-1", ref_docname="ZZ-SINV-1", gateway="ZZ Pay", currency_code="CHF")
+		with patch.object(invoice_payments, "report_unplaced_payment", speak):
+			invoice_payments.tell_about_a_payment_not_booked(paid, ValueError("closed"))
+		with patch.object(invoice_payments, "tell_the_shop", speak):
+			invoice = frappe._dict(name="ZZ-SINV-1", docstatus=1, add_comment=speak)
+			invoice_payments.tell_about_an_advance(paid, invoice, 12)
+		with patch.object(frappe.db, "get_value", speak):
+			refunds.report_unbooked("ZZ-REF-1")
+			bridge.report_refund("ZZ-INTENT-1")
+		self.assertEqual(set(self.spoken), {"it"})
+		self.assertEqual(len(self.spoken), 5)
 
 
 class TestTheAddressesInTheSettings(ShopNoticeCase):

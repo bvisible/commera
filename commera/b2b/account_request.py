@@ -11,6 +11,7 @@ from frappe.utils import cstr, validate_email_address
 from commera import guest_forms, neo_storefront_access, storefront_access
 from commera.b2b import visitor_request
 from commera.localization import url as localized_url
+from commera.shop_notices import get_team_language
 
 # What the form marks with a star, and the longest message it takes.
 REQUIRED = (
@@ -78,10 +79,6 @@ def send_request(fields: dict, *, token="", elapsed="", captcha="") -> None:
 def get_refusal(email: str):
 	"""When the shop refused the request of this address, if it did."""
 	return frappe.db.get_value("B2B Account Request", {"email": email, "status": "Rejected"}, "handled_on")
-
-
-def get_team_language() -> str:
-	return frappe.db.get_default("lang") or "en"
 
 
 def describe(fields: dict) -> str:

@@ -59,11 +59,13 @@ def build_commera_events_hook(
 	webhook_handler: str = "commera.webhooks.deliver",
 	notification_handler: str = "commera.notifications.send",
 	push_handler: str = "commera.push.send",
+	merchant_handler: str = "commera.order_notice.send",  # //// Neoffice — the bell of whoever runs the shop
 ) -> dict[str, list[str]]:
 	handler_events = (
 		(webhook_handler, WEBHOOK_EVENTS),
 		(notification_handler, NOTIFICATION_EVENTS),
 		(push_handler, PUSH_EVENTS),
+		(merchant_handler, ("order_placed",)),  # //// Neoffice — upstream tells its own app's phones alone
 	)
 	return {
 		event: [handler for handler, events in handler_events if event in events]

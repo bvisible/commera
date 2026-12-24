@@ -60,7 +60,11 @@ CHANGED_ITEMS_FLAG = "commera_changed_items"
 CHANGED_STOREFRONT_FLAG = "commera_changed_storefront"
 NOTIFICATIONS_HANDLER = "commera.notifications.send"
 # Each gets a lane of its own, so a webhook waiting on retries never holds back a customer email.
-OWN_LANE_HANDLERS = (NOTIFICATIONS_HANDLER, PUSH_HANDLER)
+OWN_LANE_HANDLERS = (
+	NOTIFICATIONS_HANDLER,
+	PUSH_HANDLER,
+	"commera.order_notice.send",
+)  # //// Neoffice — the bell too
 
 
 def fire_event(

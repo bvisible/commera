@@ -22,7 +22,7 @@ from commera.account_papers import read_kept_credit
 from commera.cart_charges import get_charge_lines
 from commera.discounts.allocations import get_order_discount_rows
 from commera.orders.return_window import get_return_period
-from commera.shop_notices import ring
+from commera.shop_notices import in_team_language, ring
 
 DOCTYPE = "Commera Return Request"
 LINE = "Commera Return Request Item"
@@ -428,6 +428,7 @@ def read_money(request) -> dict:
 	}
 
 
+@in_team_language()
 def tell_the_store(order, names: list[str]):
 	"""The bell of whoever runs the shop, as for a late payment."""
 	subject = _("{0} asks to return an item of order {1}")

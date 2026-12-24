@@ -7,7 +7,7 @@ from frappe.utils.user import get_users_with_role
 
 from commera.localization.formatter import email_money
 from commera.roles import COMMERA_ADMIN
-from commera.shop_notices import tell  # //// Neoffice — see send_late_payment_notice
+from commera.shop_notices import in_team_language, tell  # //// Neoffice — see send_late_payment_notice
 
 STORE_OWNER_ROLES = (COMMERA_ADMIN, "System Manager")
 LATE_NOTICE_CLAIM_SECONDS = 7 * 86400
@@ -28,6 +28,7 @@ def notify_store_owners(doc, method=None, payment_request=None):
 		)
 
 
+@in_team_language()  # //// Neoffice — upstream: the language of the buyer who pays, or English in a job
 def send_late_payment_notice(doc, payment_request):
 	# //// Neoffice — upstream e-mails every holder of the two roles, in one message: a dozen accounts here, some outside the
 	# //// business. The addresses the shop chose are written to instead, the bell still rings for who runs the shop.

@@ -8,6 +8,7 @@ from frappe import _
 from frappe.utils import cstr
 
 from commera.localization import street
+from commera.shop_notices import in_team_language
 
 SHIPPING_FIELD = "custom_quote_asked_shipping"
 BILLING_FIELD = "custom_quote_asked_billing"
@@ -22,31 +23,31 @@ def keep_priced_country(quotation, method=None) -> None:
 
 
 def ask_for(quotation, shipping: str, billing: str) -> None:
-	from commera.b2b import quote_requests
-
 	country = frappe.db.get_value("Address", shipping, "country")
 	# A corrected street is not told twice: the shop opens the quote and reads the last one.
 	is_known = country == get_asked_country(quotation)
 	quotation.db_set({SHIPPING_FIELD: shipping, BILLING_FIELD: billing}, update_modified=False)
 	if is_known:
 		return
-	who = quote_requests.get_who(quotation)
 	try:
-		quote_requests.notify_owners(
-			quotation,
-			_("{0} asks for a delivery to {1}").format(who, _(country)),
-			[
-				", ".join(get_lines(shipping)),
-				_("The quote {0} was not made for this address. Revise it: the new version takes it.").format(
-					quotation.name
-				),
-			],
-			_("Open the quote"),
-		)
+		tell_the_shop(quotation, shipping, country)
 	except Exception:
 		# The address is kept: a mail server that refuses must not make the buyer type it again.
 		frappe.log_error("Quote: the shop was not told of another address", frappe.get_traceback())
 		frappe.clear_messages()
+
+
+@in_team_language()
+def tell_the_shop(quotation, shipping: str, country: str) -> None:
+	from commera.b2b import quote_requests
+
+	revise = _("The quote {0} was not made for this address. Revise it: the new version takes it.")
+	quote_requests.notify_owners(
+		quotation,
+		_("{0} asks for a delivery to {1}").format(quote_requests.get_who(quotation), _(country)),
+		[", ".join(get_lines(shipping)), revise.format(quotation.name)],
+		_("Open the quote"),
+	)
 
 
 def forget(quotation) -> None:

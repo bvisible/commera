@@ -32,6 +32,7 @@ from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
 from commera.orders.returned_delivery import restore_delivery_rows
 from commera.plugin_events import on_sales_order_cancel, on_sales_order_stock_reservation
+from commera.shop_notices import in_team_language
 from commera.storefront_cache import bump_stock
 
 # Cash rounding leaves a few cents between a note's totals and its balance.
@@ -990,6 +991,7 @@ def is_credited_back(invoice_name: str) -> bool:
 	return flt(total + sum(flt(amount) for amount in credited), 2) <= TOLERANCE
 
 
+@in_team_language()
 def report_unbooked(refund: str, order_id: str | None = None):
 	"""Money the provider sent back, or gave up sending, that the books do not show: told to the shop."""
 	fields = ["amount", "status", "payment_entry", "payment_request"]

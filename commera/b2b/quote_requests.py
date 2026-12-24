@@ -264,6 +264,7 @@ def get_attachments(quotation) -> list[dict]:
 	return [{"name": row.file_name, "url": row.file_url, "size": cint(row.file_size)} for row in files]
 
 
+@shop_notices.in_team_language()
 def tell_the_shop(quotation) -> None:
 	person = ", ".join(
 		part
