@@ -32,7 +32,7 @@ const COURIER_CHOICES = [
 
 //// Neoffice — "Offline" is the name the server keeps, not a word for the merchant: the group says it the same way.
 const providerLabel = (provider) =>
-  provider === props.offlineProvider ? __('Offline', null, 'A delivery without a carrier') : provider
+  provider === props.offlineProvider ? __('Offline') : provider
 const providerChoices = computed(() =>
   props.providers.map((provider) => ({ label: providerLabel(provider), value: provider })), //// Neoffice
 )
@@ -152,10 +152,9 @@ async function save() {
             :placeholder="__('Your own van, or a local courier')"
             :description="__('Shown on the order, not at checkout.')"
           />
-          <!-- //// Neoffice — the context: alone, the word is another app's. -->
           <FormControl
             v-model="values.delivery_time"
-            :label="__('Delivery time', null, 'How long a delivery takes')"
+            :label="__('Delivery time')"
             :placeholder="__('1–2 days')"
             :description="__('Shown beside the price at checkout.')"
           />
@@ -186,8 +185,7 @@ async function save() {
             required
             :description="__('The courier id the provider quotes and books.')"
           />
-          <!-- //// Neoffice — the context: alone, the word is another app's. -->
-          <FormControl v-model="values.markup_percent" type="number" :label="__('Markup', null, 'What the shop adds to a price')">
+          <FormControl v-model="values.markup_percent" type="number" :label="__('Markup')">
             <template #suffix><span class="text-sm text-ink-gray-5">%</span></template>
           </FormControl>
           <FormControl v-model="values.handling_fee" type="number" :label="__('Handling')">

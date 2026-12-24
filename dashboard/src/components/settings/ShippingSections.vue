@@ -80,7 +80,7 @@ const groups = computed(() => {
     key: 'offline',
     provider: offline.value,
     //// Neoffice — `offline.value` is the name the server keeps ("Offline"), not a word for the merchant.
-    label: __('Offline', null, 'A delivery without a carrier'),
+    label: __('Offline'),
     subtitle: __('You or a local courier'),
     services: servicesByProvider[offline.value] ?? [],
     canAdd: Boolean(offline.value),

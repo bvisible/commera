@@ -27,9 +27,8 @@ function toggleGroup(group) {
     <section v-for="group in groups" :key="group.label">
       <div class="flex items-center justify-between">
         <h4 class="text-sm text-ink-gray-5">{{ group.label }}</h4>
-        <!-- //// Neoffice — the context: alone, the word is another app's. -->
         <button type="button" class="rounded-1 text-sm text-ink-gray-6 hover:text-ink-gray-8" @click="toggleGroup(group)">
-          {{ isGroupSelected(group) ? __('Clear', null, 'A selection') : __('Select all') }}
+          {{ isGroupSelected(group) ? __('Clear') : __('Select all') }}
         </button>
       </div>
       <div class="mt-1.5 grid gap-x-6 sm:grid-cols-2">

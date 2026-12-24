@@ -396,9 +396,8 @@ function confirmLeave() {
               <h2 class="text-lg-semibold text-ink-gray-8">
                 {{ quote.status === 'Requested' ? __('Requested items') : __('Quoted items') }}
               </h2>
-              <!-- //// Neoffice — the context: alone, « 1 item » and « {0} items » take two words of two other apps. -->
               <span class="text-sm text-ink-gray-6 tabular-nums">
-                {{ draftLines.length === 1 ? __('1 item', null, 'Lines of a quote') : __('{0} items', [draftLines.length], 'Lines of a quote') }}
+                {{ draftLines.length === 1 ? __('1 item') : __('{0} items', [draftLines.length]) }}
               </span>
             </div>
 
@@ -521,7 +520,7 @@ function confirmLeave() {
                         ? moneyIn(activeSummary.shipping, quote.currency)
                         : isRequested
                           ? __('Set when quoted')
-                          : /* //// Neoffice — the context: alone, « Free » is another app's. */ __('Free', null, 'Price')
+                          : __('Free')
                     }}
                   </dd>
                 </div>

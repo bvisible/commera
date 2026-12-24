@@ -159,8 +159,7 @@ watch(
     <div>
       <div class="mb-2 flex items-center justify-between text-xs">
         <p class="text-ink-gray-6">{{ __('Logo') }}</p>
-        <!-- //// Neoffice — the context: alone, the word is another app's. -->
-        <p class="text-ink-gray-4">{{ __('Optional', null, 'A field') }}</p>
+        <p class="text-ink-gray-4">{{ __('Optional') }}</p>
       </div>
       <input ref="logoInput" type="file" accept="image/*" class="hidden" data-onboarding-logo-input @change="uploadLogo" />
       <div class="group relative">
@@ -206,8 +205,7 @@ watch(
     <div>
       <div class="mb-2 flex items-center justify-between text-xs">
         <p class="text-ink-gray-6">{{ __('You sell') }}</p>
-        <!-- //// Neoffice — the context: alone, the word is another app's. -->
-        <p class="text-ink-gray-4">{{ __('Optional', null, 'A field') }}</p>
+        <p class="text-ink-gray-4">{{ __('Optional') }}</p>
       </div>
       <div class="grid grid-cols-3 gap-2">
         <button

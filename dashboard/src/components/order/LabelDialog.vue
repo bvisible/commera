@@ -161,11 +161,10 @@ function buildPrintableLabelHtml() {
       props.order.phone || '',
     )}</div></div>
     <div class="row grid" style="padding:0;font-size:12px">
-      <!-- //// Neoffice — the context: alone, « Order » is the sort order of another app. -->
-      <div><div class="muted">${escapeHtml(__('Order', null, 'A customer order'))}</div><div>${escapeHtml(
+      <div><div class="muted">${escapeHtml(__('Order'))}</div><div>${escapeHtml(
         shortOrderName(props.order.name),
       )} · ${escapeHtml(__('package {0}', [props.pkg.no]))}</div></div>
-      <div><div class="muted">${escapeHtml(/* //// Neoffice — the context: alone, the word is another app's */ __('Contents', null, 'What a parcel holds'))}</div><div>${escapeHtml(unitsLabel(pkgUnits.value))}</div></div>
+      <div><div class="muted">${escapeHtml(__('Contents'))}</div><div>${escapeHtml(unitsLabel(pkgUnits.value))}</div></div>
     </div>
     <div class="row center bold" style="font-size:13px">${codBanner}</div>
     <div class="row center">${barcodeSvg}<div style="font-size:12px;letter-spacing:0.08em;margin-top:4px">${escapeHtml(
@@ -228,13 +227,11 @@ function buildPrintableLabelHtml() {
 
         <div class="grid grid-cols-2 divide-x divide-outline-gray-4 border-b border-outline-gray-4 text-xs">
           <div class="px-3 py-1.5">
-            <!-- //// Neoffice — the context: alone, « Order » is the sort order of another app. -->
-            <p class="text-ink-gray-5">{{ __('Order', null, 'A customer order') }}</p>
+            <p class="text-ink-gray-5">{{ __('Order') }}</p>
             <p>{{ shortOrderName(order.name) }} · {{ __('package {0}', [pkg.no]) }}</p>
           </div>
           <div class="px-3 py-1.5">
-            <!-- //// Neoffice — the context: alone, the word is another app's. -->
-            <p class="text-ink-gray-5">{{ __('Contents', null, 'What a parcel holds') }}</p>
+            <p class="text-ink-gray-5">{{ __('Contents') }}</p>
             <p>{{ unitsLabel(pkgUnits) }}</p>
           </div>
         </div>

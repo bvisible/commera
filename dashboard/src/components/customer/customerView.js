@@ -15,12 +15,10 @@ const REPEAT_PAID_ORDERS = 2
 export function lifecycleOf({ orders, paid_orders: paidOrders }, daysSinceLastOrder) {
   if (!orders) return { label: __('No orders yet') }
   if (daysSinceLastOrder > LAPSED_AFTER_DAYS) {
-    //// Neoffice — the context: alone, the word is another app's.
-    return { label: __('Lapsed', null, 'A customer who no longer orders'), hint: __('No order in the last {0} days.', [LAPSED_AFTER_DAYS]) }
+    return { label: __('Lapsed'), hint: __('No order in the last {0} days.', [LAPSED_AFTER_DAYS]) }
   }
   if (paidOrders >= REPEAT_PAID_ORDERS) {
-    //// Neoffice — the context: alone, « Repeat » is another app's « do it again ».
-    return { label: __('Repeat', null, 'A customer who came back'), hint: __('{0} paid orders. Repeat means {1} or more.', [paidOrders, REPEAT_PAID_ORDERS]) }
+    return { label: __('Repeat'), hint: __('{0} paid orders. Repeat means {1} or more.', [paidOrders, REPEAT_PAID_ORDERS]) }
   }
   if (!paidOrders) return null
   return { label: __('New'), hint: __('1 paid order. Repeat starts at {0}.', [REPEAT_PAID_ORDERS]) }

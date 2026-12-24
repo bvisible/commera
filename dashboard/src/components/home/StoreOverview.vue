@@ -174,8 +174,7 @@ const revenueByMonth = computed(() => revenueRequest.data?.months ?? [])
         >
           <!-- gray-6: frappe-ui's gray-5 header is under AA for 13px text, as on Orders.vue. -->
           <ListHeader class="text-ink-gray-6">
-            <!-- //// Neoffice — the context: alone, « Order » is the sort order of another app. -->
-            <ListHeaderCell>{{ __('Order', null, 'A customer order') }}</ListHeaderCell>
+            <ListHeaderCell>{{ __('Order') }}</ListHeaderCell>
             <ListHeaderCell>{{ __('Placed') }}</ListHeaderCell>
             <ListHeaderCell>{{ __('Customer') }}</ListHeaderCell>
             <ListHeaderCell>{{ __('Payment') }}</ListHeaderCell>

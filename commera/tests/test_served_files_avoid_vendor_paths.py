@@ -7,7 +7,7 @@ from pathlib import Path
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from jinja2 import Environment
+from jinja2 import Environment, TemplateNotFound
 
 from commera.shop_themes.theme_resolver import read_template_source
 
@@ -31,8 +31,12 @@ class TestServedFilesAvoidVendorPaths(IntegrationTestCase):
 			for template in sorted((self.app / folder).rglob("*.html")):
 				name = template.relative_to(self.app).as_posix()
 				yield name, loader.get_source(environment, f"commera/{name}")[0]
-				if loader.get_source(environment, name)[1] == str(template):
-					yield name, loader.get_source(environment, name)[0]
+				try:
+					source, path, _is_current = loader.get_source(environment, name)
+				except TemplateNotFound:
+					continue
+				if path == str(template):
+					yield name, source
 		for template in sorted((self.app / "themes").rglob("*.html")):
 			yield template.relative_to(self.app).as_posix(), read_template_source(str(template))[0]
 
@@ -44,7 +48,8 @@ class TestServedFilesAvoidVendorPaths(IntegrationTestCase):
 			self.assertTrue(link.is_symlink() and link.resolve() == folder.resolve(), folder)
 
 	def test_no_page_asks_for_a_file_of_a_vendor_folder(self):
-		asking = [name for name, source in self.loaded() if re.search(r"(assets/commera|scripts)/[^\"']*vendor/", source)]
+		vendor = re.compile(r"(assets/commera|scripts)/[^\"']*vendor/")
+		asking = [name for name, source in self.loaded() if vendor.search(source)]
 		self.assertEqual(asking, [])
 
 	def test_each_script_a_page_asks_for_exists(self):

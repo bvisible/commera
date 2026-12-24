@@ -77,8 +77,7 @@ const imageSize = computed(() => (props.featured ? 'aspect-video w-full sm:w-60'
           {{ theme.theme_name }}
         </span>
         <!-- //// Neoffice — the design system's pill and tag in place of Badge. -->
-        <!-- //// Neoffice — the context: alone, the word is another app's. -->
-        <span v-if="theme.live" class="neo-pill" :class="isStorefrontPublished ? 'neo-pill--success' : 'neo-pill--muted'">{{ isStorefrontPublished ? __('Live', null, 'Shown in the shop') : __('Current') }}</span>
+        <span v-if="theme.live" class="neo-pill" :class="isStorefrontPublished ? 'neo-pill--success' : 'neo-pill--muted'">{{ isStorefrontPublished ? __('Live') : __('Current') }}</span>
         <span v-if="isClassic" class="neo-tag neo-tag--sand">{{ __('Classic') }}</span>
       </div>
       <p class="mt-1 truncate text-sm" :class="muted ? 'text-ink-gray-4' : 'text-ink-gray-5'">{{ theme.live && !isStorefrontPublished ? __('Store private') + ' · ' : '' }}{{ meta }}</p>

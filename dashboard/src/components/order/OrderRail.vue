@@ -30,7 +30,7 @@ const paid = computed(() => Number(props.order.paid_amount) || 0)
 //// Neoffice — nobody paid an order at 0: upstream wrote « Paid in full », the server words what settled it.
 const settledLabel = computed(() => {
   const state = props.order.payment_state
-  return (!paid.value && state?.key === 'paid' && state.label) || __('Paid in full', null, 'State of an order')
+  return (!paid.value && state?.key === 'paid' && state.label) || __('Paid in full')
 })
 
 /** One payment covering the order with no refunds reads as a single quiet line. */
@@ -90,8 +90,7 @@ function copyFullAddress() {
           :aria-expanded="showBreakdown"
           @click="showBreakdown = !showBreakdown"
         >
-          <!-- //// Neoffice — the context: alone, the word is another app's. -->
-          {{ __('Breakdown', null, 'The amounts of an order') }}<span :class="showBreakdown ? 'lucide-chevron-up' : 'lucide-chevron-down'" class="size-3.5" aria-hidden="true" />
+          {{ __('Breakdown') }}<span :class="showBreakdown ? 'lucide-chevron-up' : 'lucide-chevron-down'" class="size-3.5" aria-hidden="true" />
         </button>
       </div>
       <p
@@ -119,8 +118,7 @@ function copyFullAddress() {
         <div class="flex justify-between gap-2">
           <dt class="text-ink-gray-6">{{ __('Shipping') }}</dt>
           <dd class="tabular-nums text-ink-gray-8">
-            <!-- //// Neoffice — the context: alone, « Free » is another app's « free to use ». -->
-            {{ shippingBeforeDiscount ? money(shippingBeforeDiscount) : __('Free', null, 'Price') }}
+            {{ shippingBeforeDiscount ? money(shippingBeforeDiscount) : __('Free') }}
           </dd>
         </div>
         <div
@@ -164,8 +162,7 @@ function copyFullAddress() {
 
       <p v-if="paidInOne" class="mt-3 flex items-center gap-1.5 text-sm">
         <span class="lucide-circle-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
-        <!-- //// Neoffice — a context: ERPNext's own « Paid in full » speaks of several invoices. -->
-        <span class="font-medium text-ink-green-7">{{ __('Paid in full', null, 'State of an order') }}</span>
+        <span class="font-medium text-ink-green-7">{{ __('Paid in full') }}</span>
         <span class="min-w-0 truncate text-ink-gray-6">· {{ paymentLine(payments[0]) }}</span>
       </p>
 
