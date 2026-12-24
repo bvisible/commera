@@ -43928,3 +43928,564 @@ msgstr "Es gibt nichts abzuholen, und Sie müssen nichts tun."
 #: dashboard/src/components/order/HandOverDrawer.vue:74
 msgid "This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again."
 msgstr "Diese Kasse wurde inzwischen geschlossen: Es wurde nichts gespeichert. Prüfen Sie, wohin dieses Geld fliesst, und bestätigen Sie dann erneut."
+
+#: commera/api/admin/account_requests.py
+msgid "This request is accepted already: change the customer's record."
+msgstr "Diese Anfrage ist bereits angenommen: Ändern Sie die Kundenkarte."
+
+#: commera/api/admin/account_requests.py
+msgid "Enter the name of the company, 140 characters at most."
+msgstr "Geben Sie den Namen der Firma ein, höchstens 140 Zeichen."
+
+#: commera/api/admin/account_requests.py
+msgid "This request is accepted already."
+msgstr "Diese Anfrage ist bereits angenommen."
+
+#: commera/api/admin/account_requests.py
+msgid "Choose the customer group of the new account."
+msgstr "Wählen Sie die Kundengruppe des neuen Kontos."
+
+#: commera/api/admin/account_requests.py
+msgid "A customer looks like this company: say first whether it is them."
+msgstr "Ein Kunde ähnelt dieser Firma: Sagen Sie zuerst, ob er es ist."
+
+#: commera/api/admin/account_requests.py
+#, python-brace-format
+msgid "Write the reason in {0} characters at most."
+msgstr "Schreiben Sie den Grund in höchstens {0} Zeichen."
+
+#: commera/api/admin/account_requests.py
+msgid "This request has already been answered."
+msgstr "Auf diese Anfrage wurde bereits geantwortet."
+
+#: commera/api/admin/account_requests.py
+msgid "A customer's request is changed on their own page."
+msgstr "Die Anfrage eines Kunden wird auf seiner eigenen Kundenkarte geändert."
+
+#: commera/commera_b2b/account_requests.py
+msgid "This request does not exist any more."
+msgstr "Diese Anfrage existiert nicht mehr."
+
+#: commera/commera_b2b/account_requests.py
+msgid "Your request for a business account"
+msgstr "Ihre Anfrage für ein Geschäftskonto"
+
+#: commera/commera_b2b/account_requests.py
+msgctxt "An e-mail to a business"
+msgid "Hello,"
+msgstr "Guten Tag,"
+
+#: commera/commera_b2b/account_requests.py
+msgid "Thank you for your request for a business account. We cannot accept it for the time being."
+msgstr "Vielen Dank für Ihre Anfrage für ein Geschäftskonto. Wir können sie im Moment nicht annehmen."
+
+#: commera/commera_b2b/account_requests.py
+msgid "Your business account is open"
+msgstr "Ihr Geschäftskonto ist eröffnet"
+
+#: commera/commera_b2b/account_requests.py
+msgid "Your request for a business account is accepted. Sign in with your usual account: the shop shows your prices."
+msgstr "Ihre Anfrage für ein Geschäftskonto wurde angenommen. Melden Sie sich mit Ihrem üblichen Konto an: Der Shop zeigt Ihnen Ihre Preise."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "A business account request"
+msgid "To answer"
+msgstr "Zu beantworten"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "A business account request"
+msgid "Accepted"
+msgstr "Angenommen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "A business account request"
+msgid "Refused"
+msgstr "Abgelehnt"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "A business account request"
+msgid "Company"
+msgstr "Firma"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "Orders of a customer"
+msgid "none yet"
+msgstr "noch keine"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Prices they pay"
+msgstr "Bezahlte Preise"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "Prices they pay"
+msgid "the public's"
+msgstr "die öffentlichen Preise"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "Delivery address"
+msgid "the same"
+msgstr "dieselbe"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "1 order, on {0}"
+msgstr "1 Bestellung, am {0}"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "{0} orders, the last one on {1}"
+msgstr "{0} Bestellungen, die letzte am {1}"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "A customer"
+msgid "switched off"
+msgstr "deaktiviert"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Accepted on"
+msgstr "Angenommen am"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Refused on"
+msgstr "Abgelehnt am"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "Who answered a request"
+msgid "By"
+msgstr "Von"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "Comes from"
+msgstr "Stammt von"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgctxt "A business account request"
+msgid "Received"
+msgstr "Eingegangen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "A business account request"
+msgid "Accept"
+msgstr "Annehmen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Correct the name or the VAT number first."
+msgstr "Korrigieren Sie zuerst den Namen oder die MWST-Nummer."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Open the account on their record"
+msgstr "Konto auf der Kundenkarte eröffnen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "No customer is created. {0} gets the e-mail to choose a password."
+msgstr "Es wird kein Kunde erstellt. {0} erhält die E-Mail, um ein Passwort zu wählen."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Accepting creates the customer and their account, and sends them the e-mail to choose a password."
+msgstr "Annehmen erstellt den Kunden und sein Konto und schickt ihm die E-Mail, um ein Passwort zu wählen."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Their account exists already. Accepting gives them the prices of their group and tells them by e-mail."
+msgstr "Das Konto existiert bereits. Annehmen gibt ihm die Preise seiner Gruppe und benachrichtigt ihn per E-Mail."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Choose their group first."
+msgstr "Wählen Sie zuerst seine Gruppe."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "A business account request"
+msgid "Customer created"
+msgstr "Kunde erstellt"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "They buy at the prices of their group"
+msgstr "Er kauft zu den Preisen seiner Gruppe"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Account opened on their record"
+msgstr "Konto auf seiner Kundenkarte eröffnet"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "group {0}"
+msgstr "Gruppe {0}"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "1 request left to answer."
+msgstr "Noch 1 Anfrage zu beantworten."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "{0} requests left to answer."
+msgstr "Noch {0} Anfragen zu beantworten."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Business account request"
+msgstr "Anfrage für ein Geschäftskonto"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "The account is open"
+msgstr "Das Konto ist eröffnet"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "The e-mail did not leave"
+msgstr "Die E-Mail wurde nicht verschickt"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Send them the link to choose a password yourself."
+msgstr "Senden Sie ihm selbst den Link, um ein Passwort zu wählen."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Copy the link"
+msgstr ""
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "No wholesale price applies to them yet"
+msgstr "Noch kein Grosshandelspreis gilt für ihn"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Give their group a price list, or choose one on their page."
+msgstr "Geben Sie seiner Gruppe eine Preisliste oder wählen Sie auf seiner Kundenkarte eine aus."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "The e-mail did not leave: {0} knows nothing of it yet."
+msgstr "Die E-Mail wurde nicht verschickt: {0} weiss noch nichts davon."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "You can still accept it."
+msgstr "Sie können sie trotzdem noch annehmen."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "One of your customers looks like them"
+msgstr "Einer Ihrer Kunden ähnelt ihm"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "{0} of your customers look like them"
+msgstr "{0} Ihrer Kunden ähneln ihm"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Is it the same customer?"
+msgstr "Ist es derselbe Kunde?"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "It is this customer"
+msgstr "Das ist dieser Kunde"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "It is {0}"
+msgstr "Das ist {0}"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "The account opens on their record. Their orders, prices and group stay."
+msgstr "Das Konto wird auf seiner Kundenkarte eröffnet. Seine Bestellungen, Preise und seine Gruppe bleiben."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "It is another company"
+msgstr "Es ist eine andere Firma"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Correct the name or the VAT number first: two records alike get mixed up."
+msgstr "Korrigieren Sie zuerst den Namen oder die MWST-Nummer: Zwei gleiche Karten werden verwechselt."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "{0} does not admit their group, {1}: they could not sign in there. Change their group on their page first."
+msgstr "{0} lässt seine Gruppe nicht zu, {1}: Er könnte sich dort nicht anmelden. Ändern Sie zuerst seine Gruppe auf seiner Kundenkarte."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "That customer has the same e-mail address. Change it on their page, or open the account on their record."
+msgstr "Dieser Kunde hat dieselbe E-Mail-Adresse. Ändern Sie sie auf seiner Kundenkarte oder eröffnen Sie das Konto auf seiner Kundenkarte."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "Change the name of a company"
+msgid "Correct"
+msgstr "Korrigieren"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "Who asks"
+msgstr "Wer fragt an"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Their addresses"
+msgstr "Seine Adressen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Other people"
+msgstr "Weitere Personen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Will sign in"
+msgstr "Wird sich anmelden"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Their message"
+msgstr "Seine Nachricht"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Their group"
+msgstr "Seine Gruppe"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "the one of their record"
+msgstr "die seiner Kundenkarte"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Choose a group"
+msgstr "Wählen Sie eine Gruppe"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "The groups {0} admits."
+msgstr "Die Gruppen, die {0} zulässt."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "Price list {0}"
+msgstr "Preisliste {0}"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "No price list yet"
+msgstr "Noch keine Preisliste"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "This request"
+msgstr "Diese Anfrage"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "No customer looks like them"
+msgstr "Kein Kunde ähnelt dem Antragsteller"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgctxt "The page of a customer"
+msgid "Open their page"
+msgstr "Seine Kundenkarte öffnen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "No request is left to answer."
+msgstr "Es bleibt keine Anfrage zu beantworten."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "See the next one"
+msgstr "Die nächste ansehen"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Who runs the shop answers the requests."
+msgstr "Der Shopleiter beantwortet die Anfragen."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#: dashboard/src/components/neo/RefuseRequestDialog.vue
+msgctxt "A business account request"
+msgid "Refuse"
+msgstr "Ablehnen"
+
+#: dashboard/src/components/neo/AccountRequestsCard.vue
+msgid "All the requests"
+msgstr "Alle Anfragen"
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "Latest requests"
+msgstr "Neueste Anfragen"
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+#, python-brace-format
+msgid "1 refused request, on {0}."
+msgstr "1 abgelehnte Anfrage, am {0}."
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+#, python-brace-format
+msgid "{0} refused requests, the last one on {1}."
+msgstr "{0} abgelehnte Anfragen, die letzte am {1}."
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "Search a request"
+msgstr "Eine Anfrage suchen"
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "Looks like a customer"
+msgstr "Ähnelt einem Kunden"
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgctxt "The refused requests"
+msgid "See them"
+msgstr "Ansehen"
+
+#: dashboard/src/components/neo/RefuseRequestDialog.vue
+msgid "No account opens. You can still accept it later."
+msgstr "Es wird kein Konto eröffnet. Sie können sie später noch annehmen."
+
+#: dashboard/src/components/neo/RefuseRequestDialog.vue
+msgid "Reason, for your team"
+msgstr "Grund, für Ihr Team"
+
+#: dashboard/src/components/neo/RefuseRequestDialog.vue
+msgid "Tell them by e-mail"
+msgstr "Per E-Mail benachrichtigen"
+
+#: dashboard/src/components/neo/RefuseRequestDialog.vue
+#, python-brace-format
+msgid "To {0}. The reason is not in it."
+msgstr "An {0}. Der Grund steht nicht darin."
+
+#: dashboard/src/components/neo/RefuseRequestDialog.vue
+msgid "They left no e-mail address."
+msgstr "Es wurde keine E-Mail-Adresse angegeben."
+
+#: dashboard/src/components/neo/RefusedRequestsDrawer.vue
+msgid "Refused requests"
+msgstr "Abgelehnte Anfragen"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgctxt "Who asks for a business account"
+msgid "Visitor"
+msgstr "Besucher"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgctxt "Who asks for a business account"
+msgid "Opening link"
+msgstr "Eröffnungslink"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgctxt "Who asks for a business account"
+msgid "Website customer"
+msgstr "Kunde der Website"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgid "today, {0}"
+msgstr "heute, {0}"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgid "yesterday, {0}"
+msgstr "gestern, {0}"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgctxt "A business account request"
+msgid "received {0}"
+msgstr "eingegangen {0}"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgctxt "A business account request"
+msgid "received on {0}"
+msgstr "eingegangen am {0}"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgctxt "A business account request"
+msgid "refused {0}"
+msgstr "abgelehnt {0}"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgctxt "A business account request"
+msgid "refused on {0}"
+msgstr "abgelehnt am {0}"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgctxt "A business account request"
+msgid "same company name"
+msgstr "gleicher Firmenname"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgctxt "A business account request"
+msgid "same VAT number"
+msgstr "gleiche MWST-Nummer"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgctxt "A business account request"
+msgid "same e-mail address"
+msgstr "gleiche E-Mail-Adresse"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgid "first order by bank transfer, then on an invoice"
+msgstr "erste Bestellung per Banküberweisung, danach auf Rechnung"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgid "on an invoice from the first order"
+msgstr "auf Rechnung ab der ersten Bestellung"
+
+#: dashboard/src/components/neo/accountRequest.js
+msgid "No order on an invoice for this group."
+msgstr "Keine Bestellung auf Rechnung für diese Gruppe."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "A shop open to everyone receives requests from its visitors too."
+msgstr "Ein Shop, der allen offensteht, empfängt auch Anfragen seiner Besucher."
+
+#: dashboard/src/pages/Customers.vue
+msgid "No request to answer"
+msgstr "Keine Anfrage zu beantworten"
+
+#: dashboard/src/pages/Customers.vue
+msgid "What your visitors and your customers ask for shows here."
+msgstr "Was Ihre Besucher und Kunden anfragen, erscheint hier."
+
+#: commera/api/admin/account_requests.py
+msgid "Choose this customer among those the request looks like."
+msgstr "Wählen Sie diesen Kunden unter denen aus, denen die Anfrage ähnelt."
+
+#: commera/api/admin/account_requests.py
+msgid "Somebody has just answered this request."
+msgstr "Jemand hat diese Anfrage soeben beantwortet."
+
+#: commera/api/admin/account_requests.py
+#, python-brace-format
+msgid "{0} does not admit the group of this customer: change it on their page first."
+msgstr "{0} lässt die Kundengruppe dieses Kunden nicht zu: Ändern Sie zuerst die Kundengruppe auf der Kundenkarte."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Say first whether it is the same customer."
+msgstr "Sagen Sie zuerst, ob es sich um denselben Kunden handelt."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Change their group on their page first."
+msgstr "Ändern Sie zuerst seine Kundengruppe auf der Kundenkarte."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "E-mail on its way to {0}"
+msgstr "E-Mail ist unterwegs an {0}"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "With the link to choose a password. If nothing reaches them, send it to them yourself."
+msgstr "Mit dem Link, um ein Passwort zu wählen. Falls nichts bei ihm ankommt, senden Sie ihm den Link selbst."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "The e-mail to {0} did not leave."
+msgstr "Die E-Mail an {0} wurde nicht verschickt."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Their prices stay the same"
+msgstr "Seine Preise bleiben gleich"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "To give them wholesale access, open their page."
+msgstr "Um ihm den Grosshandelszugang zu geben, öffnen Sie seine Kundenkarte."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Wholesale access was not given"
+msgstr "Der Grosshandelszugang wurde nicht erteilt"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+msgid "Something went wrong. Give it on their page."
+msgstr "Es ist ein Fehler aufgetreten. Erteilen Sie ihn auf seiner Kundenkarte."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "{0} admits only groups of groups, which hold no customer. Choose others in its settings."
+msgstr "{0} lässt nur Kundengruppen zu, die andere Kundengruppen enthalten und selbst keine Kunden haben. Wählen Sie in den Einstellungen andere Kundengruppen."
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "{0} is not an address of {1}. Make sure they work there: the account shows its orders and its prices."
+msgstr "{0} ist keine Adresse von {1}. Vergewissern Sie sich, dass die Person dort arbeitet: Das Konto zeigt Bestellungen und Preise."

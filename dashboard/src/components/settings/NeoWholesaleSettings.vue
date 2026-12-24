@@ -3,19 +3,20 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Dropdown, Select, Skeleton, Switch, Textarea, toast } from 'frappe-ui'
+import { Dropdown, Select, Skeleton, Switch, Textarea, toast } from 'frappe-ui'
 import B2BSettings from './B2BSettings.vue'
+import AccountRequestDrawer from '../neo/AccountRequestDrawer.vue'
+import AccountRequestsCard from '../neo/AccountRequestsCard.vue'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import WholesaleGroupDrawer from '../neo/WholesaleGroupDrawer.vue'
 import ResellerCataloguesSettings from './ResellerCataloguesSettings.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { b2bEnabled } from '../../data/boot'
-import { count, longDate } from '../../data/format'
+import { count } from '../../data/format'
 import { loadAllRules, methodRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
 import { useSettingsTab } from '../../data/useSettingsTab'
-import { customerRoute } from '../../ia/routes'
-import { settings } from '../../ia/settings'
+import { onSettingsClose, settings } from '../../ia/settings'
 import { createWriteQueue } from '../../utils/sequence'
 
 const ACCOUNT = 'on_account'
@@ -131,9 +132,8 @@ const facts = (row) => [
   { label: __('Catalogues'), value: row.catalogues ? __('Yes') : __('No') },
 ]
 
-function requestMeta(row) {
-  return [row.city, row.received && __('received on {0}', [longDate(row.received)]), row.shop].filter(Boolean).join(' · ')
-}
+const openedRequest = ref('')
+onSettingsClose(() => (openedRequest.value = ''))
 
 const companyTerms = computed(() => page.value?.company_terms?.payment_label ?? '')
 const invoiceTerms = computed(() => page.value?.invoice_method.payment_label ?? '')
@@ -184,10 +184,18 @@ const goTo = (tab) => (settings.tab = tab)
       <Skeleton class="h-72 w-full rounded-xl" />
     </div>
 
-    <p v-else-if="!isOn" class="neo-note">
-      <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <span>{{ __('Switched on, businesses can ask for an account on your shop. You approve each of them.') }}</span>
-    </p>
+    <template v-else-if="!isOn">
+      <p class="neo-note">
+        <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>{{ __('Switched on, businesses can ask for an account on your shop. You approve each of them.') }}</span>
+      </p>
+      <AccountRequestsCard
+        v-if="requests.length"
+        :requests="requests"
+        :sentence="__('A shop open to everyone receives requests from its visitors too.')"
+        @pick="openedRequest = $event"
+      />
+    </template>
 
     <template v-else>
       <section>
@@ -255,19 +263,7 @@ const goTo = (tab) => (settings.tab = tab)
         </div>
       </section>
 
-      <section v-if="requests.length" class="neo-card neo-card--warn">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="neo-card__title">{{ __('Requests waiting') }}</h3>
-          <span class="neo-pill neo-pill--warn">{{ __('{0} to answer', [requests.length]) }}</span>
-        </div>
-        <div v-for="row in requests" :key="row.customer" class="neo-row">
-          <div class="min-w-0 flex-1">
-            <p class="neo-line__name m-0">{{ row.title }}</p>
-            <p class="neo-line__meta m-0">{{ requestMeta(row) }}</p>
-          </div>
-          <Button variant="outline" :label="__('See the request')" @click="router.push(customerRoute(row.customer))" />
-        </div>
-      </section>
+      <AccountRequestsCard v-if="requests.length" :requests="requests" @pick="openedRequest = $event" />
 
       <!-- The server answers nothing here where nothing files a request (no Neoffice theme on the site). -->
       <section v-if="page.settings.request_recipients != null" class="neo-card">
@@ -388,4 +384,5 @@ const goTo = (tab) => (settings.tab = tab)
     @removed="page = $event"
     @go="goTo"
   />
+  <AccountRequestDrawer v-model:request="openedRequest" @answered="request.reload()" />
 </template>

@@ -17,6 +17,7 @@ from commera.b2b.quotes import (
 )
 from commera.b2b.settings import is_b2b_enabled, validate_wholesale_list
 from commera.base_prices import get_public_rates  # //// Neoffice
+from commera.commera_b2b.refused_accounts import note_answer  # //// Neoffice
 
 
 def check_access(customer: str, permission: str):
@@ -61,6 +62,8 @@ def save_customer_b2b(customer: str, b2b_status: str | None = None, price_list: 
 	if b2b_status is not None:
 		if b2b_status not in ("Approved", "Rejected", doc.commera_b2b_status or ""):
 			frappe.throw(_("Choose a valid wholesale status."))
+		# //// Neoffice — the day a request was refused, for the list of requests
+		note_answer(doc, b2b_status)
 		doc.commera_b2b_status = b2b_status
 	if price_list is not None:
 		doc.commera_b2b_price_list = cstr(price_list).strip() or None

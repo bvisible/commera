@@ -6,7 +6,6 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr
 
-from commera.api.admin.customers import read_customer_addresses
 from commera.api.admin.settings import write_settings_fields
 from commera.api.admin.shops import check_read, check_write, read_json
 from commera.b2b import groups as wholesale_groups
@@ -17,6 +16,7 @@ from commera.b2b.settings import (
 	is_b2b_enabled,
 )
 from commera.b2b.visitor_request import ADDRESSES_FIELD, theme_installed
+from commera.commera_b2b import account_requests
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.commera_b2b.partner_api import access
 from commera.shop_notices import clean_addresses, get_addresses
@@ -53,37 +53,6 @@ def read_values(values, allowed) -> dict:
 	return values
 
 
-def read_requests() -> list:
-	"""The customers whose business account waits for an answer, the oldest request first."""
-	fields = ["name", "customer_name", "commera_b2b_company_name", "email_id", "mobile_no"]
-	fields += ["customer_primary_contact", "commera_b2b_requested_on", "commera_b2b_requested_shop"]
-	meta = frappe.get_meta("Customer")
-	rows = frappe.get_list(
-		"Customer",
-		filters={"commera_b2b_status": "Pending", "disabled": 0},
-		fields=[field for field in fields if field == "name" or meta.has_field(field)],
-		order_by="creation asc",
-		limit_page_length=0,
-	)
-	addresses = read_customer_addresses([row.name for row in rows])
-	requests = [
-		{
-			"customer": row.name,
-			"title": row.commera_b2b_company_name or row.customer_name,
-			"city": (addresses.get(row.name) or {}).get("city"),
-			"received": cstr(row.commera_b2b_requested_on)[:10] or None,
-			"shop": row.commera_b2b_requested_shop or None,
-			"contact": frappe.db.get_value("Contact", row.customer_primary_contact, "full_name")
-			if row.customer_primary_contact
-			else row.customer_name,
-			"email": row.email_id,
-			"phone": row.mobile_no,
-		}
-		for row in rows
-	]
-	return sorted(requests, key=lambda request: request["received"] or "")
-
-
 def count_waiting_quotes() -> int:
 	if not frappe.has_permission("Quotation", ptype="read"):
 		return 0
@@ -106,7 +75,7 @@ def get_wholesale() -> dict:
 		offers = wholesale_groups.keep_for(name, offers)
 		return [row["title"] for row in offers if wholesale_groups.get_scope(row, lineages) != "everyone"]
 
-	requests = read_requests()
+	requests = account_requests.read_list()
 	# Read from the database: a visitor's page built while the merchant saves can put the former settings back in
 	# Frappe's cache, and this page would then show what was replaced.
 	settings = frappe.get_doc("Commera Settings")
@@ -137,7 +106,7 @@ def get_wholesale() -> dict:
 			"request_recipients_default": ", ".join(get_addresses()) if theme_installed() else None,
 		},
 		"requests": [
-			{key: request[key] for key in ("customer", "title", "city", "received", "shop")}
+			{key: request[key] for key in ("key", "customer", "title", "city", "received", "shop", "origin")}
 			for request in requests
 		],
 		"quotes_waiting": count_waiting_quotes(),
@@ -173,7 +142,7 @@ def get_wholesale_group(group: str) -> dict:
 @frappe.read_only()
 def get_account_requests() -> list:
 	check_customers()
-	return read_requests()
+	return account_requests.mark_look_alikes(account_requests.read_list())
 
 
 @frappe.whitelist(methods=["POST"])

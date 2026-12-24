@@ -284,10 +284,15 @@ CLASSES = {
 	"questions.make_ticket": "C",
 	"questions.release_question": "C",
 	"return_requests.answer_return_request": "C",  # //// Neoffice — it writes to the buyer
+	# //// Neoffice — a business account asked for: a refusal writes to a person
+	"account_requests.correct_account_request": "C",
+	"account_requests.refuse_account_request": "C",
 	# X: Nora never does it and never names it: secrets, payment and shipping integrations, a plugin's commands, a webhook's secret.
 	# //// Neoffice — the whole code of a gift card, which pays for whoever holds it: read on screen, or on its sheet.
 	"gift_cards.get_gift_card_sheet": "X",
 	"gift_cards.read_gift_card_code": "X",
+	# //// Neoffice — accepting a business account answers with the link that chooses its password.
+	"account_requests.accept_account_request": "X",
 	# //// Neoffice — these answer with the address of the Google feed, whose key is not to be repeated in a conversation.
 	"google_feed.change_feed_key": "X",
 	"google_feed.get_feed_report": "X",

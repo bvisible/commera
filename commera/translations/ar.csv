@@ -8916,3 +8916,129 @@ Visitors see a closed page.,يرى الزوار صفحة مغلقة.,
 This order was cancelled. Refresh the order.,تم إلغاء هذا الطلب. حدِّث الطلب.,
 "There is nothing to collect, and you don't need to do anything.",لا يوجد شيء للاستلام، ولا تحتاج إلى القيام بأي إجراء.,
 "This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again.",تم إغلاق هذا الصندوق في غضون ذلك: لم يُسجَّل أي شيء. تحقَّق من وجهة هذا المال، ثم أكِّد مجدداً.,
+This request is accepted already: change the customer's record.,تم قبول هذا الطلب بالفعل: عدّل بطاقة العميل.,
+"Enter the name of the company, 140 characters at most.",أدخل اسم الشركة، بحد أقصى 140 حرفًا.,
+This request is accepted already.,تم قبول هذا الطلب بالفعل.,
+Choose the customer group of the new account.,اختر مجموعة العملاء للحساب الجديد.,
+A customer looks like this company: say first whether it is them.,عميل يشبه هذه الشركة: حدّد أولًا هل هو نفسه.,
+Write the reason in {0} characters at most.,اكتب السبب في حدّ أقصى {0} حرفًا.,
+This request has already been answered.,تمت الإجابة على هذا الطلب بالفعل.,
+A customer's request is changed on their own page.,يُعدَّل طلب العميل في بطاقته الخاصة.,
+This request does not exist any more.,لم يعد هذا الطلب موجودًا.,
+Your request for a business account,طلبكم للحصول على حساب تجاري,
+"Hello,",مرحبًا،,An e-mail to a business
+Thank you for your request for a business account. We cannot accept it for the time being.,شكرًا لطلبكم للحصول على حساب تجاري. لا يمكننا قبوله في الوقت الحالي.,
+Your business account is open,تم فتح حسابكم التجاري,
+Your request for a business account is accepted. Sign in with your usual account: the shop shows your prices.,تم قبول طلبكم للحصول على حساب تجاري. سجّلوا الدخول بحسابكم المعتاد: المتجر يعرض لكم أسعاركم.,
+To answer,للرد,A business account request
+Accepted,مقبولة,A business account request
+Refused,مرفوضة,A business account request
+Company,الشركة,A business account request
+none yet,لا شيء بعد,Orders of a customer
+Prices they pay,الأسعار المدفوعة,
+the public's,أسعار العامة,Prices they pay
+the same,نفسه,Delivery address
+"1 order, on {0}",طلب واحد، بتاريخ {0},
+"{0} orders, the last one on {1}",{0} طلبات، آخرها بتاريخ {1},
+switched off,معطّل,A customer
+Accepted on,قُبلت بتاريخ,
+Refused on,رُفضت بتاريخ,
+By,بواسطة,Who answered a request
+Comes from,المصدر,
+Received,تم الاستلام,A business account request
+Accept,قبول,A business account request
+Correct the name or the VAT number first.,صحّحوا أولًا الاسم أو رقم الضريبة.,
+Open the account on their record,افتح الحساب في بطاقة العميل,
+No customer is created. {0} gets the e-mail to choose a password.,لا يُنشأ أي عميل. يتلقى {0} البريد الإلكتروني لاختيار كلمة المرور.,
+"Accepting creates the customer and their account, and sends them the e-mail to choose a password.",القبول ينشئ العميل وحسابه، ويرسل له البريد الإلكتروني لاختيار كلمة المرور.,
+Their account exists already. Accepting gives them the prices of their group and tells them by e-mail.,حسابه موجود بالفعل. القبول يمنحه أسعار مجموعته ويُعلمه عبر البريد الإلكتروني.,
+Choose their group first.,اختر مجموعته أولًا.,
+Customer created,تم إنشاء العميل,A business account request
+They buy at the prices of their group,يشتري بأسعار مجموعته,
+Account opened on their record,تم فتح الحساب في بطاقته,
+group {0},المجموعة {0},
+1 request left to answer.,بقي طلب واحد للرد عليه.,
+{0} requests left to answer.,بقي {0} طلبات للرد عليها.,
+Business account request,طلب حساب تجاري,
+The account is open,الحساب مفتوح,
+The e-mail did not leave,لم يُرسَل البريد الإلكتروني,
+Send them the link to choose a password yourself.,أرسل له بنفسك رابط اختيار كلمة المرور.,
+Copy the link,انسخ الرابط,
+No wholesale price applies to them yet,لا يُطبَّق عليه أي سعر جملة بعد,
+"Give their group a price list, or choose one on their page.",أعطِ مجموعته قائمة أسعار، أو اختر واحدة في بطاقته.,
+The e-mail did not leave: {0} knows nothing of it yet.,لم يُرسَل البريد الإلكتروني: {0} لا يعلم بشيء عنه بعد.,
+You can still accept it.,ما زال بإمكانك قبوله.,
+One of your customers looks like them,أحد عملائكم يشبهه,
+{0} of your customers look like them,{0} من عملائكم يشبهونه,
+Is it the same customer?,هل هو نفس العميل؟,
+It is this customer,هذا هو العميل,
+It is {0},هذا هو {0},
+"The account opens on their record. Their orders, prices and group stay.",يُفتح الحساب على بطاقته. تبقى طلباته وأسعاره ومجموعته كما هي.,
+It is another company,هذه شركة أخرى,
+Correct the name or the VAT number first: two records alike get mixed up.,صحّح أولاً الاسم أو الرقم الضريبي: بطاقتان متشابهتان تختلطان.,
+"{0} does not admit their group, {1}: they could not sign in there. Change their group on their page first.",{0} لا يقبل مجموعته، {1}: لن يتمكن من تسجيل الدخول هناك. غيّر أولاً مجموعته في بطاقته.,
+"That customer has the same e-mail address. Change it on their page, or open the account on their record.",لدى هذا العميل عنوان البريد الإلكتروني نفسه. غيّره في بطاقته، أو افتح الحساب على بطاقته.,
+Correct,تصحيح,Change the name of a company
+Who asks,من يطلب,
+Their addresses,عناوينه,
+Other people,أشخاص آخرون,
+Will sign in,سيسجّل الدخول,
+Their message,رسالته,
+Their group,مجموعته,
+the one of their record,الذي في بطاقته,
+Choose a group,اختر مجموعة,
+The groups {0} admits.,المجموعات التي يقبلها {0}.,
+Price list {0},قائمة الأسعار {0},
+No price list yet,لا توجد قائمة أسعار بعد,
+This request,هذا الطلب,
+No customer looks like them,لا يشبهه أي عميل,
+Open their page,افتح بطاقته,The page of a customer
+No request is left to answer.,لم يتبقَّ أي طلب للرد عليه.,
+See the next one,اعرض الطلب التالي,
+Who runs the shop answers the requests.,مدير المتجر هو من يردّ على الطلبات.,
+Refuse,رفض,A business account request
+All the requests,كل الطلبات,
+Latest requests,أحدث الطلبات,
+"1 refused request, on {0}.",طلب مرفوض واحد، بتاريخ {0}.,
+"{0} refused requests, the last one on {1}.",{0} طلبات مرفوضة، آخرها بتاريخ {1}.,
+Search a request,ابحث عن طلب,
+Looks like a customer,يشبه عميلاً,
+See them,عرضها,The refused requests
+No account opens. You can still accept it later.,لن يُفتح أي حساب. يمكنك قبوله لاحقاً.,
+"Reason, for your team",السبب، لفريقك,
+Tell them by e-mail,إخباره بالبريد الإلكتروني,
+To {0}. The reason is not in it.,إلى {0}. السبب غير مذكور فيه.,
+They left no e-mail address.,لم يترك عنواناً بريدياً إلكترونياً.,
+Refused requests,الطلبات المرفوضة,
+Visitor,زائر,Who asks for a business account
+Opening link,رابط الفتح,Who asks for a business account
+Website customer,عميل الموقع,Who asks for a business account
+"today, {0}",اليوم، {0},
+"yesterday, {0}",أمس، {0},
+received {0},وردت {0},A business account request
+received on {0},وردت بتاريخ {0},A business account request
+refused {0},رُفضت {0},A business account request
+refused on {0},رُفضت بتاريخ {0},A business account request
+same company name,اسم الشركة نفسه,A business account request
+same VAT number,الرقم الضريبي نفسه,A business account request
+same e-mail address,عنوان البريد الإلكتروني نفسه,A business account request
+"first order by bank transfer, then on an invoice",أول طلب بتحويل بنكي، ثم بالفاتورة,
+on an invoice from the first order,بالفاتورة منذ أول طلب,
+No order on an invoice for this group.,لا يُقبل أي طلب بالفاتورة لهذه المجموعة.,
+A shop open to everyone receives requests from its visitors too.,المتجر المفتوح للجميع يتلقى أيضاً طلبات زواره.,
+No request to answer,لا يوجد طلب للرد عليه,
+What your visitors and your customers ask for shows here.,ما يطلبه زوّارك وعملاؤك يظهر هنا.,
+Choose this customer among those the request looks like.,اختر هذا العميل من بين العملاء الذين يشبههم هذا الطلب.,
+Somebody has just answered this request.,أجاب أحدهم للتو عن هذا الطلب.,
+{0} does not admit the group of this customer: change it on their page first.,لا يقبل {0} مجموعة هذا العميل: غيّرها أولاً من صفحته.,
+Say first whether it is the same customer.,حدّد أولاً ما إذا كان الأمر يتعلق بالعميل نفسه.,
+Change their group on their page first.,غيّر أولاً مجموعته من صفحته.,
+E-mail on its way to {0},رسالة البريد الإلكتروني في طريقها إلى {0},
+"With the link to choose a password. If nothing reaches them, send it to them yourself.",مع الرابط لاختيار كلمة مرور. إذا لم يصله شيء، فأرسله إليه بنفسك.,
+The e-mail to {0} did not leave.,لم تُرسل الرسالة الإلكترونية إلى {0}.,
+Their prices stay the same,أسعاره تبقى كما هي,
+"To give them wholesale access, open their page.",لمنحه وصول الجملة، افتح صفحته.,
+Wholesale access was not given,لم يُمنح وصول الجملة,
+Something went wrong. Give it on their page.,حدث خطأ ما. امنحه من صفحته.,
+"{0} admits only groups of groups, which hold no customer. Choose others in its settings.",لا يقبل {0} إلا مجموعات تضم مجموعات أخرى ولا تحتوي على أي عميل. اختر مجموعات أخرى في إعداداته.,
+{0} is not an address of {1}. Make sure they work there: the account shows its orders and its prices.,{0} ليس عنواناً لـ{1}. تأكد من أن الشخص يعمل هناك: يعرض الحساب طلباته وأسعاره.,

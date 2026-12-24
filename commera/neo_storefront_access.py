@@ -237,6 +237,13 @@ def has_site_pages() -> bool:
 	return bool(get_site_links())
 
 
+def get_login_url(home: str) -> str:
+	"""The sign-in page, which then opens the page that was asked for: `home`, or one under it with what follows its « ? »."""
+	asked = cstr(frappe.request.full_path).rstrip("?") if frappe.request else ""
+	page = asked if asked.startswith((f"{home}/", f"{home}?")) else home
+	return f"/login?redirect-to={quote(page, safe='/')}"
+
+
 def get_closed_page_context(reason: str | None) -> dict:
 	"""What every closed page shows of the shop. its own function: the dashboard's refusal is one of them
 	(commera/www/commera.py)."""

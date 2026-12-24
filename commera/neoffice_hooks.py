@@ -707,6 +707,10 @@ product_question_mail = ["commera.product_questions.send_answer"]
 
 product_question_page = ["commera.product_questions.get_question_page"]
 
+# The same for a business account a visitor asked for: the bell and the e-mail of the theme open it among the
+# requests, where who runs the shop answers (neoffice_theme/b2b_requests.py).
+account_request_page = ["commera.commera_b2b.account_requests.get_request_page"]
+
 # The ERP's returns window (neoffice_theme/logistics/customer_return.py) asks the shop for what is its own
 # on a parcel of a web order: the invoice of the order, its credit note, the money its provider gives back.
 neo_shop_return = ["commera.orders.desk_returns.get_shop_return"]

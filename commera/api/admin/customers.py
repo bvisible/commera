@@ -34,6 +34,7 @@ from commera.api.admin.orders import (
 	read_paid_orders,
 )
 from commera.b2b.settings import is_b2b_enabled
+from commera.commera_b2b import account_requests  # //// Neoffice
 from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
@@ -114,6 +115,7 @@ def get_customers(
 	unavailable = set()
 	if not is_b2b_enabled():
 		unavailable.update(("b2b", "b2b_pending"))
+	account_requests.keep_tab(unavailable)  # //// Neoffice — a visitor asks for a business account too
 	if not can_read_orders:
 		unavailable.update(("orders", "last_order", "no_orders"))
 	if not can_read_payments:
@@ -183,7 +185,7 @@ def get_customers(
 	}
 	total = tab_counts[effective_tab] if effective_tab in tab_counts else count_customers(filters, or_filters)
 
-	return {
+	answer = {  # //// Neoffice — its tab of requests holds every one of them (commera_b2b/account_requests.py)
 		"customers": [get_customer_row(row, addresses.get(row.name, {})) for row in customers],
 		"total": total,
 		"tab_counts": tab_counts,
@@ -191,6 +193,10 @@ def get_customers(
 		"filter_fields": filter_fields,
 		"tabs": tabs,
 	}
+	# //// Neoffice — see above
+	return account_requests.complete_tab(
+		answer, effective_tab, search, (effective_sort_by, sort_order), start, page_length
+	)
 
 
 # //// Neoffice — added: upstream's shop is the whole business, ours shares its ERP with the desk and the till.

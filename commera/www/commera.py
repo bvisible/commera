@@ -20,7 +20,7 @@ from commera.localization.boot_translations import get_translation_version
 from commera.localization.formatter import Formatter
 from commera.localization.language_names import as_admin_dict  # //// Neoffice
 from commera.localization.languages import Language, is_rtl_language
-from commera.neo_storefront_access import get_closed_page_context  # //// Neoffice
+from commera.neo_storefront_access import get_closed_page_context, get_login_url  # //// Neoffice
 from commera.onboarding import is_onboarding_pending
 from commera.option_kinds import COLOUR, SIZE, get_attributes_of_kind  # //// Neoffice
 from commera.plugins.registry import get_visible_plugins
@@ -37,7 +37,8 @@ no_cache = 1
 
 def get_context(context):
 	if frappe.session.user == "Guest":
-		frappe.local.flags.redirect_location = "/login?redirect-to=/commera"
+		# //// Neoffice — upstream forgets which page was asked for: the link of a notice opened the dashboard's home.
+		frappe.local.flags.redirect_location = get_login_url("/commera")
 		raise frappe.Redirect
 
 	# //// Neoffice — see `refuse`.
