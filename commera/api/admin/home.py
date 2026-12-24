@@ -5,10 +5,10 @@ import frappe
 from frappe.utils.data import cint
 
 from commera import shop, telemetry  # //// Neoffice — shop
+from commera.api.admin.closure import get_closure  # //// Neoffice — see get_home
 from commera.api.admin.integrations import is_profile_enabled
 from commera.api.admin.payments import PROFILE_DOCTYPE as PAYMENT_PROFILE_DOCTYPE
 from commera.api.admin.shipping_rates import get_rule_rows
-from commera.api.admin.shops import PROFILE, state_of  # //// Neoffice — see get_site
 from commera.branding import get_configured_brand_assets  # //// Neoffice
 from commera.builder_themes.pages import get_home_page_preview
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
@@ -107,15 +107,6 @@ def get_store_preview(theme: str | None) -> dict:
 	return {"image": image, "image_dark": image_dark or image}
 
 
-def get_site() -> dict | None:
-	"""//// Neoffice — added: the website that carries this shop and its state, or None without the Neoffice theme.
-	While that site is offline its address leads visitors to a sign-in page, however published the store is."""
-	name = (shop.get_profile() or {}).get("name") or shop.get_default_name()
-	if not name or not frappe.db.exists(PROFILE, name):
-		return None
-	return {"name": name, "state": state_of(frappe.get_doc(PROFILE, name))}
-
-
 @frappe.whitelist(methods=["GET"])
 def get_home():
 	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice
@@ -126,7 +117,7 @@ def get_home():
 	return {
 		"published": bool(settings.storefront_published) and not awaited,  # //// Neoffice — `awaited`
 		"takeover": awaited,  # //// Neoffice
-		"site": get_site(),  # //// Neoffice
+		"closure": get_closure(),  # //// Neoffice — whether the shop is open, and who may close it
 		"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 		"store_name": get_store_name(),
 		# //// Neoffice — what the preview shows with the name when there is no picture of the shop

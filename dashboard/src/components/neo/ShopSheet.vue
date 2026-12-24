@@ -5,36 +5,28 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   Button,
   Combobox,
-  DateTimePicker,
   Select,
   SettingsBody,
   SettingsHeader,
   Skeleton,
   Switch,
   TabButtons,
-  Textarea,
   TextInput,
-  dayjs,
   toast,
 } from 'frappe-ui'
+import CloseShopDialog from './CloseShopDialog.vue'
 import NeoTagPicker from './NeoTagPicker.vue'
 import { useAdminRead } from '../../data/api'
-import { bootValue, language } from '../../data/boot'
 import { errorMessage } from '../../data/errors'
 import { count, monthName } from '../../data/format'
-import { DAY_FORMAT } from '../../data/giftCards'
-import { callShops, canVisitShop, shopState } from '../../data/shops'
+import { describeClosing, isClosedByItsSite } from '../../data/closure'
+import { callClosure, callShops, canVisitShop, shopState, shopsPage } from '../../data/shops'
 import { domainStateOf, servesThisPage } from '../../utils/shopAddress'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 import { useEscapeBack } from '../../utils/escapeBack'
-import { timeZoneName } from '../../utils/timeZoneName'
 
 const NONE = 'none'
-// The field stops there: the count is said when the end is near.
-const MESSAGE_MAX = 500
-// No comma before the hour: the picker would refuse a day typed alone, the way it shows it.
-const MOMENT_FORMAT = `${DAY_FORMAT} HH:mm`
 
 const props = defineProps({
   shop: { type: String, required: true },
@@ -47,14 +39,9 @@ const request = useAdminRead('shops.get_shop', { params: () => ({ shop: props.sh
 const detail = ref(null)
 // A new title renames the shop: what follows is said to its new name.
 const nameNow = () => detail.value?.name ?? props.shop
-const typed = reactive({ title: '', domain: '', message: '', ends: '' })
+const typed = reactive({ title: '', domain: '' })
 // What each typed field is compared with: the last answer of the server.
-const kept = (answer) => ({
-  title: answer.title,
-  domain: answer.domain,
-  message: answer.maintenance.message,
-  ends: answer.maintenance.ends ?? '',
-})
+const kept = (answer) => ({ title: answer.title, domain: answer.domain })
 const errors = reactive({})
 const state = ref('')
 const domainNote = ref('')
@@ -65,8 +52,6 @@ function show(answer) {
   const before = detail.value && kept(detail.value)
   for (const [key, value] of Object.entries(kept(answer))) if (!before || typed[key] === before[key]) typed[key] = value
   detail.value = answer
-  // An hour typed for a shop that is open closes nothing, and must not be the one of its next closing.
-  if (!answer.maintenance.on) typed.ends = ''
 }
 watch(() => request.data, (data) => {
   if (!data) return
@@ -122,7 +107,7 @@ async function leave() {
   if (!detail.value) return emit('back', nameNow())
   // A switch just turned is still being saved: the list behind reads what it gives, and its refusal is read here.
   if (state.value === 'saving' && !(await queue)) return
-  const isKept = (await saveTyped('title')) && (await saveTyped('domain')) && (await saveMessage()) && (await saveEnds())
+  const isKept = (await saveTyped('title')) && (await saveTyped('domain'))
   if (isKept) return emit('back', nameNow())
   const leaves = await askConfirm({
     title: __('Discard changes?'),
@@ -223,7 +208,7 @@ const languageOptions = computed(() => (props.choices?.languages ?? []).map((lan
 
 async function pickCatalogue(value) {
   if (value === detail.value.catalogue) return
-  if (value === 'chosen' && detail.value.state === 'online') {
+  if (value === 'chosen' && detail.value.state !== 'offline') {
     const confirmed = await askConfirm({
       title: __('Sell only the products chosen for it?'),
       message: __('The products not chosen for this shop leave it at once. You can go back to the whole catalogue.'),
@@ -261,55 +246,33 @@ const pricesText = computed(() => {
   return __('They see them once signed in.')
 })
 
-const setState = (value) => write('state', 'set_shop_state', { state: value })
-// No state goes with the words or the hour: the shop may have opened by itself since this sheet was read.
-async function saveClosure(field, values) {
-  const isSaved = await write(field, 'set_shop_state', values)
-  if (isSaved && !detail.value.maintenance.on) toast.info(__('This shop is open again.'))
-  return isSaved
+const putOnline = () => write('state', 'put_site_online')
+// What closes it is told by the shop itself: the sheet is read again, in the queue of the writes.
+const closure = computed(() => ({
+  shop: detail.value.name,
+  title: detail.value.title,
+  closed: detail.value.closed,
+  last_message: detail.value.last_message,
+  shops: shopsPage.value?.shops ?? [],
+}))
+const isAsking = ref(false)
+function refresh() {
+  emit('saved')
+  queue = queue.then(() => request.reload()).catch(() => {})
+  return queue
 }
-function saveMessage() {
-  const { on, message } = detail.value.maintenance
-  return !on || typed.message === message || saveClosure('state', { message: typed.message })
+function pickDoor(value) {
+  if (value === 'closed' && !detail.value.closed) isAsking.value = true
+  if (value === 'open' && detail.value.closed) openAgain()
 }
-// The day comes before the hour: a moment being picked is sent once its calendar closes.
-let isPicking = false
-const opensNow = ref('')
-// The hour is the shop's, wherever the merchant is.
-const zone = bootValue('system_time_zone', '')
-const zoneName = timeZoneName(zone, language)
-const endsHint = computed(() => {
-  if (!typed.ends) return __('Without a time, it stays closed until you open it again.')
-  return zoneName
-    ? __('It opens again by itself at that time ({0}).', [zoneName])
-    : __('It opens again by itself at that time.')
-})
-const timeOfTheShop = () => (zone ? dayjs().tz(zone) : dayjs()).format('YYYY-MM-DD HH:mm:ss')
-function onPicker(isOpen) {
-  isPicking = isOpen
-  if (isOpen) opensNow.value = timeOfTheShop()
-  else saveEnds()
-}
-function pickEnds(value) {
-  typed.ends = value ?? ''
-  if (!isPicking) saveEnds()
-}
-function saveEnds() {
-  const { on, ends } = detail.value.maintenance
-  if (!on || typed.ends === (ends ?? '')) {
-    errors.ends = ''
-    return true
-  }
-  return saveClosure('ends', { ends: typed.ends })
-}
-async function takeOffline() {
-  const confirmed = await askConfirm({
-    title: __('Take {0} offline?', [detail.value.title]),
-    message: __('Its visitors no longer see it. Its settings, products and orders stay.'),
-    confirmLabel: __('Take offline'),
-    cancelLabel: __('Cancel'),
+function openAgain() {
+  state.value = 'saving'
+  queue = queue.then(async () => {
+    const { error } = await callClosure('open_shop', { shop: nameNow() })
+    errors.state = error ? errorMessage(error) : ''
+    state.value = error ? '' : 'saved'
   })
-  if (confirmed) setState('offline')
+  return queue.then(refresh)
 }
 
 const pill = computed(() => shopState(detail.value))
@@ -352,7 +315,7 @@ const facts = computed(() => {
           <p v-if="detail" class="neo-line__meta m-0 mt-1 break-words">{{ facts }}</p>
         </div>
         <template v-if="detail">
-          <Button v-if="isOffline" class="shrink-0" variant="solid" theme="gray" size="md" :label="__('Put the shop online')" @click="setState('online')" />
+          <Button v-if="isOffline" class="shrink-0" variant="solid" theme="gray" size="md" :label="__('Put the shop online')" @click="putOnline" />
           <Button
             v-else-if="canVisit"
             class="shrink-0"
@@ -378,6 +341,40 @@ const facts = computed(() => {
     </div>
 
     <div v-else class="neo-set">
+      <p v-if="isOffline && errors.state" class="neo-error" role="alert">{{ errors.state }}</p>
+      <template v-if="!isOffline">
+        <h3 class="neo-eyebrow neo-section">{{ __('The shop') }}</h3>
+        <div class="neo-set__row flex-wrap">
+          <div class="neo-set__text">
+            <span class="neo-line__name">{{ __('Open or closed') }}</span>
+            <span class="neo-line__meta">
+              {{ detail.closed ? describeClosing(detail.closed) : __('Closed: the visitors read your message instead of the products and the cart.') }}
+            </span>
+            <p v-if="errors.state" class="neo-error" role="alert">{{ errors.state }}</p>
+          </div>
+          <Button v-if="isClosedByItsSite(detail.closed)" class="shrink-0" variant="subtle" size="md" :label="__('Put the website online')" @click="putOnline" />
+          <TabButtons
+            v-else
+            class="neo-set__choice"
+            :aria-label="__('Open or closed')"
+            :model-value="detail.closed ? 'closed' : 'open'"
+            :options="[
+              { label: __('Open', null, 'A shop'), value: 'open' },
+              { label: __('Closed', null, 'A shop'), value: 'closed' },
+            ]"
+            @update:model-value="pickDoor"
+          />
+        </div>
+        <div v-if="detail.closed && !isClosedByItsSite(detail.closed)" class="neo-set__row">
+          <div class="neo-set__text">
+            <span class="neo-line__name">{{ __('What the visitors read') }}</span>
+            <span class="neo-line__meta break-words">{{ detail.closed.message || __('Our shop is closed for the moment.') }}</span>
+          </div>
+          <Button class="shrink-0" variant="subtle" size="md" :label="__('Change the message')" @click="isAsking = true" />
+        </div>
+        <CloseShopDialog v-model:open="isAsking" :closure="closure" @change="refresh" />
+      </template>
+
       <h3 class="neo-eyebrow neo-section">{{ __('Address', null, 'A shop on the web') }}</h3>
       <div class="neo-set__row">
         <label for="shop-title" class="neo-set__text neo-line__name">{{ __('Name') }}</label>
@@ -568,73 +565,6 @@ const facts = computed(() => {
         />
       </div>
 
-      <template v-if="!isOffline">
-        <h3 class="neo-eyebrow neo-section">{{ __('Maintenance', null, 'A shop') }}</h3>
-        <div class="neo-set__row">
-          <label for="shop-closed" class="neo-set__text">
-            <span class="neo-line__name">{{ __('Close the shop for a while') }}</span>
-            <span class="neo-line__meta">
-              {{
-                isStoreWide('maintenance')
-                  ? __('Every shop is closed at the moment, in the Website space.')
-                  : __('You and your team still see it. Nobody can order.')
-              }}
-            </span>
-            <span v-if="errors.state" class="neo-error" role="alert">{{ errors.state }}</span>
-          </label>
-          <Switch
-            id="shop-closed"
-            size="sm"
-            :aria-label="__('Close the shop for a while')"
-            :disabled="isStoreWide('maintenance')"
-            :model-value="detail.maintenance.on"
-            @update:model-value="setState($event ? 'maintenance' : 'online')"
-          />
-        </div>
-        <template v-if="detail.maintenance.on && !isStoreWide('maintenance')">
-          <div class="neo-set__row neo-set__row--stack">
-            <p class="m-0 flex items-baseline justify-between gap-3">
-              <label for="shop-message" class="neo-line__name">{{ __('What the visitor reads') }}</label>
-              <span v-if="typed.message.length > MESSAGE_MAX - 100" id="shop-message-count" class="neo-help">{{ typed.message.length }} / {{ MESSAGE_MAX }}</span>
-            </p>
-            <Textarea
-              id="shop-message"
-              v-model="typed.message"
-              class="w-full"
-              :rows="2"
-              :maxlength="MESSAGE_MAX"
-              aria-describedby="shop-message-count"
-              @change="saveMessage"
-            />
-          </div>
-          <div class="neo-set__row">
-            <label for="shop-ends" class="neo-set__text">
-              <span class="neo-line__name">{{ __('Reopening', null, 'A shop closed for a while') }}</span>
-              <span v-if="!errors.ends" class="neo-line__meta">{{ endsHint }}</span>
-              <span v-if="errors.ends" class="neo-error" role="alert">{{ errors.ends }}</span>
-            </label>
-            <DateTimePicker
-              id="shop-ends"
-              class="neo-set__field"
-              align="end"
-              :format="MOMENT_FORMAT"
-              :min="opensNow || undefined"
-              :placeholder="__('Day and time')"
-              :model-value="typed.ends"
-              @update:model-value="pickEnds"
-              @update:open="onPicker"
-            />
-          </div>
-        </template>
-        <div v-if="!detail.is_main" class="neo-set__row">
-          <div class="neo-set__text">
-            <span class="neo-line__name">{{ __('Take this shop offline') }}</span>
-            <span class="neo-line__meta">{{ __('Its visitors no longer see it. Its settings, products and orders stay.') }}</span>
-          </div>
-          <Button class="shrink-0" variant="subtle" theme="gray" size="md" :label="__('Take offline')" @click="takeOffline" />
-        </div>
-      </template>
-      <p v-else-if="errors.state" class="neo-error" role="alert">{{ errors.state }}</p>
     </div>
   </SettingsBody>
 </template>

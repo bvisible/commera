@@ -4,7 +4,7 @@ domain. Without the theme or without a profile, every answer here is that of the
 
 import frappe
 from frappe import _
-from frappe.utils import cint, get_datetime, now_datetime
+from frappe.utils import cint
 from frappe.utils.data import get_url as get_site_url
 
 PAGE = "Style Attribute Variant"
@@ -142,48 +142,6 @@ def get_new_account_group() -> str | None:
 	# The theme's own `default_customer_group` is offered to a business on approval, in any shop: never to a visitor.
 	group = get_own_rule(NEW_ACCOUNT_FIELD)
 	return group if group and frappe.db.get_value("Customer Group", group, "is_group") == 0 else None
-
-
-def is_maintenance_over(profile) -> bool:
-	"""Whether the hour a closed shop opens again at has come. The theme writes it on its record a few minutes later."""
-	ends = profile.get("maintenance_ends")
-	return bool(cint(profile.get("maintenance_mode")) and ends and get_datetime(ends) <= now_datetime())
-
-
-def is_closed_for_now(profile) -> bool:
-	return bool(cint(profile.get("maintenance_mode"))) and not is_maintenance_over(profile)
-
-
-def is_in_maintenance() -> bool:
-	profile = get_profile()
-	return bool(profile and is_closed_for_now(profile))
-
-
-def get_maintenance_message() -> str:
-	return (get_profile() or {}).get("maintenance_message") or ""
-
-
-def get_maintenance_end():
-	return (get_profile() or {}).get("maintenance_ends")
-
-
-def sees_through_maintenance() -> bool:
-	"""The staff preview their closed site, as the page resolver of the frappe fork lets them."""
-	user = frappe.session.user
-	return user != "Guest" and frappe.get_cached_value("User", user, "user_type") == "System User"
-
-
-def is_page_closed(route_path: str) -> bool:
-	"""A page frappe answers with a closed page of its own, so none may come from a cache: maintenance, and the
-	home of a site that is offline."""
-	profile = get_profile()
-	if not profile:
-		return False
-	if is_in_maintenance():
-		return True
-	return (
-		"website_online" in profile and not cint(profile.get("website_online")) and not route_path.strip("/")
-	)
 
 
 # The catalogue of a shop: the pages listed for it, and those listed for no shop unless it sells only its own.

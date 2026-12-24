@@ -578,7 +578,7 @@ class TestThePdf(ResellerCase):
 			mock.patch.object(sheet, "make_shops", return_value=(b"%PDF", "Chemise")),
 		):
 			self.assertEqual(self.open(path).status_code, 200)
-			for closure in ("login", "maintenance", "unpublished"):
+			for closure in ("login", "closed", "unpublished"):
 				with mock.patch(
 					"commera.commera_b2b.reseller_catalogues.doors.get_closure", return_value=closure
 				):

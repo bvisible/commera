@@ -8,6 +8,7 @@ from jinja2 import pass_context
 from markupsafe import Markup, escape
 
 import commera.sdk
+from commera import closure  # //// Neoffice — see get_section_products
 from commera.localization.resolver import get_localization
 from commera.shop_themes import schedule  # //// Neoffice — see render_section
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context, is_within_directory
@@ -303,6 +304,9 @@ def render_section(environment, theme_context, saved_section, section_context, e
 
 
 def get_section_products(settings, limit):
+	# //// Neoffice — the home stays open while the shop is closed, without its products
+	if closure.is_closed():
+		return []
 	source = settings.source
 	if source == "hand_picked":
 		# //// Neoffice — a used unit already sold leaves the merchant's picks too (webshop_catalog/sold_units.py).

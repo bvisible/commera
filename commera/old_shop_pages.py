@@ -7,6 +7,7 @@ from frappe.website.page_renderers.document_page import DocumentPage
 from frappe.website.page_renderers.template_page import TemplatePage
 from werkzeug.wrappers import Response
 
+from commera import closure
 from commera.localization.resolver import get_route_path
 from commera.webshop_catalog import takeover
 
@@ -28,6 +29,9 @@ class OldShopPage:
 	def can_render(self):
 		path = get_route_path().strip("/") or self.path.strip("/")
 		if path.split("/", 1)[0] not in (LIST, CART, HOME) or not takeover.is_serving():
+			return False
+		# Closed, its list, its products and its cart meet the closed page of the shop (closure.py), the home its way to it.
+		if path != HOME and closure.is_closed():
 			return False
 		if path in (LIST, HOME):
 			return True

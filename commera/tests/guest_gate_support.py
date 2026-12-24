@@ -116,8 +116,6 @@ class GateCase(IsolatedOnboarding):
 			custom_login_required=0,
 			custom_quote_mode=0,
 			custom_maintenance=0,
-			custom_maintenance_staff_kept_out=0,
-			custom_maintenance_to_login=0,
 		)
 		self.route = frappe.db.get_value(PRODUCT, self.variant.name, "route")
 

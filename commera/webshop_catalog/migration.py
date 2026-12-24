@@ -15,6 +15,7 @@ from frappe.website.utils import cleanup_page_name
 
 from commera import guest_gates, indexnow, merchant_feed_rules, old_addresses  # //// Neoffice
 from commera.api.admin.imports import publish_drafts
+from commera.closure import OF_ALL  # //// Neoffice
 from commera.commera_b2b import terms  # //// Neoffice
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
@@ -332,14 +333,13 @@ def run_settings(journal, included, left_out) -> dict:
 def get_shop_rules(webshop: dict) -> dict:
 	"""What the old shop kept for a visitor, a price, a closed shop and a list, as Commera Settings says it: only what it
 	switched on (what the old shop said no to, and Commera's box starts on, is copy_choices_that_start_on)."""
-	# //// Neoffice — added function: the old shop's rules read by guest_gates.py, utils.py, listing.py, core.py.
+	# //// Neoffice — added function: the old shop's rules read by closure.py, guest_gates.py, utils.py, listing.py, core.py.
+	closed, words, opens_on = OF_ALL
 	rules = {
 		guest_gates.LOGIN_REQUIRED: cint(webshop.get("login_required_to_view_products")),
-		guest_gates.MAINTENANCE: cint(webshop.get("maintenance_webshop"))
-		or cint(webshop.get("maintenance_website")),
-		guest_gates.MAINTENANCE_MESSAGE: webshop.get("maintenance_message"),
-		guest_gates.MAINTENANCE_ENDS: webshop.get("maintenance_end_time"),
-		guest_gates.MAINTENANCE_TO_LOGIN: cint(webshop.get("redirect_to_login")),
+		closed: cint(webshop.get("maintenance_webshop")) or cint(webshop.get("maintenance_website")),
+		words: webshop.get("maintenance_message"),
+		opens_on: webshop.get("maintenance_end_time"),
 		"custom_default_customer_group": webshop.get("default_customer_group"),
 		"custom_hide_currency_symbol": webshop.get("hide_currency_symbol_in_shop"),
 		"custom_default_sort": SORT_OPTIONS.get(webshop.get("default_product_sort")),
@@ -372,8 +372,8 @@ def keeps_the_old_doors(webshop: dict) -> bool:
 		meta.has_field(field)
 		for old, field in (
 			("login_required_to_view_products", guest_gates.LOGIN_REQUIRED),
-			("maintenance_webshop", guest_gates.MAINTENANCE),
-			("maintenance_website", guest_gates.MAINTENANCE),
+			("maintenance_webshop", OF_ALL[0]),
+			("maintenance_website", OF_ALL[0]),
 		)
 		if cint(webshop.get(old))
 	)
@@ -402,8 +402,8 @@ def get_shown_filters(webshop: dict) -> list[str]:
 
 
 def copy_choices_that_start_on(journal: dict, webshop: dict) -> dict:
-	"""What the old shop said no to, saved on its page, where Commera's own choice starts on: its guests had to sign in,
-	its maintenance kept the staff out. Said once each, and put back by the rollback."""
+	"""What the old shop said no to, saved on its page, where Commera's own choice starts on: its guests had to sign in.
+	Said once, and put back by the rollback."""
 	# //// Neoffice — added function.
 	meta = frappe.get_meta("Commera Settings")
 	done = {}
@@ -416,16 +416,6 @@ def copy_choices_that_start_on(journal: dict, webshop: dict) -> dict:
 		journal.setdefault("settings", {}).setdefault("allow_guest_checkout", 1)
 		frappe.db.set_single_value("Commera Settings", "allow_guest_checkout", 0)
 		done["allow_guest_checkout"] = 0
-	fieldname = guest_gates.MAINTENANCE_STAFF_KEPT_OUT
-	if (
-		webshop.get("allow_system_users_during_maintenance") is not None
-		and not cint(webshop.get("allow_system_users_during_maintenance"))
-		and meta.has_field(fieldname)
-		and not cint(frappe.db.get_single_value("Commera Settings", fieldname))
-	):
-		journal.setdefault("settings", {}).setdefault(fieldname, None)
-		frappe.db.set_single_value("Commera Settings", fieldname, 1)
-		done[fieldname] = 1
 	return done
 
 

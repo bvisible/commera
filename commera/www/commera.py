@@ -5,8 +5,12 @@ import frappe
 from frappe import _
 
 import commera
-from commera import dormant, telemetry  # //// Neoffice — `dormant` for the Nora entry's flag
-from commera.api.admin.home import PUBLISH_ROLES, get_site  # //// Neoffice
+from commera import (  # //// Neoffice — `dormant` for the Nora entry's flag, `closure` for get_boot
+	closure,
+	dormant,
+	telemetry,
+)
+from commera.api.admin.home import PUBLISH_ROLES  # //// Neoffice
 from commera.api.admin.language import get_dashboard_language
 from commera.api.admin.orders import get_reporting_currency_symbol
 from commera.api.permission import has_app_permission
@@ -124,8 +128,8 @@ def get_boot():
 			# //// MCP tab, its panel and its search entry are never shown, on any Frappe.
 			"mcp_settings_available": False,
 			"storefront_published": is_storefront_published(),
-			# //// Neoffice — Home says whether visitors reach the shop from its first paint (api/admin/home.py get_site).
-			"site_state": (get_site() or {}).get("state", "online"),
+			# //// Neoffice — Home says whether the shop is open from its first paint.
+			"shop_closed": closure.describe(),
 			"b2b_enabled": is_b2b_enabled(),
 			# //// Neoffice — any buyer may ask for a quote: the row no longer waits for the wholesale sales.
 			"b2b_quotes_enabled": shows_quotes(),

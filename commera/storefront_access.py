@@ -89,7 +89,7 @@ def is_storefront_published() -> bool:
 
 
 def is_storefront_hidden() -> bool:
-	"""The storefront is closed to this user: not open yet, in maintenance, or for signed-in customers only."""
+	"""The storefront is closed to this user: not open yet, closed for now, or for signed-in customers only."""
 	return neo_storefront_access.get_closure() is not None  # //// Neoffice
 
 
@@ -103,9 +103,9 @@ def block_private_storefront_api():
 	"""auth_hooks hook: a private store's pages show "coming soon", so its storefront APIs refuse too.
 	Runs after the API key check, so staff who preview the store with a key pass."""
 	method = get_api_method()
-	# //// Neoffice — is_storefront_hidden() also says maintenance and signed-in customers only here: neo_storefront_access
+	# //// Neoffice — is_storefront_hidden() also says closed for now and signed-in customers only here: neo_storefront_access
 	# //// .guard_api_request answers for those, and keeps an order or a quote opened by its link
-	closure = method and is_storefront_api(method) and neo_storefront_access.get_closure()
+	closure = method and is_storefront_api(method) and neo_storefront_access.get_standing_closure()
 	if closure == "unpublished":
 		frappe.throw(_("We're getting the store ready. Check back soon."), frappe.PermissionError)
 
@@ -136,30 +136,13 @@ class PrivateStorefrontPage:
 		self.path = path
 
 	def can_render(self):
-		# //// Neoffice — upstream judges the address as it is typed: see get_asked_pages.
-		closure = neo_storefront_access.get_closure()
-		if closure is None:
-			return False
-		# //// Neoffice — a shop not taken over yet leaves the website's home and the sitemaps as they were.
-		if closure == "unpublished" and neo_storefront_access.takeover.keeps(self.path):
-			return False
-		pages = neo_storefront_access.get_asked_pages(self.path)  # //// Neoffice
-		# //// Neoffice — the pages of the old shop too. Not while this one is not open yet: the old one may still sell.
-		if closure != "unpublished" and any(map(neo_storefront_access.is_old_shop_page, pages)):
-			return True
-		if not any(map(neo_storefront_access.is_shop_page, pages)) or (
-			closure == "login" and neo_storefront_access.stays_open(pages)
-		):
-			return False
-		# //// Neoffice — a website beside a closed shop keeps its sitemap (site_sitemap.py).
-		return not (
-			all(page.startswith("/sitemap") for page in pages) and neo_storefront_access.has_site_pages()
-		)
+		# //// Neoffice — upstream shuts every page of a shop not open yet; ours has more reasons, and pages that stay open.
+		return neo_storefront_access.get_page_closure(self.path) is not None
 
 	def render(self):
-		return neo_storefront_access.render_closed_page(
-			self.path, neo_storefront_access.get_closure()
-		)  # //// Neoffice
+		return neo_storefront_access.render_closed_page(  # //// Neoffice
+			self.path, neo_storefront_access.get_page_closure(self.path)
+		)
 
 
 # //// Neoffice — the pages of the shop typed with capitals (/PRODUCTS, /Products/x) were answered by the old shop's

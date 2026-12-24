@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
-from commera import guest_gates, neo_option_filters
+from commera import closure, guest_gates, neo_option_filters
 from commera.localization import get_route_path
 from commera.neo_utils import finite_price
 from commera.shop_themes import listing as upstream

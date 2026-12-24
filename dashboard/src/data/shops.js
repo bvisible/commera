@@ -2,6 +2,7 @@
 // The shops of the ERP (commera.api.admin.shops), read once for Settings → Shops, the figure beside it in the window's list and the products list.
 import { computed, ref, shallowRef } from 'vue'
 import { createAdminCaller } from './adminCaller'
+import { closedPill } from './closure'
 import { __ } from './translation'
 import { domainStateOf } from '../utils/shopAddress'
 
@@ -27,16 +28,18 @@ export const loadShopsOnce = () => (shopsPage.value ? Promise.resolve() : loadSh
 
 // Every write answers with the shop as it now is; the error comes back for the field that caused it.
 export const callShops = (method, params) => attempt(method, params, { quiet: true })
+const doors = createAdminCaller('closure.')
+export const callClosure = (method, params) => doors.attempt(method, params, { quiet: true })
 
 // Its address answers: until the domain leads here, a link to it would open nothing.
 export const canVisitShop = (shop) => shop.state !== 'offline' && domainStateOf(shop) === 'ok'
 
 export function shopState(shop) {
   if (shop.state === 'offline') return { label: __('Offline', null, 'A shop'), tone: 'muted' }
-  if (shop.state === 'maintenance') return { label: __('Maintenance', null, 'A shop'), tone: 'warn' }
+  if (shop.closed) return closedPill(shop.closed)
   const domain = domainStateOf(shop)
   if (domain === 'unchecked') return { label: __('Not checked yet'), tone: 'muted' }
   if (domain === 'error') return { label: __('Certificate not ready'), tone: 'warn' }
   if (domain !== 'ok') return { label: __('Domain to connect'), tone: 'warn' }
-  return { label: __('Online', null, 'A shop'), tone: 'success' }
+  return { label: __('Open', null, 'A shop'), tone: 'success' }
 }

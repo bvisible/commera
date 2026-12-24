@@ -74,3 +74,5 @@ commera.patches.close_coupon_codes_to_commera_admin
 commera.patches.move_the_shops_fields_to_the_website_item
 # A page carried from the old shop has the options of its sizes, which the filters of a list read
 commera.patches.fill_the_options_of_the_shops_pages
+# A shop closes and opens by one switch: two choices of the old maintenance are gone, and an hour already past opens nothing
+commera.patches.close_a_shop_by_one_switch

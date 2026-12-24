@@ -121,13 +121,13 @@ class TestEachShopItsOwnPages(PageCase):
 		use_shop(self, maintenance_mode=1)
 		self.assertFalse(storefront_cache.is_cacheable_ssr_request("products"))
 		use_shop(self, website_online=0)
-		self.assertFalse(storefront_cache.is_cacheable_ssr_request(""))
-		self.assertTrue(storefront_cache.is_cacheable_ssr_request("products"))
+		for page in ("", "products"):
+			self.assertFalse(storefront_cache.is_cacheable_ssr_request(page), page)
 		leave_shop(self)
 		set_gate(custom_maintenance=1)
 		self.assertFalse(storefront_cache.is_cacheable_ssr_request("products"))
 
-	def test_a_shop_in_maintenance_refuses_the_calls_of_a_visitor_and_of_a_customer(self):
+	def test_the_shop_of_a_website_in_maintenance_refuses_the_calls_of_a_visitor_and_of_a_customer(self):
 		use_shop(self, maintenance_mode=1, maintenance_message="Counting stock at the trade counter.")
 		for user in (VISITOR, CUSTOMER):
 			with self.subTest(user=user):

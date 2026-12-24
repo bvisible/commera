@@ -57,7 +57,10 @@ def list_for(page: str, *shops) -> None:
 
 def make_profile(title: str, domain: str) -> str:
 	"""A shop's row alone: the theme's own hooks on a new profile are not what these tests are about."""
-	profile = frappe.get_doc({"doctype": "Website Profile", "title": title, "primary_domain": domain})
+	online = {"enabled": 1, "website_online": 1}  # a row alone takes no default
+	profile = frappe.get_doc(
+		{"doctype": "Website Profile", "title": title, "primary_domain": domain, **online}
+	)
 	profile.name = title
 	profile.db_insert()
 	return title

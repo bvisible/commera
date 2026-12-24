@@ -10,8 +10,8 @@ const props = defineProps({
   //// Neoffice — what stands there when no picture of the shop's page exists: its own logo and name.
   name: { type: String, default: '' },
   logo: { type: String, default: null },
-  //// Neoffice — the word of a shop that is published but not reachable; without it, a closed one reads « Private ».
-  closedWord: { type: String, default: '' },
+  //// Neoffice — published, then closed for a while: that is not private.
+  closed: { type: Boolean, default: false },
 })
 
 const loaded = ref(false)
@@ -94,9 +94,10 @@ watch(
               >
                 <span :key="live ? 'live' : 'private'" class="flex items-center gap-1.5">
                   <span v-if="live" class="size-2 rounded-full bg-surface-green-7" />
+                  <span v-else-if="closed" class="size-2 rounded-full bg-surface-amber-7" /><!-- //// Neoffice -->
                   <span v-else class="lucide-lock size-3 text-ink-gray-6" aria-hidden="true" />
-                  <!-- //// Neoffice — closedWord: under maintenance is not private -->
-                  {{ live ? __('Live') : closedWord || __('Private') }}
+                  <!-- //// Neoffice — open or closed: the words of the sheet and of the list -->
+                  {{ live ? __('Open', null, 'A shop') : closed ? __('Closed', null, 'A shop') : __('Private') }}
                 </span>
               </Transition>
             </div>

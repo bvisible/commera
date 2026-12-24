@@ -1,4 +1,5 @@
 //// Neoffice — added file (no upstream equivalent)
+import { areAllClosed, describeClosing } from './closure.js'
 import { count } from './format.js'
 import { __ } from './translation.js'
 
@@ -17,20 +18,14 @@ export function buildGoogleTask({ total, ready }) {
   }
 }
 
-// A published store on a website that is offline or closed is not live: visitors do not reach it.
-export const describeClosedSite = (siteState) => {
-  if (siteState === 'offline') {
-    return {
-      dot: null,
-      label: null,
-      headline: __('Your shop is offline'),
-      subline: __('Your store is published, but its address leads visitors to a sign-in page. Put the shop online to open it.'),
-    }
-  }
+// A published store is open or closed (design board 10).
+export const describeShop = (closure) => {
+  const { closed } = closure
+  const closedWords = areAllClosed(closure) ? __('Your shops are closed') : __('Your shop is closed')
   return {
     dot: null,
     label: null,
-    headline: __('Your shop is closed for maintenance'),
-    subline: __('Visitors see the closed page of your shop and cannot place orders. Open it again in Settings, Shops.'),
+    headline: closed ? closedWords : __('Your shop is open'),
+    subline: closed ? describeClosing(closed) : __('Anyone with your store link can browse products and place orders.'),
   }
 }

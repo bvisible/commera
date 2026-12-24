@@ -7,7 +7,7 @@ import frappe
 import requests
 from frappe.utils import cint, create_batch, cstr, get_url
 
-from commera import guest_gates, shop, shop_catalogue
+from commera import closure, guest_gates, shop, shop_catalogue
 from commera.commera_b2b.partner_api.catalogue import in_shop
 from commera.indexnow import GONE, MOVED, PAGES, get_active_key
 from commera.localization.urls import SiteLocales, alternates
@@ -64,19 +64,14 @@ def send_changes():
 
 
 def get_open_shops() -> list[str | None]:
-	"""The shops an engine can read: online, for everybody, and not in maintenance."""
+	"""The shops an engine can read: online, for everybody, and open."""
 	names = [row.name for row in shop_catalogue.get_shops() if row.online or row.is_default] or [None]
 	return [name for name in names if is_open(name)] if is_storefront_published() else []
 
 
 def is_open(name: str | None) -> bool:
 	with in_shop(name):
-		return not (
-			shop.is_business_only()
-			or shop.is_in_maintenance()
-			or guest_gates.is_in_maintenance()
-			or guest_gates.requires_sign_in()
-		)
+		return not (shop.is_business_only() or closure.find() or guest_gates.requires_sign_in())
 
 
 def get_public_base() -> str:

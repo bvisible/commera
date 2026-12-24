@@ -5,10 +5,11 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import delete_custom_fields
 
 from commera import (
+	closure,
 	guest_gates,
 	merchant_feed_rules,
 	shop,
-)  # //// Neoffice — the words of « Who Sees The Prices », the feed, how one buys
+)  # //// Neoffice — a closed shop, the words of « Who Sees The Prices », the feed, how one buys
 from commera.webshop_catalog import filter_layout  # //// Neoffice — the layouts a merchant can pick
 from commera.webshop_catalog.item_fields import create_custom_fields
 
@@ -72,6 +73,31 @@ FIELDS = {
 				"insert_after": "custom_only_listed_products",
 				"description": "Quote requests: the cart becomes a request, nobody pays online. "
 				"Catalogue only: the products are shown, without a cart.",
+			},
+			{
+				"fieldname": closure.OF_ONE[0],
+				"fieldtype": "Check",
+				"label": "Shop Closed",
+				"insert_after": shop.BUYING_FIELD,
+				"no_copy": 1,
+				"description": "Visitors of this site read the message in place of the products and the cart. The rest of the site stays "
+				"open.",
+			},
+			{
+				"fieldname": closure.OF_ONE[1],
+				"fieldtype": "Small Text",
+				"label": "What Visitors Read",
+				"insert_after": closure.OF_ONE[0],
+				"depends_on": closure.OF_ONE[0],
+				"no_copy": 1,
+			},
+			{
+				"fieldname": closure.OF_ONE[2],
+				"fieldtype": "Datetime",
+				"label": "Opens Again On",
+				"insert_after": closure.OF_ONE[1],
+				"depends_on": closure.OF_ONE[0],
+				"no_copy": 1,
 			},
 		],
 	},
@@ -421,36 +447,23 @@ FIELDS = {
 			{
 				"fieldname": "custom_maintenance",
 				"fieldtype": "Check",
-				"label": "Shop In Maintenance",
+				"label": "Every Shop Is Closed",
 				"insert_after": "custom_quote_mode",
-				"description": "Visitors and customers meet the maintenance page; the return from a payment and an order link stay open.",
+				"description": "Visitors read the message in place of the products and the cart. The website, the accounts, the payments begun "
+				"and the quotes sent stay open.",
 			},
 			{
 				"fieldname": "custom_maintenance_message",
 				"fieldtype": "Small Text",
-				"label": "Maintenance Message",
+				"label": "What Visitors Read",
 				"insert_after": "custom_maintenance",
 				"depends_on": "custom_maintenance",
 			},
 			{
 				"fieldname": "custom_maintenance_ends",
 				"fieldtype": "Datetime",
-				"label": "Expected End Of Maintenance",
+				"label": "Opens Again On",
 				"insert_after": "custom_maintenance_message",
-				"depends_on": "custom_maintenance",
-			},
-			{
-				"fieldname": "custom_maintenance_staff_kept_out",
-				"fieldtype": "Check",
-				"label": "Keep The Staff Out Too",
-				"insert_after": "custom_maintenance_ends",
-				"depends_on": "custom_maintenance",
-			},
-			{
-				"fieldname": "custom_maintenance_to_login",
-				"fieldtype": "Check",
-				"label": "Send Visitors To The Sign-In Page",
-				"insert_after": "custom_maintenance_staff_kept_out",
 				"depends_on": "custom_maintenance",
 			},
 			{
@@ -458,7 +471,7 @@ FIELDS = {
 				"fieldtype": "Select",
 				"label": "Lists Open On",
 				"options": "\nNew arrivals\nPrice, low to high\nPrice, high to low",
-				"insert_after": "custom_maintenance_to_login",
+				"insert_after": "custom_maintenance_ends",
 				"description": "The order a product list opens in; empty keeps the shop's own.",
 			},
 			{

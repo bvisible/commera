@@ -35,6 +35,8 @@ in French with an English voice. #}
 			color: #fff;
 			text-decoration: none;
 		}
+		/* //// Neoffice — the merchant's own words keep their lines. */
+		.words { white-space: pre-line; }
 		.staff { margin-top: 2.5rem; font-size: 0.875rem; color: #737373; }
 		/* //// Neoffice — the dark-device block that stood here is gone: the closed-shop page is light only. */
 	</style>
@@ -43,10 +45,11 @@ in French with an English voice. #}
 	<main>
 		{% if logo %}<img src="{{ logo | e }}" alt="{{ store_name | e }}">{% endif %}
 		<h1><bdi>{{ (store_name or _("Coming soon")) | e }}</bdi></h1>
-		{# //// Neoffice — three reasons to be closed: a shop not open yet, in maintenance, or for signed-in customers only. #}
-		{% if reason == "maintenance" %}
-		<p>{{ maintenance.message | e }}</p>
-		{% if maintenance.end_time %}<p>{{ _("Expected back by {0}.").format(maintenance.end_time) | e }}</p>{% endif %}
+		{# //// Neoffice — three reasons to be closed: a shop not open yet, closed for now, or for signed-in customers only. #}
+		{% if reason == "closed" %}
+		<p class="words">{{ closed.message | e }}</p>
+		{% if closed.ends %}<p>{{ _("Expected back by {0}.").format(closed.ends) | e }}</p>{% endif %}
+		{% if closed.site_is_open %}<p><a class="way-back" href="{{ home_url | e }}">{{ _("View the site") }}</a></p>{% endif %}
 		{# //// Neoffice — the store dashboard asked for by somebody signed in who does not run the store (www/commera.py). #}
 		{% elif reason == "staff" %}
 		<p>{{ _("You do not have access to the store dashboard.") }}</p>
@@ -85,7 +88,7 @@ in French with an English voice. #}
 		{% set has_action = contact.page or (reason in ("prices", "business") and not no_price) %}
 		{% if products_url %}<p><a {% if not has_action %}class="way-back" {% endif %}href="{{ products_url | e }}">{{ _("View products") }}</a></p>{% endif %}
 		{# //// Neoffice — the staff link only where staff can be the reason of the closing #}
-		{% if reason in (None, "unpublished", "maintenance") %}<p class="staff"><a href="/login?redirect-to=/commera">{{ _("Store staff? Log in") }}</a></p>{% endif %}
+		{% if reason in (None, "unpublished", "closed") %}<p class="staff"><a href="/login?redirect-to=/commera">{{ _("Store staff? Log in") }}</a></p>{% endif %}
 	</main>
 </body>
 </html>

@@ -46,13 +46,14 @@ website_route_rules = [
 	{"from_route": "/cart/quote", "to_route": "/cart/quote"},  # asks for a quote, no cart link
 ]
 
-# Pages a buyer is sent to after a payment or by an e-mail stay open in maintenance (is_service_route);
-# the old shop declared its own in webshop's hooks (neoffice-maintenance#2171).
+# Pages a buyer is sent to after a payment or by an e-mail stay open while the website is in maintenance: read by our fork of
+# Frappe; the old shop declared its own in webshop's hooks (neoffice-maintenance#2171).
 website_maintenance_open_routes = [
 	"account/orders/confirmation",
 	"account/orders/detail",
 	"account/orders/gift-card",  # the card to print, from its e-mail
 	"account/quotes/detail",  # a quote opened by the link of its e-mail
+	"thank-you",  # the old shop's, where its payments end
 	"track-order",
 	"twint-pay",
 	"account/invoices/pay",  # a buyer comes back there from the provider (invoice_payments.py)
@@ -402,6 +403,7 @@ jinja = {
 		# The shop's header drops its cart where the shop takes no order.
 		"commera.guest_gates.takes_no_order",
 		"commera.guest_gates.is_cart_closed",
+		"commera.guest_gates.asks_to_sign_in",
 		"commera.guest_gates.has_request_cart",
 		"commera.guest_gates.is_quote_mode",
 		"commera.guest_gates.hides_prices",
@@ -474,7 +476,12 @@ override_whitelisted_methods = {
 default_log_clearing_doctypes = {"Commera Partner Call": 30}
 
 scheduler_events = {
-	"cron": {"*/5 * * * *": ["commera.indexnow_sending.send_changes"]},
+	"cron": {
+		"*/5 * * * *": [
+			"commera.indexnow_sending.send_changes",
+			"commera.closure.open_due_shops",  # a shop closed until an hour opens by itself
+		]
+	},
 	"hourly": [
 		# A sold-out product also comes back by ways no voucher tells (restock.py).
 		"commera.webshop_catalog.restock.notify_waiting_shoppers",

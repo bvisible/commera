@@ -10,8 +10,9 @@ import frappe
 from frappe.website.page_renderers.base_renderer import BaseRenderer
 from werkzeug.wrappers import Response
 
+from commera import closure
 from commera.commera_b2b.partner_api import access as partner_access
-from commera.commera_b2b.partner_api import counter, journal, orders, v1
+from commera.commera_b2b.partner_api import catalogue, counter, journal, orders, v1
 from commera.commera_b2b.partner_api.access import ApiError
 
 ROOT = "partner/v1"
@@ -68,9 +69,19 @@ def _error(status, code, message, headers=None, details=None):
 	return _json(status, {"error": body}, headers)
 
 
+def is_shut(page) -> bool:
+	"""What a closed shop refuses here for the old shop, whose own engine answers a partner until this one is ticked."""
+	what = page.path[len(ROOT) :].strip("/").split("/", 1)[0] if page.path.startswith(ROOT + "/") else ""
+	return (what == "products" or (what, frappe.request.method) == ("orders", "POST")) and bool(
+		closure.find()
+	)
+
+
 class PartnerApiRenderer(BaseRenderer):
 	def can_render(self):
-		return (self.path == ROOT or self.path.startswith(ROOT + "/")) and partner_access.enabled()
+		if self.path != ROOT and not self.path.startswith(ROOT + "/"):
+			return False
+		return partner_access.enabled() or is_shut(self)
 
 	def render(self):
 		previous = frappe.local.lang
@@ -93,6 +104,8 @@ class PartnerApiRenderer(BaseRenderer):
 		return response
 
 	def handle(self):
+		if not partner_access.enabled():
+			raise catalogue.shop_closed()
 		rest = self.path[len(ROOT) :].strip("/")
 		method = frappe.request.method
 		if rest in ("", "openapi.yaml"):
@@ -116,6 +129,8 @@ class PartnerApiRenderer(BaseRenderer):
 		scope = scope[method] if isinstance(scope, dict) else scope
 		if not self.access.get(scope):
 			raise ApiError(403, "scope_missing", f"This key may not use {scope.removeprefix('scope_')}.")
+		if parts[0] == "products":
+			catalogue.refuse_while_closed(self.access)
 		answer = handlers[method](self.access, frappe.request.args, parts[1] if len(parts) == 2 else None)
 		# a write answers with its own status
 		status, payload = answer if isinstance(answer, tuple) else (200, answer)

@@ -128,6 +128,8 @@ CLASSES = {
 	"catalog.set_variant_published": "B",
 	"catalog.update_product": "B",
 	"category_page.save_category_page": "B",
+	"closure.close_shop": "B",  # //// Neoffice — a shop closed for a while
+	"closure.open_shop": "B",  # //// Neoffice — a shop closed for a while
 	"collection_listing.save_settings": "B",
 	"customer_emails.send_test_email": "B",
 	"customer_emails.set_email_enabled": "B",
@@ -310,7 +312,7 @@ CLASSES = {
 	"shops.check_shop_domain": "B",  # //// Neoffice — several shops
 	"shops.create_shop": "B",  # //// Neoffice — several shops
 	"shops.save_shop": "B",  # //// Neoffice — several shops
-	"shops.set_shop_state": "B",  # //// Neoffice — several shops
+	"shops.put_site_online": "B",  # //// Neoffice — several shops
 	"takeover.start_takeover": "C",  # //// Neoffice — the webshop's shop becomes this one
 	"shipping.get_shipping_integrations": "X",
 	"shipping.save_shipping_integration": "X",

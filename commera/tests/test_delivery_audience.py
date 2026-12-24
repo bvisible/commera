@@ -56,7 +56,13 @@ def make_shop(title: str) -> str | None:
 	if not has_shops():
 		return None
 	profile = frappe.get_doc(
-		{"doctype": "Website Profile", "title": title, "primary_domain": f"{title}.test"}
+		{
+			"doctype": "Website Profile",
+			"title": title,
+			"primary_domain": f"{title}.test",
+			"enabled": 1,
+			"website_online": 1,
+		}
 	)
 	profile.name = title
 	profile.db_insert()

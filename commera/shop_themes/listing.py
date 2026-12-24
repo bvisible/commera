@@ -33,6 +33,8 @@ def populate_listing_context(
 	allow_collection=True,
 	page_size=PAGE_SIZE,
 ):
+	if neo_listing.closure.is_closed():  # //// Neoffice — a closed shop keeps its home, without products
+		return
 	form = frappe.form_dict
 	context.listing_base_path = base_path
 	context.listing_path = url(base_path)

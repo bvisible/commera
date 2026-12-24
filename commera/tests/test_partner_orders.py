@@ -41,6 +41,7 @@ from commera.onboarding import get_default_company
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout as checkout_sdk
 from commera.store_config import get_store_company
+from commera.tests.guest_gate_support import set_gate
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_buyer_price_list import RECORD_RATE
 from commera.tests.test_cart_checkout import COUNTRY
@@ -650,6 +651,15 @@ class TestTheSameKey(OrderCase):
 		self.assertFalse(first.get("idempotent_replay"))
 		self.assertEqual(self.rows(), after_first)
 
+	def test_a_closed_shop_takes_no_new_order_and_still_answers_for_the_one_it_took(self):
+		body = self.order(idempotency_key="same-key-3")
+		first = self.sent_ok(idempotency_key="same-key-3")
+		self.addCleanup(set_gate, custom_maintenance=0)
+		set_gate(custom_maintenance=1)
+		self.refused(self.order(), status=503, code="shop_closed")
+		status, again, _response = self.send(dict(body))
+		self.assertEqual((status, again["id"]), (200, first["id"]))
+
 	def test_the_same_key_with_other_content_is_refused_for_each_thing_that_can_change(self):
 		other_address = self.an_address(self.customer, "4 Another Street")
 		self.sent_ok(idempotency_key="same-key-2")
@@ -783,7 +793,9 @@ class TestTheLedgerForgetsOldKeys(OrderCase):
 	def kept(self, key):
 		return bool(frappe.db.exists(DOCTYPE, {"customer": self.customer, "idempotency_key": key}))
 
-	def test_a_key_is_forgotten_after_ninety_days_unless_its_order_waits(self):  # role-check: ok the scheduler runs the purge as Administrator in real life
+	def test_a_key_is_forgotten_after_ninety_days_unless_its_order_waits(
+		self,
+	):  # role-check: ok the scheduler runs the purge as Administrator in real life
 		waiting = self.sent_ok(idempotency_key="key-waiting", reference="PO-W")
 		billed = self.sent_ok(idempotency_key="key-billed", reference="PO-B")
 		gone = self.sent_ok(idempotency_key="key-gone", reference="PO-G")
@@ -802,14 +814,18 @@ class TestTheLedgerForgetsOldKeys(OrderCase):
 		self.assertTrue(frappe.db.exists("Sales Order", waiting["id"]))
 		self.assertTrue(frappe.db.exists("Sales Order", recent["id"]))
 
-	def test_a_claim_that_made_no_order_goes_when_old_and_stays_while_young(self):  # role-check: ok the scheduler runs the purge as Administrator in real life
+	def test_a_claim_that_made_no_order_goes_when_old_and_stays_while_young(
+		self,
+	):  # role-check: ok the scheduler runs the purge as Administrator in real life
 		self.a_claim("claim-dead", 91)
 		self.a_claim("claim-live", 0)
 		orders.purge_old_keys()
 		self.assertFalse(self.kept("claim-dead"))
 		self.assertTrue(self.kept("claim-live"))
 
-	def test_a_waiting_draft_keeps_answering_its_key_whatever_its_age(self):  # role-check: ok the scheduler runs the purge as Administrator in real life
+	def test_a_waiting_draft_keeps_answering_its_key_whatever_its_age(
+		self,
+	):  # role-check: ok the scheduler runs the purge as Administrator in real life
 		first = self.sent_ok(idempotency_key="key-old-draft")
 		self.aged("key-old-draft", 400)
 		orders.purge_old_keys()

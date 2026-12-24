@@ -1,5 +1,5 @@
 import { language } from './boot.js'
-import { buildGoogleTask, describeClosedSite } from './neoHome.js' //// Neoffice
+import { buildGoogleTask, describeShop } from './neoHome.js' //// Neoffice
 import { __ } from './translation.js'
 
 // A null `domain` leaves the domain card out: off Frappe Cloud there is no domain panel to send the owner to.
@@ -103,8 +103,8 @@ export function storeSlug(storeName) {
   return (storeName ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourstore'
 }
 
-export function describeStoreStatus(isLive, blockerCount, siteState = 'online') { //// Neoffice — siteState
-  if (isLive && siteState !== 'online') return describeClosedSite(siteState) //// Neoffice
+export function describeStoreStatus(isLive, blockerCount, closure) { //// Neoffice — closure
+  if (isLive && closure) return describeShop(closure) //// Neoffice
   if (isLive) {
     return {
       dot: null,

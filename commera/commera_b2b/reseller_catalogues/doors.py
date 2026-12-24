@@ -12,6 +12,7 @@ from frappe import _
 from frappe.website.page_renderers.base_renderer import BaseRenderer
 from werkzeug.wrappers import Response
 
+from commera import closure
 from commera.commera_b2b.partner_api import counter
 from commera.commera_b2b.partner_api.catalogue import in_shop
 from commera.commera_b2b.reseller_catalogues import (
@@ -171,6 +172,10 @@ class CatalogueDoors(BaseRenderer):
 		row = feeds.find_by_secret(secret)
 		if not row or feeds.EXTENSIONS[row.format] != extension:
 			return self.miss() or self.say(404, "Not found", "")
+		if closure.find():
+			response = Response("The shop is closed for now", status=503, content_type="text/plain")
+			response.headers["Retry-After"] = str(closure.get_words()["retry_after"])
+			return seal(response, "no-store")
 		feeds.record_reading(row)
 		content = store.read("feed", row.name, extension)
 		if content is None:  # its first making is not done

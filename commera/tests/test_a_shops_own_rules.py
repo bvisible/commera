@@ -6,7 +6,6 @@ from unittest.mock import patch
 
 import frappe
 from frappe.model.base_document import get_controller
-from frappe.utils import add_to_date, now_datetime
 
 from commera import core, guest_gates, shop_chrome
 from commera import shop as shops_module
@@ -47,7 +46,7 @@ class ShopRulesCase(ShopScreenCase):
 		guard.start()
 		self.addCleanup(guard.stop)
 		for name in (TITLE, BESIDE):
-			shops.set_shop_state(name, "online")
+			shops.put_site_online(name)
 		self.choose_the_main_shop(BESIDE)
 
 	def choose_the_main_shop(self, name: str | None) -> None:
@@ -382,73 +381,6 @@ class TestTheGroupOfANewAccount(ShopRulesCase):
 		self.assertEqual(shops.get_shop(BESIDE)["groups"], [GROUP])
 		with self.assertRaisesRegex(frappe.ValidationError, TITLE):
 			self.make_shop("ZZ Third", "zz-third.example.test", audience="business", groups=[self.OWN])
-
-
-class TestTheHourAShopOpensAgain(ShopRulesCase):
-	def close(self, hours: int) -> str:
-		"""Closed by its sheet, with an hour `hours` from now; one already past is what the clock makes of it."""
-		frappe.set_user(MERCHANT)
-		ends = add_to_date(now_datetime(), hours=hours).replace(microsecond=0)
-		soon = add_to_date(now_datetime(), hours=1).replace(microsecond=0)
-		shops.set_shop_state(TITLE, "maintenance", "Stock count", ends=str(soon))
-		frappe.db.set_value(PROFILE, TITLE, "maintenance_ends", ends)
-		return str(ends)
-
-	def test_the_sheet_keeps_the_hour_and_the_closed_page_says_it(self):
-		ends = self.close(2)
-
-		sheet = shops.get_shop(TITLE)
-		self.assertEqual(sheet["state"], "maintenance")
-		self.assertEqual(sheet["maintenance"], {"on": True, "message": "Stock count", "ends": ends})
-		status, body = self.get_page(VISITOR, "/products")
-		self.assertEqual(status, 503)
-		# The page is the theme's where it is installed, else Commera's: each writes the day its own way.
-		self.assertIn(ends[11:16], body)
-		self.assertEqual(self.get_page(VISITOR, "/products", BESIDE)[0], 200)
-
-	def test_at_the_hour_the_shop_is_open_to_its_visitors_and_on_its_sheet(self):
-		self.close(-1)
-
-		sheet = shops.get_shop(TITLE)
-		self.assertEqual((sheet["state"], sheet["maintenance"]["on"]), ("online", False))
-		self.assertEqual(self.get_page(VISITOR, "/products")[0], 200)
-
-	def test_the_message_changes_without_the_hour_and_the_hour_can_be_taken_back(self):
-		ends = self.close(2)
-		self.assertEqual(
-			shops.set_shop_state(TITLE, "maintenance", "Second day")["maintenance"]["ends"], ends
-		)
-		self.assertIsNone(shops.set_shop_state(TITLE, "maintenance", ends="")["maintenance"]["ends"])
-		self.assertRaises(frappe.ValidationError, shops.set_shop_state, TITLE, "maintenance", ends="tomorrow")
-
-	def test_a_word_corrected_on_a_sheet_left_open_does_not_close_the_shop_again(self):
-		ends = self.close(2)
-		answer = shops.set_shop_state(TITLE, message="Back at two")
-		self.assertEqual(answer["maintenance"], {"on": True, "message": "Back at two", "ends": ends})
-		self.assertIsNone(shops.set_shop_state(TITLE, ends="")["maintenance"]["ends"])
-		self.close(-1)
-		for values in ({"message": "Back at three"}, {"ends": str(add_to_date(now_datetime(), hours=3))}):
-			with self.subTest(values=values):
-				frappe.set_user(MERCHANT)
-				self.assertEqual(shops.set_shop_state(TITLE, **values)["state"], "online")
-				self.assertEqual(self.get_page(VISITOR, "/products")[0], 200)
-
-	def test_a_shop_closed_again_does_not_open_at_the_hour_of_the_time_before(self):
-		self.close(-1)
-		closed = shops.set_shop_state(TITLE, "maintenance")
-		self.assertEqual((closed["state"], closed["maintenance"]["ends"]), ("maintenance", None))
-		self.close(2)
-		self.assertIsNone(shops.set_shop_state(TITLE, "online")["maintenance"]["ends"])
-
-	def test_a_store_closed_as_a_whole_shows_on_each_sheet(self):
-		frappe.set_user("Administrator")
-		set_gate(custom_maintenance=1)
-		frappe.set_user(MERCHANT)
-		sheet = shops.get_shop(TITLE)
-		self.assertEqual(
-			(sheet["state"], sheet["maintenance"]["on"], sheet["store_wide"]),
-			("maintenance", True, ["maintenance"]),
-		)
 
 
 class TestTheThemesFields(ShopRulesCase):
