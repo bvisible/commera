@@ -1,0 +1,1 @@
+var e={"Last 7 days":{days:7},"Last 30 days":{days:30},"Last 12 months":{months:12},"Last 36 months":{months:36}};function t(t){return Object.hasOwn(e,t)?e[t]:e[`Last 12 months`]}function n(e,...t){return e.some(e=>t.some(t=>Number(e[t])>0))}export{n,t as r,e as t};

@@ -1,0 +1,1 @@
+function e(e){return e?.previous?Math.round((e.value-e.previous)/e.previous*100):null}var t={echartOptions:{areaStyle:{opacity:1,color:{type:`linear`,x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:`rgba(245, 93, 26, 0.14)`},{offset:1,color:`rgba(245, 93, 26, 0.01)`}]}}}};export{e as n,t};
