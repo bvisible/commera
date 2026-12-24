@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as auth from '../auth.js';
-import * as orders from '../orders.js';
+import * as orders from '../neo_orders.js'; // //// Neoffice — upstream's calls and ours
 import { StorefrontError } from '../request.js';
 import * as shop from '../shop.js';
 import { add_fake_fetch } from './fake-fetch.js';

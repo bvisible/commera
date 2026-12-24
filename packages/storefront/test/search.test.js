@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-// //// Neoffice — get_cart_suggestions.
-import {
-	get_cart_suggestions,
-	get_recommendations,
-	get_typeahead,
-} from '../search.js';
+import { get_cart_suggestions } from '../neo_search.js'; // //// Neoffice
+import { get_recommendations, get_typeahead } from '../search.js';
 import { add_fake_fetch } from './fake-fetch.js';
 
 test('get_typeahead sends the query and limit with GET', async () => {

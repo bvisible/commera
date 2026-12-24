@@ -14,11 +14,11 @@ export * as gift_card from './gift_card.js';
 export * as guest_form from './guest_form.js';
 //// Neoffice — an invoice paid from the account.
 export * as invoices from './invoices.js';
-export * as orders from './orders.js';
+export * as orders from './neo_orders.js'; //// Neoffice — ours beside upstream's
 //// Neoffice — the buyer's side of the partner API.
 export * as partner_api from './partner_api.js';
 export * as product from './product.js';
-export * as products from './products.js';
+export * as products from './neo_products.js'; //// Neoffice — ours beside upstream's
 //// Neoffice — a question about a product.
 export * as questions from './questions.js';
 //// Neoffice — the reviews of a product.
@@ -27,7 +27,7 @@ export * as quotes from './quotes.js'; //// Neoffice — the quote of any buyer
 export * as reseller_catalogues from './reseller_catalogues.js';
 export * as reviews from './reviews.js';
 export { StorefrontError } from './request.js';
-export * as search from './search.js';
+export * as search from './neo_search.js'; //// Neoffice — ours beside upstream's
 export * as shop from './shop.js';
 export * as webmcp from './webmcp/index.js';
 export {
