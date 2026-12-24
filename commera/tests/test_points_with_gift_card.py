@@ -641,6 +641,25 @@ class TestAReturn(TogetherCase):
 		save_credit_note(invoice.name, {row.so_detail: 1 for row in invoice.items})
 		self.assertEqual(balance_of(card), 25)
 
+	def test_the_last_article_takes_the_whole_discount_a_typed_return_left(self):
+		"""A part of it stayed off for the points, which the first return had given back: more came back than was paid."""
+		order = self.order(200, qty=3, mode=COD_PAYMENT_MODE)
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(order.name)
+			invoice.discount_amount = flt(self.price / 3, 2)
+			invoice.insert()
+			invoice.submit()
+			back = 0
+			for qty, typed in ((2, 0), (1, None)):
+				note = make_sales_return(invoice.name)
+				note.items[0].qty = -qty
+				if typed is not None:
+					note.discount_amount = typed
+				note.insert()
+				note.submit()
+				back -= flt(note.grand_total)
+		self.assertEqual(flt(back, 2), flt(invoice.grand_total, 2))
+
 	def test_a_card_comes_back_when_the_other_order_had_a_code(self):
 		for vat in (0, 8.1):
 			for first in (0, 1):
@@ -772,6 +791,50 @@ class TestAReturn(TogetherCase):
 						self.assertLessEqual(flt(self.owed_to_customer() - before, 2), flt(money + cents, 2))
 				self.assertAlmostEqual(self.owed_to_customer() - before, money, delta=cents + 0.001)
 				self.assertAlmostEqual(balance_of(card), amount, delta=cents + 0.001)
+
+	def test_the_erps_own_return_with_its_delivery_leaves_no_money_to_owe(self):
+		"""ERPNext copies the delivery and the whole discount on the credit note of one article. The card paid it all."""
+		card = self.card(1000)
+		order = self.order(0, card, delivery=12)
+		left, invoice = 1000 - order.custom_gift_card_amount, self.invoice_of(order)
+		for goods, delivery in ((self.price / 2, 12), (self.price / 2, 0)):
+			note = make_sales_return(invoice.name)
+			note.items[0].qty = -1
+			if not delivery:
+				note.taxes = [tax for tax in note.taxes if tax.charge_type != "Actual"]
+			note.insert(ignore_permissions=True)
+			note.submit()
+			left += goods + delivery
+			self.assertEqual(balance_of(card), flt(left, 2))
+			self.assert_owed(0)
+
+	def test_a_delivery_put_back_on_a_saved_draft_is_the_cards_too(self):
+		"""The draft kept the share of its goods alone: the delivery was owed in money that nobody had paid."""
+		card = self.card(1000)
+		order = self.order(0, card, delivery=12)
+		left = 1000 - order.custom_gift_card_amount
+		note = make_sales_return(self.invoice_of(order).name)
+		note.items[0].qty = -1
+		delivery = [tax for tax in note.taxes if tax.charge_type == "Actual"]
+		note.taxes = [tax for tax in note.taxes if tax not in delivery]
+		note.insert(ignore_permissions=True)
+		for tax in delivery:
+			note.append("taxes", tax)
+		note.save(ignore_permissions=True)
+		note.submit()
+		self.assertEqual(balance_of(card), flt(left + self.price / 2 + 12, 2))
+		self.assert_owed(0)
+
+	def test_a_card_that_covers_everything_leaves_nothing_to_pay_after_a_code(self):
+		"""The card's part goes with the code, off the net total, where the delivery bears nothing: a few cents stayed."""
+		for percentage, delivery, vat in product((10, 40, 100), (12, 25), (0, 8.1)):
+			with self.subTest(percentage=percentage, delivery=delivery, vat=vat):
+				self.quotation = self.create_cart_quotation()  # not the delivery of the case before
+				code = self.code_worth(percentage)
+				values = {"delivery": delivery, "vat": vat, "included": 0, "custom_discount_codes": code}
+				quotation = self.basket(0, self.card(1000), **values)
+				self.assertEqual(quotation.apply_discount_on, "Net Total")
+				self.assertIn(flt(quotation.grand_total, 2), (0, 0.01))
 
 	def left_after(self, card, order, share: float) -> float:
 		"""The balance once `share` of the goods is back."""

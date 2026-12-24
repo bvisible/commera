@@ -15,10 +15,10 @@ from commera.commera_payment_gateways.lost_refunds import look_up_for_order
 from commera.commera_swiss_payments.gateway import IntentGateway
 from commera.compat import make_sales_return
 from commera.core import system_user_session
-from commera.discounts.pricing import apply_recorded_discounts
 from commera.doc_events.neo_delivery_note import count_the_goods_alone
 from commera.doc_events.payment_entry import is_manual_refund_gateway
 from commera.orders import till
+from commera.orders.copied_discount import share
 from commera.orders.payments import (
 	REFUND_ORDER_REMARK_PREFIX,
 	can_record_payment,
@@ -136,8 +136,8 @@ class ShopReturn:
 			restore_delivery_rows(credit_note, invoice)
 			rows = take_delivery_rows(credit_note, invoice)
 		count_the_goods_alone(credit_note, invoice, rows)
-		# The share of a discount code is counted when a note is saved: the window says its amount before.
-		apply_recorded_discounts(credit_note)
+		# The share of a discount is counted when a note is saved: the window says its amount before.
+		share(credit_note, invoice)
 
 	def write_credit_note(self, credit_note):
 		"""In the shop's name, as the return of a web order always had its credit note."""

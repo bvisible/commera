@@ -56,10 +56,11 @@ def allocate_return(sales_order_id: str, items: list | str) -> dict:
 	return allocations  # upstream goes on to write the notes here: see return_items
 
 
-def share_the_discount(return_note, original):
-	"""In place of upstream's share_order_discount, for a note whose lines are chosen and whose charges are off. A gift
-	card kept with the discounts may have paid the delivery too, which does not come back: its share would be above the
-	goods, which ERPNext refuses. The credit note counts it the same way, and the last return takes what is left."""
+def share_the_discount(return_note, original, with_delivery=False):
+	"""In place of upstream's share_order_discount, for a note whose lines are chosen and whose charges are off, or given
+	back `with_delivery`. A gift card kept with the discounts may have paid the delivery too, which does not come back: its
+	share would be above the goods, which ERPNext refuses. The credit note counts it the same way, and the last return
+	takes what is left."""
 	from commera.discounts.allocations import get_allocations
 	from commera.doc_events import neo_delivery_note  # both load this package
 
@@ -70,7 +71,7 @@ def share_the_discount(return_note, original):
 		return_note.additional_discount_percentage = 0
 		return_note.discount_amount = return_note.custom_code_order_discount = 0
 	return_note.run_method("calculate_taxes_and_totals")
-	neo_delivery_note.leave_the_delivery_discount(return_note, original)
+	neo_delivery_note.leave_the_delivery_discount(return_note, original, with_delivery)
 
 
 def is_ambiguous(lines) -> bool:
