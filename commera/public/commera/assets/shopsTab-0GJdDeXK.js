@@ -1,1 +1,0 @@
-import{s as e}from"./translation-CcSp0Wo-.js";var t=e(`neoffice_theme`,!1);export{t};
