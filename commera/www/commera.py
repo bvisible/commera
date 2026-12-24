@@ -143,7 +143,9 @@ def get_boot():
 			"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 			# The theme editors preview every configured language, unpublished ones included.
 			"storefront_languages": [
-				language.as_dict() for language in StorefrontLanguages.load().configured
+				# //// Neoffice — named in the merchant's language (as_admin_dict)
+				language.as_admin_dict()
+				for language in StorefrontLanguages.load().configured
 			],
 		}
 	)

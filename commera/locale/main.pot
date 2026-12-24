@@ -45016,3 +45016,12 @@ msgstr ""
 #: commera/webshop_catalog/fields.py:307
 msgid "What the customer reads. Empty: the name of the payment gateway."
 msgstr ""
+
+#: dashboard/src/pages/Adjustments.vue
+msgctxt "A quantity"
+msgid "Change"
+msgstr ""
+
+#: dashboard/src/data/discounts.js
+msgid "1 use in total"
+msgstr ""

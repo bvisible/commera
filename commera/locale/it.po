@@ -42421,3 +42421,12 @@ msgstr "Scorta residua: {0} · {1}"
 #, python-brace-format
 msgid "{0} reads as Low stock at or below this number. Nobody is notified."
 msgstr "{0} risulta Scorta bassa a questo numero o al di sotto. Nessuno viene avvisato."
+
+#: dashboard/src/pages/Adjustments.vue
+msgctxt "A quantity"
+msgid "Change"
+msgstr "Variazione"
+
+#: dashboard/src/data/discounts.js
+msgid "1 use in total"
+msgstr "1 utilizzo in totale"

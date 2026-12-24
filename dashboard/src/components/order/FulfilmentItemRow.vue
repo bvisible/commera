@@ -113,8 +113,9 @@ const tooltipText = computed(() =>
         {{ discount.label }} · {{ discountMoney(discount.amount, money) }}
       </p>
       <!-- //// Neoffice — the line's stock, its purchase orders and what the supplier still owes. -->
-      <p v-if="sourceLine" class="mt-0.5 flex flex-wrap items-center gap-x-1 text-sm text-ink-gray-6">
-        <span class="lucide-warehouse size-3 shrink-0" aria-hidden="true" />
+      <!-- //// One run of text: on a phone the icon stays with its first word (a wrapping row left it alone on a line). -->
+      <p v-if="sourceLine" class="mt-0.5 text-sm text-ink-gray-6">
+        <span class="lucide-warehouse me-1 inline-block size-3 align-[-1px]" aria-hidden="true" />
         {{ sourceLine }}
         <a
           v-for="name in item.source.purchase_orders"
@@ -122,7 +123,7 @@ const tooltipText = computed(() =>
           :href="`/app/purchase-order/${encodeURIComponent(name)}`"
           target="_blank"
           rel="noopener"
-          class="underline underline-offset-2"
+          class="ms-1 underline underline-offset-2"
           @click.stop
         >
           {{ name }}

@@ -15,7 +15,7 @@ const { markets, choices, loadError } = marketStore
 // The primary market has no countries of its own: it takes every one no other market has.
 function countriesOf(market) {
   if (market.is_primary) return markets.value.length > 1 ? __('All other countries') : __('All countries')
-  return market.countries.join(', ')
+  return market.countries.map((country) => __(country)).join(', ') //// Neoffice — in the merchant's language
 }
 
 function codeOf(market) {

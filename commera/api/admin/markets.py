@@ -213,7 +213,8 @@ def get_language_choices() -> list[dict]:
 	languages = StorefrontLanguages.load()
 	published = set(languages.published)
 	return [
-		{"code": language.code, "name": language.name, "published": language in published}
+		# //// Neoffice — named in the merchant's language
+		{"code": language.code, "name": language.label, "published": language in published}
 		for language in languages.configured
 	]
 

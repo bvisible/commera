@@ -11,6 +11,7 @@ from commera.b2b.settings import B2B_SETTINGS_FIELDS
 from commera.b2b.visitor_request import ADDRESSES_FIELD  # //// Neoffice
 from commera.data.product_taxonomy import CATEGORY_OPTIONS
 from commera.install_store_demo import can_install_demo
+from commera.localization.country_names import get_country_options  # //// Neoffice
 from commera.orders.return_requests import SWITCH  # //// Neoffice
 from commera.shop_contact import get_contact  # //// Neoffice
 from commera.shop_notices import NOTICES_FIELD  # //// Neoffice
@@ -333,6 +334,10 @@ def get_link_options(doctype: str, search_text: str | None = None):
 
 	if doctype not in get_linked_doctypes() | PICKUP_LINK_DOCTYPES:
 		frappe.throw(frappe._("{0} is not linked from {1}").format(doctype, SETTINGS_DOCTYPE))
+
+	# //// Neoffice — a country is offered and found by the name the merchant reads (commera/localization/country_names.py)
+	if doctype == "Country":
+		return get_country_options(search_text)
 
 	filters = {"enabled": 1, "selling": 1} if doctype == "Price List" else {}
 	if search_text:

@@ -30,6 +30,17 @@ class Language:
 	def as_dict(self) -> dict:
 		return asdict(self)
 
+	# //// Neoffice — upstream shows the merchant the English name of every language: « German », « Swiss High
+	# //// German ». The dashboard says it in the merchant's language; the shop still reads `name` and `endonym`.
+	@property
+	def label(self) -> str:
+		return get_name_in(self.code, frappe.local.lang)
+
+	def as_admin_dict(self) -> dict:
+		return {**self.as_dict(), "name": self.label}
+
+	# ////
+
 	def og_locale(self, market_country: str | None = None, store_country: str | None = None) -> str:
 		"""Open Graph `ll_CC`. The region is the code's own (`pt-BR`), else the market country, else the
 		store country when people there use the language, else the CLDR likely one."""
@@ -152,6 +163,15 @@ def get_display_names(code: str) -> tuple[str, str]:
 		name = frappe.db.get_value("Language", code, "language_name") or code
 		return name, name
 	return locale.get_display_name("en"), locale.get_display_name(locale)
+
+
+# //// Neoffice — added function: « Allemand », « Allemand (Suisse) ». Babel knows every language in every other; the
+# //// catalogues of the site hold four of them, in French only.
+@lru_cache(maxsize=512)
+def get_name_in(code: str, reader: str | None) -> str:
+	locale, reading = parse_locale(code), parse_locale(reader or FALLBACK_LANGUAGE)
+	name = locale.get_display_name(reading) if locale and reading else None
+	return name[:1].upper() + name[1:] if name else get_display_names(code)[0]
 
 
 @lru_cache(maxsize=64)

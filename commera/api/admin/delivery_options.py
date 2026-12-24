@@ -226,6 +226,7 @@ def preview_delivery(country: str, subtotal: float, weight: float = 0) -> list[d
 
 	from frappe import _
 
+	from commera.localization.country_names import find_country  # //// Neoffice
 	from commera.shipping.coverage import ships_to
 	from commera.shipping.pricing import (
 		get_band_value,
@@ -239,7 +240,8 @@ def preview_delivery(country: str, subtotal: float, weight: float = 0) -> list[d
 	frappe.has_permission(SERVICE_DOCTYPE, ptype="read", throw=True)
 	if not all(isfinite(value) and value >= 0 for value in (subtotal, weight)):
 		frappe.throw(_("Enter a non-negative subtotal and weight."))
-	country = frappe.db.get_value("Country", country.strip(), "name")
+	# //// Neoffice — the merchant types « Suisse » as well as the record's own name, « Switzerland »
+	country = find_country(country)
 	if not country:
 		frappe.throw(_("Choose a valid country."))
 

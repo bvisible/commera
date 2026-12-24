@@ -45,7 +45,8 @@ const SORT_CHOICES = [
 
 const FILTER_FIELDS = [
   { fieldname: 'date', label: __('Date'), fieldtype: 'Date' },
-  { fieldname: 'delta', label: __('Change'), fieldtype: 'Int' },
+  //// Neoffice — the context: alone, « Change » is the button that modifies something, « Modifier » in French
+  { fieldname: 'delta', label: __('Change', null, 'A quantity'), fieldtype: 'Int' },
   { fieldname: 'reason', label: __('Reason'), fieldtype: 'Select', options: Object.values(REASON_LABELS).join('\n') },
 ]
 
@@ -74,7 +75,13 @@ const columns = [
   { key: 'date', label: __('Date'), width: '7rem', hideBelow: 'sm', sortKey: 'date' },
   { key: 'product', label: __('Product'), width: { base: 'minmax(0,1fr)', sm: 'minmax(14rem,1fr)' }, sortKey: 'product' },
   { key: 'sku', label: __('SKU'), width: '10rem', hideBelow: 'lg', sortKey: 'sku' },
-  { key: 'delta', label: __('Change'), width: { base: 'auto', sm: '6rem' }, align: 'end', sortKey: 'delta' },
+  {
+    key: 'delta',
+    label: __('Change', null, 'A quantity'), //// Neoffice — the context, as in FILTER_FIELDS
+    width: { base: 'auto', sm: '6rem' },
+    align: 'end',
+    sortKey: 'delta',
+  },
   { key: 'reason', label: __('Reason'), width: '10rem', hideBelow: 'sm', headerClass: 'sm:ps-6', cellClass: 'sm:ps-6' },
   { key: 'by', label: __('By'), width: '8rem', hideBelow: 'lg' },
 ]

@@ -7,7 +7,7 @@ import { errorMessage } from '../../data/errors'
 import { __ } from '../../data/translation'
 
 const props = defineProps({ country: String, currency: String, pricesIncludeTax: Boolean }) //// Neoffice — the last one
-const destination = ref(props.country)
+const destination = ref(__(props.country)) //// Neoffice — said, and accepted, in the merchant's language
 const subtotal = ref('')
 const weight = ref('1')
 const result = ref(null)

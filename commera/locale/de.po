@@ -42384,3 +42384,12 @@ msgstr "{0} übrig · {1}"
 #, python-brace-format
 msgid "{0} reads as Low stock at or below this number. Nobody is notified."
 msgstr "{0} erscheint als «Knapper Bestand», wenn der Bestand bei dieser Zahl oder darunter liegt. Niemand wird benachrichtigt."
+
+#: dashboard/src/pages/Adjustments.vue
+msgctxt "A quantity"
+msgid "Change"
+msgstr "Änderung"
+
+#: dashboard/src/data/discounts.js
+msgid "1 use in total"
+msgstr "1 Verwendung insgesamt"

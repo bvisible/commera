@@ -1,6 +1,7 @@
 //// Neoffice — added file (no upstream equivalent).
 // Frappe's shared list filter and frappe-ui's pickers write some of their words in English in their code. They are passed
 // through the dashboard's own `__` while it is built. To remove, word by word, once upstream translates them.
+// The charts name their font (Inter) and write their figures in the browser's way (2,5 k): they take the dashboard's own.
 
 // A label read when it is shown: these modules are evaluated before the dictionary's global `__` is set.
 const OPERATORS = `const operatorWords = () => ({
@@ -66,6 +67,17 @@ export const SHARED_WORDS = {
     ['Manage your settings across the tabs in this dialog.', "{{ __('Manage your settings across the tabs in this dialog.') }}"],
   ],
   '/components/MultiSelect/MultiSelect.vue': [SELECT_OPTION],
+  '/charts/measureText.ts': [["'InterVar, Inter, sans-serif'", "'Karla, sans-serif'"]],
+  // The site's number format, as every other figure of the dashboard: 2'633 and 2.5 k (`chartFigure`, data/format.js).
+  '/charts/format.ts': [
+    [
+      '  const locale = documentLocale()\n\n  if (shorten) {',
+      `  if (globalThis.chartFigure) return globalThis.chartFigure(value, precision ?? (shorten ? 1 : guessPrecision(value)), shorten)
+  const locale = documentLocale()
+
+  if (shorten) {`,
+    ],
+  ],
   '/components/DatePicker/DateTimePicker.vue': [
     ['today-label="Now"', `:today-label="__('Now', null, 'A date picker')"`],
     ['placeholder="Select time"', `:placeholder="__('Select time')"`],

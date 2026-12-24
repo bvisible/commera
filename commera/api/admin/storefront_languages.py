@@ -90,7 +90,8 @@ class LanguageSettings:
 			"default_language": self.default,
 			"max_languages": MAX_STOREFRONT_LANGUAGES,
 			"languages": [
-				{**Language.from_code(code).as_dict(), "published": published or code == self.default}
+				# //// Neoffice — named in the merchant's language (as_admin_dict)
+				{**Language.from_code(code).as_admin_dict(), "published": published or code == self.default}
 				for code, published in rows
 			],
 		}
@@ -152,7 +153,7 @@ class LanguageSettings:
 
 
 def name_of(code: str) -> str:
-	return Language.from_code(code).name
+	return Language.from_code(code).label  # //// Neoffice — said in the merchant's language
 
 
 def require_store_admin():

@@ -8351,3 +8351,5 @@ Platform,المنصة
 Return received at {0},تم استلام مرتجع في {0}
 "The Commera Push Device's name. A dead device is deleted, so this is not a link.",اسم جهاز الإشعارات في Commera. يُحذف الجهاز منتهي الصلاحية، لذلك لا يُعرض هذا الحقل كرابط.
 {0} left · {1},المتبقي: {0} · {1}
+Change,التغيير,A quantity
+1 use in total,استخدام واحد إجمالًا

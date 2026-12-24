@@ -39941,3 +39941,12 @@ msgstr "Sa place parmi ses voisines dans la boutique : plus le nombre est élev�
 #: commera/webshop_catalog/fields.py:307
 msgid "What the customer reads. Empty: the name of the payment gateway."
 msgstr "Ce que lit le client. Laissé vide : le nom de la passerelle de paiement."
+
+#: dashboard/src/pages/Adjustments.vue
+msgctxt "A quantity"
+msgid "Change"
+msgstr "Variation"
+
+#: dashboard/src/data/discounts.js
+msgid "1 use in total"
+msgstr "1 utilisation au total"
