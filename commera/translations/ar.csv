@@ -8338,3 +8338,16 @@ Stock today · Sales over 30 days · Stock chart {0},مخزون اليوم · ا
 Courier remittance,تحويل من مندوب التوصيل
 One Size,مقاس واحد
 The shop lists the product in each of these collections.,يعرض المتجر هذا المنتج في كل مجموعة من هذه المجموعات.
+Commera Push Device,جهاز Commera للإشعارات
+Commera Push Log,سجلّ Commera للإشعارات
+Dead,منتهي الصلاحية
+Low Stock,مخزون منخفض
+Low stock at {0},مخزون منخفض في {0}
+New order at {0},طلب جديد في {0}
+Only a System Manager can create or change automations on this version of Frappe.,يمكن لمدير النظام فقط إنشاء الأتمتة أو تعديلها في هذا الإصدار من Frappe.
+Order cancelled at {0},تم إلغاء طلب في {0}
+Out of stock at {0},نفد من المخزون في {0}
+Platform,المنصة
+Return received at {0},تم استلام مرتجع في {0}
+"The Commera Push Device's name. A dead device is deleted, so this is not a link.",اسم جهاز الإشعارات في Commera. يُحذف الجهاز منتهي الصلاحية، لذلك لا يُعرض هذا الحقل كرابط.
+{0} left · {1},المتبقي: {0} · {1}

@@ -39832,3 +39832,84 @@ msgstr "Taille unique"
 #: commera/commera_ecommerce/customizations.py:281
 msgid "The shop lists the product in each of these collections."
 msgstr "La boutique affiche le produit dans chacune de ces collections."
+
+#: commera/catalog/products.py:430
+msgid "Choose variants of this product."
+msgstr "Choisissez les variantes de ce produit."
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:66
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:541
+msgid "Commera Push Device"
+msgstr "Appareil Commera Push"
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:86
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:557
+msgid "Commera Push Log"
+msgstr "Journal Commera Push"
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:63
+msgid "Dead"
+msgstr "Périmé"
+
+#: dashboard/src/components/VariantEditor.vue:371
+#, python-brace-format
+msgid "Every variant of {0} reads as Low stock at or below this number. Nobody is notified."
+msgstr "Toutes les variantes de {0} s'affichent en stock faible à ce nombre ou en dessous. Personne n'est averti."
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Low stock at {0}"
+msgstr "Stock faible chez {0}"
+
+#: commera/push.py:95
+#, python-brace-format
+msgid "New order at {0}"
+msgstr "Nouvelle commande chez {0}"
+
+#: commera/automation/compat.py:53
+msgid "Only a System Manager can create or change automations on this version of Frappe."
+msgstr "Seul un System Manager peut créer ou modifier des automatisations sur cette version de Frappe."
+
+#: commera/push.py:96
+#, python-brace-format
+msgid "Order cancelled at {0}"
+msgstr "Commande annulée chez {0}"
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Out of stock at {0}"
+msgstr "Rupture de stock chez {0}"
+
+#: dashboard/src/components/OptionRows.vue:228
+msgid "Pick or type to create new"
+msgstr "Choisissez ou saisissez pour créer"
+
+#: commera/push.py:97
+#, python-brace-format
+msgid "Return received at {0}"
+msgstr "Retour reçu chez {0}"
+
+#: dashboard/src/components/VariantEditor.vue:338
+#: dashboard/src/ia/productActions.js:28 dashboard/src/ia/productActions.js:84
+msgid "Set low-stock level"
+msgstr "Définir le seuil de stock faible"
+
+#. Description of the 'Device' (Data) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:28
+msgid "The Commera Push Device's name. A dead device is deleted, so this is not a link."
+msgstr "Le nom de l'appareil Commera Push. Un appareil périmé est supprimé : ce champ n'est donc pas un lien."
+
+#: commera/push.py:104
+#, python-brace-format
+msgid "{0} left · {1}"
+msgstr "{0} en stock · {1}"
+
+#: dashboard/src/components/VariantEditor.vue:352
+#, python-brace-format
+msgid "{0} reads as Low stock at or below this number. Nobody is notified."
+msgstr "{0} s'affiche en stock faible à ce nombre ou en dessous. Personne n'est averti."

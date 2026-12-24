@@ -29059,7 +29059,7 @@ msgstr "Unbekannte E-Mail-Vorlage: {0}"
 
 #: commera/order_export.py:58
 msgid "UOM"
-msgstr "Maßeinheit"
+msgstr "Masseinheit"
 
 #. Label of a Attach field in DocType 'Commera Product Block'
 #: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:40
@@ -29198,7 +29198,7 @@ msgstr "Nur die dafür ausgewählten Produkte"
 
 #: commera/webshop_catalog/fields.py:63
 msgid "Off: the shop sells every product but those reserved for other shops."
-msgstr "Aus: Der Shop verkauft alle Produkte außer denen, die anderen Shops vorbehalten sind."
+msgstr "Aus: Der Shop verkauft alle Produkte ausser denen, die anderen Shops vorbehalten sind."
 
 #: commera/webshop_catalog/fields.py
 msgid "Off: what is bought with the product, then its category, completes the picks."
@@ -38964,7 +38964,7 @@ msgstr "Sie haben bereits mit der Nummer {0} bestellt. Bitte geben Sie eine ande
 #: commera/themes/commera_standard/components/macros/quote_status.html:14
 msgctxt "State of a quote that nobody can accept any more"
 msgid "Closed"
-msgstr "Abgeschlossen"
+msgstr "Geschlossen"
 
 #: commera/themes/commera_standard/components/quote_page.html:137
 msgid "This quote is closed"
@@ -40472,7 +40472,7 @@ msgstr "Wählen Sie die Rundung aus der Liste."
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Choose what goes in it"
-msgstr "Wählen Sie den Inhalt."
+msgstr "Wählen Sie den Inhalt"
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Close the link"
@@ -40684,11 +40684,11 @@ msgstr "Gruppe {0}"
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Holds what you pay: no link"
-msgstr "Enthält, was ich zahle: kein Link"
+msgstr "Enthält Ihre Einkaufspreise: kein Link"
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "I add to what I pay"
-msgstr "Ich schlage auf, was ich zahle"
+msgstr "Aufschlag auf meinen Einkaufspreis"
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "I keep"
@@ -40751,11 +40751,11 @@ msgstr "Die Adresse antwortet nicht mehr. Der Besitzer kann eine neue vergeben."
 
 #: commera/themes/commera_standard/pages/account/catalogue_feeds.html
 msgid "Its address stops at once, and its file goes."
-msgstr "Die Adresse stoppt sofort, und die Datei wird entfernt."
+msgstr "Die Adresse gilt sofort nicht mehr, und die Datei wird entfernt."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Its file goes, and its link stops at once."
-msgstr "Die Datei wird entfernt, und der Link stoppt sofort."
+msgstr "Die Datei wird entfernt, und der Link gilt sofort nicht mehr."
 
 #: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
 msgid "JSON"
@@ -41390,11 +41390,11 @@ msgstr "Herausgenommen"
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "The address you gave stops at once, and another one takes its place."
-msgstr "Die Adresse, die Sie angegeben haben, stoppt sofort, und eine andere übernimmt ihren Platz."
+msgstr "Die Adresse, die Sie weitergegeben haben, gilt sofort nicht mehr, und eine andere tritt an ihre Stelle."
 
 #: commera/themes/commera_standard/pages/account/catalogue_feeds.html
 msgid "The address you gave stops at once: whoever reads it needs the new one."
-msgstr "Die Adresse, die Sie angegeben haben, stoppt sofort: wer sie liest, braucht die neue."
+msgstr "Die Adresse, die Sie weitergegeben haben, gilt sofort nicht mehr: Wer sie liest, braucht die neue."
 
 #: dashboard/src/components/customer/CustomerCataloguesCard.vue
 msgid "The catalogues are closed for the whole shop: Settings, Wholesale."
@@ -41468,7 +41468,7 @@ msgstr "Die Produkte"
 
 #: commera/templates/reseller_catalogues/paper.html
 msgid "The sheet up to date,"
-msgstr "Das Blatt ist aktuell,"
+msgstr "Das aktuelle Blatt,"
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 msgid "The shop closed your access to catalogues."
@@ -41683,7 +41683,7 @@ msgstr "Was unter {0} liegt"
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "What it makes"
-msgstr "Was es herstellt"
+msgstr "Was dabei herauskommt"
 
 #: commera/commera_b2b/reseller_catalogues/pages.py
 msgid "What you add to our prices"
@@ -41748,7 +41748,7 @@ msgstr "Sie haben dieser Adresse in 24 Stunden bereits {0} Mal geschrieben."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "You can leave this page, it will be here."
-msgstr "Sie können diese Seite verlassen, er bleibt hier."
+msgstr "Sie können diese Seite verlassen, der Katalog bleibt hier."
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 #, python-brace-format
@@ -41792,16 +41792,16 @@ msgstr "Ihre Auswahl hat zu viele Einträge. Nehmen Sie Kategorien statt einzeln
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Your feed is being made: it answers in a moment."
-msgstr "Ihr Feed wird erstellt: er antwortet gleich."
+msgstr "Ihr Feed wird erstellt: Er ist gleich verfügbar."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Your links and your feeds no longer answer."
-msgstr "Ihre Links und Feeds antworten nicht mehr."
+msgstr "Ihre Links und Feeds funktionieren nicht mehr."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 #, python-brace-format
 msgid "Your links and your feeds stopped answering on {0}."
-msgstr "Ihre Links und Feeds antworten seit {0} nicht mehr."
+msgstr "Ihre Links und Feeds funktionieren seit dem {0} nicht mehr."
 
 #: commera/commera_b2b/reseller_catalogues/pages.py
 msgid "Your logo, your colours, your contact details"
@@ -42224,7 +42224,7 @@ msgstr "Melden Sie sich an, um Ihre Preise zu sehen"
 
 #: commera/quick_order.py:126
 msgid "Something went wrong. Try again."
-msgstr "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut."
+msgstr "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
 
 #: commera/quick_order.py:123
 #: commera/themes/commera_standard/pages/quick_order.html:25
@@ -42246,7 +42246,7 @@ msgstr "Sie bestellen als Besucher: Die angezeigten Preise sind die Preise des S
 #: commera/quick_order.py:120
 #, python-brace-format
 msgid "{0} lines at most per send: nothing was added. Send in parts."
-msgstr "Höchstens {0} Zeilen pro Sendung: Es wurde nichts hinzugefügt. Bitte in Teilen senden."
+msgstr "Höchstens {0} Zeilen auf einmal: Es wurde nichts hinzugefügt. Bitte in mehreren Teilen senden."
 
 #: commera/quick_order.py:130
 #, python-brace-format
@@ -42277,3 +42277,94 @@ msgstr "Einheitsgrösse"
 #: commera/commera_ecommerce/customizations.py:281
 msgid "The shop lists the product in each of these collections."
 msgstr "Der Shop führt den Artikel in jeder dieser Kollektionen auf."
+
+#: commera/catalog/products.py:430
+msgid "Choose variants of this product."
+msgstr "Wählen Sie Varianten dieses Produkts."
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:66
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:541
+msgid "Commera Push Device"
+msgstr "Commera-Push-Gerät"
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:86
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:557
+msgid "Commera Push Log"
+msgstr "Commera-Push-Protokoll"
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:63
+msgid "Dead"
+msgstr "Ungültig"
+
+#: dashboard/src/components/VariantEditor.vue:371
+#, python-brace-format
+msgid "Every variant of {0} reads as Low stock at or below this number. Nobody is notified."
+msgstr "Jede Variante von {0} erscheint als «Knapper Bestand», wenn der Bestand bei dieser Zahl oder darunter liegt. Niemand wird benachrichtigt."
+
+#. Label of the low_stock (Check) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:48
+msgid "Low Stock"
+msgstr "Knapper Bestand"
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Low stock at {0}"
+msgstr "Knapper Bestand bei {0}"
+
+#: commera/push.py:95
+#, python-brace-format
+msgid "New order at {0}"
+msgstr "Neue Bestellung bei {0}"
+
+#: commera/automation/compat.py:53
+msgid "Only a System Manager can create or change automations on this version of Frappe."
+msgstr "Nur ein System Manager kann Automatisierungen in dieser Version von Frappe erstellen oder ändern."
+
+#: commera/push.py:96
+#, python-brace-format
+msgid "Order cancelled at {0}"
+msgstr "Bestellung storniert bei {0}"
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Out of stock at {0}"
+msgstr "Nicht auf Lager bei {0}"
+
+#: dashboard/src/components/OptionRows.vue:228
+msgid "Pick or type to create new"
+msgstr "Wählen oder neu eingeben"
+
+#. Label of the platform (Select) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:30
+msgid "Platform"
+msgstr "Plattform"
+
+#: commera/push.py:97
+#, python-brace-format
+msgid "Return received at {0}"
+msgstr "Rücksendung eingegangen bei {0}"
+
+#: dashboard/src/components/VariantEditor.vue:338
+#: dashboard/src/ia/productActions.js:28 dashboard/src/ia/productActions.js:84
+msgid "Set low-stock level"
+msgstr "Niedrigbestand-Grenze festlegen"
+
+#. Description of the 'Device' (Data) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:28
+msgid "The Commera Push Device's name. A dead device is deleted, so this is not a link."
+msgstr "Name des Commera-Push-Geräts. Ein ungültiges Gerät wird gelöscht, daher ist dies kein Link."
+
+#: commera/push.py:104
+#, python-brace-format
+msgid "{0} left · {1}"
+msgstr "{0} übrig · {1}"
+
+#: dashboard/src/components/VariantEditor.vue:352
+#, python-brace-format
+msgid "{0} reads as Low stock at or below this number. Nobody is notified."
+msgstr "{0} erscheint als «Knapper Bestand», wenn der Bestand bei dieser Zahl oder darunter liegt. Niemand wird benachrichtigt."

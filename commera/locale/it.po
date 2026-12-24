@@ -39006,7 +39006,7 @@ msgstr "Ha già ordinato con il numero {0}. Ne inserisca un altro."
 #: commera/themes/commera_standard/components/macros/quote_status.html:14
 msgctxt "State of a quote that nobody can accept any more"
 msgid "Closed"
-msgstr "Concluso"
+msgstr "Chiuso"
 
 #: commera/themes/commera_standard/components/quote_page.html:137
 msgid "This quote is closed"
@@ -39258,7 +39258,7 @@ msgstr "Viene registrato come anticipo del cliente: lo si usi su un'altra fattur
 
 #: commera/invoice_payments.py
 msgid "{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit note is still open: use it on another invoice or refund it."
-msgstr "{0} di quanto arrivato tramite {1} per la fattura {2} è già stato restituito dalla o dalle note di credito {3}. La nota o le note di credito restano aperte: le utilizzi su un'altra fattura oppure le rimborsi."
+msgstr "{0} di quanto arrivato tramite {1} per la fattura {2} è già stato restituito con le note di credito: {3}. Le note di credito restano aperte: si possono usare su un'altra fattura oppure rimborsare."
 
 #: commera/doc_events/delivery_note.py
 msgid "Cancel the credit note {0} first: it was written for the pieces of this return."
@@ -40091,7 +40091,7 @@ msgstr "La cassa non ha informato questo acquirente che il negozio potrebbe scri
 
 #: commera/commera_ecommerce/customizations.py:536
 msgid "The checkout told this buyer that the shop may write to them, and that they may refuse."
-msgstr "La cassa ha informato questo acquirente che il negozio potrebbe scrivergli e che può rifiutare."
+msgstr "La cassa ha informato questo acquirente che il negozio può scrivergli e che può rifiutare."
 
 #: commera/automation/follow_ups.py:59
 msgid "The order has no email address."
@@ -40326,7 +40326,7 @@ msgstr "Un catalogo è ancora in fase di creazione. Attenda che sia terminato."
 #: commera/themes/commera_standard/pages/account/catalogues.html
 #, python-brace-format
 msgid "A catalogue stays here {0} days. « Make it again », in the menu « … », takes the prices of the day."
-msgstr "Un catalogo resta disponibile qui per {0} giorni. « Rifaccia », nel menu « … », riprende i prezzi del giorno."
+msgstr "Un catalogo resta disponibile qui per {0} giorni. « Rifai », nel menu « … », riprende i prezzi del giorno."
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "A few seconds."
@@ -40387,7 +40387,7 @@ msgstr "Accesso ripristinato"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Add a product: name or reference"
-msgstr "Aggiunga un prodotto: nome o riferimento"
+msgstr "Aggiungi un prodotto: nome o riferimento"
 
 #: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
 msgid "Address Given On"
@@ -40429,7 +40429,7 @@ msgstr "Ne chieda uno nuovo a chi gliel'ha dato."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Ask why"
-msgstr "Chieda il motivo"
+msgstr "Chiedi il motivo"
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 msgid "At the foot of each page"
@@ -40481,15 +40481,15 @@ msgstr "Categoria o marchio"
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Change the choice"
-msgstr "Modifichi la scelta"
+msgstr "Modifica la scelta"
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Change the link"
-msgstr "Cambi il link"
+msgstr "Cambia il link"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Change the name"
-msgstr "Cambi il nome"
+msgstr "Cambia il nome"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Check the preview, then import."
@@ -40497,15 +40497,15 @@ msgstr "Controlli l'anteprima, poi importi."
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "Choose a brand"
-msgstr "Scelga un marchio"
+msgstr "Scegli un marchio"
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "Choose a category"
-msgstr "Scelga una categoria"
+msgstr "Scegli una categoria"
 
 #: commera/themes/commera_standard/pages/account/catalogue_brand.html
 msgid "Choose a logo"
-msgstr "Scelga un logo"
+msgstr "Scegli un logo"
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 msgid "Choose at least one category, one brand or one product."
@@ -40588,7 +40588,7 @@ msgstr "Immagine di copertina"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Create the feed"
-msgstr "Crei il feed"
+msgstr "Crea il feed"
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Create the link"
@@ -40690,7 +40690,7 @@ msgstr "A colori"
 
 #: commera/themes/commera_standard/pages/account/catalogue_feeds.html
 msgid "Give a new address"
-msgstr "Dia un nuovo indirizzo"
+msgstr "Assegna un nuovo indirizzo"
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 msgid "Give it a name."
@@ -40786,11 +40786,11 @@ msgstr "L'indirizzo non risponde più. Il suo proprietario può darne uno nuovo.
 
 #: commera/themes/commera_standard/pages/account/catalogue_feeds.html
 msgid "Its address stops at once, and its file goes."
-msgstr "Il suo indirizzo si ferma subito e il suo file viene tolto."
+msgstr "Il suo indirizzo smette subito di funzionare e il suo file viene tolto."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Its file goes, and its link stops at once."
-msgstr "Il file viene tolto e il link si ferma subito."
+msgstr "Il file viene tolto e il link smette subito di funzionare."
 
 #: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
 msgid "JSON"
@@ -40892,16 +40892,16 @@ msgstr "Crei un catalogo a suo nome con i nostri prodotti: un PDF per i suoi cli
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Make it again"
-msgstr "Rifaccia"
+msgstr "Rifai"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgctxt "A PDF"
 msgid "Make the catalogue"
-msgstr "Crei il catalogo"
+msgstr "Crea il catalogo"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Make the file"
-msgstr "Crei il file"
+msgstr "Crea il file"
 
 #: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
 msgid "Making It"
@@ -41066,7 +41066,7 @@ msgstr "Nessun prodotto ha questo nome o questo riferimento."
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "No product with a price for you yet."
-msgstr "Nessun prodotto con un prezzo per lei ancora."
+msgstr "Ancora nessun prodotto con un prezzo per Lei."
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "None: the same margin for every product."
@@ -41086,7 +41086,7 @@ msgstr "Numero del motivo"
 
 #: commera/themes/commera_standard/sections/main_product.json
 msgid "Offer the product sheet as a PDF"
-msgstr "Offra la scheda prodotto come PDF"
+msgstr "Offrire la scheda prodotto in PDF"
 
 #: dashboard/src/components/neo/WholesaleGroupDrawer.vue
 msgid "One customer is cut off on their own page."
@@ -41098,7 +41098,7 @@ msgstr "Un'eccezione per cliente: senza, decide il riquadro del suo gruppo."
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "One line per variant. Also: barcode, description, weight, other pictures."
-msgstr "Una riga per variante. Anche: codice a barre, descrizione, peso, altre immagini."
+msgstr "Una riga per variante. Inoltre: codice a barre, descrizione, peso, altre immagini."
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 #, python-brace-format
@@ -41140,7 +41140,7 @@ msgstr "Link aperti"
 
 #: commera/templates/reseller_catalogues/mail.html
 msgid "Open the catalogue"
-msgstr "Apra il catalogo"
+msgstr "Apri il catalogo"
 
 #: dashboard/src/components/settings/ResellerCataloguesSettings.vue
 msgid "Open the group"
@@ -41253,7 +41253,7 @@ msgstr ""
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Put back what I took out"
-msgstr "Rimetta ciò che ho tolto"
+msgstr "Rimetti ciò che ho tolto"
 
 #: commera/themes/commera_standard/pages/account/catalogue_feeds.html
 msgctxt "A feed, by a shop"
@@ -41413,11 +41413,11 @@ msgstr "Variante di attributo di stile (un prodotto del negozio), gruppo articol
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgctxt "A product, of a catalogue"
 msgid "Take out"
-msgstr "Tolga"
+msgstr "Togli"
 
 #: commera/themes/commera_standard/pages/account/catalogue_brand.html
 msgid "Take the logo off"
-msgstr "Tolga il logo"
+msgstr "Togli il logo"
 
 #: commera/commera_b2b/doctype/commera_catalogue_choice/commera_catalogue_choice.json
 msgid "Taken Out"
@@ -41425,11 +41425,11 @@ msgstr "Tolto"
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "The address you gave stops at once, and another one takes its place."
-msgstr "L'indirizzo che ha dato si ferma subito e ne prende il posto un altro."
+msgstr "L'indirizzo che ha dato smette subito di funzionare e un altro ne prende il posto."
 
 #: commera/themes/commera_standard/pages/account/catalogue_feeds.html
 msgid "The address you gave stops at once: whoever reads it needs the new one."
-msgstr "L'indirizzo che ha dato si ferma subito: chi lo legge ha bisogno del nuovo."
+msgstr "L'indirizzo che ha dato smette subito di funzionare: chi lo legge ha bisogno di quello nuovo."
 
 #: dashboard/src/components/customer/CustomerCataloguesCard.vue
 msgid "The catalogues are closed for the whole shop: Settings, Wholesale."
@@ -41718,7 +41718,7 @@ msgstr "Cosa c'è sotto {0}"
 
 #: commera/themes/commera_standard/pages/account/catalogue_margins.html
 msgid "What it makes"
-msgstr "Cosa crea"
+msgstr "Che cosa ne risulta"
 
 #: commera/commera_b2b/reseller_catalogues/pages.py
 msgid "What you add to our prices"
@@ -41783,7 +41783,7 @@ msgstr "Ha già scritto a questo indirizzo {0} volte in 24 ore."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "You can leave this page, it will be here."
-msgstr "Può lasciare questa pagina, sarà qui."
+msgstr "Può lasciare questa pagina, il catalogo resterà qui."
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 #, python-brace-format
@@ -41827,16 +41827,16 @@ msgstr "La sua scelta ha troppe voci. Scelga categorie anziché singoli prodotti
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "Your feed is being made: it answers in a moment."
-msgstr "Il suo feed è in creazione: risponderà tra un momento."
+msgstr "Il suo feed è in creazione: sarà disponibile tra un momento."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 msgid "Your links and your feeds no longer answer."
-msgstr "I suoi link e i suoi feed non rispondono più."
+msgstr "I suoi link e i suoi feed non funzionano più."
 
 #: commera/themes/commera_standard/pages/account/catalogues.html
 #, python-brace-format
 msgid "Your links and your feeds stopped answering on {0}."
-msgstr "I suoi link e i suoi feed hanno smesso di rispondere il {0}."
+msgstr "I suoi link e i suoi feed non funzionano più dal {0}."
 
 #: commera/commera_b2b/reseller_catalogues/pages.py
 msgid "Your logo, your colours, your contact details"
@@ -42204,7 +42204,7 @@ msgstr "Inserisca almeno una quantità."
 
 #: commera/quick_order.py:125
 msgid "Leave full screen"
-msgstr "Esci da schermo intero"
+msgstr "Esci dallo schermo intero"
 
 #: commera/themes/commera_standard/pages/quick_order.html:148
 msgid "List prices. Discounts and tax: at the cart."
@@ -42222,7 +42222,7 @@ msgstr "cella successiva"
 #: commera/quick_order.py:102
 #, python-brace-format
 msgid "No item carries the code {0}."
-msgstr "Nessun articolo porta il codice {0}."
+msgstr "Nessun articolo ha il codice {0}."
 
 #: commera/quick_order.py:101
 #, python-brace-format
@@ -42249,7 +42249,7 @@ msgstr "Riprendere l'inserimento di {0} ({1} righe, {2} pezzi)?"
 
 #: commera/themes/commera_standard/pages/quick_order.html:74
 msgid "send everything"
-msgstr "Invii tutto"
+msgstr "invia tutto"
 
 #: commera/quick_order.py:103
 msgid "Several items carry this reference: give the name or the colour."
@@ -42266,7 +42266,7 @@ msgstr "Qualcosa non ha funzionato. Riprovi."
 #: commera/quick_order.py:123
 #: commera/themes/commera_standard/pages/quick_order.html:25
 msgid "Start again"
-msgstr "Ricominci"
+msgstr "Ricomincia"
 
 #: commera/quick_order.py:64
 msgid "The quick order is not available in this shop."
@@ -42292,7 +42292,7 @@ msgstr "{0} prezzo di listino"
 
 #: commera/quick_order.py:100
 msgid "↵ open the grid"
-msgstr "↵ apre la griglia"
+msgstr "↵ apri la griglia"
 
 #: commera/automation/follow_up_steps.py:132
 #, python-brace-format
@@ -42314,3 +42314,94 @@ msgstr "Taglia unica"
 #: commera/commera_ecommerce/customizations.py:281
 msgid "The shop lists the product in each of these collections."
 msgstr "Il negozio elenca il prodotto in ciascuna di queste collezioni."
+
+#: commera/catalog/products.py:430
+msgid "Choose variants of this product."
+msgstr "Occorre scegliere le varianti di questo prodotto."
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:66
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:541
+msgid "Commera Push Device"
+msgstr "Dispositivo push Commera"
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:86
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:557
+msgid "Commera Push Log"
+msgstr "Registro push Commera"
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:63
+msgid "Dead"
+msgstr "Non valido"
+
+#: dashboard/src/components/VariantEditor.vue:371
+#, python-brace-format
+msgid "Every variant of {0} reads as Low stock at or below this number. Nobody is notified."
+msgstr "Ogni variante di {0} risulta Scorta bassa a questo numero o al di sotto. Nessuno viene avvisato."
+
+#. Label of the low_stock (Check) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:48
+msgid "Low Stock"
+msgstr "Scorta bassa"
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Low stock at {0}"
+msgstr "Scorta bassa presso {0}"
+
+#: commera/push.py:95
+#, python-brace-format
+msgid "New order at {0}"
+msgstr "Nuovo ordine presso {0}"
+
+#: commera/automation/compat.py:53
+msgid "Only a System Manager can create or change automations on this version of Frappe."
+msgstr "Solo un System Manager può creare o modificare le automazioni in questa versione di Frappe."
+
+#: commera/push.py:96
+#, python-brace-format
+msgid "Order cancelled at {0}"
+msgstr "Ordine annullato presso {0}"
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Out of stock at {0}"
+msgstr "Esaurito presso {0}"
+
+#: dashboard/src/components/OptionRows.vue:228
+msgid "Pick or type to create new"
+msgstr "Scegliere o digitare per crearne uno nuovo"
+
+#. Label of the platform (Select) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:30
+msgid "Platform"
+msgstr "Piattaforma"
+
+#: commera/push.py:97
+#, python-brace-format
+msgid "Return received at {0}"
+msgstr "Reso ricevuto presso {0}"
+
+#: dashboard/src/components/VariantEditor.vue:338
+#: dashboard/src/ia/productActions.js:28 dashboard/src/ia/productActions.js:84
+msgid "Set low-stock level"
+msgstr "Imposta la soglia di scorta bassa"
+
+#. Description of the 'Device' (Data) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:28
+msgid "The Commera Push Device's name. A dead device is deleted, so this is not a link."
+msgstr "Il nome del dispositivo Commera Push. Un dispositivo non valido viene eliminato, quindi questo campo non è un collegamento."
+
+#: commera/push.py:104
+#, python-brace-format
+msgid "{0} left · {1}"
+msgstr "Scorta residua: {0} · {1}"
+
+#: dashboard/src/components/VariantEditor.vue:352
+#, python-brace-format
+msgid "{0} reads as Low stock at or below this number. Nobody is notified."
+msgstr "{0} risulta Scorta bassa a questo numero o al di sotto. Nessuno viene avvisato."
