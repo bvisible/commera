@@ -662,6 +662,9 @@ neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
 # « Bring back »). Upstream has no such hook.
 neoffice_refuses_messages = ["commera.message_rules.refuses"]
 
+# The reviews the shop asked for, so that another app does not ask again after the same delivery.
+neoffice_review_asked = ["commera.automation.follow_ups.asked_for_a_review"]
+
 # The gear of the website space (neoffice_theme's settings window) leads to the shop's
 # product list settings.
 neoffice_document_settings_sections = ["commera.neoffice_settings.document_settings_sections"]

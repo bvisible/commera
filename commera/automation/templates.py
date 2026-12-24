@@ -68,7 +68,7 @@ def build_follow_up_7_14_21(user: str) -> dict:
 		build_wait("wait_one_week", 7),
 		build_follow_up("check_in"),
 		build_wait("wait_two_weeks", 7),
-		build_follow_up("review"),
+		build_follow_up("review", asks_for_review=1),  # //// Neoffice — one for each delivery
 		build_wait("wait_three_weeks", 7),
 		build_follow_up("go_with", button_url="/products", unless_ordered_since=1),
 	)
@@ -112,7 +112,7 @@ def build_post_delivery_review_request(user: str) -> dict:
 			},
 			# //// Neoffice — upstream wrote to anyone, without a link to unsubscribe, and opened the list of products: now
 			# //// the page of the product, for a buyer who was told that they may refuse (follow_ups.py).
-			{"idx": 2, **build_follow_up("review")},
+			{"idx": 2, **build_follow_up("review", asks_for_review=1)},
 		],
 	}
 

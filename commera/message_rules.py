@@ -1,12 +1,14 @@
 # //// Neoffice — added file (no upstream equivalent)
 """Before the shop writes to a person by itself, it asks the other apps; before they do, they ask the shop.
-Each app answers for itself, by the hook below. Upstream knows the shop's own refusals alone."""
+Each app answers for itself, by the hooks below. Upstream knows the shop's own emails and refusals alone."""
 
 import frappe
 from frappe.utils import cstr
 
 # (customer, address) -> True when that person refused the messages this app sends by itself.
 REFUSES = "neoffice_refuses_messages"
+# (customer, address, since) -> True when this app asked that person for a review after this moment.
+REVIEW_ASKED = "neoffice_review_asked"
 
 
 def ask_the_others(hook: str, **about) -> bool:

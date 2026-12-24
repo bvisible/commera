@@ -162,6 +162,7 @@ def catalogue() -> dict:
 				"button_url",
 				"unless_ordered_since",
 				"only_to_buy_again",
+				"asks_for_review",
 			],
 			types={
 				"subject": "string",
@@ -171,6 +172,7 @@ def catalogue() -> dict:
 				"button_url": "string",
 				"unless_ordered_since": "boolean",
 				"only_to_buy_again": "boolean",
+				"asks_for_review": "boolean",
 			},
 			labels={
 				"subject": _("Subject"),
@@ -180,6 +182,7 @@ def catalogue() -> dict:
 				"button_url": _("Button URL (empty: the page of the product)"),
 				"unless_ordered_since": _("Only if the buyer has not ordered since"),
 				"only_to_buy_again": _("Only for products not bought again and still for sale"),
+				"asks_for_review": _("Asks for a review (one for each delivery)"),
 			},
 			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
 		),

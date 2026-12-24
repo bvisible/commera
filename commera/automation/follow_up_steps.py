@@ -120,6 +120,12 @@ class SendFollowUpEmail(AutomationAction):
 			"label": "Only for products not bought again and still for sale",
 			"fieldtype": "Check",
 		},
+		{
+			"fieldname": "asks_for_review",
+			"label": "Asks for a review",
+			"fieldtype": "Check",
+			"description": "Leaves only if no other message has asked for one since the delivery.",
+		},
 	]
 
 	def validate(self, params: dict, doctype: str):
@@ -186,6 +192,8 @@ def skipped(reason: str, recipient: str = "") -> dict:
 
 def send(order, params: dict, context: dict, *, automation: str, step: str, outputs: dict) -> dict:
 	"""One email of one automation for one order, at most once."""
+	from commera.notifications import get_order_recipient
+
 	if follow_ups.was_sent(order.name, automation, step):
 		return skipped("already_sent")
 	# Waiting for an approval, or held until its transfer arrives: this email does not leave, the next ones may.
@@ -193,6 +201,9 @@ def send(order, params: dict, context: dict, *, automation: str, step: str, outp
 		return skipped("not_confirmed")
 	if cint(params.get("unless_ordered_since")) and follow_ups.bought_since(order):
 		return skipped("ordered_again")
+	asks_for_review = cint(params.get("asks_for_review"))
+	if asks_for_review and follow_ups.is_review_asked(order, get_order_recipient(order)):
+		return skipped("review_asked")
 	items = follow_ups.chosen_items(order, outputs)
 	if cint(params.get("only_to_buy_again")):
 		items, reason = follow_ups.items_to_buy_again(order, items)
@@ -206,6 +217,8 @@ def send(order, params: dict, context: dict, *, automation: str, step: str, outp
 	result = execute_store_email(SendFollowUpEmail.label, order, copy, context, render)
 	if result["status"] == "Sent" and not frappe.flags.get("in_automation_trial"):
 		follow_ups.mark_sent(order.name, automation, step)
+		if asks_for_review:
+			follow_ups.mark_review_asked(order.name)
 	return result
 
 

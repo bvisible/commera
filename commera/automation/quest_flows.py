@@ -27,6 +27,8 @@ from commera.automation.templates import TEMPLATES_BY_ID, list_automation_templa
 
 RECOVERY_TRIGGER = "commera_abandoned_cart"
 DAY = 24 * 60
+# A box ticked, as the editor writes it: it shows no choice at all for `True`.
+YES = 1
 # Why a waiting reminder ended: kept in the run as written, said in the reader's language by `runs`.
 WAIT_ENDED = "The checkout no longer waits for its reminder."
 WAIT_ENDED_BY_ORDER = "An order was placed."
@@ -294,29 +296,29 @@ def follow_up_7_14_21(user: str) -> tuple[list[dict], list]:
 		wait(7 * DAY),
 		follow_up("check_in"),
 		wait(7 * DAY, again=True),
-		follow_up("review"),
+		follow_up("review", asks_for_review=YES),
 		wait(7 * DAY, again=True),
-		follow_up("go_with", button_url="/products", unless_ordered_since=True),
+		follow_up("go_with", button_url="/products", unless_ordered_since=YES),
 	)
 
 
 def follow_up_30_60_90(user: str) -> tuple[list[dict], list]:
 	return after_an_order(
 		wait(30 * DAY),
-		follow_up("still_happy", unless_ordered_since=True),
+		follow_up("still_happy", unless_ordered_since=YES),
 		wait(30 * DAY, again=True),
-		follow_up("next_time", button_url="/products", unless_ordered_since=True),
+		follow_up("next_time", button_url="/products", unless_ordered_since=YES),
 		wait(30 * DAY, again=True),
-		follow_up("been_a_while", button_url="/products", unless_ordered_since=True),
+		follow_up("been_a_while", button_url="/products", unless_ordered_since=YES),
 	)
 
 
 def restock_reminder(user: str) -> tuple[list[dict], list]:
-	return after_an_order(wait(30 * DAY), follow_up("restock", only_to_buy_again=True))
+	return after_an_order(wait(30 * DAY), follow_up("restock", only_to_buy_again=YES))
 
 
 def post_delivery_review(user: str) -> tuple[dict, list]:
-	return on_store_event(follow_ups.HANDED_OVER), [wait(5 * DAY), follow_up("review")]
+	return on_store_event(follow_ups.HANDED_OVER), [wait(5 * DAY), follow_up("review", asks_for_review=YES)]
 
 
 def win_back(user: str) -> tuple[dict, list]:
@@ -331,7 +333,7 @@ def win_back(user: str) -> tuple[dict, list]:
 			button_label=_("Browse new arrivals"),
 			button_url="/products",
 			audience=AUDIENCE_SUBSCRIBERS,
-			unless_ordered_since=True,
+			unless_ordered_since=YES,
 		),
 	]
 

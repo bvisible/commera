@@ -1,9 +1,11 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A refusal said to one app holds for all of them: the shop asks the others before it writes, and answers them."""
+"""A refusal said to one app holds for all of them, and one review is asked after one delivery, whoever asks: the shop
+asks the others before it writes, and answers them."""
 
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import add_to_date
 
 from commera import message_rules
 from commera.abandoned_checkout.recovery import (
@@ -11,7 +13,9 @@ from commera.abandoned_checkout.recovery import (
 	get_suppression_reason,
 	unsubscribe_recovery_email,
 )
+from commera.automation import follow_up_steps, follow_ups, quest_flows, templates
 from commera.b2b import quote_reminders
+from commera.plugin_events import fire_event
 from commera.tests.test_follow_ups import FollowUpCase
 
 ANOTHER_APP = "zz_another_app.answers"
@@ -122,5 +126,78 @@ class TestWhatTheShopAnswers(MessageRulesCase):  # role-check: ok asked by the j
 			{"doctype": "Email Unsubscribe", "email": order.contact_email, "global_unsubscribe": 1}
 		).insert(ignore_permissions=True)
 
-		self.assertTrue(message_rules.refuses(order.customer))
+		self.assertTrue(message_rules.refuses(order.customer, order.contact_email))
 		self.assertTrue(message_rules.refuses(address=order.contact_email))
+
+
+class TestOneReviewForOneDelivery(MessageRulesCase):  # role-check: ok a background job sends these emails
+	def ask_for_a_review(self, order, automation="zz-automation"):
+		asks = {**follow_ups.texts()["review"], "asks_for_review": True}
+		return follow_up_steps.send(order, asks, {}, automation=automation, step="step_1", outputs={})
+
+	def test_two_automations_ask_once(self):
+		order, other = self.make_order(), self.make_order()
+
+		self.assertEqual(self.ask_for_a_review(order)["status"], "Sent")
+		again = self.ask_for_a_review(order, automation="zz-another")
+
+		self.assertEqual(again["status"], "Skipped")
+		self.assertIn("already asked", again["detail"])
+		self.assertEqual(self.send(order, step="step_2")["status"], "Sent")
+		self.assertEqual(self.ask_for_a_review(other)["status"], "Sent")
+
+	def test_nothing_is_asked_once_another_app_did_since_the_delivery(self):
+		order = self.make_order()
+		fire_event("order_delivered", "Sales Order", order.name)
+		delivered = follow_ups.handed_over_on(order.name)
+		asked = [add_to_date(delivered, days=-1)]
+		self.another_app(message_rules.REVIEW_ASKED, lambda customer, address, since: asked[0] > since)
+
+		asked[0] = add_to_date(delivered, days=1)
+		self.assertEqual(self.ask_for_a_review(order)["status"], "Skipped")
+		asked[0] = add_to_date(delivered, days=-1)
+		self.assertEqual(self.ask_for_a_review(order)["status"], "Sent")
+
+	def test_a_review_asked_as_a_trial_was_not(self):
+		order = self.make_order()
+		with patch.dict(frappe.flags, {"in_automation_trial": True}):
+			self.ask_for_a_review(order)
+
+		self.assertEqual(self.ask_for_a_review(order)["status"], "Sent")
+
+	def test_the_shop_says_whom_it_asked(self):
+		self.assertIn(
+			"commera.automation.follow_ups.asked_for_a_review", frappe.get_hooks(message_rules.REVIEW_ASKED)
+		)
+		order, other = self.make_order(), self.make_order()
+		before = add_to_date(None, days=-90)
+		self.assertFalse(follow_ups.asked_for_a_review(customer=order.customer, since=before))
+		self.ask_for_a_review(order)
+
+		self.assertTrue(follow_ups.asked_for_a_review(customer=order.customer, since=before))
+		self.assertTrue(follow_ups.asked_for_a_review(address=order.contact_email, since=before))
+		self.assertFalse(
+			follow_ups.asked_for_a_review(customer=order.customer, since=add_to_date(None, minutes=5))
+		)
+		self.assertFalse(
+			follow_ups.asked_for_a_review(customer=other.customer, address=other.contact_email, since=before)
+		)
+		self.assertFalse(follow_ups.asked_for_a_review(since=before))
+
+	def test_every_starter_that_asks_for_a_review_says_so(self):
+		heading = follow_ups.texts()["review"]["heading"]
+		found = 0
+		for build in quest_flows.BUILDERS.values():
+			_trigger, steps = build("zz-merchant@example.com")
+			for step in steps:
+				config = frappe.parse_json(step.get("configJson") or "{}")
+				if config.get("heading") == heading:
+					found += 1
+					self.assertTrue(config["asks_for_review"])
+		for build in (templates.build_follow_up_7_14_21, templates.build_post_delivery_review_request):
+			for action in build("zz-merchant@example.com")["actions"]:
+				params = frappe.parse_json(action["params"])
+				if params.get("heading") == heading:
+					found += 1
+					self.assertTrue(params["asks_for_review"])
+		self.assertEqual(found, 4)
