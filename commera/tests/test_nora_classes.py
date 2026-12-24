@@ -93,6 +93,7 @@ class TestNoraClasses(unittest.TestCase):
 				"settings.save_pay_at_pickup",  # //// Neoffice — an order collected in store may be paid there
 				"swiss_post.cancel_label",  # //// Neoffice — La Poste charges a label
 				"swiss_post.make_label",  # //// Neoffice
+				"takeover.start_takeover",  # //// Neoffice — opens the shop
 			],
 		)
 

@@ -18,6 +18,7 @@ from commera.guest_gates import is_cart_closed
 from commera.localization import get_route_path, url
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
 from commera.shop_themes.theme_resolver import find_theme_file
+from commera.webshop_catalog import takeover
 
 # Frappe 17 removed the Portal (frappe c98c6372): there is no portal menu to mirror there.
 try:
@@ -61,6 +62,8 @@ PAPER_PAGES = {
 
 def shop_account_is_on() -> bool:
 	"""Whether the shop's theme draws an account of its own, which is where the portal's pages move."""
+	if takeover.is_awaited():
+		return False  # the orders are still the old shop's (webshop_catalog/takeover.py)
 	theme = get_render_theme_context()
 	return bool(theme["theme_name"] and find_theme_file(theme["dirs"], ACCOUNT_SHELL))
 

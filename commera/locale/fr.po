@@ -31791,6 +31791,62 @@ msgstr "Votre boutique est en ligne"
 msgid "Your store is ready"
 msgstr "Votre boutique est prête"
 
+#: dashboard/src/data/takeover.js
+msgid "Your shop is being brought over"
+msgstr "Votre boutique est en cours de reprise"
+
+#: dashboard/src/data/takeover.js
+msgid "This takes a few minutes. You can leave this page."
+msgstr "Cela prend quelques minutes. Vous pouvez quitter cette page."
+
+#: dashboard/src/data/takeover.js
+msgid "Your shop was not brought over"
+msgstr "Votre boutique n'a pas été reprise"
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors see no change. Try again, and contact support if it stops again."
+msgstr "Les visiteurs ne voient aucun changement. Réessayez, et contactez le support si cela se reproduit."
+
+#: dashboard/src/data/takeover.js
+msgid "Its product is not in the new shop yet."
+msgstr "Son produit n'est pas encore dans la nouvelle boutique."
+
+#: dashboard/src/data/takeover.js
+msgid "Its {0} products are not in the new shop yet."
+msgstr "Ses {0} produits ne sont pas encore dans la nouvelle boutique."
+
+#: dashboard/src/data/takeover.js
+msgid "Your former shop is still open"
+msgstr "Votre ancienne boutique est toujours ouverte"
+
+#: dashboard/src/data/takeover.js
+msgid "Your former shop has not been brought over"
+msgstr "Votre ancienne boutique n'a pas été reprise"
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors still see the former shop."
+msgstr "Les visiteurs voient encore l'ancienne boutique."
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors see a closed page."
+msgstr "Les visiteurs voient une page fermée."
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Bring my shop over"
+msgstr "Reprendre ma boutique"
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Bring your shop over?"
+msgstr "Reprendre votre boutique ?"
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "The products, categories, addresses and settings of the former shop come into the new one, which then opens to visitors."
+msgstr "Les produits, catégories, adresses et réglages de l'ancienne boutique passent dans la nouvelle, qui s'ouvre ensuite aux visiteurs."
+
+#: dashboard/src/data/takeover.js
+msgid "Try again"
+msgstr "Réessayer"
+
 #: dashboard/src/data/home.js
 msgid "Your shop is offline"
 msgstr "Votre boutique est hors ligne"

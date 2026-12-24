@@ -36439,6 +36439,58 @@ msgstr ""
 msgid "Your store is ready"
 msgstr ""
 
+#: dashboard/src/data/takeover.js
+msgid "Your shop is being brought over"
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "This takes a few minutes. You can leave this page."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Your shop was not brought over"
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors see no change. Try again, and contact support if it stops again."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Its product is not in the new shop yet."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Its {0} products are not in the new shop yet."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Your former shop is still open"
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Your former shop has not been brought over"
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors still see the former shop."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors see a closed page."
+msgstr ""
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Bring my shop over"
+msgstr ""
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Bring your shop over?"
+msgstr ""
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "The products, categories, addresses and settings of the former shop come into the new one, which then opens to visitors."
+msgstr ""
+
 #: dashboard/src/data/home.js
 msgid "Your shop is offline"
 msgstr ""

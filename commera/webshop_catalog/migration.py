@@ -57,6 +57,7 @@ from commera.webshop_catalog import (
 	shop_listing,  # //// Neoffice — see run_steps
 	slug,
 	stock_display,
+	takeover,  # //// Neoffice — see run_steps
 	trust,
 	website_items,
 )
@@ -195,6 +196,9 @@ def run_steps(steps=None, codes=None) -> dict:
 	"""The steps for every published product, or only the named ones: what a Website Item that changes runs."""
 	journal = frappe.local.webshop_migration_journal = get_journal()
 	report = {}
+	opens = codes is None and (not steps or "publication" in steps)  # //// Neoffice
+	if opens:
+		takeover.mark_start(journal)  # //// Neoffice — the shop stays closed until its products are there
 	try:
 		included, left_out = get_included_products(codes)
 		for step in STEPS:
@@ -205,6 +209,9 @@ def run_steps(steps=None, codes=None) -> dict:
 			finally:
 				save_journal(journal)
 				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+		if opens and takeover.mark_end():  # //// Neoffice
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the shop opens on what the steps saved
+			takeover.change_shop()
 	finally:
 		frappe.local.webshop_migration_journal = None
 	# //// Neoffice — several shops: the pages take the shops of their Website Items.
@@ -2030,6 +2037,8 @@ def rollback(steps=None) -> dict:
 		report[step] = UNDO[step](journal)
 		journal.pop(step, None)
 	save_journal(journal)
+	takeover.mark_undone(journal)  # //// Neoffice
+	takeover.change_shop()  # //// Neoffice — the old shop serves its pages again
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the journal and the undo go together
 	return report
 

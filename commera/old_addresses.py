@@ -10,6 +10,7 @@ from frappe.utils import get_url
 from werkzeug.wrappers import Response
 
 from commera.localization.resolver import strip_language_prefix
+from commera.webshop_catalog import takeover
 
 DOCTYPE = "Commera Old Address"
 PAGE = "Style Attribute Variant"
@@ -164,6 +165,8 @@ def serve_the_old_feeds():
 		return
 	path = normalize(request.path)
 	if is_old_feed(path) and path != normalize(NEW_FEED):
+		if takeover.is_serving():
+			return
 		if not (target := get_recorded(path)):
 			return
 		path = normalize(target.split("?")[0])
@@ -203,10 +206,21 @@ class OldAddressRenderer:
 			language, rest = strip_language_prefix(normalize(request.path))
 			if language and (target := find(rest, query)):
 				self.target = f"/{normalize(request.path).split('/')[0]}{target}"
-		return bool(self.target)
+		return bool(self.target) and leads_somewhere(self.target)
 
 	def render(self):
 		return Response(status=301, headers={"Location": self.target})
+
+
+def leads_somewhere(target: str) -> bool:
+	"""Until its shop is taken over, the webshop still serves its addresses and this shop's are closed: only a product the
+	webshop itself moved is followed."""
+	if not takeover.is_serving():
+		return True
+	path = normalize(target.split("?")[0])
+	_language, rest = strip_language_prefix(path)
+	routes = {path, normalize(rest or path)}
+	return bool(frappe.db.exists("Website Item", {"route": ["in", list(routes)], "published": 1}))
 
 
 def record_route_change(doc, method=None):

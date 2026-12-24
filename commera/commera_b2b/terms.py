@@ -17,6 +17,7 @@ from frappe.website.page_renderers.template_page import TemplatePage
 from frappe.website.path_resolver import resolve_from_map
 
 from commera.core import system_user_session
+from commera.webshop_catalog import takeover
 
 SETTING = "custom_checkout_terms"
 ACCEPTED_FIELD = "custom_terms_accepted_on"
@@ -111,7 +112,8 @@ class MissingSalesTermsPage(NotFoundPage):
 		self.path = path
 
 	def can_render(self):
-		return is_terms_page_asked(self.path)
+		# Until the webshop is taken over its buyers accept its own text (webshop_catalog/takeover.py).
+		return is_terms_page_asked(self.path) and not takeover.is_awaited()
 
 	def render(self):
 		super().__init__(self.path)

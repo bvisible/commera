@@ -19,6 +19,7 @@ from commera.localization.resolver import get_route_path  # //// Neoffice — ge
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
 from commera.roles import has_app_permission
 from commera.shop_contact import get_contact  # //// Neoffice — the closed pages
+from commera.webshop_catalog import takeover  # //// Neoffice — the old shop's products are not here yet
 
 SETTINGS_DOCTYPE = "Commera Settings"
 
@@ -75,6 +76,9 @@ def get_store_name() -> str:
 def is_storefront_published() -> bool:
 	from commera.storefront_cache import get_epoch_cached
 
+	# //// Neoffice — closed too while the old shop's products wait: it would show an empty list
+	if takeover.is_awaited():
+		return False
 	return bool(
 		get_epoch_cached(
 			"storefront_published",
@@ -152,7 +156,12 @@ def install_old_shop_guards():
 	maintenance page reads the old settings, which nobody opens again: Commera has its own (guest_gates.py). The veil
 	over the whole website stays the old shop's."""
 	for module, renderer, steps_aside in (
-		("webshop.webshop.seo.llms", "LlmsTxtRenderer", lambda page: get_closure() is not None),
+		# //// Neoffice — the old shop goes on answering while its products wait to be taken over
+		(
+			"webshop.webshop.seo.llms",
+			"LlmsTxtRenderer",
+			lambda page: get_closure() is not None and not takeover.is_awaited(),
+		),
 		(
 			"webshop.webshop.page_renderers.maintenance_renderer",
 			"MaintenancePageRenderer",
@@ -380,6 +389,9 @@ class PrivateStorefrontPage:
 		# //// Neoffice — upstream judges the address as it is typed: see get_asked_pages.
 		closure = get_closure()
 		if closure is None:
+			return False
+		# //// Neoffice — a shop not taken over yet leaves the website's home and the sitemaps as they were.
+		if closure == "unpublished" and takeover.keeps(self.path):
 			return False
 		pages = get_asked_pages(self.path)
 		# //// Neoffice — the pages of the old shop too. Not while this one is not open yet: the old one may still sell.

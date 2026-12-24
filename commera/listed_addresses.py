@@ -13,6 +13,7 @@ from frappe.query_builder import DocType
 from commera import old_addresses, shop  # //// Neoffice
 from commera.localization.resolver import strip_language_prefix
 from commera.storefront_access import is_storefront_hidden, is_storefront_path
+from commera.webshop_catalog import takeover
 
 SITEMAP_KINDS = ("pages", "products", "categories", "brands")
 PRODUCT_PREFIX = old_addresses.PRODUCT_PREFIX
@@ -51,6 +52,17 @@ class ListedAddresses:
 				limit_page_length=0,
 			)
 		)
+		if takeover.is_awaited():
+			# The webshop still answers at /products/x (old_shop_pages.py): only what it moved itself has moved.
+			routes = frappe.get_all(
+				"Website Item",
+				filters={"published": 1, "route": ["like", f"{PRODUCT_PREFIX}%"]},
+				pluck="route",
+				limit_page_length=0,
+			)
+			self.pages |= {route.removeprefix(PRODUCT_PREFIX) for route in routes}
+			served = {f"/{route}" for route in routes}
+			self.moved = {source: target for source, target in self.moved.items() if target in served}
 		self.site_languages = get_site_language_codes()
 		self.hosts = {urlsplit(frappe.utils.get_url()).netloc}
 		if request := getattr(frappe.local, "request", None):
@@ -154,7 +166,7 @@ def get_sitemap_links(kind: str) -> list[dict]:
 	its catalogue there either: the old shop empties its lists by its own settings, which nobody opens again."""
 	if not is_webshop_installed():
 		raise frappe.DoesNotExistError
-	hidden = is_storefront_hidden()
+	hidden = is_storefront_hidden() and not takeover.is_awaited()
 	if hidden and kind != "pages":
 		return []
 	links = keep_listed(read_shop_links(kind))

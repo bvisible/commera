@@ -34073,6 +34073,62 @@ msgstr "Ihr Shop ist online"
 msgid "Your store is ready"
 msgstr "Ihr Shop ist bereit"
 
+#: dashboard/src/data/takeover.js
+msgid "Your shop is being brought over"
+msgstr "Ihr Shop wird übernommen"
+
+#: dashboard/src/data/takeover.js
+msgid "This takes a few minutes. You can leave this page."
+msgstr "Das dauert einige Minuten. Sie können diese Seite verlassen."
+
+#: dashboard/src/data/takeover.js
+msgid "Your shop was not brought over"
+msgstr "Ihr Shop wurde nicht übernommen"
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors see no change. Try again, and contact support if it stops again."
+msgstr "Besucher sehen keine Änderung. Versuchen Sie es erneut, und kontaktieren Sie den Support, falls es wieder passiert."
+
+#: dashboard/src/data/takeover.js
+msgid "Its product is not in the new shop yet."
+msgstr "Sein Produkt ist noch nicht im neuen Shop."
+
+#: dashboard/src/data/takeover.js
+msgid "Its {0} products are not in the new shop yet."
+msgstr "Seine {0} Produkte sind noch nicht im neuen Shop."
+
+#: dashboard/src/data/takeover.js
+msgid "Your former shop is still open"
+msgstr "Ihr alter Shop ist noch geöffnet"
+
+#: dashboard/src/data/takeover.js
+msgid "Your former shop has not been brought over"
+msgstr "Ihr alter Shop wurde nicht übernommen"
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors still see the former shop."
+msgstr "Besucher sehen weiterhin den alten Shop."
+
+#: dashboard/src/data/takeover.js
+msgid "Visitors see a closed page."
+msgstr "Besucher sehen eine geschlossene Seite."
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Bring my shop over"
+msgstr "Meinen Shop übernehmen"
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Bring your shop over?"
+msgstr "Ihren Shop übernehmen?"
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "The products, categories, addresses and settings of the former shop come into the new one, which then opens to visitors."
+msgstr "Die Produkte, Kategorien, Adressen und Einstellungen des alten Shops werden in den neuen übernommen. Danach wird er für Besucher geöffnet."
+
+#: dashboard/src/data/takeover.js
+msgid "Try again"
+msgstr "Erneut versuchen"
+
 #: dashboard/src/data/home.js
 msgid "Your shop is offline"
 msgstr "Ihr Shop ist offline"

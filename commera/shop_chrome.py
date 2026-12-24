@@ -6,6 +6,7 @@ from markupsafe import Markup
 
 from commera import guest_gates  # //// Neoffice — see get_bridge
 from commera.localization import url
+from commera.webshop_catalog import takeover
 
 # //// Neoffice — a shop that takes no order: the bar's cart has nowhere to lead (guest_gates.py).
 NO_CART_STYLE = "<style>.header-icon--cart{display:none}</style>"
@@ -16,10 +17,12 @@ def builder_header_on() -> bool:
 	return True
 
 
-def get_bridge(shop_page: bool = False) -> dict:
+def get_bridge(shop_page: bool = False) -> dict | None:
 	"""What the Builder's header needs to lead its cart, search and account to the shop.
 
 	`shop_page` is true when the shop renders the page: its SDK is loaded already, so it is not sent again."""
+	if takeover.is_awaited():
+		return None  # the webshop still serves the site (webshop_catalog/takeover.py)
 	head_html = "" if shop_page else get_sdk_html()
 	# //// Neoffice — the shop's pages say it in their header section; any other page says it here.
 	if guest_gates.is_cart_closed() and guest_gates.takes_no_order() and not shop_page:

@@ -297,6 +297,7 @@ CLASSES = {
 	"shops.create_shop": "B",  # //// Neoffice — several shops
 	"shops.save_shop": "B",  # //// Neoffice — several shops
 	"shops.set_shop_state": "B",  # //// Neoffice — several shops
+	"takeover.start_takeover": "C",  # //// Neoffice — the webshop's shop becomes this one
 	"shipping.get_shipping_integrations": "X",
 	"shipping.save_shipping_integration": "X",
 	# A phone says whose it is: upstream's phone app calls these for the person signed in on it.
