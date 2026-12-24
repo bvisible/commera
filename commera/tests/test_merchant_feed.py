@@ -14,7 +14,8 @@ from commera.llms_txt import LlmsTxt
 from commera.localization import pin_localization, resolve
 from commera.localization.content import register
 from commera.localization.market_prices import MarketPrices
-from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, MerchantFeed, merchant_id
+from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, merchant_id
+from commera.merchant_feed_shop import ShopFeed as MerchantFeed  # //// Neoffice — the feed our shops send
 from commera.tests.test_llms_txt import VALID_EAN_13
 from commera.tests.test_market_card_prices import CardPriceTestCase
 from commera.tests.test_market_prices import make_price_list

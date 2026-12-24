@@ -8,7 +8,8 @@ from frappe.website.serve import get_response
 from commera import merchant_feed_rules as rules
 from commera.api.admin.google_feed import get_feed_report
 from commera.llms_txt import LlmsTxt
-from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, MerchantFeed, merchant_id
+from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, merchant_id
+from commera.merchant_feed_shop import ShopFeed as MerchantFeed
 from commera.tests import test_merchant_feed
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.test_market_card_prices import CardPriceTestCase
@@ -118,7 +119,7 @@ class TestWhatTheMerchantKeptOut(FeedRulesCase):
 
 	def test_second_hand_units_are_left_out_when_the_merchant_sends_none(self):
 		name, codes = self.make_product("USED", {"M": (80, None)})
-		with patch("commera.merchant_feed.get_conditions", return_value={codes["M"]: "Second-hand"}):
+		with patch("commera.merchant_feed_shop.get_conditions", return_value={codes["M"]: "Second-hand"}):
 			self.use_settings(settings(second_hand=False))
 			self.assertEqual(self.items_of(name), {})
 
