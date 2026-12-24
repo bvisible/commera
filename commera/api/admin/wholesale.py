@@ -23,7 +23,7 @@ from commera.commera_b2b.partner_api import access
 from commera.shop_notices import clean_addresses, get_addresses
 
 GROUP = wholesale_groups.GROUP
-GROUP_VALUES = ("price_list", "payment_days", "first_order")
+GROUP_VALUES = ("price_list", "payment_days", "first_order", "catalogues")
 FIRST_ORDERS = ("invoice_now", "transfer_first")
 MAX_DAYS = 365
 SETTINGS = {
@@ -194,6 +194,8 @@ def save_wholesale_group(group: str, values: dict | str) -> dict:
 		values["payment_days"] = int(days)
 	if "first_order" in values and values["first_order"] not in FIRST_ORDERS:
 		frappe.throw(_("Choose how the first order is paid."))
+	if "catalogues" in values:
+		values["catalogues"] = cint(values["catalogues"])
 	wholesale_groups.save_group(group, values)
 	return get_wholesale_group(group)
 

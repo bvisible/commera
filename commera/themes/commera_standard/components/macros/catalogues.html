@@ -1,0 +1,109 @@
+{# //// Neoffice — added file (no upstream equivalent): what the pages of a reseller's catalogues share. #}
+{% from "components/macros/icons.html" import icon, spinner %}
+
+{# The four pages behind the one entry of the account menu. On a phone they are a strip that scrolls to the page shown. #}
+{% macro catalogue_tabs(page) %}
+{% if page.has_tabs %}
+<nav class="mb-6 flex gap-6 overflow-x-auto border-b border-outline-gray-2 text-md [scrollbar-width:none] max-md:-mx-[var(--container-padding-phone,16px)] max-md:gap-5 max-md:px-[var(--container-padding-phone,16px)]" aria-label="{{ _('Catalogues') }}">
+	{% for key, label in (("catalogues", _("My catalogues")), ("brand", _("My brand")), ("margins", _("My margins")), ("feeds", _("Product feeds"))) %}
+	<a href="{{ page.address[key] | e }}" {% if page.active == key %}aria-current="page" x-data x-init="document.fonts.ready.then(() => ($el.parentElement.scrollLeft = $el.offsetLeft - 16))"{% endif %} class="-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 {{ 'border-outline-gray-9 font-medium text-ink-gray-9' if page.active == key else 'border-transparent text-ink-gray-6 hover:text-ink-gray-9' }}">{{ label }}</a>
+	{% endfor %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{# On a phone the name of the page is already the button that opens the account menu: its title is for a screen reader. #}
+{% set tab_page = "max-md:[&_[data-account-main]>div:first-child]:sr-only" %}
+{# A page whose action stays at the bottom of the phone's screen, however little it shows. #}
+{% set tall_page = "max-md:flex max-md:min-h-[calc(100svh-14rem)] max-md:flex-col" %}
+
+{% macro phone_action(address, label, shown="") %}
+<div {% if shown %}x-show="{{ shown }}"{% endif %} class="sticky bottom-0 z-20 -mx-[var(--container-padding-phone,16px)] mt-auto border-t border-outline-gray-2 bg-surface-base px-[var(--container-padding-phone,16px)] pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 md:hidden"><a href="{{ address | e }}" class="button-primary w-full">{{ icon("plus", "size-4") }}{{ label }}</a></div>
+{%- endmacro %}
+
+{# A page of a catalogue, drawn small by the browser (draw_sheet of scripts/reseller_catalogues.js). #}
+{% macro small_sheet(draws, class="") %}
+<div x-effect="{{ draws }}" class="aspect-[620/876.6] overflow-hidden bg-white shadow-md {{ class }}" aria-hidden="true"></div>
+{%- endmacro %}
+
+{# A few words to choose from, one taken: `choices` is [(value, label)], the value as JavaScript reads it. #}
+{% macro segments(name, model, choices, label, tall=False, boolean=False) %}
+<div class="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-surface-gray-3 p-[3px] text-base" role="radiogroup" aria-label="{{ label | e }}">
+	{% for value, text in choices %}
+	<label class="relative flex {{ 'h-10.5' if tall else 'h-9' }} shrink-0 items-center whitespace-nowrap rounded-md px-3.5 text-ink-gray-6 has-[:checked]:bg-surface-base has-[:checked]:font-medium has-[:checked]:text-ink-gray-9 has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink-gray-9">
+		<input type="radio" name="{{ name }}" :value="{{ value | tojson | forceescape }}" x-model{{ '.boolean' if boolean }}="{{ model }}" class="absolute inset-0 opacity-0">{{ text }}
+	</label>
+	{% endfor %}
+</div>
+{%- endmacro %}
+
+{# A short choice at the end of its line, without a box around it. #}
+{% macro line_select(model, label) %}
+<span class="relative inline-flex items-center">
+	<select x-model="{{ model }}" aria-label="{{ label | e }}" class="h-11 max-w-52 cursor-pointer appearance-none truncate rounded-lg bg-transparent pe-7 ps-2 text-end text-md text-ink-gray-9 hover:bg-surface-gray-2">{{ caller() }}</select>
+	<span class="pointer-events-none absolute end-1.5 text-ink-gray-8">{{ icon("down", "size-4") }}</span>
+</span>
+{%- endmacro %}
+
+{% macro switch(model, label) %}
+<label class="relative inline-flex h-6 w-10.5 shrink-0 cursor-pointer rounded-full bg-surface-gray-5 has-[:checked]:bg-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink-gray-9">
+	<input type="checkbox" role="switch" x-model="{{ model }}" class="peer absolute inset-0 opacity-0" aria-label="{{ label | e }}">
+	<span class="m-[3px] size-4.5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4.5 rtl:peer-checked:-translate-x-4.5"></span>
+</label>
+{%- endmacro %}
+
+{% macro percent_box(model, label, class="", large=False) %}
+<span class="field flex items-center gap-1 has-[:focus]:border-outline-gray-9 has-[:focus]:ring-1 has-[:focus]:ring-outline-gray-9 {{ class }}">
+	<input type="text" inputmode="decimal" x-model.lazy="{{ model }}" @keydown.enter.prevent="$el.blur()" :aria-label="{{ label }}" class="tabular w-full min-w-0 bg-transparent outline-none {{ 'text-3xl font-medium' if large }}">
+	<span class="text-ink-gray-6" aria-hidden="true">%</span>
+</span>
+{%- endmacro %}
+
+{# The bar at the foot of a page that ends with an action: it stays in sight, and ends above the footer of the site.
+   pinned=False: on a wide screen the button is simply under what it saves. #}
+{% macro foot_bar(pinned=True) %}
+<div class="{{ 'sticky bottom-0 z-20 mt-8 justify-between max-md:mt-auto border-t border-outline-gray-2 bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))] pt-4' if pinned else 'mt-6 max-md:sticky max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-outline-gray-2 max-md:bg-surface-base max-md:pb-[max(1rem,env(safe-area-inset-bottom))] max-md:pt-3.5' }} flex flex-wrap items-center gap-x-4 gap-y-2.5 max-md:-mx-[var(--container-padding-phone,16px)] max-md:px-[var(--container-padding-phone,16px)]">
+	{{ caller() }}
+</div>
+{%- endmacro %}
+
+{% macro picture(source, class="size-10") %}
+<span class="media grid shrink-0 place-items-center overflow-hidden rounded-lg text-ink-gray-5 {{ class }}">
+	<template x-if="{{ source }}"><img :src="{{ source }}" alt="" loading="lazy" class="size-full object-cover"></template>
+	<template x-if="!{{ source }}"><span>{{ icon("image", "size-4") }}</span></template>
+</span>
+{%- endmacro %}
+
+{# A product found by its name or its reference; `picks` is what a press on one does, `known` whether it is there already. #}
+{% macro product_search(picks, known, placeholder) %}
+<div class="relative" @click.outside="forget_search()">
+	<label class="relative block">
+		<span class="sr-only">{{ placeholder }}</span>
+		<span class="pointer-events-none absolute inset-y-0 start-3.5 grid place-items-center text-ink-gray-5">{{ icon("search", "size-[18px]") }}</span>
+		<input type="search" x-model="query" @input.debounce.300ms="find_products()" @keydown.enter.prevent="find_products()" @keydown.escape.stop="forget_search()" maxlength="140" autocomplete="off" class="field ps-11" placeholder="{{ placeholder }}">
+	</label>
+	<div x-cloak x-show="searched" class="absolute inset-x-0 top-full z-30 mt-1.5 max-h-96 overflow-y-auto popover p-1.5">
+		<p x-show="!found.length" class="px-3 py-2.5 text-base text-ink-gray-6">{{ _("No product has this name or this reference.") }}</p>
+		<template x-for="product in found" :key="product.name">
+			<button type="button" @click="{{ picks }}" :disabled="{{ known }}" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-start hover:bg-surface-gray-2">
+				{{ picture("product.image") }}
+				<span class="min-w-0 flex-1"><span class="block truncate text-base font-medium text-ink-gray-9" x-text="product.title"></span><span class="block truncate text-sm text-ink-gray-6" x-text="product.reference"></span></span>
+				<span x-show="!({{ known }})" class="text-ink-gray-7">{{ icon("plus", "size-[18px]") }}</span>
+				<span x-cloak x-show="{{ known }}" class="text-ink-green-7">{{ icon("check", "size-[18px]") }}</span>
+			</button>
+		</template>
+	</div>
+</div>
+{%- endmacro %}
+
+{# An address told once: whoever holds it reads the feed. #}
+{% macro address_once(address, field_id, copy) %}
+<div class="rounded-xl bg-surface-green-2 px-4 py-4" role="status">
+	<p class="text-md font-medium text-ink-gray-9">{{ _("Copy this address now") }}</p>
+	<p class="mb-3 mt-0.5 text-base text-ink-gray-7">{{ _("It will not be shown again. Whoever holds it reads this feed.") }}</p>
+	<div class="flex gap-2 max-sm:flex-col">
+		<input type="text" readonly {{ field_id }} :value="{{ address }}" aria-label="{{ _('Address of the feed') }}" dir="ltr" autocomplete="off" @focus="$el.select()" class="field h-11 flex-1 font-mono text-sm tracking-normal">
+		<button type="button" @click="{{ copy }}" class="button-primary h-11 shrink-0"><span x-show="!copied">{{ icon("copy", "size-4") }}</span><span x-cloak x-show="copied">{{ icon("check", "size-4") }}</span><span x-text="copied ? {{ _('Copied') | tojson | forceescape }} : {{ _('Copy') | tojson | forceescape }}"></span></button>
+	</div>
+</div>
+{%- endmacro %}

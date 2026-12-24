@@ -19,6 +19,7 @@ from commera.account_papers import (
 	get_pdf_url,
 	is_past,
 	read_kept_credit,
+	read_refunded_notes,
 )
 from commera.invoice_payments import get_credited, get_overdue, get_pay_urls
 from commera.localization import url
@@ -32,6 +33,7 @@ from commera.orders.packages import (
 	resolve_package_status,
 	resolve_package_tracking,
 )
+from commera.orders.payments import is_credited_whole, read_taken_off
 from commera.shipping.tracking import read_delivered_scans
 from commera.shop import STAMP_FIELD
 from commera.utils import get_item_images
@@ -94,11 +96,13 @@ def build_invoice_list_view(page: int = 1, page_size: int = INVOICE_PAGE_SIZE) -
 	pay_urls = get_pay_urls(rows)
 	credited = get_credited([row.name for row in rows])
 	overdue = get_overdue(rows)
+	taken_off = read_taken_off([row.name for row in rows if not row.is_return], own=True)
+	undone = {row.name for row in rows if is_credited_whole(row, taken_off.get(row.name, 0))}
 	invoices = [
 		describe_invoice(
 			row,
 			subjects.get(row.name),
-			get_invoice_state(row, row.name in refunded, row.name in kept, row.name in overdue),
+			get_invoice_state(row, row.name in refunded | undone, row.name in kept, row.name in overdue),
 			pay_urls.get(row.name),
 		)
 		| {"is_credited": row.name in credited}
@@ -174,10 +178,11 @@ def say_day(value, *, long: bool = False) -> str:
 	return formatter.date(value, "long" if long else "medium")
 
 
-def get_invoice_state(row, is_refunded: bool, is_kept: bool, is_overdue: bool) -> dict:
+def get_invoice_state(row, is_undone: bool, is_kept: bool, is_overdue: bool) -> dict:
+	"""`is_undone`: a credit note paid back, or an invoice nobody paid because credit notes took it all off."""
 	due = get_amount_due(row)
 	if cint(row.is_return):
-		if is_refunded:
+		if is_undone:
 			return {"key": "refunded", "label": _("Refunded", context="Invoice")}
 		if due < -CENT and is_kept:
 			return {"key": "kept", "label": _("Kept as credit", context="Invoice")}
@@ -188,15 +193,9 @@ def get_invoice_state(row, is_refunded: bool, is_kept: bool, is_overdue: bool) -
 		return {"key": "overdue", "label": _("Overdue", context="Invoice")}
 	if due > CENT:
 		return {"key": "to_pay", "label": _("To pay", context="Invoice")}
+	if is_undone:
+		return {"key": "credited", "label": _("Credited", context="Invoice")}
 	return {"key": "paid", "label": _("Paid", context="Invoice")}
-
-
-def read_refunded_notes(names: list[str]) -> set[str]:
-	"""The credit notes whose money went back to the customer, by a payment or by a gift card's journal."""
-	if not names:
-		return set()
-	filters = {"reference_doctype": INVOICE, "reference_name": ["in", names], "docstatus": 1}
-	return set(frappe.get_all("Payment Entry Reference", filters, pluck="reference_name"))
 
 
 def read_subjects(rows: list) -> dict[str, dict]:

@@ -9,6 +9,7 @@
 {% from "components/macros/product_lightbox.html" import lightbox with context %}
 {% from "components/macros/product_buy.html" import reference_line, rating_line, stock_line, notify_button, notify_answer, answer_time, promises, panel, specifications, offers, buy_bar, quantity_stepper, save_button with context %}
 {% from "components/macros/product_parts.html" import for_size, saving_badge, bundle_parts, unit_condition, other_units, sold_action, used_offer with context %}
+{% from "components/macros/product_sheets.html" import product_sheets with context %}{# //// Neoffice — the product as a PDF #}
 {% from "components/macros/wholesale.html" import retail_prices_notice, wholesale_pill %}
 {# //// Neoffice — a quote for a price on request, for a size sold out, and in a shop that sells on quotes. #}
 {% from "components/macros/quote.html" import ask_button, ask_sold_out, question_link with context %}
@@ -248,6 +249,8 @@
 			</button>
 			{% endif %}
 			{{ other_units(product, page, variant, section.settings.stock_display == "nothing", "mt-5 md:mt-[26px]") }}
+			{# //// Neoffice — the product on one page, as a PDF: the shop's when it offers it, a reseller's in their brand. #}
+			{{ product_sheets(product, section.settings.show_sheet, "mt-5") }}
 
 			{# //// Neoffice — several panels stay open (upstream: one): the description and the specifications, the specifications alone on a phone. #}
 			{% set described = product.description_html %}

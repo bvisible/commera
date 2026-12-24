@@ -1,0 +1,58 @@
+{#- //// Neoffice — added file (no upstream equivalent). The page behind the link of a reseller's catalogue: theirs, not the shop's. A page
+of its own, with no menu, no cart and no script: whoever opens it has no account here. -#}
+<!DOCTYPE html>
+<html lang="{{ language | e }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>{{ (brand_name ~ " · " ~ title if title else _("This link is no longer open")) | e }}</title>
+<style>
+{{ faces }}
+:root{--brand:{{ colours.brand }};--on-brand:{{ colours["on-brand"] }};--ink:{{ colours.ink }};--tint:{{ colours.tint }}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f4f4f2;color:#22201c;font:16px/1.5 "Paper Sans",Inter,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:48px 20px}
+main{background:#fff;border:1px solid #e5e2dc;border-radius:14px;overflow:hidden;width:100%;max-width:860px}
+.soft{color:#6f695e}.small{font-size:13.5px}
+header{padding:22px 32px;border-bottom:1px solid #eee7da}
+header img{display:block;height:34px;max-width:260px;object-fit:contain;object-position:left}
+header b{font:400 26px/34px "Paper Title",Georgia,serif;color:var(--ink)}
+.two{display:grid;grid-template-columns:350px 1fr}
+.face{background:var(--tint);padding:32px 0;display:grid;place-items:center}
+.face img{width:286px;display:block;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 28px rgba(0,0,0,.12)}
+.face span{width:120px;height:150px;border-radius:10px;background:#fff;display:grid;place-items:center;font-weight:600;color:var(--ink)}
+.words{padding:36px 32px}
+h1{font:400 46px/1.05 "Paper Title",Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.about{margin:10px 0 20px}
+.go{display:flex;flex-wrap:wrap;gap:9px}
+.go a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border-radius:12px;text-decoration:none;font-weight:500;border:1px solid #d9d5cd;color:#22201c}
+.go a.first{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+a:focus-visible{outline:3px solid #22201c;outline-offset:2px}
+.ask{border-top:1px solid #e4ded2;margin:24px 0 16px;padding-top:16px}
+.ask b{font-weight:500}.ask a{color:inherit}
+.shut{max-width:460px;padding:52px 32px;text-align:center;margin-top:8vh}
+.shut h1{font:500 21px/1.3 "Paper Sans",Inter,Arial,sans-serif;color:#22201c}
+@media (max-width:760px){body{padding:0;background:#fff}main{border:0;border-radius:0}header{background:var(--tint);border:0;padding:22px 20px}.two{grid-template-columns:1fr}.face{padding:0 0 26px}.face img{width:214px}.words{padding:24px 20px 40px}h1{font-size:36px}.go a{width:100%}}
+</style>
+</head>
+<body>
+{% if not title %}
+<main class="shut"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a8479" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><h1>{{ _("This link is no longer open") }}</h1><p class="soft" style="margin-top:6px">{{ _("Ask whoever gave it to you for a new one.") }}</p></main>
+{% else %}
+<main>
+<header>{% if logo %}<img src="{{ logo | e }}" alt="{{ brand_name | e }}">{% else %}<b>{{ brand_name | e }}</b>{% endif %}</header>
+<div class="two">
+<div class="face">{% if has_cover %}<img src="{{ address | e }}/cover" alt="">{% else %}<span>{{ kind | e }}</span>{% endif %}</div>
+<div class="words">
+<h1>{{ title | e }}</h1>
+<p class="soft about">{{ about | e }}</p>
+<div class="go">{% if opens %}<a class="first" href="{{ address | e }}/file" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>{{ _("Open the catalogue") }}</a>{% endif %}<a{% if not opens %} class="first"{% endif %} href="{{ address | e }}/file?save=1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>{{ _("Download") }}</a></div>
+{% if email or phone %}<div class="ask"><b>{{ _("A question, an order?") }}</b><p class="soft">{% if email %}<a href="mailto:{{ email | e }}">{{ email | e }}</a>{% endif %}{% if email and phone %}<br>{% endif %}{% if phone %}<a href="tel:{{ phone | replace(' ', '') | e }}">{{ phone | e }}</a>{% endif %}</p></div>{% endif %}
+<p class="soft small">{{ _("Link open until {0}.").format(until) | e }}</p>
+</div>
+</div>
+</main>
+{% endif %}
+</body>
+</html>

@@ -13,6 +13,9 @@ from commera.account_papers import DELIVERY, INVOICE
 from commera.api.storefront import papers
 from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
 from commera.localization import url
+from commera.orders.payments import read_taken_off
+from commera.print_views import get_credit_note_view
+from commera.refunds import set_against
 from commera.shop_themes import papers_view
 from commera.shop_themes.papers_view import (
 	build_delivery_list_view,
@@ -21,15 +24,17 @@ from commera.shop_themes.papers_view import (
 	get_parcel_headline,
 )
 from commera.tests.test_account_menu import render_starter_page
-from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
+from commera.tests.test_admin_orders import ITEM_RATE, acting_as, make_test_sales_order
 from commera.tests.test_order_access import make_staff_user, make_website_user
 
 TOTAL = 2 * ITEM_RATE
 UNKNOWN = "ZZ-NO-SUCH-PAPER"
 
 
-def bill(order, submit=True):
+def bill(order, submit=True, qty=None):
 	invoice = make_sales_invoice(order.name)
+	if qty:
+		invoice.items[0].qty = qty
 	invoice.flags.ignore_permissions = True
 	invoice.insert()
 	if submit:
@@ -183,7 +188,9 @@ class TestThePrintFormat(PaperCase):
 
 		self.enterContext(patch.object(frappe, "get_cached_value", side_effect=answer))
 
-	def test_an_invoice_to_pay_keeps_the_erps_format_which_carries_the_bill(self):  # role-check: ok the office's papers are the scene
+	def test_an_invoice_to_pay_keeps_the_erps_format_which_carries_the_bill(
+		self,
+	):  # role-check: ok the office's papers are the scene
 		self.order.db_set("order_type", "Shopping Cart")
 		invoice = bill(self.order)
 		self.formats("ZZ ERP", "ZZ Shop")
@@ -192,7 +199,9 @@ class TestThePrintFormat(PaperCase):
 		pay(invoice)
 		self.assertEqual(account_papers.get_print_format(invoice), "ZZ Shop")
 
-	def test_an_office_invoice_keeps_the_erps_format(self):  # role-check: ok the office's papers are the scene
+	def test_an_office_invoice_keeps_the_erps_format(
+		self,
+	):  # role-check: ok the office's papers are the scene
 		invoice = bill(self.order)
 		pay(invoice)
 		self.formats("ZZ ERP", "ZZ Shop")
@@ -228,12 +237,16 @@ class TestTheInvoicePage(PaperCase):
 
 		frappe.set_user("Administrator")
 		invoice.db_set("due_date", add_days(nowdate(), -1))
-		self.order.db_set("custom_ecommerce_payment_mode", "COD")  # what an order of the office carries by itself
+		self.order.db_set(
+			"custom_ecommerce_payment_mode", "COD"
+		)  # what an order of the office carries by itself
 		with patch.object(papers_view, "get_pay_urls", return_value={invoice.name: "/pay"}):
 			rows, view = self.rows()
 			notice = papers_view.get_overdue_notice()
 			with patch.object(account_menu, "is_turned_off", return_value=False):
-				home, listed = (render_starter_page(f"account/{page}") for page in ("orders/index", "invoices"))
+				home, listed = (
+					render_starter_page(f"account/{page}") for page in ("orders/index", "invoices")
+				)
 
 		row = rows[invoice.name]
 		self.assertEqual((row["state"]["key"], row["is_due"], row["pay_url"]), ("overdue", True, "/pay"))
@@ -303,6 +316,44 @@ class TestTheInvoicePage(PaperCase):
 		self.assertEqual(rows[invoice.name]["state"]["key"], "paid")
 		self.assertFalse(rows[invoice.name]["is_due"])
 		self.assertIsNone(view["to_pay"])
+
+	def test_an_invoice_nobody_paid_is_not_told_as_paid_once_credited(self):
+		"""The shop took the goods back: a credit note brings the invoice to zero, and no money came."""
+		for paid, state in ((0, "credited"), (ITEM_RATE, "paid")):
+			with self.subTest(paid=paid):
+				frappe.set_user("Administrator")
+				order = make_test_sales_order()
+				order.db_set("owner", self.shopper)
+				invoice = bill(order)
+				if paid:
+					pay(invoice, paid)
+				with acting_as("accountant"):
+					note = make_sales_return(invoice.name)
+					note.items[0].qty = -(TOTAL - paid) / ITEM_RATE
+					note.update_outstanding_for_self = 0
+					note.calculate_taxes_and_totals()  # as the desk does before it saves
+					note.insert()
+					note.submit()
+				rows = self.rows()[0]
+				self.assertEqual(rows[invoice.name]["state"]["key"], state)
+				self.assertFalse(rows[invoice.name]["is_due"])
+
+	def test_an_invoice_paid_with_the_credit_of_another_sale_is_paid(self):
+		returned, bought = bill(self.order, qty=1), bill(self.order, qty=1)
+		pay(returned)
+		with acting_as("accountant"):
+			note = make_sales_return(returned.name)
+			note.insert()
+			note.submit()
+			set_against(bought.name, note.name)
+		self.assertEqual(self.rows()[0][bought.name]["state"]["key"], "paid")
+		frappe.set_user("Administrator")
+		names = [returned.name, bought.name]
+		self.assertEqual(read_taken_off(names), {bought.name: ITEM_RATE})
+		self.assertEqual(read_taken_off(names, own=True), {})
+		closing = get_credit_note_view(note.reload())["copy"]["closing"]
+		self.assertIn(bought.name, closing)
+		self.assertNotIn(returned.name, closing)
 
 	def test_a_credit_note_says_whether_the_money_is_back(self):
 		invoice = bill(self.order)

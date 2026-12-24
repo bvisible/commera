@@ -126,6 +126,14 @@ class SendFollowUpEmail(AutomationAction):
 		require_order(self.label, doctype)
 		if not cstr(params.get("subject")).strip():
 			raise AutomationParamError(_("Write a subject."), fieldname="subject")
+		for field in TEXT_FIELDS:
+			if word := follow_ups.find_unknown_word(params.get(field)):
+				raise AutomationParamError(
+					_("The shop does not know what to write for {0}. Write {1}, {2} or {3}.").format(
+						word, "{product}", "{order}", "{customer}"
+					),
+					fieldname=field,
+				)
 		if raw_url := cstr(params.get("button_url")).strip():
 			validate_button_url(raw_url)
 

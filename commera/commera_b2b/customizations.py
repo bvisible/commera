@@ -31,6 +31,7 @@ from commera.commera_b2b.method_rules import (
 )
 from commera.commera_b2b.offline import CHOICE_FIELD
 from commera.commera_b2b.partner_api import SETTING as PARTNER_API_SETTING
+from commera.commera_b2b.reseller_catalogues import CLOSED_SETTING, GROUP_FIELD
 from commera.commera_b2b.terms import ACCEPTED_FIELD, SETTING
 from commera.shop_notices import NOTICES_FIELD
 
@@ -155,6 +156,14 @@ CUSTOM_FIELDS = {
 			"insert_after": SETTING,
 		},
 		{
+			"fieldname": CLOSED_SETTING,
+			"fieldtype": "Check",
+			"label": "Resellers Make No Catalogue",
+			"description": "When set, no reseller makes a catalogue of your products, and their links and feeds stop. Which groups may is chosen on each group.",
+			"default": "0",
+			"insert_after": PARTNER_API_SETTING,
+		},
+		{
 			"fieldname": ADDRESSES_FIELD,
 			"fieldtype": "Small Text",
 			"label": "Business Account Requests Are Sent To",
@@ -208,6 +217,13 @@ CUSTOM_FIELDS = {
 			"label": "On the Wholesale Page",
 			"hidden": 1,
 			"insert_after": FIRST_ORDER_FIELD,
+		},
+		{
+			"fieldname": GROUP_FIELD,
+			"fieldtype": "Check",
+			"label": "They Make Their Own Catalogues",
+			"hidden": 1,
+			"insert_after": "neo_wholesale",
 		},
 	],
 	GATEWAY_SETTINGS: [

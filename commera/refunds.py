@@ -20,7 +20,12 @@ from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_F
 from commera.commera_loyalty import ledger  # //// Neoffice
 from commera.commera_loyalty.cart import CARD  # //// Neoffice
 from commera.commera_loyalty.orders import get_card_accounts, get_card_receipts, give_card_back_against
-from commera.commera_loyalty.sales import hold_cards, refuse_used_cards, release_cards  # //// Neoffice
+from commera.commera_loyalty.sales import (  # //// Neoffice
+	hold_cards,
+	mint_for,
+	refuse_used_cards,
+	release_cards,
+)
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
@@ -870,8 +875,11 @@ def credit_the_rest(order_id: str):
 
 def settle(invoice_name: str, note_name: str):
 	"""A credit note the invoice still owes is set against it."""
-	if flt(frappe.db.get_value("Sales Invoice", note_name, "outstanding_amount")) < 0:
+	owed = frappe.db.get_value("Sales Invoice", invoice_name, "outstanding_amount")
+	if flt(owed) > 0 and flt(frappe.db.get_value("Sales Invoice", note_name, "outstanding_amount")) < 0:
 		set_against(invoice_name, note_name)
+		# What it took off may be all the sale still owed.
+		mint_for(frappe.get_doc("Sales Invoice", invoice_name))
 
 
 def set_against(invoice_name: str, payment_name: str, takes=None):

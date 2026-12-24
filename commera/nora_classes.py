@@ -187,6 +187,13 @@ CLASSES = {
 	"product_sheet.save_product_sheet": "B",
 	"product_sheet.sell_used_unit": "B",
 	"questions.set_on_product_page": "B",  # //// Neoffice — shown on the product's page, or taken off it
+	# //// Neoffice — the catalogues of a reseller: given, cut, given back, a link closed, a feed stopped
+	"reseller_catalogues.close_customer_catalogue_link": "B",
+	"reseller_catalogues.cut_customer_catalogues": "B",
+	"reseller_catalogues.give_customer_catalogues": "B",
+	"reseller_catalogues.restore_customer_catalogues": "B",
+	"reseller_catalogues.save_reseller_catalogue_settings": "B",
+	"reseller_catalogues.stop_customer_catalogue_feed": "B",
 	"reviews.save_reply": "B",
 	"reviews.set_published": "B",
 	"sample_products.load_sample_products": "B",

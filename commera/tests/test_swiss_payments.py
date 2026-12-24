@@ -23,6 +23,8 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from commera.api.orders import cancel_order, create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.payments import confirm_payment
+from commera.checkout.payments import resolve_checkout_payment
 from commera.checkout_state import fix_payment_schedule_dates  # //// Neoffice — moved by upstream
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
@@ -275,6 +277,58 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 
 		[order] = self.submitted_sales_orders(quotation.name)
 		self.assertEqual((request.status, request.ref_docname), ("Paid", order))
+
+	def confirm(self, request) -> str:
+		"""The buyer comes back to the shop, whose page asks how the payment ended."""
+		frappe.cache.delete_value(f"commera:closed_payment_read:{request.name}")
+		return self.reload_page(request)
+
+	def reload_page(self, request) -> str:
+		frappe.set_user("Guest")
+		try:
+			with patch(
+				"commera.checkout.payments.validate_reference_owner"
+			):  # the cookie of the buyer's cart
+				return confirm_payment(request.name)["status"]
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_a_buyer_back_from_a_second_card_is_not_told_that_nothing_was_paid(self):
+		"""The word of the second card is on its way, or lost: told « failed », the buyer paid the cart again."""
+		quotation, request = self.make_quotation_and_request()
+		self.settle(request, "failed")
+		self.assertEqual(self.confirm(request), "Not Paid")
+
+		self.driver.status = "succeeded"
+		self.assertEqual(self.reload_page(request), "Not Paid")  # asked a moment ago
+		self.assertEqual(self.confirm(request), "Paid")
+		self.settle(request)  # the webhook, at last
+		self.assertEqual(self.confirm(request), "Paid")
+
+		[order] = self.submitted_sales_orders(quotation.name)
+		[invoice] = self.submitted_sales_invoices(order)
+		self.assertEqual(len(self.submitted_payment_entries(invoice)), 1)
+
+	def test_a_webhook_that_comes_while_the_page_asks_is_not_told_as_unpaid(self):
+		"""Both write the payment: the page gave up on the clash and said that nothing was paid."""
+		_quotation, request = self.make_quotation_and_request()
+		self.settle(request, "failed")
+		clash = frappe.TimestampMismatchError("zz")
+		with (
+			patch.object(type(request), "get_payment_result", side_effect=clash),
+			patch("commera.checkout.payments.validate_reference_owner"),
+			self.assertRaises(frappe.QueryDeadlockError),  # confirm_payment starts the request again
+		):
+			resolve_checkout_payment(request.name)
+		self.driver.status = "succeeded"
+		self.assertEqual(self.reload_page(request), "Paid")
+
+	def test_a_provider_that_does_not_answer_leaves_a_refused_payment_refused(self):
+		quotation, request = self.make_quotation_and_request()
+		self.settle(request, "failed")
+		with patch.object(self.driver, "get_status", side_effect=ConnectionError("zz")):
+			self.assertEqual(self.confirm(request), "Not Paid")
+		self.assertEqual(self.submitted_sales_orders(quotation.name), [])
 
 	def test_the_sweep_finds_a_payment_whose_job_never_ran(self):
 		quotation, request = self.make_quotation_and_request()

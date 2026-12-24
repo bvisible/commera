@@ -18,6 +18,7 @@ from commera.abandoned_checkout.recovery import (
 )
 from commera.api.admin import automations
 from commera.automation import events, follow_up_steps, follow_ups
+from commera.automation.actions import AutomationParamError
 from commera.frappe15 import has_automation_engine
 from commera.plugin_events import fire_event
 from commera.roles import COMMERA_ADMIN, add_commera_roles
@@ -397,6 +398,23 @@ class TestTheWordsOfTheEmail(FollowUpCase):  # role-check: ok a background job s
 		with print_language("fr"):
 			self.assertEqual(args["button_label"], follow_ups.texts()["go_with"]["button_label"])
 
+	def test_a_word_nothing_fills_in_is_refused_when_the_step_is_written(self):
+		step = follow_up_steps.SendFollowUpEmail()
+		for field, text in (
+			("subject", "{produit} pour vous"),
+			("heading", "Bonjour {Customer}"),
+			("message", "<p>Commande { order }</p>"),
+			("button_label", "Voir {product_name}"),
+		):
+			with self.subTest(field=field), self.assertRaises(AutomationParamError) as refused:
+				step.validate({"subject": "Merci", field: text}, "Sales Order")
+			self.assertEqual(refused.exception.fieldname, field)
+			self.assertIn("{product}, {order}", str(refused.exception))
+
+		for email in follow_ups.texts().values():
+			step.validate(email, "Sales Order")
+		step.validate({"subject": "{product} {{ trigger.name }} {% if doc %}a{% endif %}"}, "Sales Order")
+
 	def test_no_starter_text_says_how_many_days_went_by(self):
 		for email, fields in follow_ups.texts().items():
 			for field, text in fields.items():
@@ -605,6 +623,15 @@ class TestFollowUpsOnQuest(AutomationCase):
 		for in_scope, reason in ((0, follow_ups.in_english("out_of_scope")), (1, None)):
 			run = {"definition": {"steps": steps}, "outputs": {"choose": {"in_scope": in_scope}}, "input": {}}
 			self.assertEqual(quest_nodes.stop_reason(run), reason)
+
+	def test_a_wait_after_another_says_that_its_days_are_added(self):
+		from commera.automation import quest_flows
+
+		for template in ("follow_up_7_14_21", "follow_up_30_60_90"):
+			_triggers, steps = quest_flows.BUILDERS[template](self.owner)
+			waits = [step["label"] for step in steps if step["kind"] == "wait"]
+			with self.subTest(template=template):
+				self.assertEqual(waits, ["Wait", "Wait again", "Wait again"])
 
 	def test_a_product_nobody_has_is_refused_when_the_step_is_written(self):
 		from commera.automation import quest_nodes

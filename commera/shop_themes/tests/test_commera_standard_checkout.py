@@ -204,6 +204,14 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 			done="1",
 		)
 		self.assertIn(f"no longer write to {email} about carts left behind and past orders", done_html)
+		# //// Neoffice — nobody is told so without the token of that address
+		_status, bare_html = self.render(
+			"pages/abandoned_checkout_unsubscribe.html",
+			"/en/abandoned-checkout-unsubscribe",
+			email=email,
+			done="1",
+		)
+		self.assertIn("Unsubscribe link unavailable", bare_html)
 
 		status, recover_html = self.render(
 			"pages/cart/recover.html",

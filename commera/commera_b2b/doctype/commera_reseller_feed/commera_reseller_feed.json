@@ -1,0 +1,183 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-23 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "shop",
+  "title",
+  "format",
+  "prices",
+  "language",
+  "choices",
+  "address_section",
+  "token_hash",
+  "address_given_on",
+  "refresh_section",
+  "refreshing",
+  "refresh_asked_on",
+  "refreshed_on",
+  "reason",
+  "reason_number",
+  "products",
+  "line_count",
+  "read_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "shop",
+   "fieldtype": "Data",
+   "label": "Shop",
+   "read_only": 1,
+   "description": "The shop the reseller made it in. Empty: the main shop. It holds what that shop sells, at their price there."
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 60,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "format",
+   "fieldtype": "Select",
+   "label": "Format",
+   "options": "CSV\nGoogle\nJSON",
+   "default": "CSV",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "prices",
+   "fieldtype": "Select",
+   "label": "Prices",
+   "options": "selling\nnone",
+   "default": "selling",
+   "read_only": 1
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Data",
+   "label": "Language",
+   "read_only": 1
+  },
+  {
+   "fieldname": "choices",
+   "fieldtype": "Table",
+   "label": "Products Chosen",
+   "options": "Commera Catalogue Choice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "address_section",
+   "fieldtype": "Section Break",
+   "label": "Address"
+  },
+  {
+   "fieldname": "token_hash",
+   "fieldtype": "Data",
+   "label": "Address Hash",
+   "hidden": 1,
+   "read_only": 1,
+   "length": 64,
+   "search_index": 1,
+   "description": "SHA-256 of the secret of the address. The secret is shown once to its owner and kept nowhere."
+  },
+  {
+   "fieldname": "address_given_on",
+   "fieldtype": "Datetime",
+   "label": "Address Given On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refresh_section",
+   "fieldtype": "Section Break",
+   "label": "Refresh"
+  },
+  {
+   "fieldname": "refreshing",
+   "fieldtype": "Check",
+   "label": "Being Refreshed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refresh_asked_on",
+   "fieldtype": "Datetime",
+   "label": "Refresh Asked On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refreshed_on",
+   "fieldtype": "Datetime",
+   "label": "Refreshed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Why the Last Refresh Stopped",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason_number",
+   "fieldtype": "Int",
+   "label": "Number of the Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "products",
+   "fieldtype": "Int",
+   "label": "Products",
+   "read_only": 1
+  },
+  {
+   "fieldname": "line_count",
+   "fieldtype": "Int",
+   "label": "Lines",
+   "read_only": 1
+  },
+  {
+   "fieldname": "read_on",
+   "fieldtype": "Datetime",
+   "label": "Last Read On",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Reseller Feed",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title"
+}

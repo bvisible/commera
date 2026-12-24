@@ -21,8 +21,8 @@ LEADS_TO = {
 	"gift-cards": "/account/gift-cards",
 	"loyalty-points": "/account/loyalty-points",
 	"customer-reviews": "/products",
-	"my-brand": "/account",
-	"my-catalogues": "/account",
+	"my-brand": "/account/catalogues/brand",
+	"my-catalogues": "/account/catalogues",
 	"my-integration": "/account",
 }
 

@@ -26,6 +26,8 @@ SHOP_NAME_FIELDS = (
 	("Commera Cart Record", "shop"),
 	(PARTNER_ACCESS, "shop"),
 	("Customer", "commera_b2b_requested_shop"),
+	("Commera Reseller Catalogue", "shop"),
+	("Commera Reseller Feed", "shop"),
 )
 
 

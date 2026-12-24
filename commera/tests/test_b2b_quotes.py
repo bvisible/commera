@@ -1,7 +1,5 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 
-import sys  # //// Neoffice
-from types import ModuleType  # //// Neoffice
 from unittest.mock import patch
 
 import frappe
@@ -10,7 +8,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 from frappe.utils.jinja import get_jenv  # //// Neoffice
 
-from commera import account_menu, hooks, quick_order  # //// Neoffice
+from commera import account_menu, quick_order  # //// Neoffice
 from commera.analytics import carts as cart_records  # //// Neoffice — see revise_quote below
 from commera.api.admin import b2b as admin_b2b
 from commera.api.admin import orders as admin_orders
@@ -701,37 +699,20 @@ class TestB2BQuotes(IntegrationTestCase):
 		unpriced = self.create_item(sale_rate=50.0, stock_qty=5.0)
 		self.publish_variant(unpriced)
 		self.make_approved_buyer()
-		retail = {
-			"price": 100.0,
-			"formatted_price": "100.00",
-			"list_price": 120.0,
-			"formatted_list_price": "120.00",
-		}
-		grid = {
-			"currency": self.currency,
-			"variants": [{"item_code": code, "uom": "Nos", **retail} for code in (self.item, unpriced)],
-		}
 
-		# //// Neoffice — the old page's grid, stood in for: a shop installed alone has no webshop to import
-		names = ("webshop", "webshop.webshop", "webshop.webshop.quick_order")
-		old_shop = {name: ModuleType(name) for name in (*names, "webshop.webshop.quick_order.api")}
-		old_shop["webshop.webshop.quick_order.api"].get_matrix = lambda template: grid
-		old_shop["webshop.webshop.quick_order"].api = old_shop["webshop.webshop.quick_order.api"]
-		with (
-			patch.dict(sys.modules, old_shop),  # //// Neoffice
-			patch.object(account_menu, "shop_account_is_on", return_value=True),
-		):
-			rows = {row["item_code"]: row for row in quick_order.get_matrix("ZZ-TEMPLATE")["variants"]}
+		# //// Neoffice — the grid is Commera's own now: the test reads it, where it stood in a fake old shop
+		with patch.object(quick_order, "is_offered", return_value=True):
+			rows = {
+				row["item_code"]: row
+				for model in (self.item, unpriced)
+				for row in quick_order.get_matrix(model)["variants"]
+			}
 
 		self.assertEqual(rows[self.item]["price"], 75.0)
 		self.assertIn("75", rows[self.item]["formatted_price"])
 		self.assertIsNone(rows[self.item]["formatted_list_price"])
+		# //// Neoffice — the hook override of the old page's grid is asserted in test_quick_order.py
 		self.assertEqual((rows[unpriced]["price"], rows[unpriced]["formatted_price"]), (None, None))
-		# The old page calls webshop's path: the override is what brings it here.
-		overrides = hooks.override_whitelisted_methods
-		self.assertEqual(
-			overrides["webshop.webshop.quick_order.api.get_matrix"], "commera.quick_order.get_matrix"
-		)
 
 	def test_an_article_without_a_wholesale_price_reads_price_on_request(self):
 		unpriced = self.create_item(sale_rate=50.0, stock_qty=5.0)

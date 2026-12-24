@@ -60,6 +60,7 @@ from commera.orders.payments import (
 	describe_payment_state,
 	format_order_payments_detail,
 	payment_read_scope,
+	read_credited_off,  # //// Neoffice
 	read_orders_payments_batch,
 	read_paid_orders,
 	zero_due_orders_query,
@@ -492,6 +493,7 @@ def get_order(sales_order: str):
 	)
 	refunds = sorted(payment.get("refunds", []), key=lambda refund: refund["date"])
 	paid_amount = flt(payment.received)
+	credited_off = read_credited_off([order.name]).get(order_key, 0.0)  # //// Neoffice
 	order_precision = frappe.get_precision("Sales Order", "grand_total", order.currency)
 	phone = get_order_phone(order)
 	shipping_address = get_shipping_address(order)
@@ -545,7 +547,8 @@ def get_order(sales_order: str):
 		"grand_total": flt(order.grand_total),
 		"payable_total": payable_total(order),
 		"rounding_adjustment": flt(payable_total(order) - order.grand_total, order_precision),
-		"amount_due": max(0, flt(payable_total(order) - paid_amount, order_precision)),
+		# //// Neoffice — as get_order_due counts it: record_payment refuses another amount than its own.
+		"amount_due": max(0, flt(payable_total(order) - credited_off - paid_amount, order_precision)),
 		"is_cod": order.custom_ecommerce_payment_mode == "COD",
 		"payment_mode": order.custom_ecommerce_payment_mode,
 		"payment_method": describe_payment_method(order.custom_ecommerce_payment_mode),

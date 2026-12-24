@@ -1,0 +1,77 @@
+{# //// Neoffice — added file (no upstream equivalent). The pages of a reseller's catalogue and of a product's sheet, one macro a
+   kind of page (book.py makes them). Every text comes from a merchant or from a reseller: each one is escaped here. #}
+{% macro nothing() %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg>{% endmacro %}
+{% macro photo(address, class="", style="") %}<div class="photo {{ class }}"{% if style %} style="{{ style }}"{% endif %}>{% if address %}<img src="{{ address | e }}" alt="">{% else %}{{ nothing() }}{% endif %}</div>{% endmacro %}
+{% macro mark(book, height, colour, on_brand=False) %}
+{%- if book.logo -%}
+<span class="mark{{ ' chip' if on_brand and not book.logo_reads_on_brand }}"><img src="{{ book.logo | e }}" alt="{{ book.brand_name | e }}" style="height:{{ height }}px"></span>
+{%- else -%}
+<span class="mark"><b style="font-size:{{ (height * 0.72) | round | int }}px;color:{{ colour }}">{{ book.brand_name | e }}</b></span>
+{%- endif -%}
+{% endmacro %}
+{% macro top(book) %}<div class="top">{{ mark(book, 24, "var(--ink)") }}<span class="soft one">{{ book.title | e }}</span></div>{% endmacro %}
+{% macro end(book, number) %}<div class="end"><span class="one">{{ book.foot | e }}</span>{% if book.shop_name %}<span class="one">{{ _("Products: {0}").format(book.shop_name) | e }}</span>{% endif %}<span>{{ number }}</span></div>{% endmacro %}
+
+{% macro cover(book, kind, pictures) %}
+{% set long = "long" if book.title | length > 24 else "" %}
+{% if kind == "picture" %}
+<section class="a4 cover picture">{{ photo(pictures[0] if pictures else "", "fill") }}<div class="band"><h1 class="{{ long }}">{{ book.title | e }}</h1><div>{{ mark(book, 30, "var(--on-brand)", True) }}</div></div></section>
+{% elif kind == "sober" %}
+<section class="a4 cover sober"><div>{{ mark(book, 44, "var(--ink)") }}</div><div class="space"></div><h1 class="{{ long }}">{{ book.title | e }}</h1><i></i><p class="soft">{{ book.summary | e }}</p></section>
+{% else %}
+<section class="a4 cover full"><div class="words"><div>{{ mark(book, 44, "var(--on-brand)", True) }}</div><h1 class="{{ long }}">{{ book.title | e }}</h1><p>{{ book.summary | e }}</p></div>{% if pictures %}<div class="panel">{% for address in pictures[:3] %}{{ photo(address) }}{% endfor %}</div>{% endif %}</section>
+{% endif %}
+{% endmacro %}
+
+{% macro contents(book, page) %}
+<section class="a4">{{ top(book) }}<div class="in contents{{ ' tight' if page.tight }}" style="padding-top:34px"><h2>{{ _("Contents") }}</h2>
+{% for entry in page.entries %}<div class="entry"><b class="one">{{ entry.label | e }}</b><span class="soft many">{{ entry.many | e }}</span><span class="page figures">{{ entry.page }}</span></div>{% endfor %}
+</div>{{ end(book, page.number) }}</section>
+{% endmacro %}
+
+{% macro price_of(book, product) %}{% if product.price_text %}{{ (_("from {0}", context="A price").format(product.price_text) if product.price_varies else product.price_text) | e }}{% else %}{{ _("Price on request") }}{% endif %}{% endmacro %}
+
+{% macro products(book, page) %}
+<section class="a4">{{ top(book) }}<div class="in">
+{% for block in page.blocks %}
+<div class="heading {{ 'first' if loop.first else 'next' }}"><h2>{{ block.label | e }}</h2></div>
+{% if book.layout == "list" %}
+<div class="list">{% for product in block.products %}<div class="line">{{ photo(product.picture) }}<div style="min-width:0"><p class="name one">{{ product.title | e }}</p><p class="words soft two">{{ product.reference | e }}{% if product.text %} · {{ product.text[:220] | e }}{% endif %}</p></div>{% if book.with_prices %}<p class="price figures">{{ price_of(book, product) }}</p>{% else %}<span></span>{% endif %}</div>{% endfor %}</div>
+{% else %}
+<div class="grid">{% for product in block.products %}<div class="cell">{{ photo(product.picture) }}<p class="name two{{ ' long' if product.title | length > 38 }}">{{ product.title | e }}</p><p class="ref soft one">{{ product.reference | e }}</p>{% if book.with_prices %}<p class="price figures one">{{ price_of(book, product) }}</p>{% endif %}</div>{% endfor %}</div>
+{% endif %}
+{% endfor %}
+</div>{{ end(book, page.number) }}</section>
+{% endmacro %}
+
+{% macro product(book, page) %}
+{% set product = page.product %}
+<section class="a4{{ ' shops' if book.is_the_shops }}">
+{% if book.is_the_shops %}<div class="top">{% if book.logo %}{{ mark(book, 24, "#171717") }}{% else %}<b class="one">{{ book.brand_name | upper | e }}</b>{% endif %}<span class="soft one">{{ book.corner | e }}</span></div>{% else %}{{ top(book) }}{% endif %}
+<div class="in product">{{ photo(product.picture) }}
+<div class="title"><div style="min-width:0"><h2 class="two{{ ' long' if product.title | length > 34 }}">{{ product.title | e }}</h2><p class="ref soft">{{ _("Ref. {0}").format(product.reference) | e }}</p></div>
+{% if book.with_prices %}<div class="cost"><b class="figures">{{ price_of(book, product) }}</b>{% if book.price_note %}<span class="soft">{{ book.price_note | e }}</span>{% endif %}</div>{% endif %}</div>
+{% if product.text %}<p class="text more">{{ product.text | e }}</p>{% endif %}
+<div class="facts">{% for label, value in product.facts %}<div class="fact"><span class="soft one">{{ label | e }}</span><span class="one">{{ value | e }}</span></div>{% endfor %}</div>
+{% if page.code %}<div class="scan"><img src="{{ page.code | e }}" alt=""><p class="soft">{{ _("The sheet up to date,") }}<br>{{ _("with today's price.") }}</p></div>{% endif %}
+</div>{{ end(book, page.number) }}</section>
+{% endmacro %}
+
+{% macro order(book, page) %}
+<section class="a4">{{ top(book) }}<div class="in order"><div class="heading first"><h2>{{ _("Order form") }}</h2></div>
+{% if page.first %}<div class="blanks">{% for label in (_("Name"), _("Date"), _("Address"), _("Phone")) %}<div class="blank soft">{{ label }}<i></i></div>{% endfor %}</div>{% endif %}
+{% set columns = "cols" ~ (" codes" if page.long_codes else "") ~ (" noprice" if not book.with_prices else "") %}
+<div class="{{ columns }} names soft"><span>{{ _("Reference") }}</span><span>{{ _("Product") }}</span>{% if book.with_prices %}<span class="right">{{ _("Price, {0}").format(book.currency) | e }}</span>{% endif %}<span>{{ _("Quantity") }}</span></div>
+{% for line in page.lines %}<div class="{{ columns }} line"><span class="ref soft two{{ ' long' if line.code | length > 20 }}">{{ line.code | e }}</span><span class="two{{ ' long' if line.name | length > 28 }}">{{ line.name | e }}</span>{% if book.with_prices %}<span class="right figures">{{ line.amount | e }}</span>{% endif %}<span class="box"></span></div>{% endfor %}
+</div>{{ end(book, page.number) }}</section>
+{% endmacro %}
+
+{% macro draw(book, page) %}
+{%- if page.kind == "cover" -%}{{ cover(book, page.cover, page.pictures) }}
+{%- elif page.kind == "contents" -%}{{ contents(book, page) }}
+{%- elif page.kind == "products" -%}{{ products(book, page) }}
+{%- elif page.kind == "product" -%}{{ product(book, page) }}
+{%- elif page.kind == "order" -%}{{ order(book, page) }}
+{%- endif -%}
+{% endmacro %}
+{% for page in pages %}{{ draw(book, page) }}{% endfor %}

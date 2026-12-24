@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 21:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "target",
+  "removed"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Link",
+   "label": "Kind",
+   "options": "DocType",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Style Attribute Variant (a product of the shop), Item Group (a category) or Brand."
+  },
+  {
+   "fieldname": "target",
+   "fieldtype": "Dynamic Link",
+   "label": "Name",
+   "options": "kind",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "removed",
+   "fieldtype": "Check",
+   "label": "Taken Out",
+   "in_list_view": 1,
+   "description": "A product taken out of the categories and brands chosen."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-23 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Catalogue Choice",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

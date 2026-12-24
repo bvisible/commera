@@ -20,7 +20,7 @@ from commera.account_papers import (
 	require_own_paper,
 )
 from commera.buyer_standing import ask_if_frozen_or_disabled
-from commera.checkout.payments import sync_pending_request
+from commera.checkout.payments import ask_again, sync_pending_request
 from commera.checkout_state import CheckoutPriceChangedError, get_current_cart_payment_requests
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD, is_offered
 from commera.commera_b2b.offline import get_method_settings, is_offline
@@ -35,6 +35,7 @@ from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_s
 from commera.localization import url
 from commera.localization.formatter import Formatter
 from commera.orders.invoicing import create_advance_entry, create_payment_entry, get_order_due
+from commera.orders.payments import read_taken_off
 from commera.plugin_events import STORE_ORDER_TYPE, fire_event
 from commera.sdk.format import money
 from commera.store_config import get_store_company
@@ -70,16 +71,28 @@ def is_payable(invoice) -> bool:
 def get_credited(invoices: list[str], *, for_update: bool = False) -> set[str]:
 	"""The invoices with a credit note the office has not matched yet: ERPNext still says the whole amount is owed. The
 	shop first takes the note off, or the customer would pay for what was given back."""
+	return {note.return_against for note in read_open_credits(invoices, for_update=for_update)}
+
+
+def read_open_credits(invoices: list[str], *, for_update: bool = False) -> list:
 	if not invoices:
-		return set()
+		return []
 	note = {
 		"docstatus": 1,
 		"is_return": 1,
 		"outstanding_amount": ["<", -CENT],
 		"return_against": ["in", invoices],
 	}
+	fields = [
+		"name",
+		"return_against",
+		"outstanding_amount",
+		"currency",
+		"conversion_rate",
+		"party_account_currency",
+	]
 	# Locked, a note that another request has just submitted is read too.
-	return set(frappe.db.get_values(INVOICE, note, "return_against", pluck=True, for_update=for_update))
+	return frappe.db.get_values(INVOICE, note, fields, as_dict=True, for_update=for_update)
 
 
 def get_overdue(invoices: list) -> set[str]:
@@ -182,6 +195,7 @@ def describe_invoice(name: str) -> dict:
 	credited = payable and bool(get_credited([name]))
 	overdue = bool(get_overdue([invoice]))
 	due = get_amount_due(invoice) if payable else 0.0
+	taken_off = flt(read_taken_off([name], own=True).get(name), 2)
 	total = flt(invoice.rounded_total) or flt(invoice.grand_total)
 	return {
 		"name": invoice.name,
@@ -191,7 +205,8 @@ def describe_invoice(name: str) -> dict:
 		"is_credit_note": bool(cint(invoice.is_return)),
 		"currency": invoice.currency,
 		"total": abs(total),
-		"paid": max(flt(total - due, 2), 0.0),
+		"paid": max(flt(total - due - taken_off, 2), 0.0),
+		"credited_off": taken_off,
 		"due": due,
 		"is_payable": payable,
 		"is_unbooked": unbooked,
@@ -338,23 +353,6 @@ def release(requests: list, method: str, due: float):
 	return kept
 
 
-def ask_again(request) -> str | None:
-	"""What the provider says now of a payment that closed without money: another card may have paid on its page
-	since. None when it cannot be read, which stops nobody from paying another way."""
-	with system_user_session():
-		try:
-			result = request.get_payment_result()
-		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
-			raise
-		except Exception:
-			frappe.clear_messages()
-			frappe.log_error(title="A closed payment could not be read at its provider", defer_insert=True)
-			return None
-		if result.status == "Paid":
-			request.take_late_payment(result.transaction_ref)
-	return result.status
-
-
 def is_unconfirmed(request, answer: str | None) -> bool:
 	"""The provider took the order and has not said yet, hours later, whether it is paid (PayPal)."""
 	expired = request.status == "Expired" and request.status_reason_code == "unconfirmed"
@@ -447,15 +445,21 @@ def book_receipt(request):
 	invoice = lock_invoice(name)
 	require_current_reads(invoice)
 	received, due = flt(request.amount), get_amount_due(invoice)
+	notes = []
 	if is_payable(invoice):
+		# Made in the desk while the page was open: it lowers nothing by itself, so the receipt takes the whole invoice.
+		with latest_committed_reads():
+			notes = read_open_credits([name], for_update=True)
 		entry = create_payment_entry(invoice, request.gateway, received, request.order_ref)
 		surplus = flt(received - due, 2)
 	else:
 		entry = create_advance_entry(invoice, request.gateway, received, request.order_ref)
 		surplus = received
 	request.db_set("capture_payment_entry", entry.name, update_modified=False)
-	if surplus > CENT:
-		tell_about_an_advance(request, invoice, surplus)
+	credited = flt(sum(-get_amount_due(note) for note in notes), 2)
+	given_back = flt(min(received, due) - max(due - credited, 0), 2)
+	if surplus > CENT or given_back > CENT:
+		tell_about_an_advance(request, invoice, surplus, given_back, [note.name for note in notes])
 	if surplus < received:
 		follow_the_order(request, invoice)
 
@@ -471,18 +475,26 @@ def require_current_reads(invoice):
 		raise frappe.QueryDeadlockError(f"{invoice.name} changed while its payment was read")
 
 
-def tell_about_an_advance(request, invoice, surplus: float):
-	amount = money(surplus, request.currency_code)
-	if cint(invoice.docstatus) == 2:
-		reason = _("{0} arrived by {1} for the invoice {2}, which is cancelled.")
-	else:
-		reason = _("{0} arrived by {1} for the invoice {2}, beyond what was still owed on it.")
-	reason = " ".join(
-		[
-			reason.format(amount, _(request.gateway), invoice.name),
+def tell_about_an_advance(request, invoice, surplus: float, given_back: float = 0, credit_notes=()):
+	"""Money the customer did not owe: booked as an advance, or `given_back` by credit notes nobody has used yet."""
+	reasons = []
+	if surplus > CENT:
+		if cint(invoice.docstatus) == 2:
+			reason = _("{0} arrived by {1} for the invoice {2}, which is cancelled.")
+		else:
+			reason = _("{0} arrived by {1} for the invoice {2}, beyond what was still owed on it.")
+		reasons += [
+			reason.format(money(surplus, request.currency_code), _(request.gateway), invoice.name),
 			_("It is booked as an advance of the customer: use it on another invoice or refund it."),
 		]
-	)
+	if given_back > CENT:
+		reason = _(
+			"{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit"
+			" note is still open: use it on another invoice or refund it."
+		)
+		amount = money(given_back, request.currency_code)
+		reasons.append(reason.format(amount, _(request.gateway), invoice.name, ", ".join(credit_notes)))
+	reason = " ".join(reasons)
 	invoice.add_comment("Info", reason)
 	try:
 		tell_the_shop(request.name, reason, subject=_("Payment beyond an invoice: {0}").format(invoice.name))

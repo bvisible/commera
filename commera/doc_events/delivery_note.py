@@ -1,5 +1,5 @@
 import frappe
-from frappe.utils import flt
+from frappe.utils import cint, flt  # //// Neoffice — cint
 
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
@@ -8,6 +8,9 @@ from commera.orders import (
 	return_requests,  # //// Neoffice — the buyer's request follows the return
 )
 from commera.orders.serials import take_only_serials  # //// Neoffice — see its header
+from commera.refunds import get_account_total, settle  # //// Neoffice — see take_off_the_invoice
+
+RETURN_REMARK_PREFIX = "Goods returned with "  # //// Neoffice — then the return note: see before_cancel
 
 
 def before_submit(delivery_note, method=None):
@@ -35,6 +38,34 @@ def on_submit(delivery_note, method=None):
 		announce_returns(delivery_note)
 	else:
 		picking.leave_with_label(delivery_note.name)  # //// Neoffice
+
+
+# //// Neoffice — the credit note took these goods off what the buyer owes: a return cancelled alone left the invoice lowered
+# //// for goods that never came back, and nothing said it. ERPNext refuses the same way for a credit note of its own.
+def before_cancel(delivery_note, method=None):
+	if not delivery_note.is_return:
+		return
+	if notes := get_credit_notes_written(delivery_note):
+		frappe.throw(
+			frappe._(
+				"Cancel the credit note {0} first: it was written for the pieces of this return."
+			).format(", ".join(notes))
+		)
+
+
+def get_credit_notes_written(return_note) -> list[str]:
+	credit, line = frappe.qb.DocType("Sales Invoice"), frappe.qb.DocType("Sales Invoice Item")
+	return (
+		frappe.qb.from_(credit)
+		.join(line)
+		.on(line.parent == credit.name)
+		.select(credit.name)
+		.distinct()
+		.where(line.so_detail.isin([item.so_detail for item in return_note.items if item.so_detail] or [""]))
+		.where((credit.docstatus == 1) & (credit.is_return == 1))
+		.where(credit.remarks == f"{RETURN_REMARK_PREFIX}{return_note.name}")
+		.orderby(credit.name)
+	).run(pluck=True)
 
 
 def on_cancel(delivery_note, method=None):
@@ -103,7 +134,9 @@ def create_credit_notes(return_note):
 				for_update=True,
 			)
 		for invoice_name in sorted(parcel_bills):
-			written.append(save_credit_note(invoice_name, parcel_qty))  # //// Neoffice — kept
+			written.append(
+				save_credit_note(invoice_name, parcel_qty, return_note.name)
+			)  # //// Neoffice — kept
 			if not any(parcel_qty.values()):
 				return [note.name for note in written if note]  # //// Neoffice
 
@@ -111,7 +144,9 @@ def create_credit_notes(return_note):
 		for (order_line, _), qty in parcel_qty.items():
 			order_qty[order_line] = order_qty.get(order_line, 0) + qty
 		for invoice_name in sorted(order_bills):
-			written.append(save_credit_note(invoice_name, order_qty))  # //// Neoffice — kept
+			written.append(
+				save_credit_note(invoice_name, order_qty, return_note.name)
+			)  # //// Neoffice — kept
 			if not any(order_qty.values()):
 				break
 	return [note.name for note in written if note]  # //// Neoffice
@@ -176,7 +211,9 @@ def creditable_stock(invoice):
 
 
 @latest_committed_reads()
-def save_credit_note(invoice_name: str, returned_qty: dict):
+def save_credit_note(  # //// Neoffice — `return_note`: the return it credits, cancelled only after it
+	invoice_name: str, returned_qty: dict, return_note: str | None = None
+):
 	invoice = frappe.get_doc("Sales Invoice", invoice_name, for_update=True)
 	if invoice.docstatus != 1 or invoice.is_return:
 		return
@@ -203,9 +240,33 @@ def save_credit_note(invoice_name: str, returned_qty: dict):
 	# //// Neoffice — cut out below: the desk's returns window counts the same way.
 	count_the_goods_alone(credit_note, invoice)
 	credit_note.flags.ignore_permissions = True
+	take_off_the_invoice(credit_note, invoice)  # //// Neoffice
+	if return_note:
+		credit_note.remarks = f"{RETURN_REMARK_PREFIX}{return_note}"  # //// Neoffice — see before_cancel
 	credit_note.insert()
 	credit_note.submit()
+	settle(invoice_name, credit_note.name)  # //// Neoffice — the part a partly paid invoice still asks
 	return credit_note
+
+
+# //// Neoffice — upstream leaves the credit note with a balance of its own beside an invoice that still asks for the
+# //// whole sale: the customer was asked for goods they had sent back, until somebody matched the two by hand.
+def take_off_the_invoice(credit_note, invoice):
+	"""ERPNext's own box, "Update Outstanding for Self", unticked: what comes back is taken off what the invoice asks."""
+	require_the_latest_balance(invoice)
+	# Ticked when it is worth more. ERPNext does that itself, but reads the two amounts as if in one currency.
+	credit_note.party_account_currency = invoice.party_account_currency
+	worth = -get_account_total(credit_note)
+	owed = flt(invoice.outstanding_amount)
+	credit_note.update_outstanding_for_self = cint(flt(worth - owed, 2) > 0)
+
+
+def require_the_latest_balance(invoice):
+	"""ERPNext counts the new balance from what this transaction saw first. A payment another request booked between
+	that and the invoice's lock would be written over."""
+	seen = frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount")
+	if flt(seen) != flt(invoice.outstanding_amount):
+		frappe.throw(frappe._("The balance changed. Refresh the order and check its payments."))
 
 
 # //// Neoffice — cut out of save_credit_note, unchanged: orders/desk_returns.py makes its credit note with it.

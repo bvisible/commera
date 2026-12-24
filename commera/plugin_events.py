@@ -919,8 +919,28 @@ def sweep_missed_cod_payments():
 		.where(ExistsCriterion(paid_event).negate())
 		.run(pluck=True)
 	)
-	for order_name in missed_orders:
+	for order_name in drop_unpaid_returns(missed_orders):  # //// Neoffice
 		fire_event("order_paid", "Sales Order", order_name)
+
+
+# //// Neoffice — a parcel refused at the door comes back unpaid: its credit note brings the invoice to zero, which
+# //// upstream reads here as an order somebody paid.
+def drop_unpaid_returns(order_names: list[str]) -> list[str]:
+	"""The orders given back whole are taken out, a deposit paid or not."""
+	from commera.orders.packages import payable_total
+	from commera.orders.payments import read_credited_off
+	from commera.orders.status import get_fulfilment_status
+
+	credited = read_credited_off(order_names, own=True)
+	fields = ["name", "grand_total", "rounded_total", "disable_rounded_total", "rounding_adjustment"]
+	orders = frappe.get_all("Sales Order", {"name": ["in", list(credited) or [""]]}, fields)
+	unpaid = {
+		row.name
+		for row in orders
+		if credited[cstr(row.name)] >= payable_total(row) - 0.01
+		or get_fulfilment_status(row.name) == "Returned"
+	}
+	return [name for name in order_names if name not in unpaid]
 
 
 def on_sales_order_cancel(doc, method=None):

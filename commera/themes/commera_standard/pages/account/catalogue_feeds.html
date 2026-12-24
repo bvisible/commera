@@ -1,0 +1,70 @@
+{# //// Neoffice — added file (no upstream equivalent): the addresses a reseller's own shop reads the products at. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/transitions.html" import popover %}
+{% from "components/macros/catalogues.html" import address_once, catalogue_tabs, phone_action, tab_page, tall_page %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/reseller_catalogues.js') }}"></script>{% endblock %}
+{% set page = catalogue_page %}
+
+{% macro confirm(what, text, label, action) %}
+<div x-cloak x-show="is_asking(row, '{{ what }}')" class="mt-4 rounded-xl bg-surface-gray-2 p-4" role="alertdialog">
+	<p class="text-base text-ink-gray-9">{{ text }}</p>
+	<div class="mt-3 flex flex-wrap gap-2.5"><button type="button" @click="{{ action }}" :disabled="Boolean(busy)" :aria-busy="busy === row.name" class="button-primary button-small relative">{{ label }}{{ spinner("busy === row.name", "size-4 text-on-brand") }}</button><button type="button" @click="asking = null" class="button-secondary button-small">{{ _("Cancel") }}</button></div>
+</div>
+{% endmacro %}
+
+{% macro refresh_button(class="") %}
+<button type="button" @click="refresh(row)" :disabled="Boolean(busy) || row.refreshing" :aria-busy="row.refreshing" class="button-secondary button-small relative {{ class }}"><span :class="row.refreshing && 'animate-spin'">{{ icon("refresh", "size-4") }}</span>{{ _("Refresh", context="A product feed") }}</button>
+{%- endmacro %}
+
+{% block body %}
+<div class="{{ tab_page }}">
+{% call account_shell("catalogues", _("Catalogues")) %}
+{{ catalogue_tabs(page) }}
+<div class="{{ tall_page }}" x-data='catalogue_feeds({{ page.rows | tojson }})'>
+	<div class="mb-4.5 flex items-start justify-between gap-x-6 max-md:hidden">
+		<p class="max-w-[52ch] text-p-md text-ink-gray-6">{{ _("Your shop or a price comparison site reads an address, and finds our products there each morning at your price.") }}</p>
+		<a x-show="rows.length < {{ page.max_feeds }}" {% if page.rows | length >= page.max_feeds %}x-cloak{% endif %} href="{{ page.address.new_feed | e }}" class="button-primary button-small shrink-0">{{ icon("plus", "size-4") }}{{ _("New feed") }}</a>
+	</div>
+	<p x-cloak x-show="error" x-text="error" class="mb-3 text-base text-ink-red-7" role="alert"></p>
+	<ul class="grid gap-3.5">
+		<template x-for="row in rows" :key="row.name">
+			<li class="rounded-xl border border-outline-gray-2 p-4 sm:p-5.5">
+				<div class="flex items-start justify-between gap-3">
+					<div class="min-w-0"><p dir="auto" class="page-aligned text-lg font-medium text-ink-gray-9 [overflow-wrap:anywhere]" x-text="row.title"></p><p class="text-md text-ink-gray-6"><span class="max-sm:hidden" x-text="row.about"></span><span class="sm:hidden" x-text="row.about_short"></span></p></div>
+					<div class="flex shrink-0 gap-2">
+						{{ refresh_button("max-sm:hidden") }}
+						<div class="relative" @click.outside="menu === row.name && (menu = '')" @keydown.escape="menu = ''">
+							<button type="button" @click="menu = menu === row.name ? '' : row.name" :aria-expanded="menu === row.name" class="button-secondary button-small !px-2.5 max-sm:-me-2.5 max-sm:-mt-1.5 max-sm:!border-transparent" :aria-label="{{ _('More actions') | tojson | forceescape }} + ': ' + row.title">{{ icon("more", "size-4.5") }}</button>
+							<div x-cloak x-show="menu === row.name" {{ popover() }} class="absolute end-0 top-full z-20 mt-1.5 w-52 popover p-1.5">
+								<button type="button" @click="ask(row, 'address')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start text-base text-ink-gray-9 hover:bg-surface-gray-2">{{ icon("link", "size-4") }}{{ _("New address") }}</button>
+								<button type="button" @click="ask(row, 'delete')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start text-base text-ink-red-7 hover:bg-surface-red-1">{{ icon("trash", "size-4") }}{{ _("Delete") }}</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<dl class="mt-3 grid gap-x-4 gap-y-1 sm:mt-4 sm:grid-cols-3">
+					<div class="max-sm:flex max-sm:items-baseline max-sm:gap-1.5"><dt class="text-sm text-ink-gray-6 max-sm:text-md">{{ _("Updated") }}</dt><dd class="text-md text-ink-gray-9" x-text="row.refreshed"></dd></div>
+					<div class="max-sm:flex max-sm:items-baseline max-sm:gap-1.5"><dt class="text-sm text-ink-gray-6 max-sm:text-md">{{ _("Read", context="A feed, by a shop") }}</dt><dd class="text-md text-ink-gray-9" x-text="row.read"></dd></div>
+					<div x-show="row.next" class="max-sm:hidden"><dt class="text-sm text-ink-gray-6">{{ _("Next update") }}</dt><dd class="text-md text-ink-gray-9" x-text="row.next"></dd></div>
+				</dl>
+				<p x-show="row.reason" class="mt-3 flex items-start gap-1.5 text-sm text-ink-red-7"><span class="mt-px shrink-0">{{ icon("alert", "size-[15px]") }}</span><span x-text="row.reason"></span></p>
+				<template x-if="given.name === row.name"><div class="mt-4">{{ address_once("given.address", ':id="`feed-address-${row.name}`"', "copy()") }}</div></template>
+				<div x-show="given.name !== row.name && !is_asking(row, 'address') && !is_asking(row, 'delete')" class="mt-4 flex items-center justify-between gap-x-4 border-t border-outline-gray-2 pt-3.5 text-md max-sm:hidden">
+					<span class="flex items-center gap-2 text-ink-gray-6">{{ icon("lock", "size-4") }}<span x-text="row.given"></span></span>
+					<button type="button" @click="ask(row, 'address')" class="link inline-flex min-h-8 items-center text-ink-gray-9">{{ _("New address") }}</button>
+				</div>
+				<div x-show="given.name !== row.name && !is_asking(row, 'address') && !is_asking(row, 'delete')" class="mt-3.5 flex flex-wrap gap-2.5 sm:hidden">{{ refresh_button() }}<button type="button" @click="ask(row, 'address')" class="button-secondary button-small">{{ icon("lock", "size-4") }}{{ _("New address") }}</button></div>
+				{{ confirm("address", _("The address you gave stops at once: whoever reads it needs the new one."), _("Give a new address"), "change_address(row)") }}
+				{{ confirm("delete", _("Its address stops at once, and its file goes."), _("Delete"), "delete_it(row)") }}
+			</li>
+		</template>
+	</ul>
+	<p x-cloak x-show="!rows.length" class="border-t border-outline-gray-2 py-6 text-md text-ink-gray-6">{{ _("No feed yet.") }}</p>
+	<p class="mt-3.5 text-sm text-ink-gray-6 max-md:pb-6">{{ _("{0} feeds at most. A feed nobody reads for {1} days is no longer updated, until it is read again.").format(page.max_feeds, page.unread_days) }}</p>
+	{{ phone_action(page.address.new_feed, _("New feed"), "rows.length < " ~ page.max_feeds) }}
+</div>
+{% endcall %}
+</div>
+{% endblock %}

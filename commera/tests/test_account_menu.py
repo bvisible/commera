@@ -247,29 +247,29 @@ class TestThePortalPagesKeepTheMenu(AccountCase):
 		self.assertIn("commera.account_menu.get_account_menu", frappe.get_hooks("jinja")["methods"])
 		self.assertEqual(
 			frappe.get_hooks("override_whitelisted_methods")["webshop.webshop.quick_order.api.add_lines"][-1],
-			"commera.quick_order.add_lines",
+			"commera.old_shop_quick_order.add_lines",
 		)
 
 
 class TestQuickOrderFillsTheShopsCart(IntegrationTestCase):
 	def setUp(self):
-		if "webshop" not in frappe.get_installed_apps():
-			self.skipTest("This site has no webshop app, so no quick order")
-		from webshop.webshop.quick_order import api as old_quick_order
-
-		self.old = old_quick_order
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.shopper = make_website_user()
 		self.item = get_test_item()
-		self.enterContext(patch.object(account_menu, "shop_account_is_on", return_value=True))
-		for name, value in (
-			("require_shopper", frappe._dict(name="ZZ-PARTY")),
-			("require_login_to_buy", None),
-			("cart_settings", frappe._dict()),
-			("customer_price_list", None),
-			("_check_lines", ([(self.item, None, 2)], [], [])),
-		):
-			self.enterContext(patch.object(old_quick_order, name, return_value=value))
+		self.sellable = {self.item}
+		self.enterContext(patch.object(quick_order, "is_offered", return_value=True))
+		self.enterContext(patch.object(quick_order, "get_shelf", side_effect=self.shelf))
+
+	def shelf(self, item_codes):
+		"""What the shop says of the items: the test decides which it sells; the cart below is the real one."""
+		codes = set(item_codes)
+		return frappe._dict(
+			for_sale=codes & self.sellable,
+			priced=codes,
+			stocks={code: None for code in codes},
+			card_item=None,
+			most=100,
+		)
 
 	def add(self):
 		frappe.set_user(self.shopper)
@@ -283,7 +283,6 @@ class TestQuickOrderFillsTheShopsCart(IntegrationTestCase):
 
 	def test_the_lines_land_in_the_cart_the_shop_reads(self):
 		with (
-			patch.object(quick_order, "get_listed_items", return_value={self.item}),
 			patch("commera.sdk.cart.get_listed_items", return_value={self.item}),
 			patch("commera.sdk.cart.validate_market_prices"),
 		):
@@ -295,8 +294,8 @@ class TestQuickOrderFillsTheShopsCart(IntegrationTestCase):
 		self.assertEqual(result["cart"]["url"], url("/cart"))
 
 	def test_an_item_the_shop_does_not_sell_is_named_and_left_out(self):
-		with patch.object(quick_order, "get_listed_items", return_value=set()):
-			result = self.add()
+		self.sellable = set()
+		result = self.add()
 
 		self.assertEqual(self.cart_lines(), [])
 		self.assertEqual(result["added"], [])
@@ -315,27 +314,19 @@ class TestQuickOrderFillsTheShopsCart(IntegrationTestCase):
 			if priceless in item_codes:
 				frappe.throw("No price in this market")
 
-		accepted = ([(priceless, None, 1), (self.item, None, 2)], [], [])
-		listed = {self.item, priceless}
+		self.sellable = {self.item, priceless}
+		frappe.set_user(self.shopper)
+		lines = [{"item_code": priceless, "qty": 1}, {"item_code": self.item, "qty": 2}]
 		with (
-			patch.object(self.old, "_check_lines", return_value=accepted),
-			patch.object(quick_order, "get_listed_items", return_value=listed),
-			patch("commera.sdk.cart.get_listed_items", return_value=listed),
+			patch("commera.sdk.cart.get_listed_items", return_value=self.sellable),
 			patch("commera.sdk.cart.validate_market_prices", side_effect=refuse_the_priceless),
 		):
-			result = self.add()
+			result = quick_order.add_lines(json.dumps(lines))
 
 		self.assertEqual(self.cart_lines(), [(self.item, 2)])
 		self.assertEqual(result["added"], [{"item_code": self.item, "qty": 2}])
 		self.assertEqual([line["item_code"] for line in result["refused"]], [priceless])
 		self.assertEqual(frappe.message_log, [])
-
-	def test_without_the_shops_account_the_old_cart_is_filled_as_before(self):
-		self.enterContext(patch.object(account_menu, "shop_account_is_on", return_value=False))
-		with patch.object(self.old, "add_lines", return_value={"added": []}) as old:
-			quick_order.add_lines("[]")
-
-		old.assert_called_once_with("[]")
 
 
 class TestTheCustomersOfficeOrders(IntegrationTestCase):

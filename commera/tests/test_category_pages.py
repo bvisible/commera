@@ -220,14 +220,14 @@ class TestShopPage(CategoryCase):
 		html = self.shop_page(category=self.handle_of(self.parent))
 
 		self.assertIn(f"<bdi>{self.parent}</bdi>", html)
-		self.assertIn("2 products", html)
+		self.assertRegex(html, r"\b2 pro(duct|duit)s\b")  # in the language of the shop
 		self.assertIn(f"category={self.handle_of(self.tents)}", html)
 
 	def test_a_category_page_has_the_parent_in_its_trail(self):
 		html = self.shop_page(category=self.handle_of(self.tents))
 
 		self.assertIn(f"category={self.handle_of(self.parent)}", html)
-		self.assertIn("1 product", html)
+		self.assertRegex(html, r"\b1 pro(duct|duit)\b")
 
 
 class TestDeletedCategory(CategoryCase):

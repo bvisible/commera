@@ -124,6 +124,8 @@ page_renderer = [
 	"commera.commera_b2b.terms.MissingSalesTermsPage",
 	# //// Neoffice — /partner/v1, the partner API's door: it answers only once the merchant has ticked "Partner API" (commera_b2b/partner_api)
 	"commera.commera_b2b.partner_api.renderer.PartnerApiRenderer",
+	# //// Neoffice — a reseller's catalogue at its link, their feeds, and a product's sheet as a PDF (reseller_catalogues/doors.py)
+	"commera.commera_b2b.reseller_catalogues.doors.CatalogueDoors",
 	# //// Neoffice — the cart of a shop that takes quote requests, or that hides its prices, says so (guest_gates.py)
 	"commera.storefront_access.ClosedBuyingPage",
 	# //// Neoffice — an address the shop used to serve answers 301, before any page tries to render it
@@ -498,7 +500,12 @@ doc_events = {
 	},
 	"Customer": {
 		"on_update": "commera.core.clear_user_party_cache",
-		"on_trash": "commera.core.clear_user_party_cache",
+		# //// Neoffice — what a reseller made goes with them, and two records merged keep one brand (reseller_catalogues/access.py)
+		"before_rename": "commera.commera_b2b.reseller_catalogues.access.keep_one_of_each",
+		"on_trash": [
+			"commera.core.clear_user_party_cache",
+			"commera.commera_b2b.reseller_catalogues.access.forget_customer",
+		],
 	},
 	"Contact": {
 		"on_update": "commera.core.clear_user_party_cache",
@@ -914,6 +921,7 @@ doc_events = {
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.doc_events.delivery_note.on_submit",
 		],
+		"before_cancel": "commera.doc_events.delivery_note.before_cancel",  # //// Neoffice — its credit note first
 		"on_cancel": [
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.doc_events.delivery_note.on_cancel",  # //// Neoffice — the buyer's return request
@@ -954,6 +962,9 @@ jinja = {
 		"commera.builder_themes.head.commera_builder_head",
 		# //// Neoffice — the terms of sale the checkout makes a buyer accept (commera_b2b/terms.py).
 		"commera.commera_b2b.terms.get_checkout_terms_text",
+		# //// Neoffice — a reseller's catalogues: the fonts of their pages, and the sheets of a product (reseller_catalogues).
+		"commera.commera_b2b.reseller_catalogues.pages.get_catalogue_fonts",
+		"commera.commera_b2b.reseller_catalogues.sheet.get_product_sheets",
 		"commera.guest.is_guest_checkout_enabled",
 		"commera.localization.cart_currency.get_cart_currency",
 		"commera.localization.formatter.email_money",
@@ -1063,6 +1074,13 @@ ignore_links_on_delete = [
 	"Commera Return Request",  # //// Neoffice — it says what a buyer asked; it must never hold an order back
 	# //// Neoffice — a use leaves with its order (discounts/usage.py); it must never hold a record.
 	"Commera Discount Use",
+	# //// Neoffice — what a reseller put in a catalogue must never hold back a product, a category, a brand or a customer.
+	"Commera Catalogue Access",
+	"Commera Catalogue Choice",
+	"Commera Reseller Catalogue",
+	"Commera Reseller Feed",
+	"Commera Reseller Markup",
+	"Commera Reseller Profile",
 	# //// Neoffice — a cart that is counted (analytics/carts.py) must never hold a customer's account or a quotation.
 	"Commera Cart Record",
 	# Lets a record go even when its app does not hook delete_translations on on_trash.
@@ -1240,10 +1258,10 @@ commera_order_confirmed = ["commera.taxes.verification.schedule_gstin_check"]
 # ------------------------------
 
 override_whitelisted_methods = {
-	# //// Neoffice — the old shop's quick order fills the shop's cart, not the old one (quick_order.py)
-	"webshop.webshop.quick_order.api.add_lines": "commera.quick_order.add_lines",
+	# //// Neoffice — the old shop's quick order fills the shop's cart, not the old one (old_shop_quick_order.py)
+	"webshop.webshop.quick_order.api.add_lines": "commera.old_shop_quick_order.add_lines",
 	# //// Neoffice — and its grid shows a wholesale buyer the prices that cart charges.
-	"webshop.webshop.quick_order.api.get_matrix": "commera.quick_order.get_matrix",
+	"webshop.webshop.quick_order.api.get_matrix": "commera.old_shop_quick_order.get_matrix",
 	# Carriers set up before the move still post to the bwh_shipping URL; drop once they use the new one.
 	"bwh_shipping.bwh_shipping.webhook.handle": "commera.shipping.webhook.handle",
 }
@@ -1349,6 +1367,9 @@ scheduler_events = {
 		"commera.og.generator.clear_old_cards",
 		# //// Neoffice — the partner API's idempotency keys are forgotten 90 days after their order, never while it waits.
 		"commera.commera_b2b.partner_api.orders.purge_old_keys",
+		# //// Neoffice — a reseller's catalogues are kept thirty days, and their feeds take the prices of the day.
+		"commera.commera_b2b.reseller_catalogues.making.clean_up",
+		"commera.commera_b2b.reseller_catalogues.feeds.refresh_all",
 		# //// Neoffice — the codes of an import of gift cards left by a reload do not stay on the server.
 		"commera.commera_loyalty.card_import.forget_old_files",
 	],

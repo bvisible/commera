@@ -702,7 +702,9 @@ def read_customer_orders(webshop_orders: list, paid_orders: dict | None) -> list
 				"state": describe_state(row, lifecycles.get(cstr(row.name)), payment_state),
 				"payment_state": payment_state,
 				"remaining": (
-					payable_total(row) - paid_orders[row.name].received
+					payable_total(row)
+					- flt(paid_orders[row.name].get("credited_off"))  # //// Neoffice — read_credited_off
+					- paid_orders[row.name].received
 					if payment_state and payment_state["key"] == "partially_paid"
 					else None
 				),

@@ -10,6 +10,7 @@ from werkzeug.wrappers import Response
 
 from commera.b2b.settings import get_b2b_context, get_buyer_customer
 from commera.commera_b2b.partner_api import access
+from commera.commera_b2b.reseller_catalogues import access as catalogues
 from commera.commera_loyalty.account import has_own_cards
 from commera.commera_loyalty.points import get_my_points
 from commera.commera_loyalty.product import get_gift_card_offer
@@ -32,6 +33,7 @@ except ImportError:
 
 ACCOUNT_SHELL = "components/account_shell.html"
 QUICK_ORDER_ROUTE = "/quick-order"
+QUICK_ORDER_PAGE = "pages/quick_order.html"
 
 # A portal page -> the key of the shop's page that replaced it.
 REPLACED_PAGES = {
@@ -115,6 +117,9 @@ def get_shop_pages() -> dict:
 		pages["quotes"] = (_("Quote requests"), url("/account/quotes"))
 	if b2b["enabled"]:
 		pages["wholesale"] = (_("Wholesale"), url("/b2b/apply"))
+	# //// Neoffice — a reseller's catalogues, where the merchant gave them that.
+	if theme_draws("pages/account/catalogues.html") and catalogues.shows_page(get_buyer_customer()):
+		pages["catalogues"] = (_("Catalogues"), url("/account/catalogues"))
 	# //// Neoffice — the buyer's API access: a pro account or a customer the shop gave an access to, where the API is open.
 	if access.page_is_open_to(get_buyer_customer()):
 		pages["api_access"] = (_("API access"), url("/account/api-access"))
@@ -135,13 +140,13 @@ def get_portal_items() -> list:
 
 
 def quick_order_is_offered() -> bool:
-	"""The old shop's quick order, which fills the shop's cart (quick_order.py): none where the cart is closed."""
-	if "webshop" not in frappe.get_installed_apps() or is_cart_closed():
-		return False
+	"""//// Neoffice — the quick order: the shop's own page where the theme draws it (quick_order.py), the old shop's page,
+	which fills the shop's cart, where it does not (old_shop_quick_order.py): none where the cart is closed."""
+	from commera import old_shop_quick_order, quick_order
 
-	from webshop.webshop.quick_order.api import quick_order_offered
-
-	return quick_order_offered()
+	if theme_draws(QUICK_ORDER_PAGE):
+		return quick_order.is_offered()
+	return not is_cart_closed() and old_shop_quick_order.is_offered()
 
 
 def get_account_menu() -> list[dict]:
@@ -171,6 +176,7 @@ def get_account_menu() -> list[dict]:
 			"loyalty_points",
 			"gift_cards",
 			"wholesale",
+			"catalogues",
 			"api_access",
 		)
 		if key in pages

@@ -75,6 +75,13 @@
 			"label": "Offer to ask a question",
 			"info": "The questions arrive in Storefront, Questions.",
 			"default": true
+		},
+		{
+			"id": "show_sheet",
+			"type": "checkbox",
+			"label": "Offer the product sheet as a PDF",
+			"info": "One page anybody can open: the picture, the description, the price of the shop and a code to scan.",
+			"default": false
 		}
 	],
 	"blocks": {

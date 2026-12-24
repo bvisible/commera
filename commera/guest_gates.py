@@ -149,8 +149,14 @@ API_CLASSES = {
 		"api.storefront.checkout.set_store_pickup",
 		"api.storefront.checkout.start_payment",
 		"commera_b2b.terms.accept_terms",
-		"quick_order.add_lines",  # //// Neoffice — the old shop's quick order, into the shop's cart
-		"quick_order.get_matrix",  # //// Neoffice — and its grid, which shows prices
+		# //// Neoffice — the shop's quick order (quick_order.py): its grid shows prices, its lines fill the cart.
+		"quick_order.add_lines",
+		"quick_order.get_matrix",
+		"quick_order.resolve_code",
+		"quick_order.search_references",
+		# //// Neoffice — the calls of the old shop's quick-order page, led to it (old_shop_quick_order.py).
+		"old_shop_quick_order.add_lines",
+		"old_shop_quick_order.get_matrix",
 	),
 }
 METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items() for method in methods}

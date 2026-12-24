@@ -1898,9 +1898,11 @@ def get_retired_page_redirects() -> dict[str, str]:
 		"gift-cards": "/account/gift-cards",
 		"loyalty-points": "/account/loyalty-points",
 		old_addresses.OLD_REVIEWS: "/products",
-		# no reseller catalogue, brand or integration here yet: the buyer's account home is the nearest page that every
-		# account has (the API access page answers 404 to a buyer without the right). They move when those pages exist.
-		**dict.fromkeys(("my-brand", "my-catalogues", "my-integration"), "/account"),
+		# both lead whoever may not make catalogues to their account
+		"my-brand": "/account/catalogues/brand",
+		"my-catalogues": "/account/catalogues",
+		# the API access page answers 404 to a buyer without the right: the account home is the nearest every account has
+		"my-integration": "/account",
 	}
 
 

@@ -15,8 +15,9 @@ def get_context(context):
 	context.email = email
 	context.token = token
 	context.valid = valid
-	context.unsubscribed = bool(cint(frappe.form_dict.get("done"))) or (
-		valid and is_recovery_unsubscribed(email)
+	# //// Neoffice — upstream believed `done=1` alone: any address was told it is unsubscribed, though nothing was done.
+	context.unsubscribed = valid and (
+		bool(cint(frappe.form_dict.get("done"))) or is_recovery_unsubscribed(email)
 	)
 	context.shop_url = url("/")
 	context.csrf_token = (

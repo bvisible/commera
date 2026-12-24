@@ -861,7 +861,8 @@ label.neo-help,
 }
 
 /* What a customer group decides, four short facts two by two at the end of its row. */
-.neo-facts {
+/* Its own name: .neo-facts is the list of facts of a customer's cards, and both rules met on the same page. */
+.neo-gist {
   display: grid;
   width: 62%;
   flex: none;
@@ -869,13 +870,13 @@ label.neo-help,
   gap: 8px 14px;
 }
 
-.neo-facts__one {
+.neo-gist__one {
   font-size: 12.5px;
   line-height: 1.35;
   overflow-wrap: break-word;
 }
 
-.neo-facts__label {
+.neo-gist__label {
   display: block;
   color: var(--ink-gray-5);
 }
@@ -900,7 +901,7 @@ label.neo-help,
     width: 100%;
   }
 
-  .neo-facts {
+  .neo-gist {
     order: 1;
     width: 100%;
   }
