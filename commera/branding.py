@@ -4,6 +4,8 @@
 import frappe
 from frappe.utils.caching import request_cache
 
+from commera.shop_themes import site_brand  # //// Neoffice — see get_configured_brand_assets
+
 WEBSITE_SETTINGS = "Website Settings"
 LEGACY_SETTINGS = "Commera Settings"
 
@@ -26,10 +28,12 @@ def get_configured_brand_assets() -> dict:
 	website_settings = frappe.get_cached_doc(WEBSITE_SETTINGS)
 	legacy_settings = frappe.get_cached_doc(LEGACY_SETTINGS)
 
-	return {
+	# //// Neoffice — the logo of the site's header (Builder, Appearance): the shop signed with a letter on a black square.
+	assets = {
 		asset: website_settings.get(website_field) or legacy_settings.get(legacy_field) or ""
 		for asset, (website_field, legacy_field) in BRAND_ASSET_FIELDS.items()
 	}
+	return assets | ({"logo": logo} if (logo := site_brand.get_logo()) else {})  # //// Neoffice
 
 
 def get_brand_assets():

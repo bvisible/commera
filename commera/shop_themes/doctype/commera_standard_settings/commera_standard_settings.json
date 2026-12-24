@@ -44,6 +44,7 @@
   {
    "fieldname": "logo",
    "fieldtype": "Attach Image",
+   "hidden": 1,
    "label": "Logo",
    "description": "Shown in the header. Without one, the store name is shown."
   },
@@ -58,6 +59,7 @@
   {
    "fieldname": "corners",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Corners",
    "options": "Square\nSubtle\nDefault\nRounded",
    "default": "Default"
@@ -178,12 +180,14 @@
   {
    "fieldname": "brand_color",
    "fieldtype": "Color",
+   "hidden": 1,
    "label": "Brand Colour",
    "description": "Fill of the main buttons and the cart count. Empty follows light and dark mode."
   },
   {
    "fieldname": "brand_text_color",
    "fieldtype": "Color",
+   "hidden": 1,
    "label": "Text on Brand Colour"
   },
   {
@@ -193,12 +197,14 @@
   {
    "fieldname": "font",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Font",
    "description": "A Google Fonts family name, such as Lora. Empty uses Inter."
   },
   {
    "fieldname": "heading_font",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Heading Font",
    "description": "A Google Fonts family name. Empty uses the font above."
   }
@@ -207,7 +213,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-22 22:00:00.000000",
+ "modified": "2026-12-24 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Shop Themes",
  "name": "Commera Standard Settings",

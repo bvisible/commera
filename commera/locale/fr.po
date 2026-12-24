@@ -3776,6 +3776,14 @@ msgstr "Les clients ayant deux commandes payées ou plus apparaissent ici."
 msgid "Customize theme"
 msgstr "Personnaliser le thème"
 
+#: dashboard/src/data/home.js
+msgid "Your logo, your colours and your fonts, chosen once for the site and the shop."
+msgstr "Votre logo, vos couleurs et vos polices, à choisir une seule fois pour le site et la boutique."
+
+#: dashboard/src/data/home.js
+msgid "Choose my brand"
+msgstr "Choisir ma marque"
+
 #: dashboard/src/components/storefront/ThemeRow.vue:62
 #, python-brace-format
 msgid "Customize {0}"
