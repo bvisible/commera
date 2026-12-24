@@ -312,6 +312,8 @@ def was_sent(order_name: str, automation: str, step: str) -> bool:
 
 
 def mark_sent(order_name: str, automation: str, step: str) -> None:
+	"""Written without the hooks of a new document: Quest took it for an event of the shop, inside the run that wrote it,
+	refused the loop and left a line in the error log for each email."""
 	frappe.get_doc(
 		{
 			"doctype": "Commera Event",
@@ -321,7 +323,7 @@ def mark_sent(order_name: str, automation: str, step: str) -> None:
 			"reference_name": order_name,
 			"event_key": get_sent_key(order_name, automation, step),
 		}
-	).insert(ignore_permissions=True)
+	).db_insert()
 
 
 # What the email shows.

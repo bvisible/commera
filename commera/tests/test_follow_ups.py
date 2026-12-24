@@ -511,6 +511,19 @@ class TestFollowUpsOnQuest(AutomationCase):
 			self.assertEqual(self.subjects(), self.expected(order, *emails))
 		self.assertEqual(run["status"], "succeeded")
 
+	def test_the_trace_of_an_email_does_not_wake_the_engine(self):
+		automation = self.make_automation("follow_up_7_14_21")
+		order = self.make_order()
+		self.happens("order_placed", order)
+		run = self.go_on(self.runs(automation, order)["order_placed"])
+
+		with patch("frappe.enqueue") as enqueue:
+			self.go_on(run)
+
+		self.assertEqual(self.subjects(), self.expected(order, "check_in"))
+		queued = [call.args[0] for call in enqueue.call_args_list if call.args]
+		self.assertNotIn("quest_automations.jobs.receive_document", queued)
+
 	def test_the_days_start_again_at_the_handover_and_no_email_leaves_twice(self):
 		automation = self.make_automation("follow_up_7_14_21")
 		order = self.make_order()
