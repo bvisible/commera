@@ -16,6 +16,7 @@ from commera.checkout.addresses import get_guest_party  # //// Neoffice — move
 from commera.core import _create_party_for_user, get_party
 from commera.tests import ignore_erp_rule_options, test_cart_checkout
 from commera.tests.test_admin_orders import ensure_fiscal_year
+from commera.tests.test_server_cart import list_item
 
 
 class TestGuestCustomer(IntegrationTestCase):
@@ -104,6 +105,8 @@ class TestGuestCustomer(IntegrationTestCase):
 	def test_the_guest_cart_is_not_priced_with_the_rule_of_a_customer_it_is_not(self):
 		established = self.staff_customer()
 		item_code = self.create_item(sale_rate=None)
+		# A cart takes only what a published product sells
+		list_item(item_code)
 		frappe.get_doc(
 			{
 				"doctype": "Pricing Rule",

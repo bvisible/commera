@@ -176,7 +176,13 @@ class TestThemeMacrosEscaping(IntegrationTestCase):
 			],
 		)
 		html = self.environment.get_template("theme://sections/footer.html").render(
-			section=section, theme=theme, shop_name="Shop", commera=frappe._dict()
+			section=section,
+			theme=theme,
+			shop_name="Shop",
+			commera=frappe._dict(),
+			# //// Neoffice — a site whose Builder has a footer shows that one here (sections/footer.html): this is the
+			# //// shop's own, so the test reads it as a site without the Builder's does.
+			render_site_footer=lambda: "",
 		)
 
 		self.assertNotIn("javascript:", html.lower())
