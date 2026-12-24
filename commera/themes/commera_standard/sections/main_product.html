@@ -237,6 +237,8 @@
 			{% if for_sale and quote.offered and section.settings.offer_quote_sold_out %}{{ ask_sold_out(variant, "mt-2") }}{% endif %}
 			{# //// Neoffice — answers a quantity the stock cannot give, unless the stock line above already gives the count. #}
 			<p x-cloak x-show="variant?.available && available_quantity != null && at_stock_limit && !stock?.counted" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', available_quantity)" class="mt-2 text-base text-ink-gray-6"></p>
+			{# //// Neoffice — and a quantity the cart would refuse, whatever the stock: the most units of a line (Commera Settings). #}
+			<p x-cloak x-show="at_line_limit" aria-live="polite" class="mt-2 text-base text-ink-gray-6">{{ _("You can add at most {0} of an item.").format(get_max_line_quantity()) }}</p>
 			{# //// Neoffice — free delivery, the delay, the returns, and what the merchant promises. #}
 			{{ promises(product, page, section.blocks, "mt-4 md:mt-5") }}
 			{# //// Neoffice — the way to ask, for the size shown (components/product_questions.html holds the panel it opens). #}

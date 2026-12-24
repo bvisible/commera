@@ -988,6 +988,8 @@ jinja = {
 		"commera.commera_b2b.reseller_catalogues.pages.get_catalogue_fonts",
 		"commera.commera_b2b.reseller_catalogues.sheet.get_product_sheets",
 		"commera.guest.is_guest_checkout_enabled",
+		# //// Neoffice — the most units a line of the cart takes: the pages say it before the cart refuses (base.html).
+		"commera.commera_ecommerce.doctype.commera_cart.commera_cart.get_max_line_quantity",
 		"commera.localization.cart_currency.get_cart_currency",
 		"commera.localization.formatter.email_money",
 		"commera.localization.get_country_choices",

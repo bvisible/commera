@@ -68,6 +68,17 @@ function product_card() {
 		added: false,
 		saved: false,
 		awaited: false,
+		limited: false,
+
+		// The counter of the list view: past the most units of a line, the cart would refuse the addition.
+		get at_line_limit() {
+			return this.limited && this.qty >= get_line_limit();
+		},
+
+		add_one() {
+			this.limited = this.qty >= get_line_limit();
+			if (!this.limited) this.qty++;
+		},
 
 		init() {
 			const { product, item, saved, awaited } = this.$root.dataset;
@@ -167,10 +178,90 @@ function product_card() {
 	};
 }
 
+// The most units of an item a line of the cart takes, whatever the stock (`data-line-limit`, components/base.html). A
+// page that does not say it leaves the cart to decide.
+function get_line_limit() {
+	return (
+		Number(document.documentElement?.dataset?.lineLimit) ||
+		Number.POSITIVE_INFINITY
+	);
+}
+
+// What makes a line of its own beside the item and its stock: the amount of a gift card, or the option of a choice.
+function get_line_attributes(form) {
+	if (form.gift_card) return { gift_card_amount: form.gift_amount ?? 0 };
+	const { line_choice } = form;
+	return line_choice ? { [line_choice.key]: form.chosen_choice } : {};
+}
+
+// How many the line this form would add to still takes. The cart keeps each attribute as a text.
+function get_line_room(form) {
+	const wanted = Object.entries(get_line_attributes(form));
+	const in_line = (Alpine.store('cart').cart?.lines ?? [])
+		.filter(({ item_code, warehouse, attributes }) => {
+			const said = attributes ?? {};
+			return (
+				item_code === form.variant?.id &&
+				(!form.source || warehouse === form.source.warehouse) &&
+				Object.keys(said).length === wanted.length &&
+				wanted.every(([key, value]) => said[key] === String(value))
+			);
+		})
+		.reduce((sum, line) => sum + line.qty, 0);
+	return Math.max(get_line_limit() - in_line, 0);
+}
+
+// Upstream's form counts up to the stock alone: past the most units of a line, the cart refused the addition. A stock
+// that is smaller still answers for itself.
+function limit_line(form) {
+	const { add_one, add_to_cart } = form; // extend_component writes over them
+	return extend_component(form, {
+		line_limited: null,
+
+		// The most of this line, when that is what stops the counter.
+		get line_room() {
+			const room = get_line_room(this);
+			return room < (this.quantity_left ?? Number.POSITIVE_INFINITY)
+				? room
+				: null;
+		},
+
+		get at_line_limit() {
+			const { line_room } = this;
+			return (
+				this.line_limited === (this.variant?.id ?? '') &&
+				line_room !== null &&
+				this.qty >= line_room
+			);
+		},
+
+		add_one() {
+			const { line_room } = this;
+			if (line_room === null || this.qty < line_room) return add_one.call(this);
+			this.line_limited = this.variant?.id ?? '';
+		},
+
+		async add_to_cart() {
+			const { line_room } = this;
+			if (
+				!this.busy &&
+				this.variant &&
+				line_room !== null &&
+				this.qty > line_room
+			) {
+				this.line_limited = this.variant.id;
+				this.qty = Math.max(line_room, 1);
+				if (!line_room) return;
+			}
+			await add_to_cart.call(this);
+		},
+	});
+}
+
 // The stock of the chosen size and the e-mail of its return, for the product page and the window of a card; `page` is
 // describe_product_page(). Each gives sign_in_to_be_notified(item_code), where a visitor comes back to.
 function sized_form(form, page) {
-	return extend_component(form, {
+	return extend_component(limit_line(form), {
 		awaited: [],
 
 		get size() {

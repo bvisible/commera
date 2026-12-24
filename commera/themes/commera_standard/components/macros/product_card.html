@@ -72,6 +72,7 @@
 	{# //// Neoffice — the state of the product, then why a click was refused. #}
 	{% if state %}<p class="card-state" data-tone="{{ state.tone }}">{{ state.text | e }}</p>{% endif %}
 	<p x-cloak x-show="error" x-text="error" class="card-error" role="alert"></p>
+	{% if quantity and action == "add" and not product.condition %}<p x-cloak x-show="at_line_limit" class="card-error" role="alert">{{ _("You can add at most {0} of an item.").format(get_max_line_quantity()) }}</p>{% endif %}
 	{% if heart and theme.show_card_wishlist %}
 	<button type="button" @click="toggle_saved()" :aria-pressed="saved" :aria-busy="busy === 'save'" class="card-heart" aria-label="{{ _('Add {0} to wishlist').format(title) | e }}">{{ icon("heart", "size-[17px]") }}</button>
 	{% endif %}
@@ -82,7 +83,8 @@
 		<div class="card-quantity">
 			<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-4") }}</button>
 			<span class="tabular" x-text="qty">1</span>
-			<button type="button" @click="qty++" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
+			{# //// Neoffice — the counter stops at the most units of a line, as on the product page. #}
+			<button type="button" @click="add_one()" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
 		</div>
 		{% endif %}
 		{% if action == "ask" %}
