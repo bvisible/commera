@@ -50,6 +50,10 @@ class TestAccountOneShell(TestCase):
 				# //// Neoffice — the quotes pages (a wholesale feature of this fork) print their own title, the quote's, beside its status.
 				if "quotes" in page.parts[-2:]:
 					continue
+				# //// Neoffice — the page that makes a catalogue prints its own title, the step's: it changes without leaving the page.
+				if page.name == "catalogue_new.html":
+					self.assertIn('<h1 class="page-title', source, "the step gives its title")
+					continue
 				self.assertRegex(args, r'_\("', f"{page.name} gives its title")
 				body = source[call.end() :]
 				self.assertNotIn(
