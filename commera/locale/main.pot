@@ -26671,6 +26671,10 @@ msgstr ""
 msgid "The credit is refunded to your original payment method. Questions? Write to us and we'll help."
 msgstr ""
 
+#: commera/print_views.py
+msgid "The credit is taken off invoice {0}. Questions? Write to us and we'll help."
+msgstr ""
+
 #: commera/refunds.py:674
 #, python-brace-format
 msgid "The credit notes of invoice {0} take back its quantities but not its whole amount: the shop has to finish the credit before the order can be cancelled."
@@ -38877,6 +38881,21 @@ msgctxt "Invoice"
 msgid "Deducted"
 msgstr ""
 
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Credited"
+msgstr ""
+
+#: commera/print_views.py
+msgctxt "Invoice"
+msgid "Credited in full"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html
+msgctxt "Invoice"
+msgid "Credit note"
+msgstr ""
+
 #: commera/themes/commera_standard/pages/account/invoices.html
 msgctxt "Invoice"
 msgid "For"
@@ -41691,6 +41710,14 @@ msgstr ""
 msgid ""
 "It is booked as an advance of the customer: use it on another invoice or "
 "refund it."
+msgstr ""
+
+#: commera/invoice_payments.py
+msgid "{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit note is still open: use it on another invoice or refund it."
+msgstr ""
+
+#: commera/doc_events/delivery_note.py
+msgid "Cancel the credit note {0} first: it was written for the pieces of this return."
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:19

@@ -921,6 +921,7 @@ doc_events = {
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.doc_events.delivery_note.on_submit",
 		],
+		"before_cancel": "commera.doc_events.delivery_note.before_cancel",  # //// Neoffice — its credit note first
 		"on_cancel": [
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.doc_events.delivery_note.on_cancel",  # //// Neoffice — the buyer's return request

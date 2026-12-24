@@ -330,6 +330,133 @@ def read_orders_payments_batch(
 	return result
 
 
+def read_taken_off(invoice_names: list[str], *, own: bool = False) -> dict[str, float]:
+	"""//// Neoffice — {invoice: what credit notes took off it, in its currency}, by themselves or through the journal
+	that matched them. `own`: its own returns alone, the credit of another sale paid for it."""
+	if not invoice_names:
+		return {}
+	ledger = frappe.qb.DocType("Payment Ledger Entry")
+	note, journal = frappe.qb.DocType("Sales Invoice").as_("note"), frappe.qb.DocType("Journal Entry")
+	taken = (
+		frappe.qb.from_(ledger)
+		.left_join(note)
+		.on((ledger.voucher_type == "Sales Invoice") & (note.name == ledger.voucher_no))
+		.left_join(journal)
+		.on((ledger.voucher_type == "Journal Entry") & (journal.name == ledger.voucher_no))
+		.select(
+			ledger.against_voucher_no,
+			ledger.voucher_type,
+			ledger.voucher_no,
+			Sum(ledger.amount_in_account_currency).as_("amount"),
+		)
+		.where(
+			(ledger.against_voucher_type == "Sales Invoice") & ledger.against_voucher_no.isin(invoice_names)
+		)
+		.where((ledger.delinked == 0) & (ledger.voucher_no != ledger.against_voucher_no))
+		.where((note.is_return == 1) | (journal.voucher_type == "Credit Note"))
+		.groupby(ledger.against_voucher_no, ledger.voucher_type, ledger.voucher_no)
+	).run(as_dict=True)
+	amounts = {}
+	for row in drop_the_credit_of_other_sales(taken) if own else taken:
+		amounts[row.against_voucher_no] = amounts.get(row.against_voucher_no, 0) + flt(row.amount)
+	if not amounts:
+		return {}
+	# A note's own balance is written against the note itself, and a journal that matched it is there too.
+	invoices = frappe.get_all(
+		"Sales Invoice",
+		filters={"name": ["in", list(amounts)], "is_return": 0},
+		fields=["name", "currency", "party_account_currency", "conversion_rate"],
+	)
+	return {
+		row.name: -flt(amounts[row.name])
+		/ (1 if row.party_account_currency == row.currency else flt(row.conversion_rate) or 1)
+		for row in invoices
+	}
+
+
+def drop_the_credit_of_other_sales(taken: list) -> list:
+	"""//// Neoffice — a journal can also spend, on this invoice, the credit note of another sale."""
+	journals = [row.voucher_no for row in taken if row.voucher_type == "Journal Entry"]
+	line, note = frappe.qb.DocType("Journal Entry Account"), frappe.qb.DocType("Sales Invoice")
+	own = (
+		journals
+		and (
+			frappe.qb.from_(line)
+			.join(note)
+			.on((line.reference_type == "Sales Invoice") & (note.name == line.reference_name))
+			.select(line.parent, note.return_against)
+			.where(line.parent.isin(journals) & (note.is_return == 1))
+		).run()
+	)
+	return [
+		row
+		for row in taken
+		if row.voucher_type != "Journal Entry" or (row.voucher_no, row.against_voucher_no) in own
+	]
+
+
+def is_credited_whole(invoice, taken_off: float) -> bool:
+	"""//// Neoffice — nothing is left to ask, and nothing was ever paid: its own credit notes (read_taken_off) took it all."""
+	total = flt(invoice.rounded_total) or flt(invoice.grand_total)
+	return taken_off > 0.01 and flt(total - taken_off, 2) <= 0.01
+
+
+def read_note_journals(notes: list[str]) -> dict[str, list[set[str]]]:
+	"""//// Neoffice — {credit note: for each journal that used it, the invoices it was set against}. None of them: the
+	money went back another way, to a gift card."""
+	if not notes:
+		return {}
+	line, journal = frappe.qb.DocType("Journal Entry Account"), frappe.qb.DocType("Journal Entry")
+	used = (
+		frappe.qb.from_(line)
+		.join(journal)
+		.on(journal.name == line.parent)
+		.select(line.parent, line.reference_name)
+		.distinct()
+		.where((line.reference_type == "Sales Invoice") & line.reference_name.isin(notes))
+		.where((journal.docstatus == 1) & (journal.voucher_type != "Exchange Gain Or Loss"))
+	).run()
+	if not used:
+		return {}
+	lines = {"parent": ["in", [parent for parent, _note in used]], "reference_type": "Sales Invoice"}
+	named = {}
+	for row in frappe.get_all("Journal Entry Account", lines, ["parent", "reference_name"]):
+		named.setdefault(row.parent, set()).add(row.reference_name)
+	# One journal can give several credit notes back to a card: another note is not an invoice.
+	sales = {"name": ["in", list(set().union(*named.values()))], "is_return": 0}
+	invoices = set(frappe.get_all("Sales Invoice", sales, pluck="name"))
+	journals = {}
+	for parent, note in used:
+		journals.setdefault(note, []).append(named[parent] & invoices)
+	return journals
+
+
+def read_credited_off(order_names: list[str], *, own: bool = False) -> dict[str, float]:
+	"""//// Neoffice — {order: what credit notes took off its invoices}: the buyer owes that much less."""
+	names = [cstr(name) for name in order_names if name]
+	if not names:
+		return {}
+	billed = {"sales_order": ["in", names], "docstatus": 1}
+	invoices = frappe.get_all("Sales Invoice Item", billed, pluck="parent", distinct=True)
+	taken = read_taken_off(invoices, own=own)
+	if not taken:
+		return {}
+	rows = frappe.get_all(
+		"Sales Invoice Item",
+		filters={"parent": ["in", list(taken)]},
+		fields=["parent", "sales_order", "base_net_amount"],
+	)
+	# An invoice of several orders shares it by its lines, as read_orders_payments_batch shares its payments.
+	credited = {}
+	for name, worth in taken.items():
+		lines = [row for row in rows if row.parent == name]
+		total = sum(abs(flt(row.base_net_amount)) for row in lines)
+		for order in {row.sales_order for row in lines} & set(names):
+			own = sum(abs(flt(row.base_net_amount)) for row in lines if row.sales_order == order)
+			credited[order] = credited.get(order, 0.0) + worth * (own / total if total else 0)
+	return credited
+
+
 def format_order_payments_detail(batch, fallback_method: str | None = None) -> list[dict]:
 	if not batch:
 		return []
@@ -498,6 +625,11 @@ def read_paid_orders(
 			)
 		totals.refunded = flt(totals.refunded, allocated.precision)
 		paid_orders[key] = totals
+	# //// Neoffice — an order whose rest was credited is paid once that rest is taken off.
+	for key, credited in read_credited_off(
+		[key for key, totals in paid_orders.items() if totals.received]
+	).items():
+		paid_orders[key].credited_off = credited
 	return paid_orders
 
 
@@ -519,7 +651,7 @@ def describe_payment_state(order, paid_orders: dict) -> dict:
 		return {"key": "refunded", "label": _("Refunded")}
 	if totals.refunded > 0:
 		return {"key": "partially_refunded", "label": _("Partly refunded")}
-	order_total = payable_total(order)
+	order_total = payable_total(order) - flt(totals.get("credited_off"))  # //// Neoffice — read_credited_off
 	if order_total > 0 and flt(totals.received) < order_total - 0.01:
 		return {"key": "partially_paid", "label": _("Partly paid")}
 	return {"key": "paid", "label": _("Paid")}

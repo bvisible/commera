@@ -54,6 +54,17 @@ def read_kept_credit(notes: list[str]) -> set[str]:
 	)
 
 
+def read_refunded_notes(names: list[str]) -> set[str]:
+	"""The credit notes whose money went back to the customer, by a payment or by a gift card's journal."""
+	from commera.orders.payments import read_note_journals
+
+	if not names:
+		return set()
+	filters = {"reference_doctype": INVOICE, "reference_name": ["in", names], "docstatus": 1}
+	by_journal = {note for note, uses in read_note_journals(names).items() if not all(uses)}
+	return by_journal | set(frappe.get_all("Payment Entry Reference", filters, pluck="reference_name"))
+
+
 def get_visible_orders(user: str, *, own: bool = False) -> list[str]:
 	"""The newest orders of the account, with their customer's unless only their `own` are asked."""
 	order = DocType("Sales Order")

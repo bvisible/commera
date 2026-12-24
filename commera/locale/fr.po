@@ -14161,6 +14161,10 @@ msgstr "L'identifiant de transport que le fournisseur indique et réserve."
 msgid "The credit is refunded to your original payment method. Questions? Write to us and we'll help."
 msgstr "Le crédit est remboursé sur votre moyen de paiement d'origine. Des questions ? Écrivez-nous, nous vous aiderons."
 
+#: commera/print_views.py
+msgid "The credit is taken off invoice {0}. Questions? Write to us and we'll help."
+msgstr "Le crédit est déduit de la facture {0}. Des questions ? Écrivez-nous, nous vous aiderons."
+
 #. Description of the 'Currency' (Link) field in DocType 'Commera Market'
 #: commera/commera_ecommerce/doctype/commera_market/commera_market.json:115
 msgid "The currency of the sale price list."
@@ -34248,6 +34252,21 @@ msgctxt "Invoice"
 msgid "Deducted"
 msgstr "Déduit"
 
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Credited"
+msgstr "Créditée"
+
+#: commera/print_views.py
+msgctxt "Invoice"
+msgid "Credited in full"
+msgstr "Créditée en totalité"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html
+msgctxt "Invoice"
+msgid "Credit note"
+msgstr "Avoir"
+
 #: commera/themes/commera_standard/pages/account/invoices.html
 msgctxt "Invoice"
 msgid "For"
@@ -36741,6 +36760,14 @@ msgstr "Si vous venez de payer, cette page se met à jour toute seule en quelque
 #: commera/invoice_payments.py:456
 msgid "It is booked as an advance of the customer: use it on another invoice or refund it."
 msgstr "Elle est enregistrée comme avance client : utilisez-la sur une autre facture ou remboursez-la."
+
+#: commera/invoice_payments.py
+msgid "{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit note is still open: use it on another invoice or refund it."
+msgstr "{0} de ce qui est arrivé par {1} pour la facture {2} a déjà été rendu par le ou les avoirs {3}. Le ou les avoirs restent ouverts : utilisez-les sur une autre facture ou remboursez-les."
+
+#: commera/doc_events/delivery_note.py
+msgid "Cancel the credit note {0} first: it was written for the pieces of this return."
+msgstr "Annulez d'abord l'avoir {0} : il a été établi pour les pièces de ce retour."
 
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:19
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:28

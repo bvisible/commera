@@ -1,17 +1,29 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 
 import frappe
+from frappe import _  # //// Neoffice
 from frappe.tests import IntegrationTestCase
+from frappe.utils import flt  # //// Neoffice
 
+from commera.account_papers import read_refunded_notes  # //// Neoffice
+from commera.compat import make_sales_return  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE
 from commera.localization.formatter import email_money
 from commera.notifications import INVOICE_PRINT_FORMAT, seed_customer_emails, send_order_email
 from commera.patches import set_commera_invoice_print_format
-from commera.print_views import ORDER_PRINT_FORMAT, PACKING_SLIP_PRINT_FORMAT
+from commera.print_views import (
+	ORDER_PRINT_FORMAT,
+	PACKING_SLIP_PRINT_FORMAT,
+	get_credit_note_view,  # //// Neoffice
+	get_invoice_view,  # //// Neoffice
+)
+from commera.tests.test_account_papers import pay  # //// Neoffice
 from commera.tests.test_admin_orders import (
 	COMPANY,
+	acting_as,  # //// Neoffice
 	credit_note_against_invoice,
 	draft_delivery_note,
+	get_company_account,  # //// Neoffice
 	invoice_against_order,
 	make_shipping_rule,
 	make_test_sales_order,
@@ -57,6 +69,30 @@ def make_taxed_order(payment_mode="ZZ Prepaid"):
 	return sales_order
 
 
+# //// Neoffice
+def give_back_by_journal(*notes):
+	given = [
+		{
+			"account": note.debit_to,
+			"party_type": "Customer",
+			"party": note.customer,
+			"debit_in_account_currency": -flt(note.outstanding_amount),
+			"reference_type": "Sales Invoice",
+			"reference_name": note.name,
+		}
+		for note in notes
+	]
+	amount = sum(row["debit_in_account_currency"] for row in given)
+	given.append({"account": get_company_account(), "credit_in_account_currency": amount})
+	note = notes[0]
+	company = {"company": note.company, "posting_date": note.posting_date}
+	journal = frappe.get_doc({"doctype": "Journal Entry", **company, "accounts": given})
+	for row in journal.accounts:
+		row.cost_center = note.cost_center or note.items[0].cost_center
+	journal.insert()
+	journal.submit()
+
+
 def render(doctype: str, name: str, print_format: str) -> str:
 	return frappe.get_print(doctype, name, print_format=print_format)
 
@@ -88,6 +124,40 @@ class TestPrintFormats(IntegrationTestCase):
 		self.assertIn(credit_note.name, html)
 		self.assertIn(invoice.name, html)
 		self.assertIn(email_money(abs(credit_note.grand_total), credit_note.currency), html)
+
+	# //// Neoffice — « Paid in full » and « refunded » were printed though no money had moved either way.
+	def test_an_unpaid_invoice_and_the_credit_note_that_took_it_off_say_no_money_moved(self):
+		sales_order = make_test_sales_order()
+		invoice = invoice_against_order(sales_order)
+		with acting_as("accountant"):
+			note = make_sales_return(invoice.name)
+			note.update_outstanding_for_self = 0
+			note.insert()
+			note.submit()
+
+		credited = get_invoice_view(invoice.reload())["doc"]["payment_status"]
+		closing = get_credit_note_view(note.reload())["copy"]["closing"]
+		self.assertEqual(credited, _("Credited in full", context="Invoice"))
+		self.assertIn(invoice.name, closing)
+
+	def test_a_paid_invoice_and_its_credit_note_still_speak_of_money(self):
+		notes = []
+		for _sale in range(2):
+			invoice = invoice_against_order(make_test_sales_order())
+			pay(invoice)
+			paid = get_invoice_view(invoice)["doc"]["payment_status"]
+			self.assertEqual(paid, _("Paid in full", context="State of an order"))
+			with acting_as("accountant"):
+				notes.append(credit_note_against_invoice(invoice).reload())
+			closing = get_credit_note_view(notes[-1])["copy"]["closing"]
+			self.assertNotIn(invoice.name, closing)
+
+		with acting_as("accountant"):  # as a gift card takes its money back: one journal, no payment
+			give_back_by_journal(*notes)
+		for note in notes:
+			self.assertEqual(flt(note.reload().outstanding_amount), 0)
+			self.assertEqual(get_credit_note_view(note)["copy"]["closing"], closing)
+		self.assertEqual(read_refunded_notes([note.name for note in notes]), {note.name for note in notes})
 
 	def test_the_packing_slip_lists_items_without_prices(self):
 		delivery_note = draft_delivery_note(self.sales_order)

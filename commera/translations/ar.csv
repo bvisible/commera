@@ -8321,3 +8321,9 @@ No model open. Search a reference to begin.,لا يوجد طراز مفتوح. �
 Indicative total,المجموع التقديري
 List prices. Discounts and tax: at the cart.,الأسعار الأساسية. الخصومات والضريبة: في السلة.
 Send everything to the cart,أرسل الكل إلى السلة
+{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit note is still open: use it on another invoice or refund it.,{0} مما وصل عبر {1} للفاتورة {2} سبق أن رُدّ بموجب الإشعار الدائن {3}. الإشعار الدائن ما زال مفتوحاً، ويمكنكم استخدامه على فاتورة أخرى أو استرداد قيمته.
+Cancel the credit note {0} first: it was written for the pieces of this return.,يُرجى إلغاء الإشعار الدائن {0} أولاً، فقد صدر عن قطع هذا المرتجع.
+Credited,مُسوّاة,Invoice
+Credited in full,مُسوّاة بالكامل,Invoice
+The credit is taken off invoice {0}. Questions? Write to us and we'll help.,خُصم المبلغ من الفاتورة {0}. لديكم سؤال؟ راسلونا وسنساعدكم.
+Credit note,إشعار دائن,Invoice

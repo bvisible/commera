@@ -15555,6 +15555,10 @@ msgstr "Die Kurier-ID, die der Anbieter nennt und bucht."
 msgid "The credit is refunded to your original payment method. Questions? Write to us and we'll help."
 msgstr "Die Gutschrift wird auf Ihre ursprüngliche Zahlungsart zurückerstattet. Fragen? Schreiben Sie uns, wir helfen Ihnen gern."
 
+#: commera/print_views.py
+msgid "The credit is taken off invoice {0}. Questions? Write to us and we'll help."
+msgstr "Die Gutschrift wird von der Rechnung {0} abgezogen. Fragen? Schreiben Sie uns, wir helfen Ihnen gern."
+
 #. Description of the 'Currency' (Link) field in DocType 'Commera Market'
 #: commera/commera_ecommerce/doctype/commera_market/commera_market.json:115
 msgid "The currency of the sale price list."
@@ -36536,6 +36540,21 @@ msgctxt "Invoice"
 msgid "Deducted"
 msgstr "Abgezogen"
 
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Credited"
+msgstr "Gutgeschrieben"
+
+#: commera/print_views.py
+msgctxt "Invoice"
+msgid "Credited in full"
+msgstr "Vollständig gutgeschrieben"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html
+msgctxt "Invoice"
+msgid "Credit note"
+msgstr "Gutschrift"
+
 #: commera/themes/commera_standard/pages/account/invoices.html
 msgctxt "Invoice"
 msgid "For"
@@ -39162,6 +39181,14 @@ msgstr "Rechnung nicht gefunden"
 #: commera/invoice_payments.py:456
 msgid "It is booked as an advance of the customer: use it on another invoice or refund it."
 msgstr "Sie ist als Vorauszahlung des Kunden verbucht: Verwenden Sie sie für eine andere Rechnung oder erstatten Sie sie zurück."
+
+#: commera/invoice_payments.py
+msgid "{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit note is still open: use it on another invoice or refund it."
+msgstr "{0} von dem, was über {1} für die Rechnung {2} eingegangen ist, wurde bereits durch die Gutschrift(en) {3} zurückgegeben. Dieses Guthaben ist noch offen: Verwenden Sie es auf einer anderen Rechnung oder erstatten Sie es dem Kunden."
+
+#: commera/doc_events/delivery_note.py
+msgid "Cancel the credit note {0} first: it was written for the pieces of this return."
+msgstr "Annullieren Sie zuerst die Gutschrift {0}: Sie wurde für die Positionen dieser Rücksendung ausgestellt."
 
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:19
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:28

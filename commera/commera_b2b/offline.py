@@ -94,14 +94,15 @@ def is_still_owed(order) -> bool:
 	"""Whether the money received leaves a part to pay, read without the order's lock: a page only shows it.
 	Money sent back is not asked again."""
 	from commera.orders.packages import payable_total
-	from commera.orders.payments import read_order_payments_detail
+	from commera.orders.payments import read_credited_off, read_order_payments_detail
 	from commera.refunds import is_cancelled
 
 	if is_cancelled(order):
 		return False
 	precision = frappe.get_precision("Sales Order", "grand_total", order.currency)
 	received = sum(flt(row["amount"]) for row in read_order_payments_detail(order.name))
-	return flt(payable_total(order) - received, precision) > 0
+	credited = read_credited_off([order.name]).get(order.name, 0)
+	return flt(payable_total(order) - received - credited, precision) > 0
 
 
 def get_method_settings(method: str):

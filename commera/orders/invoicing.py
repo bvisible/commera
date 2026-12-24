@@ -260,12 +260,17 @@ def book_order_payment(
 def get_order_due(order) -> float:
 	"""The balance under the order lock: payments read as committed, summed at currency precision."""
 	from commera.orders.packages import payable_total
-	from commera.orders.payments import read_order_payments_detail
+	from commera.orders.payments import (
+		read_credited_off,  # //// Neoffice
+		read_order_payments_detail,
+	)
 
 	payments = read_order_payments_detail(order.name, for_update=True)
 	precision = frappe.get_precision("Sales Order", "grand_total", order.currency)
 	paid = flt(sum(flt(row["amount"]) for row in payments), precision)
-	total = flt(payable_total(order), precision)
+	# //// Neoffice — less what came back before it was paid: the invoices ask for no more, and refuse more.
+	credited = read_credited_off([order.name]).get(order.name, 0.0)
+	total = flt(payable_total(order) - credited, precision)
 	return max(flt(total - paid, precision), 0.0)
 
 

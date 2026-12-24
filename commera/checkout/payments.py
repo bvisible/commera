@@ -134,6 +134,7 @@ class MpesaPromptLimitError(frappe.ValidationError):
 MPESA_STK_RATE_LIMIT = 5
 MPESA_STK_RATE_WINDOW_SECONDS = 10 * 60
 MPESA_QUERY_INTERVAL_SECONDS = 10
+CLOSED_PAYMENT_READ_SECONDS = 5  # //// Neoffice — see may_ask_again
 
 
 def open_checkout(
@@ -715,6 +716,10 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 			)
 		if payment_request.status == "Pending":
 			sync_pending_request(payment_request)
+		# //// Neoffice — a hosted page takes a second card after a refused one: the provider is asked before the
+		# //// buyer reads that nothing was paid, and pays again.
+		elif payment_request.status in ("Not Paid", "Expired"):
+			ask_again_now_and_then(payment_request)
 		# //// Neoffice — money taken but no order: the buyer is told, not shown an order.
 		status = "Unplaced" if is_unplaced(payment_request) else payment_request.status
 		return {
@@ -771,6 +776,36 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 
 	sales_order = place_cod_order(reference_id)
 	return {"status": "Paid", **sales_order_purchase_summary(sales_order)}
+
+
+# //// Neoffice — the page can be opened again and again, by anybody who holds its address.
+def ask_again_now_and_then(payment_request):
+	key = f"commera:closed_payment_read:{payment_request.name}"
+	if not frappe.cache.get_value(key):
+		ask_again(payment_request)
+		frappe.cache.set_value(key, 1, expires_in_sec=CLOSED_PAYMENT_READ_SECONDS)
+
+
+# //// Neoffice — the invoice page asks too (invoice_payments.py).
+def ask_again(request) -> str | None:
+	"""What the provider says now of a payment that closed without money: another card may have paid on its page
+	since. None when it cannot be read, which stops nobody from paying another way."""
+	with system_user_session():
+		try:
+			result = request.get_payment_result()
+		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+			raise
+		except frappe.TimestampMismatchError as error:
+			# Its webhook wrote the payment while the provider answered: the request starts again and reads it.
+			frappe.clear_messages()
+			raise frappe.QueryDeadlockError(f"{request.name} was written while it was read") from error
+		except Exception:
+			frappe.clear_messages()
+			frappe.log_error(title="A closed payment could not be read at its provider", defer_insert=True)
+			return None
+		if result.status == "Paid":
+			request.take_late_payment(result.transaction_ref)
+	return result.status
 
 
 def sync_pending_request(payment_request):

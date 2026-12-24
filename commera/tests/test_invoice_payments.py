@@ -18,6 +18,7 @@ from commera.checkout_state import CheckoutPriceChangedError
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD
 from commera.commera_payment_gateways.api import return_from_gateway
 from commera.compat import make_sales_return
+from commera.doc_events.delivery_note import take_off_the_invoice
 from commera.localization import url
 from commera.shop_themes.papers_view import build_invoice_list_view
 from commera.tests import test_payment_hooks as hooks
@@ -124,6 +125,20 @@ class InvoiceCase(IntegrationTestCase):
 			pluck="status",
 			order_by="creation",
 		)
+
+	def give_credit(self, invoice, qty=2, by_the_shop=False):
+		"""As the office does: ERPNext leaves the invoice and its credit note open until someone matches them. The
+		return of the shop takes its note off the invoice."""
+		note = make_sales_return(invoice.name)
+		note.items[0].qty = -qty
+		note.flags.ignore_permissions = True
+		if by_the_shop:
+			note.run_method("calculate_taxes_and_totals")
+			take_off_the_invoice(note, frappe.get_doc(INVOICE, invoice.name))
+		note.insert()
+		note.submit()
+		note.db_set("owner", self.shopper)
+		return note
 
 	def mails(self):
 		return [
@@ -235,15 +250,6 @@ class TestPayingAnInvoice(InvoiceCase):
 		for invoice in (draft, cancelled):
 			with self.subTest(invoice.name), self.assertRaises(frappe.DoesNotExistError):
 				self.start(invoice)
-
-	def give_credit(self, invoice):
-		"""As the office does: ERPNext leaves the invoice and its credit note open until someone matches them."""
-		note = make_sales_return(invoice.name)
-		note.flags.ignore_permissions = True
-		note.insert()
-		note.submit()
-		note.db_set("owner", self.shopper)
-		return note
 
 	def test_a_receipt_booked_while_the_page_asks_is_not_told_as_an_advance(self):
 		"""Seen on the shop: the lock reads the payment as the job has just booked it, the rest is read as before."""
@@ -517,6 +523,81 @@ class TestAnInvoiceIsPaidOnce(InvoiceCase):
 		self.assertEqual((flt(entry.paid_amount), flt(entry.unallocated_amount)), (TOTAL, 100))
 		self.assertEqual(self.read(invoice, request.name)["status"], "paid")
 		self.assertEqual(len(self.mails()), 1)
+
+	def test_the_return_of_the_shop_leaves_the_rest_to_pay_online(self):
+		invoice = self.make_invoice()
+		note = self.give_credit(invoice, qty=1, by_the_shop=True)
+		self.assertEqual((self.owed(invoice), self.owed(note)), (ITEM_RATE, 0))
+		# What came back is said as such: nobody paid anything yet.
+		frappe.set_user(self.shopper)
+		page = invoice_payments.describe_invoice(invoice.name)
+		frappe.set_user("Administrator")
+		self.assertEqual((page["paid"], page["credited_off"], page["due"]), (0, ITEM_RATE, ITEM_RATE))
+
+		request = self.settle(self.start(invoice, ITEM_RATE)["reference_id"])
+
+		[entry] = self.entries(request)
+		self.assertEqual((flt(entry.paid_amount), flt(entry.unallocated_amount)), (ITEM_RATE, 0))
+		self.assertEqual((self.owed(invoice), self.mails()), (0, []))
+
+	def test_a_return_of_the_shop_while_the_page_was_open_is_told_as_money_beyond(self):
+		for qty in (1, 2):
+			with self.subTest(qty):
+				self.sendmail.reset_mock()
+				invoice = self.make_invoice()
+				reference = self.start(invoice)["reference_id"]
+				self.give_credit(invoice, qty, by_the_shop=True)
+
+				[entry] = self.entries(self.settle(reference))
+
+				given_back = qty * ITEM_RATE
+				self.assertEqual((flt(entry.paid_amount), flt(entry.unallocated_amount)), (TOTAL, given_back))
+				self.assertEqual(self.owed(invoice), 0)
+				[mail] = self.mails()
+				self.assertIn(f"{given_back:.2f}", mail["message"])
+				self.assertIn("advance of the customer", mail["message"])
+
+	def test_a_credit_note_of_the_desk_while_the_page_was_open_is_told_too(self):
+		"""It lowers nothing by itself: the receipt takes the whole invoice, and the note still owes the customer."""
+		invoice = self.make_invoice()
+		reference = self.start(invoice)["reference_id"]
+		note = self.give_credit(invoice, qty=1)
+
+		request = self.settle(reference)
+
+		[entry] = self.entries(request)
+		self.assertEqual((self.owed(invoice), self.owed(note)), (0, -ITEM_RATE))
+		self.assertEqual((flt(entry.paid_amount), flt(entry.unallocated_amount)), (TOTAL, 0))
+		[mail] = self.mails()
+		self.assertIn(note.name, mail["message"])
+		self.assertIn(f"{ITEM_RATE:.2f}", mail["message"])
+		self.assertNotIn("advance of the customer", mail["message"])
+
+	def test_a_deposit_and_a_credit_note_while_the_page_was_open_are_told_together(self):
+		invoice = self.make_invoice()
+		reference = self.start(invoice)["reference_id"]
+		pay(invoice, 20)
+		note = self.give_credit(invoice, qty=1)
+
+		[entry] = self.entries(self.settle(reference))
+
+		self.assertEqual(flt(entry.unallocated_amount), 20)
+		[mail] = self.mails()
+		for words in ("20.00", "advance of the customer", note.name, f"{ITEM_RATE:.2f}"):
+			self.assertIn(words, mail["message"])
+
+	def test_a_credit_note_older_than_a_payment_for_the_rest_is_not_told(self):
+		"""The page asked for the rest alone: nothing came in excess."""
+		invoice = self.make_invoice()
+		note = self.give_credit(invoice, qty=1)
+		with patch.object(invoice_payments, "get_credited", return_value=set()):
+			reference = self.start(invoice)["reference_id"]
+		frappe.db.set_value(REQUEST, reference, "amount", ITEM_RATE)
+
+		self.settle(reference)
+
+		self.assertEqual((self.owed(invoice), self.owed(note)), (ITEM_RATE, -ITEM_RATE))
+		self.assertEqual(self.mails(), [])
 
 	def test_money_the_erp_refuses_to_book_is_told_and_never_asked_again(self):
 		invoice = self.make_invoice()
@@ -930,6 +1011,21 @@ class TestSwissInvoicePayments(swiss.SwissGatewayCase):
 		self.assertEqual(request.status, "Paid")
 		self.assertTrue(request.capture_payment_entry)
 		self.assertEqual(frappe.db.get_value(INVOICE, self.invoice.name, "outstanding_amount"), 0)
+
+	def test_the_refusal_of_a_first_card_after_the_money_changes_nothing(self):
+		_session, request = self.start("payrexx", "Payrexx")
+		frappe.set_user("Administrator")
+		self.settle(request)
+		receipt = request.capture_payment_entry
+
+		intent = frappe.get_doc("Payment Intent", request.order_ref)
+		for status in ("failed", "succeeded"):
+			self.assertFalse(intent.transition_to(status, event_source="webhook", ignore_invalid=True))
+		request.reload()
+
+		self.assertEqual((request.status, request.capture_payment_entry), ("Paid", receipt))
+		booked = {"reference_no": request.order_ref, "docstatus": 1}
+		self.assertEqual(frappe.db.count("Payment Entry", booked), 1)
 
 	def test_a_wallee_payment_left_open_is_given_back(self):
 		"""Wallee closes no payment left open: the buyer who clicks again finds it, not a refusal."""

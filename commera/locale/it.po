@@ -15948,6 +15948,10 @@ msgstr "L'ID del corriere con cui il fornitore quota e prenota la spedizione."
 msgid "The credit is refunded to your original payment method. Questions? Write to us and we'll help."
 msgstr "Il credito viene rimborsato sul Suo metodo di pagamento originale. Domande? Ci scriva e La aiuteremo."
 
+#: commera/print_views.py
+msgid "The credit is taken off invoice {0}. Questions? Write to us and we'll help."
+msgstr "Il credito viene detratto dalla fattura {0}. Domande? Ci scriva e La aiuteremo."
+
 #. Description of the 'Currency' (Link) field in DocType 'Commera Market'
 #: commera/commera_ecommerce/doctype/commera_market/commera_market.json:115
 msgid "The currency of the sale price list."
@@ -36570,6 +36574,21 @@ msgctxt "Invoice"
 msgid "Deducted"
 msgstr "Detratto"
 
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Credited"
+msgstr "Accreditata"
+
+#: commera/print_views.py
+msgctxt "Invoice"
+msgid "Credited in full"
+msgstr "Accreditata integralmente"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html
+msgctxt "Invoice"
+msgid "Credit note"
+msgstr "Nota di credito"
+
 #: commera/themes/commera_standard/pages/account/invoices.html
 msgctxt "Invoice"
 msgid "For"
@@ -39211,6 +39230,14 @@ msgstr "Fattura non trovata"
 #: commera/invoice_payments.py:456
 msgid "It is booked as an advance of the customer: use it on another invoice or refund it."
 msgstr "Viene registrato come anticipo del cliente: lo si usi su un'altra fattura oppure lo si rimborsi."
+
+#: commera/invoice_payments.py
+msgid "{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit note is still open: use it on another invoice or refund it."
+msgstr "{0} di quanto arrivato tramite {1} per la fattura {2} è già stato restituito dalla o dalle note di credito {3}. La nota o le note di credito restano aperte: le utilizzi su un'altra fattura oppure le rimborsi."
+
+#: commera/doc_events/delivery_note.py
+msgid "Cancel the credit note {0} first: it was written for the pieces of this return."
+msgstr "Annulli prima la nota di credito {0}: è stata emessa per gli articoli di questo reso."
 
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:19
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:28

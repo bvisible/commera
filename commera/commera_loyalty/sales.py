@@ -61,7 +61,16 @@ def on_invoice_submit(invoice, method=None):
 	if not invoice.get("is_return"):
 		mint_for(invoice)
 	elif invoice.get("return_against"):
+		lock_sale(invoice.return_against)
 		take_back_returned(invoice)
+		if flt(invoice.grand_total) and not cint(invoice.get("update_outstanding_for_self")):
+			# What it took off may be all the sale still owed: the cards already paid are due.
+			mint_for(frappe.get_doc("Sales Invoice", invoice.return_against))
+
+
+def lock_sale(name: str):
+	"""Before its cards, as its payments do."""
+	frappe.db.get_value("Sales Invoice", name, "name", for_update=True)
 
 
 def mint_paid_by(entry, method=None):
@@ -76,18 +85,29 @@ def void_unpaid(entry, method=None):
 	if not frappe.get_meta("Coupon Code").has_field(SOLD_INVOICE):
 		return
 	for name in {row.reference_name for row in entry.references if row.reference_doctype == "Sales Invoice"}:
-		if flt(frappe.db.get_value("Sales Invoice", name, "outstanding_amount"), 2) <= 0:
-			continue
-		cards = [card for card in sold_cards(name) if not card.get(VOIDED_BY)]
-		for card in cards:
-			if not is_unspent(card):
-				refuse_spent(card)
-		for card in cards:
-			void(card, entry.name)
+		void_while_owed(name, entry.name)
 
 
-def is_voided_by_payment(card) -> bool:
-	return bool(card.get(VOIDED_BY)) and bool(frappe.db.exists("Payment Entry", card.get(VOIDED_BY)))
+def void_while_owed(invoice_name: str, document: str, keep_used: bool = False):
+	"""`document`, just cancelled, had paid the sale or been taken off it. A used card keeps a payment, never a credit
+	note made by mistake: nothing could undo it."""
+	if flt(frappe.db.get_value("Sales Invoice", invoice_name, "outstanding_amount"), 2) <= 0:
+		return
+	cards = [card for card in sold_cards(invoice_name) if not card.get(VOIDED_BY)]
+	used = [card for card in cards if not is_unspent(card)]
+	if used and not keep_used:
+		refuse_spent(used[0])
+	for card in cards:
+		if card not in used:
+			void(card, document)
+
+
+def waits_for_payment(card) -> bool:
+	"""Taken back by void_while_owed: the sale paid again, the same card is on again. That document may be deleted since."""
+	if not (document := card.get(VOIDED_BY)):
+		return False
+	invoice = frappe.db.get_value("Sales Invoice", document, ["is_return", "docstatus"], as_dict=True)
+	return not invoice or bool(invoice.is_return and invoice.docstatus == 2)
 
 
 def mint_for(invoice):
@@ -101,17 +121,69 @@ def mint_for(invoice):
 	# Two payments of one sale arrive together: the second waits here, then finds the cards.
 	if flt(frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount", for_update=True), 2) > 0:
 		return
-	# Paid again after its payment was cancelled: the same cards, with the same codes.
-	for card in filter(is_voided_by_payment, sold_cards(invoice.name)):
-		restore(card, card.get(VOIDED_BY))
-	if invoice.get("amended_from"):
-		give_back_to_amendment(invoice, rows)
+	if was_never_paid(invoice) or were_made_by_the_old_shop(invoice):
+		return
 	new = []
+	cards = sold_cards(invoice.name)
+	old = read_cards_to_take_over(invoice)
+	given_back = read_units_given_back(invoice, rows, cards)
 	for row in rows:
-		made = frappe.db.count("Coupon Code", {SOLD_ROW: row.name})
-		new += [mint(invoice, row) for _unit in range(max(cint(row.qty) - made, 0))]
-	if cards := [name for name in new if name]:
-		emails.queue_card_codes(invoice.name, cards)
+		made = [card for card in cards if card.get(SOLD_ROW) == row.name]
+		waiting = [card for card in made if waits_for_payment(card)]
+		taken = [card for card in made if card.get(VOIDED_BY) and card not in waiting]
+		live = len(made) - len(waiting) - len(taken)
+		# A unit given back took its card, or its card was never made.
+		due = max(cint(row.qty) - max(given_back[row.name], len(taken)) - live, 0)
+		# Paid again after its payment was cancelled: the same cards, with the same codes.
+		back = waiting[:due]
+		for card in back:
+			restore(card, card.get(VOIDED_BY))
+		value = get_value(invoice, row)
+		for _unit in range(due - len(back)):
+			if card := next((card for card in old if abs(flt(card.get(VALUE)) - value) < 0.01), None):
+				old.remove(card)
+				restore(card, invoice.amended_from, **{SOLD_INVOICE: invoice.name, SOLD_ROW: row.name})
+			else:
+				new.append(mint(invoice, row))
+	if made_now := [name for name in new if name]:
+		emails.queue_card_codes(invoice.name, made_now)
+
+
+def was_never_paid(invoice) -> bool:
+	"""Credit notes alone brought it to nothing: a card would be money nobody gave."""
+	from commera.orders.payments import is_credited_whole, read_taken_off
+
+	return is_credited_whole(invoice, read_taken_off([invoice.name], own=True).get(invoice.name, 0))
+
+
+def read_units_given_back(invoice, rows, cards) -> dict[str, int]:
+	"""{line of the sale: the units its credit notes return}. A line typed by hand names none: it returns the card its
+	note took back, else the one nearest in value."""
+	units = {row.name: 0 for row in rows}
+	filters = {"return_against": invoice.name, "is_return": 1, "docstatus": 1}
+	for name in frappe.get_all("Sales Invoice", filters, pluck="name", order_by="creation asc"):
+		note = frappe.get_doc("Sales Invoice", name)
+		taken = [card.get(SOLD_ROW) for card in cards if card.get(VOIDED_BY) == name]
+		by_hand = []
+		for line in note.items:
+			count = cint(abs(flt(line.qty)))
+			if sold_line := line.get("sales_invoice_item"):
+				if sold_line in units:
+					units[sold_line] += count
+				taken = [row for row in taken if row != sold_line]
+			elif line.item_code == rows[0].item_code:
+				by_hand += [line] * count
+		for line in by_hand:
+			left = [row for row in rows if units[row.name] < cint(row.qty)]
+			if line.get("sales_order"):
+				left = [row for row in left if row.get("sales_order") == line.sales_order]
+			value = get_value(note, line)
+			left.sort(key=lambda row: (row.name not in taken, abs(get_value(invoice, row) - value)))
+			if left:
+				units[left[0].name] += 1
+				if left[0].name in taken:
+					taken.remove(left[0].name)
+	return units
 
 
 def get_value(invoice, row) -> float:
@@ -236,10 +308,19 @@ def release_cards(order: str):
 
 def has_other_cards(order: str) -> bool:
 	"""The old webshop made its own cards for this order: nothing here knows how to take them back."""
-	if not frappe.get_meta("Coupon Code").has_field(OLD_SHOP_SALE):
-		return False
-	invoices = get_billed_invoices(order)
-	return bool(invoices) and bool(frappe.db.exists("Coupon Code", {OLD_SHOP_SALE: ["in", invoices]}))
+	return count_old_shop_cards(get_billed_invoices(order)) > 0
+
+
+def count_old_shop_cards(invoices: list[str]) -> int:
+	if not invoices or not frappe.get_meta("Coupon Code").has_field(OLD_SHOP_SALE):
+		return 0
+	return frappe.db.count("Coupon Code", {OLD_SHOP_SALE: ["in", invoices]})
+
+
+def were_made_by_the_old_shop(invoice) -> bool:
+	"""More cards than the items it still sells ask for: it had made those of our item too."""
+	theirs = sum(cint(row.qty) for row in invoice.items if is_sold_by_webshop(row.item_code))
+	return count_old_shop_cards([invoice.name]) > theirs
 
 
 def get_billed_invoices(order: str) -> list[str]:
@@ -254,7 +335,7 @@ def can_take_cards_back(order) -> bool:
 	if any(line.item_code not in items for line in order.items) or has_other_cards(order.name):
 		return False
 	if cards:  # all given back by credit notes: nothing is left to undo
-		return any(not card.get(VOIDED_BY) or is_voided_by_payment(card) for card in cards)
+		return any(not card.get(VOIDED_BY) or waits_for_payment(card) for card in cards)
 	invoices = get_billed_invoices(order.name)
 	paid = {"name": ["in", invoices], "is_return": 0, "outstanding_amount": ["<=", 0]}
 	return not invoices or not frappe.db.exists("Sales Invoice", paid)
@@ -311,13 +392,19 @@ def on_invoice_cancel(invoice, method=None):
 	if not frappe.get_meta("Coupon Code").has_field(SOLD_INVOICE):
 		return
 	if invoice.get("is_return"):
-		# A cancelled credit note gives back the cards it had taken.
-		for card in sold_cards(invoice.get("return_against")):
+		if not invoice.get("return_against"):
+			return
+		lock_sale(invoice.return_against)
+		# A cancelled credit note gives back the cards it had taken, and those it kept from being made.
+		for card in sold_cards(invoice.return_against):
 			if card.get(VOIDED_BY) == invoice.name:
 				restore(card, invoice.name)
+		void_while_owed(invoice.return_against, invoice.name, keep_used=True)
+		if any(row.item_code == get_minted_item() for row in invoice.items) and was_paid_since(invoice):
+			mint_for(frappe.get_doc("Sales Invoice", invoice.return_against))
 		return
 	# Cards a cancelled payment took are the sale's now, so that its amendment finds them.
-	for card in filter(is_voided_by_payment, sold_cards(invoice.name)):
+	for card in filter(waits_for_payment, sold_cards(invoice.name)):
 		frappe.db.set_value("Coupon Code", card.name, VOIDED_BY, invoice.name, update_modified=False)
 	cards = [card for card in sold_cards(invoice.name) if not card.get(VOIDED_BY)]
 	for card in cards:
@@ -331,8 +418,10 @@ def take_back_returned(credit_note):
 	"""A credit note takes back as many unspent cards as it returns units, of the same value first."""
 	if not frappe.get_meta("Coupon Code").has_field(SOLD_INVOICE):
 		return
-	pool = [card for card in sold_cards(credit_note.return_against) if not card.get(VOIDED_BY)]
-	sold_lines = {card.get(SOLD_ROW) for card in pool}
+	cards = sold_cards(credit_note.return_against)
+	pool = [card for card in cards if not card.get(VOIDED_BY)]
+	waiting = [card for card in cards if waits_for_payment(card)]
+	sold_lines = {card.get(SOLD_ROW) for card in pool + waiting}
 	items = get_items_of_rows(sold_lines)
 	for row in credit_note.items:
 		# One invoice can bill two orders, and the shop's card item can change: a line takes back its own cards. Typed
@@ -343,29 +432,41 @@ def take_back_returned(credit_note):
 		own = set(get_sold_cards(order)) if order and not line else None
 		value = get_value(credit_note, row)
 		for _unit in range(cint(abs(flt(row.qty)))):
-			same = [
-				card
-				for card in pool
-				if (card.get(SOLD_ROW) == line if line else own is None or card.name in own)
-			]
-			same = [card for card in same if abs(flt(card.get(VALUE)) - value) < 0.01] or same
-			if not same:
+			live = pick_cards(pool, line, own, value)
+			if unspent := [card for card in live if is_unspent(card)]:
+				pool.remove(unspent[0])
+				void(unspent[0], credit_note.name)
+			elif same := pick_cards(waiting, line, own, value, exact=bool(live) and not line):
+				# Off since its payment was cancelled: the credit note keeps it off, whatever is paid after.
+				waiting.remove(same[0])
+				values = {VOIDED_BY: credit_note.name}
+				frappe.db.set_value("Coupon Code", same[0].name, values, update_modified=False)
+			elif live:
+				refuse_spent(live[0])
+			else:
 				break
-			unspent = [card for card in same if is_unspent(card)]
-			if not unspent:
-				refuse_spent(same[0])
-			pool.remove(unspent[0])
-			void(unspent[0], credit_note.name)
 
 
-def give_back_to_amendment(invoice, rows):
-	"""The amendment of a cancelled sale takes back the cards the cancel had voided, row by row and by value."""
-	cards = [card for card in sold_cards(invoice.amended_from) if card.get(VOIDED_BY) == invoice.amended_from]
-	for row in rows:
-		for _unit in range(cint(row.qty)):
-			value = get_value(invoice, row)
-			card = next((card for card in cards if abs(flt(card.get(VALUE)) - value) < 0.01), None)
-			if not card:
-				break
-			cards.remove(card)
-			restore(card, invoice.amended_from, **{SOLD_INVOICE: invoice.name, SOLD_ROW: row.name})
+def was_paid_since(credit_note) -> bool:
+	"""Only a payment that came after it can have left a card unmade: an old sale may have paid for a paper one."""
+	filters = {
+		"against_voucher_type": "Sales Invoice",
+		"against_voucher_no": credit_note.return_against,
+		"voucher_no": ["!=", credit_note.name],
+		"creation": [">", credit_note.creation],
+		"delinked": 0,
+	}
+	return bool(frappe.db.exists("Payment Ledger Entry", filters))
+
+
+def pick_cards(cards, line, own, value, exact=False) -> list:
+	same = [
+		card for card in cards if (card.get(SOLD_ROW) == line if line else own is None or card.name in own)
+	]
+	return [card for card in same if abs(flt(card.get(VALUE)) - value) < 0.01] or ([] if exact else same)
+
+
+def read_cards_to_take_over(invoice) -> list[frappe._dict]:
+	"""The amendment of a cancelled sale takes back the cards the cancel had voided."""
+	old = invoice.get("amended_from")
+	return [card for card in sold_cards(old) if card.get(VOIDED_BY) == old] if old else []

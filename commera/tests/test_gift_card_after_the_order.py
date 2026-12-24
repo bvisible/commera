@@ -452,14 +452,13 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		order = self.order(50, 100)
 		self.pay_order(order)
 		order.reload()
-		frappe.db.set_value(
-			"Coupon Code",
-			account.get_sold_cards(order.name)[0],
-			{VOIDED_BY: "ZZ-NOTE", "gift_card_amount": 0},
-		)
+		note = {"doctype": "Sales Invoice", "name": frappe.generate_hash(), "is_return": 1, "docstatus": 1}
+		frappe.get_doc(note).db_insert()
+		taken = {VOIDED_BY: note["name"], "gift_card_amount": 0}
+		frappe.db.set_value("Coupon Code", account.get_sold_cards(order.name)[0], taken)
 		self.assertIsNone(get_cancel_block_reason(order, check_owner=False))
 		for card in account.get_sold_cards(order.name):
-			frappe.db.set_value("Coupon Code", card, {VOIDED_BY: "ZZ-NOTE", "gift_card_amount": 0})
+			frappe.db.set_value("Coupon Code", card, taken)
 		self.assertEqual(get_cancel_block_reason(order, check_owner=False), "Order already delivered!")
 
 	def test_an_order_is_undone_after_the_shop_changed_its_card_item(self):

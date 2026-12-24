@@ -3,8 +3,9 @@ from functools import partial
 
 import frappe
 from frappe import _
-from frappe.utils import flt, formatdate
+from frappe.utils import cint, flt, formatdate  # //// Neoffice — flt: what credit notes took off
 
+from commera.account_papers import CENT, read_refunded_notes  # //// Neoffice
 from commera.billing import get_billing_identity
 from commera.cart_charges import (
 	get_charge_amount,
@@ -21,6 +22,11 @@ from commera.notifications import (
 	get_order_facts,
 	get_order_items,
 	get_order_totals,
+)
+from commera.orders.payments import (  # //// Neoffice
+	is_credited_whole,
+	read_note_journals,
+	read_taken_off,
 )
 from commera.tax_summary import get_tax_label
 from commera.taxes.regional import india
@@ -79,7 +85,7 @@ def get_invoice_view(invoice) -> dict:
 			"transaction_date": formatdate(sales_order.transaction_date) if sales_order else None,
 			"payment_method": sales_order.custom_ecommerce_payment_mode if sales_order else None,
 			# //// Neoffice — a context: ERPNext's own « Paid in full » speaks of several invoices.
-			"payment_status": _("Paid in full", context="State of an order")
+			"payment_status": say_settled(invoice)
 			if outstanding <= 0
 			else _("{0} due").format(email_money(outstanding, invoice.currency)),
 		},
@@ -87,8 +93,30 @@ def get_invoice_view(invoice) -> dict:
 	}
 
 
+# //// Neoffice — upstream says « Paid in full » and « refunded » of any balance at zero: a credit note taken off an unpaid
+# //// invoice brings both to zero, and no money moved either way.
+def say_settled(invoice) -> str:
+	if is_credited_whole(invoice, read_taken_off([invoice.name], own=True).get(invoice.name, 0)):
+		return _("Credited in full", context="Invoice")
+	return _("Paid in full", context="State of an order")
+
+
+# //// Neoffice — a journal can set the credit against another invoice than the one it corrects.
+def read_invoices_taken_off(credit_note) -> list[str]:
+	name = credit_note.name
+	if cint(credit_note.docstatus) != 1 or -flt(credit_note.outstanding_amount) > CENT:
+		return []
+	if read_refunded_notes([name]):
+		return []
+	invoices = set().union(*read_note_journals([name]).get(name, []))
+	if not cint(credit_note.update_outstanding_for_self) and credit_note.return_against:
+		invoices.add(credit_note.return_against)
+	return sorted(invoices)
+
+
 def get_credit_note_view(credit_note) -> dict:
 	sales_order = get_source_order(credit_note, "sales_order")
+	taken_off = read_invoices_taken_off(credit_note)  # //// Neoffice
 	return {
 		"doc": {
 			**get_invoice_document(credit_note),
@@ -105,6 +133,10 @@ def get_credit_note_view(credit_note) -> dict:
 		},
 		"copy": {
 			"closing": _(
+				"The credit is taken off invoice {0}. Questions? Write to us and we'll help."
+			).format(", ".join(taken_off))
+			if taken_off  # //// Neoffice — read_invoices_taken_off
+			else _(
 				"The credit is refunded to your original payment method. Questions? Write to us and we'll help."
 			)
 		},

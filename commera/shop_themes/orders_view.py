@@ -44,6 +44,7 @@ from commera.orders.packages import (
 from commera.orders.payments import (
 	describe_payment_method,
 	describe_payment_state,
+	read_credited_off,  # //// Neoffice
 	read_orders_payments_batch,  # //// Neoffice — the day it was paid
 	read_paid_orders,
 )
@@ -481,9 +482,9 @@ def is_payable(order, state_key: str, paid_amount: float) -> bool:
 	against the order itself)."""
 	if order.get("custom_ecommerce_payment_mode") in (TRANSFER, ACCOUNT):
 		return False
-	if state_key == "partially_paid":
-		return abs(paid_amount - flt(order.advance_paid)) < 0.01
-	return state_key == "pending"
+	if state_key not in ("pending", "partially_paid") or read_credited_off([order.name]):
+		return False  # //// Neoffice — ERPNext would ask for what came back too: the invoice asks for the rest alone
+	return state_key == "pending" or abs(paid_amount - flt(order.advance_paid)) < 0.01
 
 
 def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str = "all") -> dict:
