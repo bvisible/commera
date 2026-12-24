@@ -249,7 +249,8 @@ def get_desk_refunds(order, entries: list, counted) -> dict[str, float]:
 	"""{payment out: what it gave back for this order, in the order's currency} for the payments the provider's refund
 	engine does not read. A refund made at the desk carries the bank's own reference, not the capture's: it is found
 	by the invoices and credit notes it pays, or by the order it was booked for. `counted` are the ones already read."""
-	capture = entries[0]
+	# A gift card's journal names no party.
+	capture = next((entry for entry in entries if entry["party"]), entries[0])
 	filters = {
 		"payment_type": "Pay",
 		"docstatus": 1,

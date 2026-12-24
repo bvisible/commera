@@ -3,6 +3,7 @@ from frappe.utils import cint, flt  # //// Neoffice — cint
 
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
+from commera.discounts.pricing import get_code_part  # //// Neoffice
 from commera.orders import (
 	picking,  # //// Neoffice — the Swiss Post label of a package
 	return_requests,  # //// Neoffice — the buyer's request follows the return
@@ -285,4 +286,34 @@ def count_the_goods_alone(credit_note, invoice):
 			flt(invoice.discount_amount) * share, credit_note.precision("discount_amount")
 		)
 		credit_note.calculate_taxes_and_totals()
+	leave_the_delivery_discount(credit_note, invoice)  # //// Neoffice
 	# //// Neoffice — upstream inserts and submits here: save_credit_note does it above.
+
+
+# //// Neoffice — added: a gift card, a discount of the invoice, pays the delivery too, which is not credited: ERPNext
+# //// refused the return. With a code too, it put the whole card on the first article that came back.
+def leave_the_delivery_discount(credit_note, invoice):
+	code = flt(invoice.get("custom_code_order_discount"))
+	discount = flt(invoice.discount_amount) - code
+	if discount <= 0 or not flt(invoice.total):
+		return
+	filters = {"return_against": invoice.name, "is_return": 1, "docstatus": 1}
+	fields = ["total", "discount_amount", "custom_code_order_discount"]
+	earlier = frappe.get_all("Sales Invoice", filters=filters, fields=fields)
+	share = abs(flt(credit_note.total)) / flt(invoice.total)
+	left = discount - sum(abs(row.discount_amount) - abs(row.custom_code_order_discount) for row in earlier)
+	is_last = abs(credit_note.total) + sum(abs(row.total) for row in earlier) >= flt(invoice.total) - 0.005
+	by_code = 0
+	if code:  # saving the credit note adds the part of the code to its other discount
+		by_code = get_code_part(credit_note)
+		credit_note.custom_code_order_discount = 0
+	credit_note.additional_discount_percentage = 0
+	credit_note.discount_amount = 0
+	credit_note.calculate_taxes_and_totals()
+	asked = abs(flt(credit_note.grand_total))
+	most = abs(flt(credit_note.net_total)) if credit_note.apply_discount_on == "Net Total" else asked
+	if asked:  # the points of these goods come back too (commera_loyalty/returns.py)
+		most *= max(1 - flt(invoice.get("loyalty_amount")) * share / asked, 0)
+	discount = max(min(left if is_last else min(discount * share, left), most - by_code), 0)
+	credit_note.discount_amount = -flt(discount, credit_note.precision("discount_amount"))
+	credit_note.calculate_taxes_and_totals()

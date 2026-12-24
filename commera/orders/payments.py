@@ -14,6 +14,7 @@ from pypika.terms import Criterion, ExistsCriterion, Function, Term
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY  # //// Neoffice — see describe_payment_state
 from commera.commera_loyalty.orders import get_card_receipts, read_given_back  # //// Neoffice
+from commera.commera_loyalty.returns import GIVES_BACK  # //// Neoffice
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	read_gateway_refunds,
 )
@@ -331,12 +332,16 @@ def read_orders_payments_batch(
 
 
 def read_taken_off(invoice_names: list[str], *, own: bool = False) -> dict[str, float]:
-	"""//// Neoffice — {invoice: what credit notes took off it, in its currency}, by themselves or through the journal
-	that matched them. `own`: its own returns alone, the credit of another sale paid for it."""
+	"""//// Neoffice — {invoice: what credit notes took off it, themselves or by a journal, less the points and card they
+	gave back}, in its currency. `own`: its own returns alone, whole: the credit of another sale paid for it."""
 	if not invoice_names:
 		return {}
 	ledger = frappe.qb.DocType("Payment Ledger Entry")
 	note, journal = frappe.qb.DocType("Sales Invoice").as_("note"), frappe.qb.DocType("Journal Entry")
+	# //// Neoffice — the journal of commera_loyalty/returns.py puts back on the invoice what the card and points took.
+	by_credit = (note.is_return == 1) | (journal.voucher_type == "Credit Note")
+	if not own and frappe.get_meta("Journal Entry").has_field(GIVES_BACK):
+		by_credit |= journal[GIVES_BACK].isnotnull() & (journal[GIVES_BACK] != "")
 	taken = (
 		frappe.qb.from_(ledger)
 		.left_join(note)
@@ -353,7 +358,7 @@ def read_taken_off(invoice_names: list[str], *, own: bool = False) -> dict[str, 
 			(ledger.against_voucher_type == "Sales Invoice") & ledger.against_voucher_no.isin(invoice_names)
 		)
 		.where((ledger.delinked == 0) & (ledger.voucher_no != ledger.against_voucher_no))
-		.where((note.is_return == 1) | (journal.voucher_type == "Credit Note"))
+		.where(by_credit)  # //// Neoffice
 		.groupby(ledger.against_voucher_no, ledger.voucher_type, ledger.voucher_no)
 	).run(as_dict=True)
 	amounts = {}

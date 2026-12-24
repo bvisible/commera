@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent). A gift card on a cart of the shop.
-"""The card takes its part off the total of the cart, tax included, after the discount codes.
+"""The card takes its part off the total of the cart, tax included, after the discount codes and the loyalty points.
 
 It goes into `discount_amount`; `custom_gift_card_discount` remembers what was added there, so every new pricing
 takes it out first, and `custom_gift_card_amount` says what the card takes off the total.
@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, flt
 
-from commera.commera_loyalty import ledger
+from commera.commera_loyalty import ledger, points
 
 CARD = "custom_gift_card"
 TAKEN = "custom_gift_card_amount"
@@ -70,8 +70,9 @@ def take_off(doc, wanted: float, before: float, balance: float) -> float:
 		doc.apply_discount_on = "Grand Total"
 		compute(wanted)
 		return wanted
-	# A discount of the net total is already there: the card's part is brought to net terms.
-	ratio = flt(doc.net_total) / before
+	# A discount of the net total is already there: the card's part is brought to net terms. The points are off
+	# `before` and not off the net.
+	ratio = flt(doc.net_total) / (before + points.get_value_on(doc))
 	added = flt(wanted * ratio, 2)
 	for _attempt in range(3):
 		compute(added)

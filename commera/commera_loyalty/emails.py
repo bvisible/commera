@@ -21,7 +21,11 @@ SAMPLE_CODE = "KDNR-7WQ4-HT2M"
 
 
 def queue_card_codes(invoice: str, cards: list[str]):
-	frappe.enqueue(send_card_codes, queue="short", enqueue_after_commit=True, invoice=invoice, cards=cards)
+	"""A job for each card: a hundred of them in one took four of the five minutes a job may last."""
+	for card in cards:
+		frappe.enqueue(
+			send_card_codes, queue="short", enqueue_after_commit=True, invoice=invoice, cards=[card]
+		)
 
 
 def queue_balance(card: str, order: str, spent: float, left: float):

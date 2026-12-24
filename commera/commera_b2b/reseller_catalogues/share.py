@@ -23,7 +23,8 @@ from commera.sdk.format import date as write_day
 DAYS = (7, 14, 30)
 DEFAULT_DAYS = 14
 SHOWN_PRICES = (lines.SELLING, lines.NO_PRICE)
-ADDRESS = "shared-catalogue"
+# never /shared-catalogue: the former shop answers that address first, wherever both are installed
+ADDRESS = "reseller-catalogue"
 MAILS_A_DAY, MAILS_TO_ONE = 20, 3
 MAX_MESSAGE = 500
 OPENED_EVERY_MINUTES = 60

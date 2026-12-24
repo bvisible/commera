@@ -156,7 +156,7 @@ def get_order_result(
 		],
 		"discounts": get_allocations(order),
 		# //// Neoffice — what the points and a gift card took off, which no allocation holds (commera_loyalty).
-		"deductions": [*get_gift_card_rows(priced), *get_points_discount_rows(priced)],
+		"deductions": [*get_points_discount_rows(priced), *get_gift_card_rows(priced)],
 		"attributes": frappe.parse_json(order.custom_cart_attributes or "{}"),
 		"tags": order.tags,
 		"plugin_fields": {fieldname: order.get(fieldname) for fieldname in extra_fields},

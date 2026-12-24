@@ -22795,6 +22795,26 @@ msgstr "Freigegeben: {0} hält den Verkauf dieser Geschenkkarte nicht mehr zurü
 msgid "Given back: {0}. Left on the card: {1}."
 msgstr "Zurückerstattet: {0}. Restguthaben auf der Karte: {1}."
 
+#: commera/commera_loyalty/ledger.py:174
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled: {1}. Left on the card: {2}."
+msgstr "Erneut abgezogen, Gutschrift {0} storniert: {1}. Restguthaben auf der Karte: {2}."
+
+#: commera/commera_loyalty/ledger.py:169
+#, python-brace-format
+msgid "Credit note {0} gave {1} back on a gift card, which was used since: it can no longer be cancelled."
+msgstr "Die Gutschrift {0} hat {1} auf einer Geschenkkarte zurückerstattet, die seither benutzt wurde: Sie kann nicht mehr storniert werden."
+
+#: commera/commera_loyalty/returns.py:312
+#, python-brace-format
+msgid "Credit note {0} gave {1} loyalty points back and the customer has used them since: it can no longer be cancelled."
+msgstr "Die Gutschrift {0} hat {1} Treuepunkte zurückerstattet, und der Kunde hat sie seither benutzt: Sie kann nicht mehr storniert werden."
+
+#: commera/commera_loyalty/returns.py:280
+#, python-brace-format
+msgid "Points and gift card given back by credit note {0}"
+msgstr "Punkte und Geschenkkarte durch die Gutschrift {0} zurückerstattet"
+
 #. Label of a Check field in DocType 'Commera Gift Card Settings'
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:37
 msgid "Let The Customer Choose The Amount"
@@ -34354,6 +34374,11 @@ msgid "Given back, order {0}"
 msgstr "Zurückgegeben, Bestellung {0}"
 
 #: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled"
+msgstr "Erneut abgezogen, Gutschrift {0} storniert"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
 msgctxt "A gift card"
 msgid "Origin"
 msgstr "Herkunft"
@@ -41427,7 +41452,7 @@ msgstr "Die Nachricht trägt Ihre Marke. Die Antwort kommt zu Ihnen."
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 msgid "The name cannot hold the signs less than and greater than."
-msgstr "Der Name darf die Zeichen « < » und « > » nicht enthalten."
+msgstr "Der Name darf die Zeichen für kleiner und grösser nicht enthalten."
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "The prices"

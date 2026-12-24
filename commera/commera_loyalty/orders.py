@@ -9,7 +9,7 @@ As at the till (pos_next.gift_card_vat), how the card was sold decides how it pa
 
 import frappe
 from frappe import _
-from frappe.utils.data import cstr, flt, getdate, today
+from frappe.utils.data import cint, cstr, flt, today
 
 from commera import listed_addresses  # //// Neoffice
 from commera.commera_loyalty import emails, ledger, points
@@ -194,13 +194,13 @@ def give_card_back_against(order, notes: list):
 		return
 	if ledger.was_noted(card, f"back {order.name}"):
 		return
-	amount = flt(order.get(TAKEN), 2)
-	line = frappe.db.get_value(
-		"Journal Entry Account",
-		{"parent": journal, "debit_in_account_currency": [">", 0]},
-		["account", "cost_center"],
-		as_dict=True,
-	)
+	# Each credit note gave its part already (returns.py): this is what none of them could take.
+	given = ledger.get_given_back(card, order.name, for_update=True)
+	amount = flt(order.get(TAKEN)) - sum(row.amount for row in given)
+	if flt(amount, 2) <= 0:
+		return
+	amount = flt(amount, 2)
+	line = get_paid_line(journal)
 	rows = [{"account": line.account, "credit_in_account_currency": amount}]
 	left = amount
 	for note in notes:
@@ -241,9 +241,21 @@ def give_card_back_against(order, notes: list):
 			}
 		)
 		entry.flags.ignore_permissions = True
+		entry.check_credit_limit = leave_the_credit_limit
 		entry.insert(ignore_permissions=True)
 		entry.submit()
-	ledger.give_back(card, order.name, amount)
+	ledger.give_back(card, order.name, order.get(TAKEN))
+
+
+def leave_the_credit_limit():
+	"""In place of ERPNext's check on the journal of a return: the buyer owes less with his credit note, even above his
+	limit, and ERPNext would refuse what comes back to him."""
+
+
+def get_paid_line(journal: str):
+	"""The line of a card's journal its value came from: what goes back on the card goes back there."""
+	filters = {"parent": journal, "debit_in_account_currency": [">", 0]}
+	return frappe.db.get_value("Journal Entry Account", filters, ["account", "cost_center"], as_dict=True)
 
 
 def give_back_for_journal(journal, method=None):
@@ -252,6 +264,19 @@ def give_back_for_journal(journal, method=None):
 		return
 	for order in frappe.get_all("Sales Order", filters={JOURNAL: journal.name}, fields=["name", CARD, TAKEN]):
 		ledger.give_back(order.get(CARD), order.name, order.get(TAKEN))
+
+
+def count_total(invoice) -> float:
+	"""What an invoice will ask once it is saved. Until then its discounts are off it (discounts/pricing.py), and a
+	draft that bills less than before may hold a larger advance, on which ERPNext refuses to count."""
+	from commera.discounts.pricing import apply_recorded_discounts  # it loads this module
+
+	saved = frappe.get_doc(invoice.as_dict())
+	saved.set("advances", [])
+	saved.redeem_loyalty_points = 0
+	saved.calculate_taxes_and_totals()
+	apply_recorded_discounts(saved)
+	return get_total(saved)
 
 
 def take_card_advance(invoice, method=None):
@@ -263,12 +288,25 @@ def take_card_advance(invoice, method=None):
 		return
 	if not frappe.get_meta("Sales Order").has_field(JOURNAL):
 		return
+	orders = {row.sales_order for row in invoice.items if row.get("sales_order")}
+	filters = {"name": ["in", list(orders) or [""]], JOURNAL: ["is", "set"]}
+	paid = frappe.get_all("Sales Order", filters=filters, fields=["name", JOURNAL], order_by="name")
+	if not paid:
+		return
 	taken = {row.reference_row for row in invoice.get("advances") or [] if row.get("reference_row")}
-	left = flt(invoice.get("rounded_total") or invoice.get("grand_total"), 2)
-	for order in sorted({row.sales_order for row in invoice.items if row.get("sales_order")}):
-		journal = frappe.db.get_value("Sales Order", order, JOURNAL)
-		if not journal or frappe.db.get_value("Journal Entry", journal, "docstatus") != 1:
+	left = count_total(invoice)
+	if cint(invoice.get("redeem_loyalty_points")):  # the points come off first (points_orders.py)
+		left = flt(left - flt(invoice.get("loyalty_amount")), 2)
+	for order in paid:
+		journal = order.get(JOURNAL)
+		if frappe.db.get_value("Journal Entry", journal, "docstatus") != 1:
 			continue
+		for row in (
+			invoice.get("advances") or []
+		):  # taken by an earlier save of this draft, which billed less or more
+			if row.reference_name == journal:
+				row.allocated_amount = max(min(flt(row.advance_amount), left), 0)
+				left = flt(left - row.allocated_amount, 2)
 		account_line = frappe.qb.DocType("Journal Entry Account")
 		lines = (
 			frappe.qb.from_(account_line)
@@ -279,7 +317,7 @@ def take_card_advance(invoice, method=None):
 			.where(
 				account_line.reference_type.isnull() | account_line.reference_type.isin(["", "Sales Order"])
 			)
-			.where(account_line.reference_name.isnull() | account_line.reference_name.isin(["", order]))
+			.where(account_line.reference_name.isnull() | account_line.reference_name.isin(["", order.name]))
 			.orderby(account_line.idx)
 		).run(as_dict=True)
 		for line in lines:
@@ -355,25 +393,17 @@ def read_given_back(orders: list) -> dict[str, frappe._dict]:
 	else says it. The card is told by its address: a till's card has its whole code in its name."""
 	if not orders or not frappe.get_meta("Sales Order").has_field(JOURNAL):
 		return {}
-	rows = frappe.get_all("Sales Order", filters={"name": ["in", orders]}, fields=["name", CARD, TAKEN])
-	paid = {cstr(row.name): row for row in rows if row.get(CARD)}
-	if not paid:
-		return {}
-	filters = {
-		"reference_doctype": "Coupon Code",
-		"reference_name": ["in", list({row.get(CARD) for row in paid.values()})],
-		"comment_type": "Info",
-		"content": ["like", "%(back %"],
-	}
-	notes = frappe.get_all("Comment", filters=filters, fields=["reference_name", "content", "creation"])
+	filters = {"name": ["in", orders], CARD: ["is", "set"]}
 	given_back = {}
-	for name, row in paid.items():
-		for note in notes:
-			if note.reference_name == row.get(CARD) and f"(back {name})" in note.content:
-				amount = flt(row.get(TAKEN), 2)
-				given_back[name] = frappe._dict(
-					ref=ledger.get_ref(row.get(CARD)), amount=amount, date=getdate(note.creation)
-				)
+	for order in frappe.get_all("Sales Order", filters=filters, fields=["name", CARD, TAKEN]):
+		rows = ledger.get_given_back(order.get(CARD), order.name)
+		if rows:
+			whole = any(row.whole for row in rows)
+			given_back[cstr(order.name)] = frappe._dict(
+				ref=ledger.get_ref(order.get(CARD)),
+				amount=flt(order.get(TAKEN) if whole else sum(row.amount for row in rows), 2),
+				date=max(row.date for row in rows),
+			)
 	return given_back
 
 

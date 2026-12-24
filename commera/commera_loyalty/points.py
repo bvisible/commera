@@ -74,7 +74,7 @@ def get_cart_company() -> str:
 
 
 def set_cart_points(cart, amount) -> None:
-	"""Points take the place of a code or a gift card on the cart, and the reverse."""
+	"""Points take the place of a discount code on the cart, and the reverse. A gift card pays what they leave."""
 	amount = cint(amount)
 	if amount <= 0:
 		cart.custom_loyalty_points = 0
@@ -85,7 +85,6 @@ def set_cart_points(cart, amount) -> None:
 	if amount > balance["points"]:
 		frappe.throw(_("You have {0} loyalty points.").format(balance["points"]))
 	cart.custom_loyalty_points = amount - amount % STEP  # a number typed between two tens would not fit cents
-	cart.custom_gift_card = None
 	cart.discount_codes = None
 
 
@@ -152,7 +151,8 @@ def remove_points(doc) -> None:
 
 
 def apply_points(doc) -> bool:
-	"""Called at the end of the cart's pricing (discounts/pricing.py), for the saved cart and its preview."""
+	"""Called at the end of the cart's pricing (discounts/pricing.py), for the saved cart and its preview: after the
+	discounts, before the gift card, which pays what is left."""
 	if doc.doctype != "Quotation" or cint(doc.get(USED)) <= 0 or doc.get("quotation_to") != "Customer":
 		return False
 	wanted = cint(doc.get(USED))

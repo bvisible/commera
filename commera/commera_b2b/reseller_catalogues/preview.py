@@ -72,7 +72,7 @@ def price_examples(customer: str, wanted) -> dict:
 	kept = profile.read(customer)
 	kept.update(wanted)
 	pricing = Pricing(customer, kept, shop.get_shop())
-	pages = choice.pick_examples(kept.margins)
+	pages = choice.pick_examples(kept.margins, pricing.lists.price_lists)
 	by_name, rows = {page.name: page for page in pages}, []
 	for product in lines.read_products(pages, pricing, lines.BOTH, stock=False):
 		priced = [item for item in product["items"] if item["selling"] is not None]

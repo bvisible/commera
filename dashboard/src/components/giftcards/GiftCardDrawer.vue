@@ -102,6 +102,7 @@ const ICONS = {
   given: 'lucide-gift',
   spent: 'lucide-shopping-cart',
   given_back: 'lucide-undo-2',
+  taken_again: 'lucide-redo-2',
   sale_back: 'lucide-undo-2',
   taken_back: 'lucide-undo-2',
   imported: 'lucide-upload',
@@ -116,6 +117,7 @@ const TITLES = {
   sold: (move) => (move.document ? __('Sold, invoice {0}', [move.document]) : __('Sold', null, 'A gift card')),
   spent: (move) => (move.source === 'till' ? __('Till receipt {0}', [move.document]) : __('Order {0}', [move.document])),
   given_back: (move) => __('Given back, order {0}', [move.document]),
+  taken_again: (move) => __('Taken again, credit note {0} cancelled', [move.credit_note]),
 }
 const moveTitle = (move) => (move.document && TITLES[move.kind] ? TITLES[move.kind](move) : move.kind === 'sold' ? TITLES.sold(move) : move.text)
 const moveMeta = (move) => [CARD_SOURCES[move.source], shortDateTime(move.at), move.by].filter(Boolean).join(' · ')
@@ -172,7 +174,7 @@ const facts = computed(() => {
         <div class="neo-field-grid neo-field-grid--stack">
           <label class="neo-help block">
             {{ __('Valid until', null, 'Gift card') }}
-            <DatePicker class="mt-1 w-full" :format="DAY_FORMAT" :model-value="day" :disabled="busy === 'day'" @update:model-value="saveDay" />
+            <DatePicker class="mt-1 w-full" :format="DAY_FORMAT" :placeholder="__('No end', null, 'A gift card')" :model-value="day" :disabled="busy === 'day'" @update:model-value="saveDay" />
           </label>
           <label class="neo-help block">
             {{ __('Customer') }}

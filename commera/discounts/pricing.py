@@ -216,9 +216,11 @@ def apply_code_discounts(doc, method=None):
 		report_typed_code(doc, allocations)  # //// Neoffice
 	if allocations and not is_storefront_cart(doc):
 		set_discount_links(doc, allocations)  # //// Neoffice — a desk invoice books them as its order would
-	# //// Neoffice — the gift card takes its part of what is left, after the codes (commera_loyalty)
-	taken = apply_gift_card(doc)
-	taken = apply_points(doc) or taken  # //// Neoffice — then the points, as a line of the totals
+	# //// Neoffice — after the codes, the points come off as a line of the totals (commera_loyalty)
+	taken = apply_points(doc)
+	taken = (
+		apply_gift_card(doc) or taken
+	)  # //// Neoffice — then the gift card pays what is left, or a part of it
 	if taken or allocations:
 		set_amounts_from_grand_total(doc)
 
@@ -528,6 +530,13 @@ def get_order_discount_shares(doc, order_rows: list[dict], source) -> list[float
 			share = min(left, source_amount * abs(doc_total) / source_total)
 		shares.append(sign * flt(share, precision))
 	return shares
+
+
+# //// Neoffice — added: a credit note whose lines are chosen is counted before it is saved (delivery_note.py).
+def get_code_part(credit_note) -> float:
+	"""What the codes will take of this credit note once it is saved."""
+	rows = [row for row in get_allocations(credit_note) if row["discount_class"] == ORDER]
+	return abs(sum(get_order_discount_shares(credit_note, rows, get_discount_source(credit_note))))
 
 
 def get_allocation_key(row: dict) -> tuple:

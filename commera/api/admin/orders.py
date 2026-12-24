@@ -534,8 +534,11 @@ def get_order(sales_order: str):
 		"total": flt(order.total),
 		"net_total": flt(order.net_total),
 		"shipping": charges["shipping"],
-		# //// Neoffice — the order read here has no tax rows: the points come from its charges
-		"order_discounts": [*get_order_discount_rows(order), *as_discount_rows(-charges["loyalty"])],
+		# //// Neoffice — the order read here has no tax rows: the points come from its charges, before the gift card
+		"order_discounts": sorted(
+			[*get_order_discount_rows(order), *as_discount_rows(-charges["loyalty"])],
+			key=lambda row: row.get("kind") == "gift_card",
+		),
 		"shipping_discounts": get_discount_rows(allocations, ("Shipping",)),
 		# The delivery option the shopper actually chose and paid for. Empty on an order placed
 		# before the shipping connector was installed, or one that took the flat Shipping Rule.

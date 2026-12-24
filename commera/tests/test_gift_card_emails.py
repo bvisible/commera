@@ -31,10 +31,10 @@ class TestGiftCardEmails(GiftCardSaleCase):
 			self.assertEqual(self.queued(enqueue, emails.send_card_codes), [])
 			self.pay(invoice)
 		calls = self.queued(enqueue, emails.send_card_codes)
-		self.assertEqual(len(calls), 1)
-		self.assertTrue(calls[0]["enqueue_after_commit"])
-		self.assertEqual(calls[0]["invoice"], invoice.name)
-		self.assertEqual(calls[0]["cards"], [card.name for card in self.cards(invoice)])
+		# A job for each card: a hundred drawn in one job came close to the time it may last.
+		self.assertEqual([call["cards"] for call in calls], [[card.name] for card in self.cards(invoice)])
+		self.assertTrue(all(call["enqueue_after_commit"] for call in calls))
+		self.assertEqual({call["invoice"] for call in calls}, {invoice.name})
 
 	def test_the_buyer_reads_every_code(self):
 		invoice = self.sell_to_the_buyer(qty=2, rate=50)

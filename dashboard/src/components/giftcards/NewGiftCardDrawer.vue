@@ -112,7 +112,7 @@ const summary = computed(() => [
       </label>
       <label class="neo-help mt-4 block max-w-xs">
         {{ __('Valid until', null, 'Gift card') }}
-        <DatePicker v-model="form.valid_upto" :format="DAY_FORMAT" class="mt-1 w-full" />
+        <DatePicker v-model="form.valid_upto" :format="DAY_FORMAT" :placeholder="__('No end', null, 'A gift card')" class="mt-1 w-full" />
       </label>
 
       <p class="neo-eyebrow neo-section">{{ __('For whom') }}</p>

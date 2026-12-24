@@ -39,19 +39,22 @@ from commera.commera_b2b.reseller_catalogues import (
 	store,
 	words,
 )
+from commera.commera_b2b.reseller_catalogues import pricing as pricing_of
 from commera.commera_b2b.reseller_catalogues.doors import CatalogueDoors
 from commera.commera_b2b.reseller_catalogues.files import as_text
 from commera.commera_b2b.reseller_catalogues.pricing import Pricing
 from commera.core import get_party
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import DEFAULT_ROUTES
+from commera.store_config import get_store_company
 from commera.storefront_access import PrivateStorefrontPage
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_buyer_price_list import RECORD_RATE, BuyerCase
+from commera.tests.test_market_taxes import make_tax_account
 from commera.tests.test_partner_account_pages import render_page
 
 PEER = "198.51.100.23"
 BRAND = {
-	"brand_name": "Comptoir <b>du</b> Modèle",
+	"brand_name": "Comptoir & Modèle",
 	"primary_colour": "#1F4A3A",
 	"secondary_colour": "#e6c34a",
 	"contact_email": "bonjour@comptoir.example",
@@ -59,6 +62,8 @@ BRAND = {
 	"contact_website": "comptoir.example",
 	"footer_text": "Prix valables jusqu'au 30 juin",
 }
+# No form takes it: what the pages print is escaped all the same.
+TAGGED = "Comptoir <b>du</b> Modèle"
 FORMULA = "=1+1"
 
 
@@ -111,6 +116,7 @@ class ResellerCase(BuyerCase):
 		with self.as_user(self.buyer):
 			api.save_catalogue_brand(BRAND)
 			api.save_catalogue_margins(percent, rounding, with_vat, rules or [])
+		frappe.db.set_value(PROFILE, {"customer": self.customer}, "brand_name", TAGGED)
 
 	def make(self, title="Printemps", user=None, chosen=None, **options):
 		"""A catalogue asked for and made, as its owner: its row."""
@@ -235,6 +241,9 @@ class TestBrandAndMargins(ResellerCase):
 			for wrong in ({"primary_colour": "red"}, {"contact_email": "nobody"}, {"brand_name": " "}):
 				with self.assertRaises(frappe.ValidationError):
 					api.save_catalogue_brand({**BRAND, **wrong})
+			for field in ("brand_name", "contact_address", "footer_text"):
+				with self.subTest(field), self.assertRaises(frappe.ValidationError):
+					api.save_catalogue_brand({**BRAND, field: "Bois > Métal & Fils"})
 
 	def test_a_logo_is_a_png_or_a_jpeg(self):
 		import base64
@@ -277,6 +286,47 @@ class TestBrandAndMargins(ResellerCase):
 		row = next(row for row in shown["rows"] if row["percent"] == "25")
 		self.assertNotEqual(row["price"], row["cost"])
 
+	def test_the_examples_are_products_they_have_a_price_for(self):
+		def names():
+			return {row.name for row in choice.pick_examples([], [self.record_list])}
+
+		self.assertEqual(names(), {self.variant.name})
+		with self.as_user(self.buyer):
+			self.assertEqual(len(api.price_catalogue_examples(70, "none", 0)["rows"]), 1)
+		page = frappe.copy_doc(frappe.get_doc("Style Attribute Variant", self.variant.name))
+		page.update({"attribute_value": "ZZ Other Colour", "route": None})
+		page.insert()
+		self.assertEqual(names(), {self.variant.name, page.name}, "one category fills the lines too")
+
+	def test_a_shop_that_holds_its_vat_on_its_items_offers_it(self):
+		company = get_store_company()
+		account = make_tax_account(company)
+		row = {"charge_type": "On Net Total", "account_head": account, "rate": 0, "description": "VAT"}
+		general = {"doctype": "Sales Taxes and Charges Template", "title": "ZZ 0", "company": company}
+		general = frappe.get_doc({**general, "taxes": [row]}).insert().name
+		self.set_up_brand_and_margins(percent=0, with_vat=1)
+		with mock.patch.object(pricing_of, "get_page_template", return_value=general):
+			self.assertEqual(self.sell(), (False, 0))
+			own = {"doctype": "Item Tax Template", "title": "ZZ 8.1", "company": company}
+			own = frappe.get_doc({**own, "taxes": [{"tax_type": account, "tax_rate": 8.1}]}).insert().name
+			self.assertEqual(self.sell(), (True, 0), "offered, and nothing to add to an item that has none")
+			item = frappe.get_doc("Item", self.code)
+			item.set("taxes", [{"item_tax_template": own}])
+			item.save()
+			self.assertEqual(self.sell(), (True, 8.1))
+
+	def sell(self) -> tuple[bool, float]:
+		"""(is VAT added to their prices, how much of it on the product of the test)."""
+		with self.as_user(self.buyer):
+			pricing = Pricing(self.customer, profile.read(self.customer))
+			cost, rate = pricing.read([self.code])[self.code]
+			sold = pricing.sell(choice.find_pages(self.only_ours())[0], cost, rate)
+		self.assertEqual(sold["selling"], margins.get_selling_price(cost, 0, "none", rate, pricing.with_vat))
+		return pricing.with_vat, rate
+
+	def only_ours(self):
+		return choice.only(**self.chosen)
+
 	def test_a_margin_for_nothing_the_shop_sells_is_refused(self):
 		with self.as_user(self.buyer), self.assertRaises(frappe.ValidationError):
 			api.save_catalogue_margins(
@@ -308,6 +358,14 @@ class TestWhatACatalogueHolds(ResellerCase):
 		self.assertEqual(
 			choice.count_removed(choice.only(categories=[group], removed=[self.variant.name])), 1
 		)
+
+	def test_a_category_out_of_the_menu_has_one_heading(self):
+		rows = [
+			frappe._dict(name=name, display_name=name, item_group=group)
+			for name, group in (("A", "Two"), ("B", "One"), ("C", "Two"), ("D", "Shown"), ("E", None))
+		]
+		ordered = choice.put_in_order(rows, {"Shown": 0})
+		self.assertEqual([row.name for row in ordered], ["D", "E", "B", "A", "C"])
 
 	def test_a_product_the_shop_does_not_show_is_in_no_choice(self):
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "is_published", 0)
@@ -553,6 +611,14 @@ class TestTheLink(ResellerCase):
 		self.assertEqual(self.open(path).status_code, 404)
 		self.assertEqual(self.open(f"{path}/file").status_code, 404)
 
+	def test_a_link_given_before_the_brand_says_who_it_is_from(self):
+		frappe.db.set_value(PROFILE, {"customer": self.customer}, "brand_name", None)
+		frappe.db.set_value("Customer", self.customer, "customer_name", "Comptoir du Lac")
+		frappe.clear_document_cache("Customer", self.customer)
+		text = self.open(self.give_link()).get_data(as_text=True)
+		self.assertIn("Comptoir du Lac", text)
+		self.assertNotIn("Your brand", text)
+
 	def test_a_wrong_an_ended_and_a_cut_link_answer_alike(self):
 		path = self.give_link()
 		wrong = self.open(f"{share.ADDRESS}/{'x' * 32}").get_data()
@@ -643,6 +709,21 @@ class TestTheFeed(ResellerCase):
 			):
 				set_request(method="GET", path=f"/{address}")
 				self.assertEqual(PrivateStorefrontPage(address).can_render(), closed, address)
+
+	def test_no_other_app_answers_their_addresses_first(self):
+		secret = "x" * 32
+		for address in (
+			f"{share.ADDRESS}/{secret}",
+			f"{feeds.ADDRESS}/{secret}/products.csv",
+			"product-sheet/x.pdf",
+		):
+			set_request(method="GET", path=f"/{address}")
+			first = next(
+				renderer
+				for renderer in map(frappe.get_attr, frappe.get_hooks("page_renderer"))
+				if renderer(address, None).can_render()
+			)
+			self.assertIs(first, CatalogueDoors, address)
 
 	def test_google_reads_an_id_a_price_and_a_picture(self):
 		_name, path = self.make_feed("Google")
@@ -840,7 +921,8 @@ class TestTheMerchant(ResellerCase):
 					getattr(merchant_api, name)(*args)
 
 	def test_what_a_reseller_made_without_a_price_nor_a_margin(self):
-		self.set_up_brand_and_margins(percent=77)
+		# With its decimal: two digits alone also turn up in the random name of a row.
+		self.set_up_brand_and_margins(percent=77.7)
 		row = self.make(format="CSV", title="Printemps")
 		with self.held_back(), self.as_user(self.buyer):
 			api.open_catalogue_link(row.name, 14)
@@ -850,7 +932,7 @@ class TestTheMerchant(ResellerCase):
 		self.assertIn("Link open until", said["list"][0]["link"])
 		self.assertEqual(said["feed_list"][0]["read"], "not read yet")
 		kept = frappe.as_json(said)
-		for hidden in ("77", "share_hash", "token", "percent", "margin", str(RECORD_RATE)):
+		for hidden in ("77.7", "share_hash", "token", "percent", "margin", str(RECORD_RATE)):
 			self.assertNotIn(hidden, kept)
 
 	def test_a_link_closed_and_a_feed_stopped_are_this_customers(self):

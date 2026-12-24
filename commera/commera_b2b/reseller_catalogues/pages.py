@@ -160,9 +160,10 @@ def open_margins(context) -> None:
 	page = open_page(context, "margins", _("My margins"))
 	kept = page.kept
 	pricing = Pricing(page.customer.name, kept, shop.get_shop())
-	page.vat_label = (
-		_("{0} % VAT included").format(say_percent(pricing.standard_rate)) if pricing.standard_rate else ""
-	)
+	page.vat_label = ""
+	if pricing.charges_vat:
+		rate = say_percent(pricing.standard_rate) if pricing.standard_rate else ""
+		page.vat_label = _("{0} % VAT included").format(rate) if rate else _("VAT included")
 	page.currency = pricing.currency
 	page.roundings = [
 		("0.05", _("5 ct.")),

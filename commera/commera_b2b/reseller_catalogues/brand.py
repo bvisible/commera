@@ -28,21 +28,24 @@ WEBSITE = re.compile(rf"(?:https?://)?{HOST}(?::\d{{1,5}})?(?:/[^\s\"'<>\\]*)?")
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
-def clean_text(field: str, value, limit: int) -> str:
+def read_text(field: str, value) -> str:
+	"""Frappe rewrites a text that holds the sign of a tag: « A & B > C » would be printed « A &amp; B &gt; C »."""
 	value = "" if value is None else str(value)
-	if CONTROL.search(value):
+	if CONTROL.search(value) or "<" in value or ">" in value:
 		raise Refused("unprintable", field=field)
-	value = " ".join(value.split())
+	return value
+
+
+def clean_text(field: str, value, limit: int) -> str:
+	value = " ".join(read_text(field, value).split())
 	if len(value) > limit:
 		raise Refused("too_long", field=field)
 	return value
 
 
 def clean_address(value) -> str:
-	value = "" if value is None else str(value)
-	if CONTROL.search(value):
-		raise Refused("unprintable", field=ADDRESS)
-	lines = [line for line in (" ".join(line.split()) for line in value.splitlines()) if line]
+	written = read_text(ADDRESS, value).splitlines()
+	lines = [line for line in (" ".join(line.split()) for line in written) if line]
 	if len(lines) > ADDRESS_LINES or len("\n".join(lines)) > ADDRESS_LENGTH:
 		raise Refused("too_long", field=ADDRESS)
 	return "\n".join(lines)

@@ -119,6 +119,9 @@ class CatalogueDoors(BaseRenderer):
 			about.append(words.say_pages(row.pages))
 		return {
 			**book.describe_brand(kept),
+			# a table is made without a brand: whoever receives it reads who sent it
+			"brand_name": kept.brand_name
+			or frappe.get_cached_value("Customer", row.customer, "customer_name"),
 			"title": row.title,
 			"about": f"{', '.join(about)} · {making.name_kind(row.format)}, {making.say_size(row.file_size)}",
 			"kind": making.name_kind(row.format),
