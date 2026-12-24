@@ -42244,3 +42244,8 @@ msgstr "Ce client perd la liste de prix {0}, dans la boutique et au bureau. Les 
 msgctxt "Edit a choice"
 msgid "Change"
 msgstr "Modifier"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgid "refused on {0}"
+msgstr "refusée le {0}"

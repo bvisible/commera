@@ -47487,3 +47487,12 @@ msgstr ""
 msgctxt "Edit a choice"
 msgid "Change"
 msgstr ""
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgid "refused on {0}"
+msgstr ""
+
+#: dashboard/src/pages/Customers.vue
+msgid "Customers who have not ordered yet show up here."
+msgstr ""
