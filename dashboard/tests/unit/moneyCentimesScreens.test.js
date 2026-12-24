@@ -37,6 +37,8 @@ const SCREENS_WITH_CENTIMES = [
   'pages/Discounts.vue',
   'pages/OrderDetail.vue',
   'components/discounts/DiscountSummary.vue',
+  'components/import/steps/ErpnextPickStep.vue',
+  'components/neo/AddProductChoice.vue',
   'components/settings/ShippingRuleTable.vue',
   'data/deliveryOptions.js',
 ]

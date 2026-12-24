@@ -95,6 +95,11 @@ export const SHARED_WORDS = {
   ],
 }
 
+/** The same for a word upstream's own screens write outside their `__`, which reads it as « Neoffice » (`sayNeoffice`). */
+export const UPSTREAM_WORDS = {
+  '/dashboard/src/components/import/steps/SourceStep.vue': [["title: 'ERPNext'", "title: __('ERPNext')"]],
+}
+
 const PACKAGES = /(?:[\\/]frappe-ui[\\/]|[\\/]frappe[\\/]ui[\\/]|[\\/]@framework[\\/]ui[\\/])/
 
 export function translateWords(code, rules, missed = () => {}) {
@@ -109,11 +114,11 @@ export default function sharedWords() {
     name: 'neoffice-shared-words',
     enforce: 'pre',
     transform(code, id) {
-      if (!PACKAGES.test(id)) return null
+      const words = PACKAGES.test(id) ? SHARED_WORDS : UPSTREAM_WORDS
       const path = id.replaceAll('\\', '/')
-      const end = Object.keys(SHARED_WORDS).find((name) => path.endsWith(name))
+      const end = Object.keys(words).find((name) => path.endsWith(name))
       if (!end) return null
-      return { code: translateWords(code, SHARED_WORDS[end], (from) => this.warn(`${end} no longer says ${from}`)), map: null }
+      return { code: translateWords(code, words[end], (from) => this.warn(`${end} no longer says ${from}`)), map: null }
     },
   }
 }

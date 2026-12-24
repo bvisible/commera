@@ -11,7 +11,7 @@ import {
   selectionOnPage,
   toggledSelection,
 } from '../../../data/erpnextImportState'
-import { money } from '../../../data/format'
+import { exactMoney as money } from '../../../data/format' //// Neoffice — a price keeps its cents: upstream's `money` reads 12.50 as 12
 import { __ } from '../../../data/translation'
 import { useIsMobile } from '../../../utils/useIsMobile'
 import EmptyState from '../../EmptyState.vue'
