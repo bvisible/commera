@@ -123,6 +123,7 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 				status, html = self.render(template, path)
 
 				self.assertEqual(status, 200)
+				# //// Neoffice — the condition of each page, no longer one for both
 				self.assertIn(f'x-show="{unavailable}"', html)
 				self.assertIn("Not available in United Arab Emirates", html)
 				self.assertIn("Remove the items not available in United Arab Emirates to check out.", html)

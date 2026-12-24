@@ -2,6 +2,7 @@
 """What the money of a quote holds to: the address and the VAT it was made for, who finishes a payment, the prices a shop
 hides. Played by the visitor who holds the link, the customer signed in, their colleague, and the merchant."""
 
+import re
 from unittest.mock import patch
 
 import frappe
@@ -192,6 +193,8 @@ class TestThePricesAShopHides(QuoteMoneyCase):  # role-check: ok self.browser() 
 		self.assertFalse(mail.args["order"]["line_items"][0]["was_amount"])
 		html = notifications.render_customer_email(mail.email, mail.args | {"language": "en"})["html"]
 		page = self.print_page(quotation)
+		# what is read, not where a link goes: its key is drawn at random, and one of them held a « 288 »
+		html, page = (re.sub(r'(?:href|src)="[^"]*"', "", text) for text in (html, page))
 		for text, hidden in ((html, "288"), (page, "24.0"), (page, "288"), (page, "3.00")):
 			with self.subTest(hidden=hidden):
 				self.assertNotIn(hidden, text)

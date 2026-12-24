@@ -1,0 +1,40 @@
+# //// Neoffice — added file (no upstream equivalent): the suite of this app on Frappe 16 as the fleet will run it, every app of the
+# bench at its branch version-16. Each night after version-15 has been carried there, and by hand. It stays until the fleet has
+# moved; then version-16's own tests.yml takes over. Its red opens an issue of its own (lane suite-16).
+# It was a second call of tests.yml, on the commit of version-15, until 24.12.2026: a red of one engine then hid what the other said,
+# and the hub could not know which commit of version-16 had passed.
+name: Tests on Frappe 16
+on:
+  schedule:
+    - cron: "52 2 * * *"
+  workflow_dispatch:
+    inputs:
+      test_args:
+        description: "Extra args for bench run-tests (e.g. --module x.tests.y)"
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: tests-16
+  # three hours: a newer run waits behind the one that runs
+  cancel-in-progress: false
+jobs:
+  ci:
+    uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
+    with:
+      app: commera
+      # payments: it brings the role the shop's owner is played with (frappe/tests/roles.py of our fork, « client_admin »)
+      install_apps: erpnext,payments,builder
+      app_ref: version-16
+      frappe_major: "fleet-16"
+      python-version: "3.14"
+      node_version: "24"
+      # the site is born empty: commera.install.before_tests passes the setup wizard itself
+      erpnext_bootstrap: false
+      switch_on_keys: commera_active
+      also_compile: frappe
+      tests_timeout_minutes: 240
+      test_args: ${{ inputs.test_args || '' }}
+      lane: ${{ inputs.test_args && 'suite-16-part' || 'suite-16' }}
+    secrets: inherit
