@@ -28,6 +28,10 @@ async function open_link(address, { refused, folded } = {}) {
 	};
 	vm.createContext(context);
 	vm.runInContext(read(STARTER), context);
+	vm.runInContext(
+		read(STARTER.replace('storefront.js', 'neo_storefront.js')),
+		context,
+	);
 	const summary = context.order_summary(refused);
 	summary.$store = { cart: { cart: null } };
 	if (folded) summary.summary_open = false; // the checkout's, on a phone

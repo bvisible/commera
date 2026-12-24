@@ -44,6 +44,11 @@ function load_page() {
 	};
 	vm.createContext(context);
 	vm.runInContext(readFileSync(STARTER_SCRIPT, 'utf8'), context);
+	// //// Neoffice — ours, laid over it as the page loads them
+	vm.runInContext(
+		readFileSync(new URL('neo_storefront.js', STARTER_SCRIPT), 'utf8'),
+		context,
+	);
 	listeners['alpine:init']();
 	return { context, components, asked };
 }

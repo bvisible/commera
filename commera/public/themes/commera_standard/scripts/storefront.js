@@ -32,50 +32,6 @@ function track_add_to_cart({ item_code, price, qty, currency }) {
 	}
 }
 
-// //// Neoffice — added function: this theme's checkout told nobody that a shopper had reached it, so the funnel read
-// //// 0 at « Checkout » next to the orders placed. Once per page: `init` reads the checkout once. A shopper who arrives
-// //// for the first time has no checkout before their address: their cart says what they come with.
-async function track_begin_checkout(state) {
-	const cart = state ? null : await commera.cart.get();
-	const lines =
-		state?.items ?? (cart?.lines ?? []).filter((line) => line.selected);
-	if (!lines.length) return;
-	const currency = (state ?? cart).currency;
-	const value = Number.parseFloat(cart ? cart.total : state.summary?.total) || 0;
-	const codes = lines.map((line) => line.item_code);
-
-	if (typeof globalThis.fbq === 'function') {
-		globalThis.fbq('track', 'InitiateCheckout', {
-			content_ids: codes,
-			content_type: 'product',
-			num_items: lines.length,
-			value,
-			currency: currency || globalThis.fb_currency,
-		});
-	}
-	if (typeof globalThis.gtag === 'function') {
-		globalThis.gtag('event', 'begin_checkout', {
-			currency: currency || globalThis.ga4_currency,
-			value,
-			items: lines.map((line) => ({
-				item_id: line.item_code,
-				quantity: line.qty,
-			})),
-		});
-	}
-	if (typeof globalThis.lsAnalytics?.track === 'function') {
-		globalThis.lsAnalytics.track('begin_checkout', {
-			value,
-			currency: currency || globalThis.ls_currency,
-			qty: lines.length,
-			items: lines.map((line) => ({
-				item_code: line.item_code,
-				qty: line.qty,
-			})),
-		});
-	}
-}
-
 function track_purchase(order, details = null) {
 	const order_name = order?.name;
 	if (!order_name) return;
@@ -148,23 +104,6 @@ async function save_change_and_leave(state, change, action = true) {
 		state.busy = false;
 		leaving_states.delete(state);
 	}
-}
-
-//// Neoffice — a picture as a JPEG data URL of at most 1600 px (the photos of a return request).
-async function shrink_photo(file) {
-	const picture = await createImageBitmap(file, {
-		imageOrientation: 'from-image',
-	});
-	const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
-	const canvas = document.createElement('canvas');
-	canvas.width = Math.round(picture.width * scale);
-	canvas.height = Math.round(picture.height * scale);
-	const paper = canvas.getContext('2d');
-	paper.fillStyle = '#fff'; // a JPEG has no transparency: a cut-out picture would turn black
-	paper.fillRect(0, 0, canvas.width, canvas.height);
-	paper.drawImage(picture, 0, 0, canvas.width, canvas.height);
-	picture.close?.();
-	return canvas.toDataURL('image/jpeg', 0.82);
 }
 
 // A Kenyan number as typed on a phone keypad: +254 708 374 149 becomes 0708374149.
@@ -274,13 +213,6 @@ function product_form(product) {
 		add_button_passed: false,
 		added: false,
 		stock_limit_variant: null,
-		// //// Neoffice — the stock the shopper picked, when two hold the size.
-		chosen: null,
-		// //// Neoffice — the gift card: the amount chosen on the page (commera_loyalty).
-		gift_amount: product.gift_card?.start ?? null,
-		gift_custom: !!product.gift_card && !product.gift_card.amounts.length,
-		// //// Neoffice — a line that takes a choice which prices it, a course's duration (commera/line_choices.py).
-		chosen_choice: product.line_choice?.start ?? null,
 
 		init() {
 			// The root starts under the sticky header and reaches far below the viewport,
@@ -384,27 +316,6 @@ function product_form(product) {
 			history.replaceState(history.state, '', url);
 		},
 
-		//// Neoffice — the stocks to choose between, and the one the next line is taken from.
-		get sources() {
-			return this.variant?.sources ?? [];
-		},
-
-		get source() {
-			const held = this.sources.filter((source) => source.available);
-			return (
-				held.find((source) => source.warehouse === this.chosen) ??
-				held[0] ??
-				null
-			);
-		},
-
-		//// Neoffice — what the chosen stock holds, else what the size holds.
-		get available_quantity() {
-			return this.source
-				? this.source.quantity_available
-				: this.variant?.quantity_available;
-		},
-
 		get quantity_left() {
 			if (product.as_request) return null; // //// Neoffice — a request asks for any quantity
 			const available = this.available_quantity; // //// Neoffice — per stock
@@ -428,24 +339,7 @@ function product_form(product) {
 			this.qty++;
 		},
 
-		// //// Neoffice — the option of the line's choice that is picked, and the way to pick one.
-		get chosen_option() {
-			return (
-				product.line_choice?.options.find(
-					(option) => option.id === this.chosen_choice,
-				) ?? null
-			);
-		},
-
-		pick_choice(index) {
-			this.chosen_choice = product.line_choice.options[index].id;
-		},
-
 		get price() {
-			// //// Neoffice — a gift card costs the amount chosen.
-			if (product.gift_card && this.gift_amount > 0) return this.gift_amount;
-			// //// Neoffice — and a line with a choice costs the price of the option picked.
-			if (this.chosen_option) return this.chosen_option.price;
 			// A variant the market does not sell has a null price, never another variant's.
 			return this.variant ? this.variant.price : product.price;
 		},
@@ -503,29 +397,9 @@ function product_form(product) {
 				if (!this.quantity_left) return;
 			}
 			await this.save(async () => {
-				// //// Neoffice — the gift card line names its amount.
-				const gift = product.gift_card && {
-					attributes: { gift_card_amount: this.gift_amount ?? 0 },
-				};
-				// //// Neoffice — a line with a choice names the option picked.
-				const chosen = product.line_choice && {
-					attributes: {
-						[product.line_choice.key]: this.chosen_choice,
-					},
-				};
-				// //// Neoffice — and the line says which stock it comes from.
-				const from_stock = this.source && {
-					warehouse: this.source.warehouse,
-				};
+				// //// Neoffice — with its stock, the amount of a gift card, the option picked.
 				await commera.cart.add_lines([
-					// //// Neoffice — and that amount goes with the line.
-					{
-						item_code: this.variant.id,
-						qty: this.qty,
-						...gift,
-						...chosen,
-						...from_stock,
-					},
+					{ item_code: this.variant.id, qty: this.qty, ...this.line_extras },
 				]);
 				track_add_to_cart({
 					item_code: this.variant.id,
@@ -539,13 +413,6 @@ function product_form(product) {
 				}, 1500);
 				this.announce_added(); // //// Neoffice — see announce_added
 			}, 'add_to_cart');
-		},
-
-		//// Neoffice — upstream opens the cart here; the window of a card closes instead (product_cards.js).
-		announce_added() {
-			globalThis.dispatchEvent(
-				new CustomEvent('open-cart', { detail: { added: true } }),
-			);
 		},
 
 		async toggle_wishlist() {
@@ -569,75 +436,6 @@ function product_form(product) {
 				this.error = error.message;
 			} finally {
 				this.wishlist_busy = false;
-			}
-		},
-	};
-}
-
-//// Neoffice — the reviews of the product page: read, write one, change your own.
-function neo_reviews({ variant, page }) {
-	return {
-		...page,
-		variant,
-		writing: false,
-		sent: false,
-		busy: false,
-		loading: false,
-		error: '',
-		load_error: '',
-		form: { rating: 0, review_title: '', comment: '' },
-
-		percent(star) {
-			return this.review_count
-				? Math.round(((this.histogram[star] || 0) * 100) / this.review_count)
-				: 0;
-		},
-
-		open_form() {
-			this.form = {
-				rating: this.my_review?.rating || 0,
-				review_title: this.my_review?.review_title || '',
-				comment: this.my_review?.comment || '',
-			};
-			this.error = '';
-			this.writing = true;
-		},
-
-		async send() {
-			this.busy = true;
-			this.error = '';
-			try {
-				if (this.my_review) {
-					// A changed review waits for the shop again, so it leaves the list.
-					const changed = await commera.reviews.update(
-						this.my_review.name,
-						this.form,
-					);
-					Object.assign(this, changed);
-				} else {
-					const name = await commera.reviews.submit(variant, this.form);
-					this.my_review = { name, ...this.form, is_published: false };
-				}
-				this.writing = false;
-				this.sent = true;
-			} catch (error) {
-				this.error = error.message;
-			} finally {
-				this.busy = false;
-			}
-		},
-
-		async load_more() {
-			this.loading = true;
-			this.load_error = '';
-			try {
-				const next = await commera.reviews.list(variant, this.reviews.length);
-				this.reviews = this.reviews.concat(next.reviews);
-				this.total = next.total;
-			} catch (error) {
-				this.load_error = error.message;
-			} finally {
-				this.loading = false;
 			}
 		},
 	};
@@ -675,55 +473,6 @@ function listing_filters() {
 			this.open = '';
 		},
 
-		// //// Neoffice — the side column's boxes sit outside this form (form="listing-filters"), so its events
-		// //// are listened to here; a box shown twice (pills and column) is told to its twin.
-		init() {
-			this.outside = (event) => {
-				const field = event.target;
-				// //// Neoffice — the lookup box of a long list of boxes: it hides, it never sends.
-				if (event.type === 'input' && field.matches?.('[data-facet-lookup]')) {
-					this.lookup(field);
-					return;
-				}
-				if (field.form !== this.$el || this.$el.contains(field)) return;
-				if (event.type === 'input') this.mirror(field);
-				else if (!field.closest('[data-apply-later]')) this.apply();
-			};
-			document.addEventListener('input', this.outside);
-			document.addEventListener('change', this.outside);
-		},
-
-		destroy() {
-			document.removeEventListener('input', this.outside);
-			document.removeEventListener('change', this.outside);
-		},
-
-		// //// Neoffice — the boxes of the list whose words hold what was typed stay; a ticked box always stays.
-		lookup(field) {
-			const text = field.value.trim().toLocaleLowerCase();
-			for (const row of field.parentElement.querySelectorAll('[data-facet-row]')) {
-				const stays =
-					!text ||
-					row.dataset.facetText.includes(text) ||
-					row.querySelector('input:checked');
-				row.classList.toggle('hidden', !stays);
-			}
-		},
-
-		mirror(field) {
-			if (field.type !== 'checkbox' && field.type !== 'number') return;
-			for (const twin of this.$el.elements) {
-				if (
-					twin === field ||
-					twin.name !== field.name ||
-					twin.type !== field.type
-				)
-					continue;
-				if (field.type === 'number') twin.value = field.value;
-				else if (twin.value === field.value) twin.checked = field.checked;
-			}
-		},
-
 		apply() {
 			const values = {};
 			// //// Neoffice — the pills and the side column hold the same boxes: a value is sent once.
@@ -747,138 +496,22 @@ function listing_filters() {
 	};
 }
 
-// //// Neoffice — infinite scroll: the next page of a list is added under this one as the shopper nears
-// //// its end. The page links stay in the HTML for search engines, and come back if a load fails.
-function listing_scroll() {
+function order_summary() {
 	return {
+		code: '',
 		busy: false,
-		observer: null,
-		// //// Neoffice — how many pages of the list are on screen.
-		loaded: 1,
+		error: '',
 
-		init() {
-			const pages = this.$root.querySelector('[data-pagination]');
-			if (!pages?.querySelector('a[rel="next"]')) return;
-			// A visit that starts further down keeps its page links: nothing else leads back up.
-			pages.hidden =
-				pages.querySelector('[aria-current="page"]')?.textContent.trim() ===
-				'1';
-			this.observer = new IntersectionObserver(
-				(entries) => {
-					if (entries.some((entry) => entry.isIntersecting)) this.load();
-				},
-				{ rootMargin: '600px 0px' },
-			);
-			// //// Neoffice — the place is kept as it moves, for the way back and for a reload.
-			this.$root.addEventListener('click', (event) => {
-				if (event.target.closest('[data-product-grid] a')) this.remember();
-			});
-			// //// Neoffice — saved once the scrolling pauses.
-			globalThis.addEventListener(
-				'scroll',
-				() => {
-					clearTimeout(this.timer);
-					this.timer = setTimeout(() => this.remember(), 200);
-				},
-				{ passive: true },
-			);
-			this.restore();
-		},
-
-		// Back from a product page: load what had been loaded, then go where the shopper was.
-		remember() {
-			// //// Neoffice — not while the pages are being loaded back.
-			if (this.restoring) return;
-			history.scrollRestoration = this.loaded > 1 ? 'manual' : 'auto';
-			const state = { listingPages: this.loaded, listingScroll: scrollY };
-			history.replaceState({ ...history.state, ...state }, '');
-		},
-
-		async restore() {
-			const { listingPages = 1, listingScroll = 0 } = history.state ?? {};
-			// //// Neoffice — page one alone is left to the browser.
-			if (listingPages > 1) {
-				this.restoring = true;
-				const start = scrollY;
-				while (this.loaded < listingPages && (await this.load()));
-				// A shopper who has moved in the meantime is left where they are.
-				if (scrollY === start) globalThis.scrollTo(0, listingScroll);
-				this.restoring = false;
-			}
-			this.observer.observe(this.$refs.end);
-		},
-
-		destroy() {
-			this.observer?.disconnect();
-		},
-
-		async load() {
-			const next = this.$root.querySelector('[data-pagination] a[rel="next"]');
-			// //// Neoffice — false: nothing was added.
-			if (this.busy || !next) return false;
-			this.busy = true;
-			try {
-				const response = await fetch(next.href, { credentials: 'same-origin' });
-				if (!response.ok) throw new Error(response.status);
-				const page = new DOMParser().parseFromString(
-					await response.text(),
-					'text/html',
-				);
-				const cards = [...page.querySelector('[data-product-grid]').children];
-				for (const image of cards.flatMap((card) => [
-					...card.querySelectorAll('img'),
-				])) {
-					image.loading = 'lazy';
-					image.removeAttribute('fetchpriority');
-				}
-				this.$root.querySelector('[data-product-grid]').append(...cards);
-				const pages = this.$root.querySelector('[data-pagination]');
-				const following = page.querySelector('[data-pagination]');
-				following.hidden = pages.hidden;
-				pages.replaceWith(following);
-				// //// Neoffice — one more page on screen.
-				this.loaded += 1;
-				this.busy = false;
-				// Observed again, so that a short page that leaves the end in sight loads the next one.
-				this.observer.disconnect();
-				if (following.querySelector('a[rel="next"]')) {
-					this.observer.observe(this.$refs.end);
-				}
-				// //// Neoffice — see restore().
-				return true;
-			} catch {
-				this.busy = false;
-				this.observer.disconnect();
-				this.$root.querySelector('[data-pagination]').hidden = false;
-				// //// Neoffice — see restore().
-				return false;
-			}
-		},
-	};
-}
-
-// //// Neoffice — upstream sends the code of a link from the page. Here the server puts it on the cart as it draws the
-// page (referral_links.py): `refused` is the code it did not take, and why, as the code field says it.
-const LINK_CODE_PARAMS = ['coupon', 'cc', 'discount'];
-
-function order_summary(refused) {
-	return {
-		code: refused?.code ?? '', //// Neoffice
-		busy: false,
-		error: refused?.reason ?? '', //// Neoffice
-
-		init() {
-			// //// Neoffice — the checkout folds its summary on a phone: the reason would stay unread.
-			if (refused && this.summary_open === false) this.summary_open = true;
-			// //// Neoffice — every name of the code leaves the address, so a reload does not ask again.
+		async init() {
 			const url = new URL(globalThis.location.href);
-			const named = LINK_CODE_PARAMS.filter((name) =>
-				url.searchParams.has(name),
-			);
-			if (!named.length) return;
-			for (const name of named) url.searchParams.delete(name);
+			const code = url.searchParams.get('discount');
+			if (!code) {
+				return;
+			}
+			url.searchParams.delete('discount');
 			history.replaceState(history.state, '', url);
-			// //// Neoffice — upstream sends the code from here.
+			this.code = code;
+			await this.apply_code();
 		},
 
 		get cart() {
@@ -886,10 +519,7 @@ function order_summary(refused) {
 		},
 
 		get discount_codes() {
-			// //// Neoffice — a gift card is typed as a code and has a row of its own, below.
-			return this.all_codes.filter(
-				(code_state) => !code_state.removed && code_state.kind !== 'gift_card',
-			);
+			return this.all_codes.filter((code_state) => !code_state.removed);
 		},
 
 		get removed_codes() {
@@ -901,42 +531,7 @@ function order_summary(refused) {
 		},
 
 		get discounts() {
-			const rows = this.summary?.discounts ?? this.cart?.discounts ?? [];
-			// //// Neoffice — the points and the gift card have a row of their own above.
-			return rows.filter(
-				(row) =>
-					row.kind !== 'points' &&
-					(row.kind !== 'gift_card' || !this.gift_card),
-			);
-		},
-
-		// //// Neoffice — the card that pays: what the cart says of it, with what it pays of this summary.
-		get gift_card() {
-			const is_card = (row) => row.kind === 'gift_card';
-			const card = this.cart?.discount_codes?.find(is_card);
-			if (!card) return null;
-			const rows = this.summary?.discounts ?? this.cart?.discounts ?? [];
-			const { amount, left } = rows.find(is_card) ?? {};
-			return { ...card, amount, left };
-		},
-
-		// //// Neoffice — the shopper's loyalty points (commera_loyalty).
-		// At the checkout the summary, then the chosen method, count the delivery and the fees as the invoice will.
-		get loyalty() {
-			const loyalty = {
-				...this.cart?.loyalty,
-				...this.summary?.loyalty,
-				...this.method_fee?.loyalty,
-			};
-			return loyalty.earn || loyalty.usable || loyalty.used ? loyalty : null;
-		},
-
-		async use_points(points) {
-			await save_change(
-				this,
-				() => commera.cart.use_points(points),
-				'points',
-			);
+			return this.summary?.discounts ?? this.cart?.discounts ?? [];
 		},
 
 		get cart_taxes() {
@@ -944,13 +539,7 @@ function order_summary(refused) {
 		},
 
 		get tax_summary() {
-			const summary = this.summary
-				? this.summary.tax_summary
-				: this.cart?.tax_summary;
-			// //// Neoffice — the VAT in the surcharge of the chosen method is in the price too.
-			return this.method_fee
-				? { ...summary, included: this.method_fee.included_tax }
-				: summary;
+			return this.summary ? this.summary.tax_summary : this.cart?.tax_summary;
 		},
 
 		get subtotal() {
@@ -1016,180 +605,6 @@ function address_form(address, country) {
 		form[key] = address[key] ?? form[key];
 	}
 	return form;
-}
-
-// //// Neoffice — a Swiss address is completed from the federal address register (GeoAdmin, no key). The request
-// leaves the visitor's browser only once they type in the street of a Swiss address, and carries only that text.
-const SWITZERLAND = 'Switzerland';
-const GEOADMIN_SEARCH_URL =
-	'https://api3.geo.admin.ch/rest/services/api/SearchServer';
-const GEOADMIN_DELAY = 300;
-const GEOADMIN_MIN_LENGTH = 3;
-
-// //// Neoffice — the preferred address of a kind, when the shop names one the shopper still has.
-function preferred_address(config, kind) {
-	const name = config.preferred?.[kind];
-	return config.saved_addresses.includes(name)
-		? name
-		: config.saved_addresses[0] ?? 'new';
-}
-
-function join_street(street, number) {
-	const line = (street ?? '').trim();
-	const house = (number ?? '').trim();
-	if (!house || line === house || line.endsWith(` ${house}`)) {
-		return line;
-	}
-	return `${line} ${house}`.trim();
-}
-
-function plain_text(value) {
-	return (value ?? '')
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.trim()
-		.toLowerCase();
-}
-
-// The listed spelling of a canton typed as a code (VD) or with its accents (Genève).
-function canton_name(swiss, value) {
-	const key = plain_text(value);
-	const found = key
-		? Object.entries(swiss?.cantons ?? {}).find(
-				([code, name]) =>
-					code.toLowerCase() === key || plain_text(name) === key,
-		  )
-		: null;
-	return found ? found[1] : value ?? '';
-}
-
-// One suggestion of the register, as address fields. Its label reads "Rue du Midi 10 <b>1003 Lausanne</b>".
-function parse_geoadmin_address(result, cantons) {
-	const attrs = result?.attrs;
-	if (attrs?.origin !== 'address') {
-		return null;
-	}
-	const label = /^(.*?)\s*<b>\s*(\d{4})\s+(.*?)\s*<\/b>\s*$/i.exec(
-		attrs.label ?? '',
-	);
-	if (!label) {
-		return null;
-	}
-	const [, line, pincode, city] = label;
-	const split =
-		/^(.*?)[,\s]+(\d+(?:\.\d+)?[A-Za-z]{0,2}(?:[-/]\d+[A-Za-z]{0,2})*)$/.exec(
-			line,
-		);
-	const code = /\bch\s+([a-z]{2})\s*$/i
-		.exec(attrs.detail ?? '')?.[1]
-		?.toUpperCase();
-	const street = (split ? split[1] : line).trim();
-	const house_number = split ? split[2] : '';
-	return {
-		street,
-		house_number,
-		pincode,
-		city,
-		state: cantons?.[code] ?? '',
-		text: `${join_street(street, house_number)}, ${pincode} ${city}`,
-	};
-}
-
-function blank_geo() {
-	return { items: [], open: false, active: -1, request: 0, timer: null };
-}
-
-function geo_close(geo) {
-	if (geo.timer) {
-		clearTimeout(geo.timer);
-		geo.timer = null;
-	}
-	geo.request += 1;
-	geo.items = [];
-	geo.open = false;
-	geo.active = -1;
-}
-
-// Called as the shopper types in the street field: asks the register once they pause.
-function geo_input(geo, swiss, form) {
-	if (geo.timer) {
-		clearTimeout(geo.timer);
-		geo.timer = null;
-	}
-	const text = (form.address_line1 ?? '').trim();
-	if (
-		!swiss ||
-		form.country !== SWITZERLAND ||
-		text.length < GEOADMIN_MIN_LENGTH
-	) {
-		geo_close(geo);
-		return;
-	}
-	geo.timer = setTimeout(() => geo_search(geo, swiss, text), GEOADMIN_DELAY);
-}
-
-async function geo_search(geo, swiss, text) {
-	geo.request += 1;
-	const request = geo.request;
-	try {
-		const params = new URLSearchParams({
-			searchText: text,
-			type: 'locations',
-			origins: 'address',
-			limit: '8',
-		});
-		const response = await fetch(`${GEOADMIN_SEARCH_URL}?${params}`, {
-			credentials: 'omit',
-			referrerPolicy: 'no-referrer',
-		});
-		if (!response.ok) {
-			throw new Error(String(response.status));
-		}
-		const { results } = await response.json();
-		if (request !== geo.request) {
-			return;
-		}
-		geo.items = (results ?? [])
-			.map((result) => parse_geoadmin_address(result, swiss.cantons))
-			.filter(Boolean);
-		geo.active = -1;
-		geo.open = geo.items.length > 0;
-	} catch {
-		// The suggestions only help: without them the shopper types the address.
-		if (request === geo.request) {
-			geo_close(geo);
-		}
-	}
-}
-
-function geo_pick(geo, swiss, form, item) {
-	form.address_line1 = swiss.house_number
-		? item.street
-		: join_street(item.street, item.house_number);
-	if (swiss.house_number) {
-		form.house_number = item.house_number;
-	}
-	form.city = item.city;
-	form.pincode = item.pincode;
-	form.state = item.state || form.state;
-	geo_close(geo);
-}
-
-function geo_move(geo, step) {
-	if (!geo.open) {
-		return;
-	}
-	const next = geo.active + step;
-	geo.active = next < 0 ? geo.items.length - 1 : next % geo.items.length;
-}
-
-// Return picks the highlighted suggestion; with none highlighted it submits the form as usual.
-function geo_enter(geo, swiss, form, event) {
-	const item = geo.open ? geo.items[geo.active] : null;
-	if (item) {
-		event.preventDefault();
-		geo_pick(geo, swiss, form, item);
-	}
 }
 
 function blank_phone(country_code) {
@@ -1306,44 +721,12 @@ function selected_title(event) {
 	return event?.target?.selectedOptions?.[0]?.text?.trim();
 }
 
-// //// Neoffice — the gateways that draw their form in the page (commera_swiss_payments/actions.py).
-const STRIPE_SCRIPT = 'https://js.stripe.com/v3/';
-const payment_scripts = new Map();
-const PROVIDER_WAIT = 8000; // Past it a provider's button is given up: ours pays on its own page.
-
-function load_payment_script(src) {
-	if (!payment_scripts.has(src)) {
-		const loaded = new Promise((resolve, reject) => {
-			const script = document.createElement('script');
-			script.src = src;
-			script.onload = resolve;
-			script.onerror = () => {
-				payment_scripts.delete(src);
-				script.remove();
-				reject(new Error('payment script'));
-			};
-			document.head.append(script);
-		});
-		payment_scripts.set(src, loaded);
-	}
-	return payment_scripts.get(src);
-}
-
 function only_choice(choices) {
 	return choices.length === 1 ? choices[0] : '';
 }
 
 // `wholesale`: whether this buyer may add a PO number here, and whether the store requires one.
 function checkout(config, wholesale = {}) {
-	// //// Neoffice — PayPal's sessions and the refusal of our own server, kept out of Alpine: its proxies break the SDK's objects.
-	// //// A method has two: `account`, PayPal's window, and `card` where PayPal takes a card from a buyer without account.
-	const provider_sessions = new Map();
-	const provider_loads = new Map();
-	const provider_offers = new Set();
-	let open_card = null;
-	const provider_payments = new Map();
-	let provider_refusal = null;
-	let provider_approved = false;
 	return {
 		...market_switch(config.market_switches),
 		config,
@@ -1362,25 +745,19 @@ function checkout(config, wholesale = {}) {
 		billing_same: true,
 		// Business details print on the tax invoice; they never change a saved address.
 		business: { enabled: false, name: '', tax_id: '' },
-		// //// Neoffice — the shopper's preferred addresses first, else the first saved one.
 		choices: {
-			shipping: preferred_address(config, 'shipping'),
-			billing: preferred_address(config, 'billing'),
+			shipping: config.saved_addresses[0] ?? 'new',
+			billing: config.saved_addresses[0] ?? 'new',
 		},
 		forms: {
 			shipping: blank_address(config.country),
 			billing: blank_address(config.country),
-			collector: { first_name: '', last_name: '', phone: '' }, // //// Neoffice — who comes for an order collected in store
 		},
 		phones: {
 			shipping: blank_phone(country_code(config, config.country)),
 			billing: blank_phone(country_code(config, config.country)),
-			collector: blank_phone(country_code(config, config.country)), // //// Neoffice
 		},
 		address_formats: {},
-		// //// Neoffice — the Swiss address form (localization/street.py) and its GeoAdmin suggestions.
-		swiss: config.swiss ?? null,
-		geo: { shipping: blank_geo(), billing: blank_geo() },
 		shipping_options: [],
 		shipping_reason: null,
 		payment_methods: [],
@@ -1408,7 +785,10 @@ function checkout(config, wholesale = {}) {
 			this.load_address_format(this.forms.shipping.country);
 			this.$watch('delivery_method', () => this.offer_address_market());
 			// //// Neoffice — a checkout that changed has another total: the gateway's open form would charge the old one.
-			this.$watch('state', () => this.payment_form && this.close_payment_form());
+			this.$watch(
+				'state',
+				() => this.payment_form && this.close_payment_form(),
+			);
 			this.$watch('payment_method', () => this.prefill_payment_phone());
 			this.$watch('payment_method', () => this.prepare_provider_button()); // //// Neoffice
 			globalThis.addEventListener('commera:cart-updated', () => this.refresh());
@@ -1489,26 +869,6 @@ function checkout(config, wholesale = {}) {
 			return true;
 		},
 
-		// //// Neoffice — the person already named on the cart, else whoever is signed in.
-		prefill_collector() {
-			const form = this.forms.collector;
-			if (form.first_name) return;
-			const saved = this.state?.collector;
-			const [first_name, ...rest] = (saved?.name ?? '').split(' ');
-			const known = saved
-				? { first_name, last_name: rest.join(' '), phone: saved.phone }
-				: this.config.collector ?? {};
-			Object.assign(form, {
-				first_name: known.first_name || '',
-				last_name: known.last_name || '',
-				phone: known.phone || '',
-			});
-			this.restore_phone('collector', {
-				country: this.config.country,
-				phone: known.phone,
-			});
-		},
-
 		apply_prefill() {
 			const prefill = this.config.prefill;
 			if (!prefill || !Object.keys(prefill).length) {
@@ -1560,31 +920,6 @@ function checkout(config, wholesale = {}) {
 				this.address_formats[this.forms[kind].country] ??
 				this.config.default_address_format
 			);
-		},
-
-		// //// Neoffice — the Swiss address form of one address (street and number, NPA, canton, suggestions).
-		swiss_form(kind) {
-			return Boolean(this.swiss) && this.forms[kind].country === SWITZERLAND;
-		},
-
-		geo_input(kind) {
-			geo_input(this.geo[kind], this.swiss, this.forms[kind]);
-		},
-
-		geo_enter(kind, event) {
-			geo_enter(this.geo[kind], this.swiss, this.forms[kind], event);
-		},
-
-		geo_move(kind, step) {
-			geo_move(this.geo[kind], step);
-		},
-
-		geo_pick(kind, item) {
-			geo_pick(this.geo[kind], this.swiss, this.forms[kind], item);
-		},
-
-		geo_close(kind) {
-			geo_close(this.geo[kind]);
 		},
 
 		async load_address_format(country) {
@@ -1866,7 +1201,6 @@ function checkout(config, wholesale = {}) {
 			if (!ids.includes(this.payment_method)) {
 				this.payment_method = only_choice(ids);
 			}
-			this.offer_provider_cards(); // //// Neoffice
 		},
 
 		async choose_only_shipping_option() {
@@ -1887,15 +1221,9 @@ function checkout(config, wholesale = {}) {
 		},
 
 		address_input(kind) {
-			if (this.choices[kind] !== 'new') {
-				return this.choices[kind];
-			}
-			const { house_number, ...form } = this.forms[kind];
-			// //// Neoffice — the checkout takes the street and its number as one line; the Address splits them again.
-			if (this.swiss?.house_number && this.swiss_form(kind)) {
-				form.address_line1 = join_street(form.address_line1, house_number);
-			}
-			return { ...form, phone: this.stored_phone(kind) };
+			return this.choices[kind] === 'new'
+				? { ...this.forms[kind], phone: this.stored_phone(kind) }
+				: this.choices[kind];
 		},
 
 		async save_address() {
@@ -1973,15 +1301,8 @@ function checkout(config, wholesale = {}) {
 				return;
 			}
 			// //// Neoffice — PayPal's window opens over the page, on the click itself or the browser stops it.
-			const sessions =
-				this.provider_button && provider_sessions.get(this.payment_method);
-			if (sessions) {
-				const by_card = this.provider_choice === 'card' && sessions.card;
-				return this.pay_with_provider_button(
-					by_card || sessions.account,
-					Boolean(by_card),
-				);
-			}
+			const paid = this.pay_by_provider_button();
+			if (paid) return paid;
 			const method = this.no_payment_due ? '' : this.payment_method;
 			const total = this.total;
 			this.step = 'payment';
@@ -2021,384 +1342,6 @@ function checkout(config, wholesale = {}) {
 			}
 		},
 
-		// //// Neoffice — an invoice of the account opens its own payment (invoice_payment, below).
-		start_payment(input) {
-			return commera.checkout.start_payment(input);
-		},
-
-		// //// Neoffice — named apart from the form's own state: an invoice's payment has no cart to block it.
-		get cart_blocks_payment() {
-			return this.$store.cart.has_unavailable;
-		},
-
-		// //// Neoffice — what every way to pay sends, moved out of pay() for PayPal's button.
-		payment_input() {
-			return {
-				payment_method: this.payment_method,
-				expected_version: this.state.version,
-				expected_total: this.total,
-				// //// Neoffice — what the page said under the email address, kept on the order
-				follow_up_notice: Boolean(this.config.follow_up_notice),
-				// //// Neoffice — only a template with the frame can draw a form; and without PayPal's button, PayPal's own
-				// //// page is asked for, the one that shows a card form.
-				draws_payment_form:
-					Boolean(this.$refs.payment_frame) &&
-					!(
-						this.provider_button && !provider_sessions.has(this.payment_method)
-					),
-				payment_phone: this.collects_phone
-					? this.payment_phone.trim()
-					: undefined,
-			};
-		},
-
-		// //// Neoffice — a method paid by its provider's own button (PayPal, JavaScript SDK v6). The amount, the fee and
-		// //// the rules stay the server's: the page only hands over the id of the order the server opened.
-		provider_button_ready: false,
-		provider_button_loading: false,
-		// The methods whose provider also takes a card in the page, and which of its two buttons was clicked.
-		provider_cards: [],
-		provider_choice: 'account',
-
-		get provider_button() {
-			return this.$refs.payment_frame
-				? this.config.provider_buttons?.[this.payment_method] ?? null
-				: null;
-		},
-
-		get shows_provider_button() {
-			return Boolean(
-				this.provider_button &&
-					this.provider_button_ready &&
-					!this.payment_form && // //// Neoffice
-					!this.needs_shipping_option &&
-					!this.delivery_unavailable &&
-					!this.cart_blocks_payment, // //// Neoffice — see its definition
-			);
-		},
-
-		// //// Neoffice — PayPal's second button, for a card alone.
-		get shows_provider_card() {
-			return (
-				this.shows_provider_button &&
-				this.provider_cards.includes(this.payment_method)
-			);
-		},
-
-		async prepare_provider_button() {
-			const method = this.payment_method;
-			const button = this.provider_button;
-			this.provider_button_ready = provider_sessions.has(method);
-			this.provider_button_loading = Boolean(
-				button && !this.provider_button_ready,
-			);
-			if (!this.provider_button_loading) {
-				return;
-			}
-			await this.load_provider_sessions(method, button); // //// Neoffice
-			// The buyer may have picked another method meanwhile: its button is not this one's to change.
-			if (method === this.payment_method) {
-				this.provider_button_loading = false;
-				this.provider_button_ready = provider_sessions.has(method);
-			}
-		},
-
-		// //// Neoffice — a buyer without a PayPal account must read "or card" before choosing, and only PayPal knows if
-		// //// it takes one here.
-		offer_provider_cards() {
-			for (const { id } of this.payment_methods) {
-				const button =
-					this.$refs.payment_frame && this.config.provider_buttons?.[id];
-				if (button?.card && !provider_offers.has(id)) {
-					provider_offers.add(id);
-					this.load_provider_sessions(id, button);
-				}
-			}
-		},
-
-		// One load at a time for a method, whoever asks for it. A blocked script, a slow line: our own button stays, and
-		// PayPal's own page takes the payment.
-		load_provider_sessions(method, button) {
-			if (provider_sessions.has(method)) {
-				return Promise.resolve();
-			}
-			if (!provider_loads.has(method)) {
-				const load = Promise.race([
-					this.open_provider_sessions(method, button),
-					new Promise((_resolve, reject) =>
-						setTimeout(() => reject(new Error('too slow')), PROVIDER_WAIT),
-					),
-				])
-					.then((sessions) => {
-						provider_sessions.set(method, sessions);
-						if (sessions.card) {
-							this.provider_cards = [...this.provider_cards, method];
-						}
-					})
-					.catch(() => {})
-					.finally(() => provider_loads.delete(method));
-				provider_loads.set(method, load);
-			}
-			return provider_loads.get(method);
-		},
-
-		// //// Neoffice — the next click then goes by PayPal's own page.
-		drop_provider_button(method) {
-			provider_sessions.delete(method);
-			this.provider_cards = this.provider_cards.filter((id) => id !== method);
-			this.provider_button_ready = provider_sessions.has(this.payment_method);
-		},
-
-		// //// Neoffice — `card` is the server's word that the shop may take a card through PayPal.
-		async open_provider_sessions(
-			method,
-			{ client_id, script_url, locale, card },
-		) {
-			await load_payment_script(script_url);
-			const sdk = await globalThis.paypal.createInstance({
-				clientId: client_id,
-				components: card // //// Neoffice
-					? ['paypal-payments', 'paypal-guest-payments']
-					: ['paypal-payments'],
-				pageType: 'checkout',
-				locale,
-			});
-			const offered = await sdk.findEligibleMethods({
-				currencyCode: this.state?.currency,
-			});
-			if (!offered.isEligible('paypal')) {
-				throw new Error('not eligible');
-			}
-			// //// Neoffice — a set for each of the two buttons.
-			const callbacks = (by_card) => ({
-				// The confirmation page takes the money, as it does for a buyer who comes back from PayPal's own page.
-				onApprove: ({ orderId }) => {
-					provider_approved = true;
-					this.busy = 'pay';
-					leaving_states.add(this);
-					const payment =
-						provider_payments.get(orderId) ??
-						[...provider_payments.values()].at(-1);
-					globalThis.location.assign(payment.embed.confirmation_url);
-				},
-				// Its window may end after the buyer chose another method: the page is then busy with that one.
-				onCancel: () => {
-					if (by_card) this.leave_provider_card(); // //// Neoffice
-					if (method === this.payment_method) this.leave_provider_button();
-				},
-				onError: () => {
-					if (by_card) this.leave_provider_card(true); // //// Neoffice
-					this.drop_provider_button(method);
-					if (method === this.payment_method) {
-						this.leave_provider_button();
-						this.error =
-							provider_refusal?.message ??
-							this.$refs.payment_frame.dataset.unreadable;
-					}
-				},
-			});
-			// //// Neoffice — without the card form, the button of PayPal's accounts stays.
-			const account = sdk.createPayPalOneTimePaymentSession(callbacks(false));
-			let card_form = null;
-			if (card && offered.isEligible('card')) {
-				try {
-					card_form = await sdk.createPayPalGuestOneTimePaymentSession({
-						...callbacks(true),
-						onComplete() {}, // the SDK asks for one
-					});
-				} catch {}
-			}
-			return { account, card: card_form };
-		},
-
-		async pay_with_provider_button(session, by_card) { // //// Neoffice
-			const method = this.payment_method;
-			const total = this.total;
-			this.step = 'payment';
-			provider_refusal = null;
-			provider_approved = false;
-			let payment = null;
-			let window_open = false;
-			let shown = null; // //// Neoffice — the checkout the order was opened for
-			await save_change_and_leave(
-				this,
-				async () => {
-					// Not awaited before start(): the window must open on the click.
-					const order = this.queue(async () => {
-						try {
-							await this.save_po_number();
-							// //// Neoffice — named here: by now the buyer may have picked another method, or PayPal's button
-							// //// may be gone.
-							payment = await this.start_payment({
-								...this.payment_input(),
-								payment_method: method,
-								expected_total: total,
-								draws_payment_form: true,
-							});
-							shown = this.state;
-							const orderId = payment.embed.order_id;
-							provider_payments.set(orderId, payment);
-							return { orderId };
-						} catch (error) {
-							provider_refusal = error;
-							throw error;
-						}
-					});
-					try {
-						// Settles once PayPal's window shows the order; the callbacks above say how it ends.
-						const options = { presentationMode: 'auto' };
-						// //// Neoffice — the card form is drawn beside its button, which the SDK does not find behind a form.
-						if (by_card) options.targetElement = this.$refs.provider_card;
-						await session.start(options, order);
-						window_open = true;
-					} catch {
-						await order; // Our own server refused, and says why.
-						// Or PayPal's window did not open: its own page takes the same order.
-						this.drop_provider_button(method);
-						// //// Neoffice — that page opens on the login of an account: for a card, the next click asks for the one
-						// //// with a card form.
-						if (by_card) {
-							throw new Error(this.$refs.payment_frame.dataset.unreadable);
-						}
-						globalThis.location.assign(payment.redirect_url);
-					}
-				},
-				'pay',
-			);
-			// PayPal covers the page while its window is open, so ours need not stay locked: a window closed before its
-			// order came is never told to us. //// Neoffice — its card form is drawn in place of the other methods.
-			if (window_open && !provider_approved) {
-				if (by_card) {
-					open_card = session;
-					this.payment_form = { provider: 'paypal', mode: 'card' };
-					// The checkout changed while the form was being drawn: it would charge the old total.
-					if (this.state !== shown) this.close_payment_form();
-				}
-				this.leave_provider_button();
-			}
-			if (provider_refusal?.exc_type === 'CheckoutPriceChangedError') {
-				await this.refresh();
-			}
-		},
-
-		// The window was closed, or PayPal failed: the buyer is back on the checkout, free to try again.
-		leave_provider_button() {
-			this.busy = false;
-			leaving_states.delete(this);
-		},
-
-		// //// Neoffice — the buyer closed PayPal's card form, or it failed and may still be there: the methods come back.
-		leave_provider_card(failed = false) {
-			if (!failed) open_card = null;
-			if (this.payment_form?.mode === 'card') this.close_payment_form();
-		},
-
-		// //// Neoffice — the gateway's own form, drawn in the page.
-		payment_form: null,
-		// //// Neoffice — the TWINT dialog is open over the page.
-		waiting_for_twint: false,
-		payment_sending: false,
-		wallee_method: null,
-
-		async open_payment_form({ embed, redirect_url }) {
-			// //// Neoffice — TWINT is a dialog over the checkout (components/twint_dialog.html); a page without
-			// //// it keeps TWINT's own page.
-			if (embed.provider === 'twint') {
-				if (!document.querySelector('[data-twint-dialog]')) {
-					globalThis.location.assign(redirect_url);
-					return;
-				}
-				this.waiting_for_twint = true;
-				this.$dispatch('commera:twint-open', embed);
-				return;
-			}
-			// //// Neoffice — a page opened before the shop turned PayPal on has no button: PayPal's own page takes the order.
-			if (embed.provider === 'paypal') {
-				globalThis.location.assign(redirect_url);
-				return;
-			}
-			const unreadable = this.$refs.payment_frame.dataset.unreadable;
-			this.payment_form = embed;
-			try {
-				await load_payment_script(embed.script_url ?? STRIPE_SCRIPT);
-				await this.$nextTick();
-				await this.draw_payment_form(embed);
-			} catch {
-				this.close_payment_form();
-				// Wallee's own page takes the same transaction; Stripe has none for an embedded form.
-				if (embed.provider === 'wallee') {
-					globalThis.location.assign(redirect_url);
-					return;
-				}
-				throw new Error(unreadable);
-			}
-		},
-
-		async draw_payment_form(embed) {
-			if (embed.provider === 'stripe') {
-				const stripe = globalThis.Stripe(embed.publishable_key);
-				this.stripe_form = await stripe.initEmbeddedCheckout({
-					clientSecret: embed.client_secret,
-				});
-				this.stripe_form.mount(this.$refs.payment_frame);
-			} else if (embed.mode === 'lightbox') {
-				this.open_lightbox();
-			} else {
-				this.draw_wallee_method(embed.methods[0].id);
-			}
-		},
-
-		open_lightbox() {
-			const failed = () => {
-				this.error = this.$refs.payment_frame.dataset.unreadable;
-			};
-			globalThis.LightboxCheckoutHandler.startPayment(undefined, failed);
-		},
-
-		draw_wallee_method(id) {
-			const frame = this.$refs.payment_frame;
-			frame.replaceChildren();
-			// //// Neoffice — the height of the form just removed would stay as a blank.
-			frame.style.minHeight = '';
-			this.wallee_method = id;
-			this.payment_sending = false;
-			const handler = globalThis.IframeCheckoutHandler(id);
-			handler.setValidationCallback((result) => {
-				if (result.success) {
-					handler.submit();
-					return;
-				}
-				this.payment_sending = false;
-				this.error = (result.errors ?? [result.message]).filter(Boolean).join(' ');
-			});
-			handler.setHeightChangeCallback((height) => {
-				frame.style.minHeight = `${height}px`;
-			});
-			handler.create(frame.id);
-			this.wallee_handler = handler;
-		},
-
-		send_payment_form() {
-			this.error = '';
-			this.payment_sending = true;
-			this.wallee_handler.validate();
-		},
-
-		close_payment_form() {
-			// //// Neoffice — PayPal's card form: closed from here, the SDK leaves its button greyed (tried on 22.12.2026).
-			open_card?.cancel();
-			open_card = null;
-			this.$refs.provider_card?.removeAttribute('disabled');
-			this.stripe_form?.destroy();
-			this.stripe_form = null;
-			this.wallee_handler = null;
-			this.$refs.payment_frame.replaceChildren();
-			// //// Neoffice — the height of the form just removed would stay as a blank.
-			this.$refs.payment_frame.style.minHeight = '';
-			this.payment_form = null;
-			this.payment_sending = false;
-		},
-
 		// Saved on the cart before payment starts, so the order carries it whichever method pays.
 		async save_po_number() {
 			if (!this.wholesale.po) {
@@ -2425,14 +1368,6 @@ function checkout(config, wholesale = {}) {
 
 		get needs_payment_method() {
 			return !this.no_payment_due && !this.payment_method;
-		},
-
-		// //// Neoffice — an order collected in store, paid there: the button places it, it charges nothing.
-		get is_paid_in_store() {
-			return this.payment_methods.some(
-				(method) =>
-					method.id === this.payment_method && method.is_paid_in_store,
-			);
 		},
 
 		get is_cash_on_delivery() {
@@ -2466,11 +1401,6 @@ function checkout(config, wholesale = {}) {
 		get summary() {
 			const summary = this.state?.summary;
 			return this.is_cash_on_delivery ? summary?.cash_on_delivery : summary;
-		},
-
-		// //// Neoffice — a method with a surcharge has its own total (commera_b2b method_rules).
-		get method_fee() {
-			return this.summary?.method_fees?.[this.payment_method] ?? null;
 		},
 
 		get total() {
@@ -2795,188 +1725,6 @@ function order_confirmation(config = {}) {
 	};
 }
 
-// //// Neoffice — an invoice of the ERP paid from the account (commera/invoice_payments.py): the checkout's payment, its
-// //// provider buttons and forms, on an invoice in place of a cart.
-function invoice_payment({ invoice, reference_id, provider_buttons }) {
-	const payment = checkout({
-		provider_buttons,
-		saved_addresses: [],
-		phone_countries: [],
-	});
-	const own = {
-		invoice,
-		reference_id,
-		status: reference_id ? 'checking' : 'ready',
-		not_completed: false,
-		polls: 0,
-		max_polls: 25,
-		poll_timer: null,
-
-		async init() {
-			this.$watch('payment_method', () => this.prepare_provider_button());
-			// An invoice whose amount changed: the form still open would charge the old one.
-			this.$watch('state', () => this.payment_form && this.close_payment_form());
-			this.editing_address = false;
-			this.ready = true;
-			await this.$nextTick(); // the frame of the provider's form is read below
-			this.show_invoice(invoice);
-			if (reference_id) {
-				await this.check();
-			} else {
-				this.show_what_is_left();
-			}
-		},
-
-		show_invoice(described) {
-			this.invoice = described;
-			this.state = {
-				currency: described.currency,
-				summary: { total: described.due },
-			};
-			this.show_payment_methods(described.payment_methods);
-		},
-
-		show_what_is_left() {
-			const { is_payable, is_unbooked, is_credited } = this.invoice;
-			const held = is_unbooked ? 'unbooked' : is_credited ? 'credited' : '';
-			this.status = held || (is_payable ? 'ready' : 'settled');
-		},
-
-		start_payment({ payment_method, expected_total, draws_payment_form }) {
-			this.not_completed = false;
-			return commera.invoices.start_payment({
-				name: this.invoice.name,
-				payment_method,
-				expected_total,
-				draws_payment_form,
-			});
-		},
-
-		get cart_blocks_payment() {
-			return false;
-		},
-
-		get total() {
-			return this.invoice.due;
-		},
-
-		money(amount) {
-			return commera.format.money(amount, this.invoice.currency);
-		},
-
-		signed_money(amount) {
-			return commera.format.signed_money(amount, this.invoice.currency);
-		},
-
-		// Its message stays on the page: only the figures are read again.
-		async refresh() {
-			try {
-				this.show_invoice(await commera.invoices.get(this.invoice.name));
-				this.show_what_is_left();
-			} catch (error) {
-				this.error = error.message;
-			}
-		},
-
-		async check() {
-			const asked = this.reference_id;
-			let result;
-			try {
-				result = await commera.invoices.get_payment(this.invoice.name, asked);
-			} catch (error) {
-				if (asked !== this.reference_id) return;
-				// A server error or a lost connection says nothing about the payment, so it is asked again.
-				if (error.status === 0 || error.status >= 500) {
-					this.check_later();
-					return;
-				}
-				this.show_what_is_left();
-				return;
-			}
-			// The buyer chose another way meanwhile: only money that did arrive takes the page back.
-			if (
-				asked !== this.reference_id &&
-				['pending', 'failed'].includes(result.status)
-			) {
-				return;
-			}
-			this.show_invoice(result.invoice);
-			if (result.status === 'pending') {
-				this.check_later();
-			} else if (result.status === 'failed') {
-				this.show_what_is_left();
-				this.not_completed = this.status === 'ready';
-			} else {
-				this.status = result.status;
-			}
-		},
-
-		check_later() {
-			this.status = 'pending';
-			this.polls += 1;
-			globalThis.clearTimeout?.(this.poll_timer);
-			if (this.is_still_polling) {
-				this.poll_timer = setTimeout(() => this.check(), 3000);
-			}
-		},
-
-		get is_still_polling() {
-			return this.polls < this.max_polls;
-		},
-
-		async check_again() {
-			this.polls = 0;
-			await this.check();
-		},
-
-		// Another payment closes the one left open (release, in invoice_payments.py).
-		pay_another_way() {
-			globalThis.clearTimeout?.(this.poll_timer);
-			this.polls = this.max_polls;
-			this.reference_id = null;
-			this.show_what_is_left();
-		},
-	};
-	// Copied as they are written: a getter spread into an object would be read once.
-	return Object.defineProperties(
-		payment,
-		Object.getOwnPropertyDescriptors(own),
-	);
-}
-
-// //// Neoffice — what is often bought with the cart (commera/api/storefront/neo_cart_suggestions.py), asked only while
-// //// the cart is on screen: in its window once open, at once on the cart page.
-function neo_cart_suggestions() {
-	return {
-		products: [],
-		asked: '',
-		async read(cart) {
-			if (this.$el.closest('[role="dialog"]') && !cart.open) return;
-			const handles = [
-				...new Set(
-					(cart.cart?.lines ?? [])
-						.map((line) => line.product?.handle)
-						.filter(Boolean),
-				),
-			];
-			const wanted = handles.join(' ');
-			if (wanted === this.asked) return;
-			this.asked = wanted;
-			if (!handles.length) {
-				this.products = [];
-				return;
-			}
-			try {
-				const products = await commera.search.get_cart_suggestions(handles, 4);
-				if (this.asked === wanted) this.products = products ?? [];
-			} catch {
-				// A suggestion is never worth an error in the cart.
-				this.products = [];
-			}
-		},
-	};
-}
-
 document.addEventListener('alpine:init', () => {
 	Alpine.store('cart', {
 		cart: null,
@@ -3100,16 +1848,11 @@ document.addEventListener('alpine:init', () => {
 	Alpine.data('typeahead', typeahead);
 	Alpine.data('product_form', product_form);
 	Alpine.data('listing_filters', listing_filters);
-	// //// Neoffice — infinite scroll.
-	Alpine.data('listing_scroll', listing_scroll);
 	Alpine.data('accordion', accordion);
 	Alpine.data('order_summary', order_summary);
 	Alpine.data('checkout', checkout);
 	Alpine.data('order_confirmation', order_confirmation);
-	Alpine.data('invoice_payment', invoice_payment); // //// Neoffice — an invoice of the account
 	Alpine.data('cart_link', cart_link);
-	// //// Neoffice — bought together with the cart.
-	Alpine.data('neo_cart_suggestions', neo_cart_suggestions);
 
 	Alpine.data('search_modal', () => ({
 		...typeahead(),
@@ -3149,256 +1892,6 @@ document.addEventListener('alpine:init', () => {
 				});
 				this.submitted = true;
 				this.$nextTick(() => this.$refs.done?.focus());
-			});
-		},
-	}));
-
-	//// Neoffice — the buyer's API access: the server draws each state, this acts and reloads the page.
-	//// The secret of a key lives in `key`, in memory only: no storage, address or cookie, and leaving forgets it.
-	//// Neoffice — `drawn` is the status of the access when the server drew the page.
-	Alpine.data('partner_api_access', (drawn = '') => ({
-		...form_state(),
-		use_case: '',
-		expected_volume: '',
-		wants_to_send_orders: false,
-		// What the buyer is asked to confirm first: '' (nothing), 'replace' or 'delete'.
-		confirming: '',
-		key: '',
-		key_open: false,
-		copied: false,
-		stored: false,
-
-		init() {
-			globalThis.addEventListener('pagehide', () => this.forget_key());
-			// A browser that brings the page back from its cache gets it drawn again, without the key.
-			globalThis.addEventListener('pageshow', (event) => {
-				if (event.persisted) location.reload();
-			});
-		},
-
-		//// Neoffice — refused because the shop changed the access while the page was open: the page is drawn again and says it.
-		async or_drawn_again(change) {
-			try {
-				await change();
-			} catch (error) {
-				const now = await commera.partner_api.get_access().catch(() => null);
-				if (!now || (now.access?.status ?? '') === drawn) throw error;
-				location.reload();
-			}
-		},
-
-		async request_access() {
-			const use_case = this.use_case.trim();
-			if (!use_case) {
-				this.error = commera.t('Say what you want to do with the API.');
-				return;
-			}
-			//// Neoffice — see or_drawn_again
-			await save_change_and_leave(this, () =>
-				this.or_drawn_again(async () => {
-					await commera.partner_api.request_access({
-						use_case,
-						expected_volume: this.expected_volume.trim(),
-						wants_to_send_orders: this.wants_to_send_orders,
-					});
-					location.reload();
-				}),
-			);
-		},
-
-		async create_key() {
-			//// Neoffice — see or_drawn_again
-			await this.submit(() =>
-				this.or_drawn_again(async () => {
-					const made = await commera.partner_api.create_key();
-					this.key = made.key;
-					this.confirming = '';
-					this.copied = false;
-					this.stored = false;
-					this.key_open = true;
-				}),
-			);
-		},
-
-		ask_to(what) {
-			this.confirming = what;
-			this.error = '';
-		},
-
-		cancel() {
-			this.confirming = '';
-		},
-
-		// The old key stops at once: the buyer is asked first.
-		async replace_key() {
-			if (this.confirming === 'replace') await this.create_key();
-		},
-
-		async delete_key() {
-			if (this.confirming !== 'delete') return;
-			await save_change_and_leave(this, async () => {
-				await commera.partner_api.delete_key();
-				location.reload();
-			});
-		},
-
-		async copy_key() {
-			try {
-				await globalThis.navigator.clipboard.writeText(this.key);
-				this.copied = true;
-			} catch {
-				// No clipboard for this page: the key is selected, to copy by hand.
-				this.copied = false;
-				this.$refs.key?.select();
-			}
-		},
-
-		forget_key() {
-			this.key = '';
-			this.key_open = false;
-			this.copied = false;
-			this.stored = false;
-		},
-
-		// The window closes only once the buyer says the key is kept somewhere safe.
-		done() {
-			if (!this.stored) return;
-			this.forget_key();
-			location.reload();
-		},
-	}));
-
-	//// Neoffice — a visitor asks for a business account (b2b/request.html): the Neoffice theme files the request for
-	//// the shop's team and looks the company up in the commercial register. The answer is the same for every address.
-	Alpine.data('pro_account_request', () => ({
-		...form_state(),
-		form: {
-			company_name: '',
-			tax_id: '',
-			website: '',
-			first_name: '',
-			last_name: '',
-			email: '',
-			phone: '',
-			address_line1: '',
-			house_number: '',
-			pincode: '',
-			city: '',
-			country: 'Switzerland',
-			message: '',
-		},
-		suggestions: [],
-		//// Neoffice — the company the arrows walked to; -1 while the buyer types.
-		active: -1,
-		sender: null,
-		sent: false,
-		sent_to: '',
-
-		//// Neoffice — the form on the page: the guard of the shop's open forms (guest_form.js) joins its proof to the answers.
-		open(form) {
-			this.sender = commera.business_account.open(form);
-		},
-
-		get received_on() {
-			const language = globalThis.document?.documentElement?.lang || undefined;
-			return new Date().toLocaleDateString(language, { day: 'numeric', month: 'long' });
-		},
-
-		async search() {
-			this.active = -1; //// Neoffice
-			const term = this.form.company_name.trim();
-			if (term.length < 3) {
-				this.suggestions = [];
-				return;
-			}
-			try {
-				const found = await commera.business_account.search_company(term);
-				if (term === this.form.company_name.trim()) this.suggestions = found ?? [];
-			} catch {
-				this.suggestions = [];
-			}
-		},
-
-		//// Neoffice — the arrows walk the list, round again at its ends.
-		move_active(step) {
-			const count = this.suggestions.length;
-			if (!count) return;
-			this.active = this.active < 0 && step < 0 ? count - 1 : (this.active + step + count) % count;
-			this.$refs.companies?.querySelectorAll('[role=option]')[this.active]?.scrollIntoView({
-				block: 'nearest',
-			});
-		},
-
-		//// Neoffice — Enter picks the company walked to; without one it sends the form, as in every field.
-		async pick_active(event) {
-			const company = this.suggestions[this.active];
-			if (!company) return;
-			event.preventDefault();
-			await this.pick(company);
-		},
-
-		// A pick sets the name and the identifier, then the registered address, street and number apart.
-		async pick(company) {
-			this.form.company_name = company.name || this.form.company_name;
-			if (company.uid) this.form.tax_id = company.uid;
-			this.suggestions = [];
-			this.active = -1; //// Neoffice
-			try {
-				const details = await commera.business_account.company_details(company.uid);
-				const address = {
-					address_line1: details?.street,
-					house_number: details?.house_number,
-					pincode: details?.pincode,
-					city: details?.city,
-				};
-				for (const [name, value] of Object.entries(address)) {
-					if (value) this.form[name] = value;
-				}
-			} catch {
-				// The applicant types the address.
-			}
-		},
-
-		// A postcode that names one town fills the town, and never overwrites one that was typed.
-		async fill_town() {
-			const pincode = this.form.pincode.replace(/\D/g, '');
-			if (pincode.length !== 4 || this.form.city.trim()) return;
-			try {
-				const towns = await commera.business_account.lookup_pincode(pincode);
-				if (towns?.length === 1) this.form.city = towns[0].city;
-			} catch {
-				// The applicant types the town.
-			}
-		},
-
-		async send() {
-			if (this.sent) return;
-			const required = [
-				'company_name',
-				'first_name',
-				'last_name',
-				'email',
-				'address_line1',
-				'house_number',
-				'pincode',
-				'city',
-				'country',
-			];
-			if (required.some((name) => !String(this.form[name] ?? '').trim())) {
-				this.error = commera.t('Fill in the fields marked with *.');
-				return;
-			}
-			await this.submit(async () => {
-				const fields = Object.fromEntries(
-					Object.entries(this.form).map(([name, value]) => [name, String(value ?? '').trim()]),
-				);
-				fields.email = fields.email.toLowerCase();
-				//// Neoffice — sent with the proof of the page.
-				await this.sender.send(fields);
-				this.sent_to = fields.email;
-				this.sent = true;
-				//// Neoffice — the button is at the foot of a long form: the thanks are read from their top.
-				this.$nextTick(() => globalThis.scrollTo?.(0, 0));
 			});
 		},
 	}));

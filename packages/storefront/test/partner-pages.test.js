@@ -75,6 +75,11 @@ function load_starter(sdk = {}) {
 	context.window = context;
 	vm.createContext(context);
 	vm.runInContext(readFileSync(STARTER_SCRIPT, 'utf8'), context);
+	// //// Neoffice — ours, laid over it as the page loads them
+	vm.runInContext(
+		readFileSync(new URL('neo_storefront.js', STARTER_SCRIPT), 'utf8'),
+		context,
+	);
 	document_listeners['alpine:init']();
 	return { context, components, listeners, touched, page };
 }
@@ -106,7 +111,7 @@ function access_page(overrides = {}, drawn = 'Active') {
 		},
 	};
 	const env = load_starter(sdk);
-	const component = env.components.partner_api_access(drawn);
+	const component = env.context.partner_api_access(drawn);
 	component.$nextTick = (callback) => callback?.();
 	component.$refs = { key: { select() {} } };
 	component.init?.();
@@ -330,7 +335,7 @@ function request_form(overrides = {}) {
 		},
 	};
 	const env = load_starter(sdk);
-	const component = env.components.pro_account_request();
+	const component = env.context.pro_account_request();
 	component.$nextTick = (callback) => callback?.();
 	component.open('the form'); // x-init of the <form>
 	return { ...env, component, calls };

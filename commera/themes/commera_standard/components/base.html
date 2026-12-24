@@ -39,6 +39,8 @@
 
 	{{ commera_header_content }}
 	<script defer src="{{ shop_theme_asset_url('scripts/storefront.js') }}"></script>
+	{# //// Neoffice — what we add to its components, laid over them before Alpine reads them. #}
+	<script defer src="{{ shop_theme_asset_url('scripts/neo_storefront.js') }}"></script>
 	{# //// Neoffice — the cards of every grid, the choice of a size, the list view and what this device remembers. #}
 	<script defer src="{{ shop_theme_asset_url('scripts/product_cards.js') }}"></script>
 	{# //// Neoffice — a page's own components: Alpine starts at the end of core.js, so they come before it. #}

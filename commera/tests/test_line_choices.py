@@ -135,8 +135,9 @@ class TestThePageOffersTheChoice(unittest.TestCase):
 		self.assertIn("chosen_choice === line_choice.options[{{ loop.index0 }}].id", picker)
 
 	def test_the_script_prices_and_sends_the_option_picked(self):
-		script = read("public", "themes", "commera_standard", "scripts", "storefront.js")
+		script = read("public", "themes", "commera_standard", "scripts", "neo_storefront.js")
 		self.assertIn("chosen_choice: product.line_choice?.start ?? null,", script)
 		self.assertIn("if (this.chosen_option) return this.chosen_option.price;", script)
 		self.assertIn("[product.line_choice.key]: this.chosen_choice,", script)
-		self.assertIn("...gift,\n\t\t\t\t\t\t...chosen,\n\t\t\t\t\t\t...from_stock,", script)
+		sale = read("public", "themes", "commera_standard", "scripts", "storefront.js")
+		self.assertIn("qty: this.qty, ...this.line_extras", " ".join(sale.split()))

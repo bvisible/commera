@@ -6,7 +6,9 @@ import vm from 'node:vm';
 
 const read = (path) =>
 	readFileSync(new URL(`../../../commera/${path}`, import.meta.url), 'utf8');
-const SCRIPT = read('public/themes/commera_standard/scripts/storefront.js');
+const SCRIPT = ['storefront.js', 'neo_storefront.js']
+	.map((name) => read(`public/themes/commera_standard/scripts/${name}`))
+	.join('\n');
 const METHODS = [
 	{ id: 'Wallee', title: 'Wallee' },
 	{ id: 'TWINT', title: 'TWINT' },

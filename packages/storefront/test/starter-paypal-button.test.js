@@ -123,6 +123,10 @@ function make_checkout({
 	};
 	vm.createContext(page);
 	vm.runInContext(readFileSync(SCRIPT, 'utf8'), page);
+	vm.runInContext(
+		readFileSync(new URL('neo_storefront.js', SCRIPT), 'utf8'),
+		page,
+	);
 	const form = page.checkout({
 		saved_addresses: [],
 		saved_countries: {},

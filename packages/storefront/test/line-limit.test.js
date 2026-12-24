@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 // The most units of an item a line of the cart takes: the page says it before the cart refuses the addition.
-const SCRIPTS = ['storefront.js', 'product_cards.js'].map(
+const SCRIPTS = ['storefront.js', 'neo_storefront.js', 'product_cards.js'].map(
 	(name) =>
 		new URL(
 			`../../../commera/public/themes/commera_standard/scripts/${name}`,

@@ -5,7 +5,7 @@ import { beforeEach, test } from 'node:test';
 import vm from 'node:vm';
 import * as quotes from '../quotes.js';
 
-const SCRIPTS = ['storefront.js', 'product_cards.js', 'quotes.js'].map(
+const SCRIPTS = ['storefront.js', 'neo_storefront.js', 'product_cards.js', 'quotes.js'].map(
 	(name) =>
 		new URL(
 			`../../../commera/public/themes/commera_standard/scripts/${name}`,
