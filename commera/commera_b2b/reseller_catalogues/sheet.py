@@ -12,7 +12,7 @@ from frappe import _
 from frappe.utils import nowdate
 
 from commera import guest_gates, shop
-from commera.b2b.settings import get_buyer_customer
+from commera.b2b.neo_settings import get_buyer_customer
 from commera.commera_b2b.partner_api import counter
 from commera.commera_b2b.partner_api.catalogue import site_url
 from commera.commera_b2b.reseller_catalogues import access, book, choice, lines, pdf, pictures, profile, store

@@ -9,9 +9,9 @@ import frappe
 from frappe import _
 from frappe.utils.data import add_days, add_months, cint, cstr, flt, getdate, today
 
+from commera.amount_limit import AMOUNT_LIMIT
 from commera.commera_loyalty import ledger
 from commera.commera_loyalty.orders import ORIGIN
-from commera.store_config import AMOUNT_LIMIT
 
 VALUE = "custom_commera_value"
 SOURCE = "custom_commera_source"

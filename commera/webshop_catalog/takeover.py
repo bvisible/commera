@@ -83,7 +83,7 @@ def is_serving() -> bool:
 def keeps(path: str) -> bool:
 	"""Whether an address the closed shop would take stays as it was. `path` is what Frappe made of it: "/" is the page the
 	site chose for its home, no page of this shop. The sitemaps list the webshop's products."""
-	from commera.storefront_access import is_shop_page
+	from commera.neo_storefront_access import is_shop_page
 
 	return is_serving() and (path.startswith("sitemap") or not is_shop_page("/" + path))
 

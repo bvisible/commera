@@ -183,9 +183,12 @@ def delete_notified_oos():
 
 # //// Neoffice — the pending Newsletter confirmations live in the database (see commera.sdk.shop).
 def delete_expired_newsletter_confirmations():
-	from commera.sdk import shop
+	from commera.sdk import (
+		neo_shop,  # //// Neoffice
+		shop,
+	)
 
-	shop.delete_expired_newsletter_confirmations()
+	neo_shop.delete_expired_newsletter_confirmations()  # //// Neoffice
 
 
 def delete_old_draft_quotations():

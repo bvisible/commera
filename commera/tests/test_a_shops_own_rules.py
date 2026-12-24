@@ -12,7 +12,7 @@ from commera import core, guest_gates, shop_chrome
 from commera import shop as shops_module
 from commera.api.admin import shops
 from commera.commera_loyalty import buyer
-from commera.storefront_access import guard_api_request
+from commera.neo_storefront_access import guard_api_request
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
 	EVERYONE,

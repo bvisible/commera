@@ -1,4 +1,3 @@
-import math  # //// Neoffice — see finite_price
 import re
 import unicodedata
 from functools import lru_cache
@@ -18,7 +17,11 @@ from pypika import Order, Table
 from pypika.analytics import Count as WindowCount
 from pypika.terms import ExistsCriterion, Field, ValueWrapper
 
-from commera import guest_gates, shop  # //// Neoffice — see get_product_list_with_total, shop.py
+from commera import (  # //// Neoffice — see get_product_list_with_total, shop.py
+	guest_gates,
+	neo_utils,  # //// Neoffice
+	shop,
+)
 from commera.core import get_address_docs, get_party
 from commera.guest import is_guest, is_guest_checkout_enabled
 from commera.localization import (
@@ -53,15 +56,6 @@ from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — 
 # Grid sorts and filters on the card price: these need the price inside the grid query.
 PRICE_SORTS = ("price_low", "price_high", "discount")
 PRICE_FILTERS = ("has_discount", "min_price", "max_price", "min_discount")  # //// Neoffice — a tranche
-
-
-# //// Neoffice — a bound typed in an address may be "inf", "nan" or "1e400", which SQL reads as a column name.
-def finite_price(value) -> float | None:
-	"""The price a bound asks for, or None when it asks for none."""
-	if value is None or value == "":
-		return None
-	number = flt(value)
-	return number if math.isfinite(number) else None
 
 
 def to_ascii_digits(text: str | None) -> str | None:
@@ -424,7 +418,10 @@ def get_product_base_query(
 			| promotion.variant_is_promoted(style_attribute_variant, at_least=tranche)
 		)
 	# //// Neoffice — the bounds go through finite_price (above).
-	low, high = finite_price(filters.get("min_price")), finite_price(filters.get("max_price"))
+	low, high = (
+		neo_utils.finite_price(filters.get("min_price")),
+		neo_utils.finite_price(filters.get("max_price")),
+	)
 	if low:
 		query = query.where(card.effective_price >= low)
 	if high:
@@ -514,7 +511,7 @@ def search_condition(search):
 	# //// Neoffice — every word must be found, in any order, as the search index reads a text: upstream matched
 	# //// the phrase as typed, so "blue jacket" found no "Jacket in blue" with a filter ticked.
 	words = list(dict.fromkeys(cstr(search).split())) or [search]
-	condition = Criterion.all([word_condition(word) for word in words])
+	condition = Criterion.all([neo_utils.word_condition(word) for word in words])
 	if collections := get_searched_collections(search):
 		from commera.product_collections import variant_in_categories
 
@@ -531,57 +528,6 @@ def search_condition(search):
 		)
 		condition = condition & exclusion_condition
 	return condition
-
-
-def word_condition(word):
-	"""The pages one word of a search finds: in the fields the search index reads, or in a title translated."""
-	style_attribute_variant = DocType("Style Attribute Variant")
-	item = DocType("Item")
-	condition = (
-		(style_attribute_variant.display_name.like(f"%{word}%"))
-		| (style_attribute_variant.attribute_value.like(f"%{word}%"))
-		| (style_attribute_variant.name.like(f"%{word}%"))
-		| (item.brand.like(f"%{word}%"))
-		| (style_attribute_variant.item_group.like(f"%{word}%"))
-		| (item.name.like(f"%{word}%"))
-	)
-	# //// Neoffice — and the text fields the merchant added to what the search reads (Commera Settings).
-	for extra in content_field_conditions(word):
-		condition |= extra
-	# Short terms and indexes without the term's language land here, so translated titles match too.
-	if (translated := translated_title_matches(word)) is not None:
-		condition |= style_attribute_variant.name.isin(translated)
-	# //// Neoffice — and the names the theme translated, in the language of its address
-	from commera.localization.theme_store import matching_products
-
-	if found := matching_products(word):
-		condition |= style_attribute_variant.name.isin(found)
-	return condition
-
-
-def content_field_conditions(word):
-	"""`word` in the fields the merchant added to the text the search reads, beyond the ones it always reads."""
-	from commera.search.record_builder import DEFAULT_CONTENT_FIELDS, get_configured_content_fields
-
-	style_attribute_variant = DocType("Style Attribute Variant")
-	item = DocType("Item")
-	configurator = DocType("Style Attribute Configurator")
-	conditions = []
-	for doctype, field in get_configured_content_fields():
-		if (doctype, field) in DEFAULT_CONTENT_FIELDS:
-			continue
-		if doctype == "Style Attribute Variant":
-			conditions.append(Field(field, table=style_attribute_variant).like(f"%{word}%"))
-		elif doctype == "Item":
-			conditions.append(Field(field, table=item).like(f"%{word}%"))
-		elif doctype == "Style Attribute Configurator":
-			found = (
-				frappe.qb.from_(configurator)
-				.select(configurator.name)
-				.where(Field(field, table=configurator).like(f"%{word}%"))
-			)
-			conditions.append(style_attribute_variant.configurator.isin(found))
-	return conditions
 
 
 def get_searched_collections(search):
@@ -928,55 +874,7 @@ def get_available_stock(item_code, warehouse):
 
 def get_available_stocks(item_codes, warehouse):
 	# //// Neoffice — stock is counted the webshop's way: group warehouse, sales unit, expired batches, backorder.
-	return webshop_stock.get_available_stocks(item_codes, warehouse, get_warehouse_stocks)
-
-
-def get_warehouse_stocks(
-	item_codes, warehouse
-):  # //// Neoffice — upstream's get_available_stocks, asked per warehouse
-	"""Sellable qty per item code — one joined Item+Bin query (plus POS check only when open POS invoices exist)."""
-	if not warehouse:
-		warehouse = "website_warehouse"
-	if not item_codes:
-		return {}
-
-	item_codes = list(dict.fromkeys(cstr(item_code) for item_code in item_codes))
-	item_doctype = frappe.qb.DocType("Item")
-	bin_doctype = frappe.qb.DocType("Bin")
-	row_by_item_code = {}
-	for item_code_chunk in create_batch(item_codes, IN_CLAUSE_CHUNK_SIZE):
-		rows = (
-			frappe.qb.from_(item_doctype)
-			.left_join(bin_doctype)
-			.on((bin_doctype.item_code == item_doctype.name) & (bin_doctype.warehouse == warehouse))
-			.select(
-				item_doctype.name.as_("item_code"),
-				item_doctype.is_stock_item,
-				item_doctype.delivered_by_supplier,
-				bin_doctype.actual_qty,
-				bin_doctype.reserved_qty,
-			)
-			.where(item_doctype.name.isin(item_code_chunk))
-		).run(as_dict=True)
-		row_by_item_code.update({cstr(row.item_code): row for row in rows})
-
-	pos_reserved_by_item_code = get_pos_reserved_qtys(item_codes, warehouse)
-
-	stock_by_item_code = {}
-	for item_code in item_codes:
-		row = row_by_item_code.get(item_code)
-		actual_qty = (
-			flt(row.actual_qty if row else 0)
-			- flt(row.reserved_qty if row else 0)
-			- flt(pos_reserved_by_item_code.get(item_code))
-		)
-		unlimited = bool(row and (cint(row.delivered_by_supplier) or not cint(row.is_stock_item)))
-		stock_by_item_code[item_code] = {
-			"stock_qty": actual_qty,
-			"in_stock": int(unlimited or actual_qty > 0),
-			"unlimited": int(unlimited),
-		}
-	return stock_by_item_code
+	return webshop_stock.get_available_stocks(item_codes, warehouse, neo_utils.get_warehouse_stocks)
 
 
 def get_quantity_available(stock_detail: dict) -> float | None:

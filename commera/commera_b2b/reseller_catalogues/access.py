@@ -6,7 +6,8 @@ import frappe
 from frappe.utils import cint, now_datetime
 
 from commera import shop
-from commera.b2b.settings import get_buyer_customer, is_b2b_enabled
+from commera.b2b.neo_settings import get_buyer_customer
+from commera.b2b.settings import is_b2b_enabled
 from commera.commera_b2b.reseller_catalogues import (
 	CATALOGUE,
 	CLOSED_SETTING,

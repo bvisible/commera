@@ -11,7 +11,8 @@ import ListSkeleton from '../../components/ListSkeleton.vue'
 import BestSellers from '../../components/neo/BestSellers.vue' //// Neoffice
 import ShopFilter from '../../components/neo/ShopFilter.vue' //// Neoffice
 import { useAdminRead } from '../../data/api'
-import { AREA_UNDER_THE_LINE, hasValues, reportParams, REPORT_RANGES } from '../../data/analytics' //// Neoffice — AREA_UNDER_THE_LINE
+import { hasValues, reportParams, REPORT_RANGES } from '../../data/analytics'
+import { AREA_UNDER_THE_LINE } from '../../data/neoAnalytics' //// Neoffice
 import { compactMoney, count, money } from '../../data/format'
 import { loadShopsOnce, severalShops } from '../../data/shops' //// Neoffice
 import { hasShops } from '../../ia/shopsTab' //// Neoffice

@@ -11,7 +11,8 @@ from frappe.gettext.extractors.javascript import extract as extract_javascript
 from frappe.gettext.extractors.python import extract as extract_python
 
 from commera.localization.javascript import extract_client_t_messages
-from commera.localization.untranslated import SKIPPED_DIRS, theme_schema_labels
+from commera.localization.neo_untranslated import theme_schema_labels
+from commera.localization.untranslated import SKIPPED_DIRS
 
 
 def extract(fileobj, keywords, comment_tags, options):

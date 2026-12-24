@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent): the merchant picks and types a country, and reads a language, by
-# //// the name they know (commera/localization/country_names.py, languages.py); the record keeps its English name.
+# //// the name they know (commera/localization/country_names.py, language_names.py); the record keeps its English name.
 from unittest.mock import patch
 
 import frappe
@@ -8,6 +8,7 @@ from frappe.tests.utils import FrappeTestCase
 from commera.api.admin.delivery_options import preview_delivery
 from commera.api.admin.settings import get_link_options
 from commera.localization.country_names import find_country
+from commera.localization.language_names import as_admin_dict, get_name_in
 from commera.localization.languages import Language
 
 FRENCH = {"Switzerland": "Suisse", "Germany": "Allemagne", "Egypt": "Égypte", "Eswatini": "Eswatini"}
@@ -45,12 +46,12 @@ class TestLanguageNames(FrappeTestCase):
 	def test_the_dashboard_says_a_language_in_the_merchants_words_and_the_shop_keeps_its_names(self):
 		frappe.local.lang = "fr"
 		german = Language.from_code("de")
-		self.assertEqual(german.as_admin_dict()["name"], "Allemand")
-		self.assertEqual(german.as_admin_dict()["endonym"], "Deutsch")
+		self.assertEqual(as_admin_dict(german)["name"], "Allemand")
+		self.assertEqual(as_admin_dict(german)["endonym"], "Deutsch")
 		self.assertEqual(german.as_dict()["name"], "German")
 
 	def test_every_language_is_said_not_only_those_the_catalogues_hold(self):
 		frappe.local.lang = "fr-CH"
-		self.assertEqual(Language.from_code("es").label, "Espagnol")
+		self.assertEqual(get_name_in("es", frappe.local.lang), "Espagnol")
 		frappe.local.lang = "it"
-		self.assertEqual(Language.from_code("de").label, "Tedesco")
+		self.assertEqual(get_name_in("de", frappe.local.lang), "Tedesco")

@@ -10,7 +10,8 @@ from frappe.utils.nestedset import get_root_of
 
 from commera.commera_loyalty.ledger import TILL_FLAG
 from commera.discounts.allocations import ALLOCATIONS_FIELD
-from commera.discounts.codes import add_code, code_terms, normalize_code
+from commera.discounts.codes import add_code, normalize_code
+from commera.discounts.neo_codes import code_terms
 from commera.discounts.shop_discount import PERCENTAGE, ShopDiscount
 
 RULE = "Pricing Rule"

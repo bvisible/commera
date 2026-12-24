@@ -11,9 +11,9 @@ from frappe.utils import set_request
 from commera import guest_forms, guest_gates, shop, shop_chrome
 from commera.api.storefront import quotes as quotes_api
 from commera.b2b import quote_request_page, quote_requests
+from commera.neo_storefront_access import ClosedBuyingPage
 from commera.patches import open_the_pages_of_a_quote
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import DEFAULT_ROUTES
-from commera.storefront_access import ClosedBuyingPage
 from commera.tests.test_quote_requests import QuoteRequestCase
 
 CODES = r"^cart/(?!checkout$|recover$|quote$)(?P<codes>.+)$"

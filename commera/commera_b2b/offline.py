@@ -106,8 +106,9 @@ def get_payment_help(sales_order: str, method: str | None) -> dict:
 def is_still_owed(order) -> bool:
 	"""Whether the money received leaves a part to pay, read without the order's lock: a page only shows it.
 	Money sent back is not asked again."""
+	from commera.orders.neo_payments import read_credited_off
 	from commera.orders.packages import payable_total
-	from commera.orders.payments import read_credited_off, read_order_payments_detail
+	from commera.orders.payments import read_order_payments_detail
 	from commera.refunds import is_cancelled
 
 	if is_cancelled(order):

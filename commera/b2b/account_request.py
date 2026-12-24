@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, validate_email_address
 
-from commera import guest_forms, storefront_access
+from commera import guest_forms, neo_storefront_access, storefront_access
 from commera.b2b import visitor_request
 from commera.localization import url as localized_url
 
@@ -30,14 +30,14 @@ MESSAGE_MAX = 2000
 def name_the_page(context) -> None:
 	"""update_website_context: the theme names its older form on the site's sign-in page. Where this shop opens its own,
 	both doors lead to the same one."""
-	if context.get("b2b_account_request_url") and storefront_access.takes_account_requests():
-		context.b2b_account_request_url = localized_url(f"/{storefront_access.ACCOUNT_REQUEST_PATH}")
+	if context.get("b2b_account_request_url") and neo_storefront_access.takes_account_requests():
+		context.b2b_account_request_url = localized_url(f"/{neo_storefront_access.ACCOUNT_REQUEST_PATH}")
 
 
 def send_request(fields: dict, *, token="", elapsed="", captcha="") -> None:
 	"""File what a visitor typed for the shop's team. It opens nothing: the account is made when the shop agrees. The same
 	silence for everybody: a sending held as a script's, or repeated, is answered like any other."""
-	if not (visitor_request.can_request_account() and storefront_access.takes_account_requests()):
+	if not (visitor_request.can_request_account() and neo_storefront_access.takes_account_requests()):
 		frappe.throw(_("This form is not available."), frappe.DoesNotExistError)
 	fields = {name: cstr(value).strip() for name, value in fields.items()}
 	fields["email"] = fields["email"].lower()

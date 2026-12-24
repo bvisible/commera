@@ -174,3 +174,9 @@
   height: 17px;
   border-radius: 5px;
 }
+
+/* frappe-ui gives a prefixed input 32px (36px at md) for the prefix: a currency code such as "CHF"
+   is wider and ran into the typed amount. Only number inputs carry a currency; icons sit on text inputs. */
+:root[data-wide-currency] input:is([type='number'], [inputmode='decimal']):is(.ps-8, .ps-9) {
+  padding-inline-start: 2.75rem;
+}

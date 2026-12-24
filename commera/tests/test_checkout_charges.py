@@ -10,7 +10,7 @@ from commera.api.payments import generate_quotation_for_cart
 from commera.cart_charges import add_cod_charge, get_checkout_summary, get_cod_charge
 from commera.checkout_state import save_cart_quotation
 from commera.core import COD_PAYMENT_MODE, get_cart_quotation, get_party
-from commera.install import get_test_rule_vat  # //// Neoffice
+from commera.install_neoffice_test_shop import get_test_rule_vat  # //// Neoffice
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout
 from commera.shipping.pricing import get_live_amount, price_service

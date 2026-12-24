@@ -8,7 +8,8 @@ import frappe
 from frappe.utils.data import add_days, flt, getdate, today
 
 from commera.discounts import records
-from commera.discounts.codes import get_code_discount, get_coupon
+from commera.discounts.codes import get_code_discount
+from commera.discounts.neo_codes import get_coupon
 from commera.discounts.shop_discount import DiscountCodeError
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_cards import GiftCardCartCase

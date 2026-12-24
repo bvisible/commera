@@ -1,6 +1,5 @@
 from collections import defaultdict
 from contextlib import contextmanager
-from datetime import datetime  # //// Neoffice
 
 import frappe
 from bwh_payments_core.engine.payment_request import get_original_payment_entry
@@ -14,6 +13,7 @@ from pypika.functions import NullIf
 from pypika.terms import Case, ExistsCriterion
 from rq.job import JobStatus
 
+from commera import neo_plugin_events  # //// Neoffice
 from commera.automation.events import emit_commerce_event
 from commera.discounts.allocations import get_allocations
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
@@ -115,32 +115,16 @@ def fire_event(
 def get_event_key(event: str, reference_doctype: str, reference_name: str | int, key: str | None) -> str:
 	if key is None:
 		# //// Neoffice — an order's key is its own, not its number's (here and below).
-		return keep_apart_from_a_deleted_order(f"{reference_name}-{event}", reference_doctype, reference_name)
+		return neo_plugin_events.keep_apart_from_a_deleted_order(
+			f"{reference_name}-{event}", reference_doctype, reference_name
+		)
 	if reference_doctype == "Sales Order":
 		# //// Neoffice — the same.
-		return keep_apart_from_a_deleted_order(
+		return neo_plugin_events.keep_apart_from_a_deleted_order(
 			f"{reference_name}-{event}-{key}", reference_doctype, reference_name
 		)
 	# An item code can be 140 characters on its own, the key's own limit.
 	return f"{event}-{key}"
-
-
-def keep_apart_from_a_deleted_order(event_key: str, reference_doctype: str, reference_name: str | int) -> str:
-	"""//// Neoffice — A deleted order's number goes to the next one while its events are kept for good: upstream took the
-	new order's events for the old one's (no email, no webhook, no push). Their keys end with the time it was made."""
-	if reference_doctype != "Sales Order":
-		return event_key
-	fired_at = frappe.db.get_value("Commera Event", event_key, "creation")
-	if not fired_at or not is_of_a_deleted_order(fired_at, reference_name):
-		return event_key
-	placed_at = frappe.db.get_value("Sales Order", reference_name, "creation")
-	return f"{event_key}-{placed_at:%Y%m%d%H%M%S}"
-
-
-def is_of_a_deleted_order(fired_at: datetime, sales_order: str | int) -> bool:
-	"""//// Neoffice — An event older than the order that bears its number was fired for an order since deleted."""
-	placed_at = frappe.db.get_value("Sales Order", sales_order, "creation")
-	return bool(placed_at) and fired_at < placed_at
 
 
 def get_order_snapshot(sales_order: str | int) -> dict:
@@ -518,35 +502,11 @@ def queue_delivery_now(delivery: str, from_statuses: tuple = ("Queued", "Failed"
 	return True
 
 
-# //// Neoffice — see ACCOUNT_MARK_FIELD
-def get_service_mark() -> dict:
-	"""The mark of the plugins' account, empty where User has no such choice: the save would be refused."""
-	field = frappe.get_meta("User").get_field(ACCOUNT_MARK_FIELD)
-	if field and SERVICE_MARK in (field.options or "").split("\n"):
-		return {ACCOUNT_MARK_FIELD: SERVICE_MARK}
-	return {}
-
-
-# //// Neoffice — the account holds the shop's business rights: nobody signs in with it
-def refuse_plugin_user_login(login_manager):
-	"""on_login: Frappe runs it before the session is made, whether by a password, a link, OAuth or `bench browse`."""
-	# The database finds the account under another case or accent: compare the name it answers.
-	if frappe.db.get_value("User", login_manager.user, "name") == PLUGINS_USER:
-		login_manager.fail("User disabled or missing", user=PLUGINS_USER)
-
-
-# //// Neoffice — an API key or a token opens no session, so it never reaches on_login
-def refuse_plugin_user_request():
-	"""auth_hooks: Frappe runs it once the request's key or token has named its user."""
-	if frappe.session.user == PLUGINS_USER:
-		raise frappe.AuthenticationError
-
-
 def add_plugin_user(setup_args=None):
 	# Frappe counts any System User as its setup wizard done, then skips the country slide and ERPNext fails.
 	if not frappe.is_setup_complete():
 		return
-	service_mark = get_service_mark()  # //// Neoffice — see ACCOUNT_MARK_FIELD
+	service_mark = neo_plugin_events.get_service_mark()  # //// Neoffice — see ACCOUNT_MARK_FIELD
 	# //// Neoffice — a role the site no longer has refused every save of the account, and stopped the migrate
 	frappe.db.delete(
 		"Has Role", {"parent": PLUGINS_USER, "role": ["not in", frappe.get_all("Role", pluck="name")]}
@@ -1006,28 +966,8 @@ def sweep_missed_cod_payments():
 		.where(ExistsCriterion(paid_event).negate())
 		.run(pluck=True)
 	)
-	for order_name in drop_unpaid_returns(missed_orders):  # //// Neoffice
+	for order_name in neo_plugin_events.drop_unpaid_returns(missed_orders):  # //// Neoffice
 		fire_event("order_paid", "Sales Order", order_name)
-
-
-# //// Neoffice — a parcel refused at the door comes back unpaid: its credit note brings the invoice to zero, which
-# //// upstream reads here as an order somebody paid.
-def drop_unpaid_returns(order_names: list[str]) -> list[str]:
-	"""The orders given back whole are taken out, a deposit paid or not."""
-	from commera.orders.packages import payable_total
-	from commera.orders.payments import read_credited_off
-	from commera.orders.status import get_fulfilment_status
-
-	credited = read_credited_off(order_names, own=True)
-	fields = ["name", "grand_total", "rounded_total", "disable_rounded_total", "rounding_adjustment"]
-	orders = frappe.get_all("Sales Order", {"name": ["in", list(credited) or [""]]}, fields)
-	unpaid = {
-		row.name
-		for row in orders
-		if credited[cstr(row.name)] >= payable_total(row) - 0.01
-		or get_fulfilment_status(row.name) == "Returned"
-	}
-	return [name for name in order_names if name not in unpaid]
 
 
 def on_sales_order_cancel(doc, method=None):

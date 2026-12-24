@@ -49,6 +49,7 @@ class TestCartChargesSeam(IntegrationTestCase):
 		# //// Neoffice — a fee for paying on delivery waits for the VAT of a Shipping Rule: this test sets the fee, and
 		# the VAT of a fee is the subject of test_delivery_fee_vat.
 		self.enterContext(patch("commera.cart_charges.has_fee_vat", return_value=True))
+		self.enterContext(patch("commera.neo_cart_charges.has_fee_vat", return_value=True))
 		self.company = get_store_company()
 		self.rule_account, self.charge_account = frappe.get_all(
 			"Account",

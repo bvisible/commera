@@ -1,0 +1,3 @@
+# //// Neoffice — added file (no upstream equivalent)
+# //// Neoffice — upstream and we both add rows at the end of the Arabic catalogue: a merge keeps the rows of both.
+commera/translations/ar.csv merge=union

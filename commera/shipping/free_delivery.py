@@ -9,9 +9,10 @@ from frappe.utils import cint, flt, getdate, nowdate
 from frappe.utils.caching import request_cache
 from frappe.utils.nestedset import get_ancestors_of
 
-from commera.b2b.settings import get_buyer_customer
+from commera.b2b.neo_settings import get_buyer_customer
 from commera.shipping.audience import keep_offered
-from commera.shipping.coverage import find_rule, get_store_shipping_rule, ships_to
+from commera.shipping.coverage import get_store_shipping_rule, ships_to
+from commera.shipping.kept_rule import find_rule
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.shown_total import (
 	get_cart_ratio,

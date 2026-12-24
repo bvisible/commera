@@ -1,20 +1,15 @@
-import json  # //// Neoffice — the tax rows of Frappe 15 (see add_legacy_rate_buckets)
 from functools import partial
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, formatdate  # //// Neoffice — flt: what credit notes took off
+from frappe.utils import flt, formatdate
 
-from commera.account_papers import CENT, read_refunded_notes  # //// Neoffice
+from commera import neo_print_views  # //// Neoffice
 from commera.billing import get_billing_identity
-from commera.cart_charges import (
-	get_charge_amount,
-	get_charge_line_kind,
-	get_shipping_rule_accounts,
-	has_nothing_to_ship,  # //// Neoffice
-)
+from commera.cart_charges import get_charge_amount, get_charge_line_kind, get_shipping_rule_accounts
 from commera.discounts.allocations import get_order_discount_rows
 from commera.localization.formatter import email_money
+from commera.neo_cart_charges import has_nothing_to_ship  # //// Neoffice
 from commera.notifications import (
 	INVOICE_PRINT_FORMAT,
 	get_brand_context,
@@ -22,10 +17,6 @@ from commera.notifications import (
 	get_order_facts,
 	get_order_items,
 	get_order_totals,
-)
-from commera.orders.payments import (  # //// Neoffice
-	read_credited_whole,
-	read_note_journals,
 )
 from commera.tax_summary import get_tax_label
 from commera.taxes.regional import india
@@ -84,7 +75,7 @@ def get_invoice_view(invoice) -> dict:
 			"transaction_date": formatdate(sales_order.transaction_date) if sales_order else None,
 			"payment_method": sales_order.custom_ecommerce_payment_mode if sales_order else None,
 			# //// Neoffice — a context: ERPNext's own « Paid in full » speaks of several invoices.
-			"payment_status": say_settled(invoice)
+			"payment_status": neo_print_views.say_settled(invoice)
 			if outstanding <= 0
 			else _("{0} due").format(email_money(outstanding, invoice.currency)),
 		},
@@ -92,30 +83,9 @@ def get_invoice_view(invoice) -> dict:
 	}
 
 
-# //// Neoffice — upstream says « Paid in full » and « refunded » of any balance at zero: a credit note taken off an unpaid
-# //// invoice brings both to zero, and no money moved either way.
-def say_settled(invoice) -> str:
-	if read_credited_whole([invoice]):
-		return _("Credited in full", context="Invoice")
-	return _("Paid in full", context="State of an order")
-
-
-# //// Neoffice — a journal can set the credit against another invoice than the one it corrects.
-def read_invoices_taken_off(credit_note) -> list[str]:
-	name = credit_note.name
-	if cint(credit_note.docstatus) != 1 or -flt(credit_note.outstanding_amount) > CENT:
-		return []
-	if read_refunded_notes([name]):
-		return []
-	invoices = set().union(*read_note_journals([name]).get(name, []))
-	if not cint(credit_note.update_outstanding_for_self) and credit_note.return_against:
-		invoices.add(credit_note.return_against)
-	return sorted(invoices)
-
-
 def get_credit_note_view(credit_note) -> dict:
 	sales_order = get_source_order(credit_note, "sales_order")
-	taken_off = read_invoices_taken_off(credit_note)  # //// Neoffice
+	taken_off = neo_print_views.read_invoices_taken_off(credit_note)  # //// Neoffice
 	return {
 		"doc": {
 			**get_invoice_document(credit_note),
@@ -256,29 +226,8 @@ def get_rate_buckets(invoice) -> dict[str, dict[float, dict]]:
 	# //// Neoffice — Frappe 15 keeps the rates of a tax row as JSON on the row ({item: [rate, tax]}), not as a table:
 	# without this, a row taxing lines at several rates printed as one line at the first rate. To remove with Frappe 15.
 	if not buckets:
-		add_legacy_rate_buckets(invoice, buckets)
+		neo_print_views.add_legacy_rate_buckets(invoice, buckets)
 	return buckets
-
-
-# //// Neoffice — see get_rate_buckets: the rates of each tax row on Frappe 15, in the document's currency.
-def add_legacy_rate_buckets(invoice, buckets: dict) -> None:
-	net_by_item: dict[str, float] = {}
-	for item in invoice.get("items") or []:
-		key = item.get("item_code") or item.get("item_name")
-		net_by_item[key] = net_by_item.get(key, 0.0) + flt(item.get("net_amount"))
-	for row in invoice.get("taxes") or []:
-		try:
-			details = json.loads(row.get("item_wise_tax_detail") or "{}")
-		except ValueError:
-			continue
-		for key, detail in details.items():
-			if key not in net_by_item or not isinstance(detail, list | tuple) or len(detail) < 2:
-				continue
-			bucket = buckets.setdefault(row.name, {}).setdefault(
-				flt(detail[0]), {"amount": 0.0, "taxable_value": 0.0}
-			)
-			bucket["amount"] += flt(detail[1])
-			bucket["taxable_value"] += net_by_item[key]
 
 
 def get_packing_slip_view(delivery_note) -> dict:

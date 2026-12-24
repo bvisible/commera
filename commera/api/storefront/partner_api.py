@@ -4,7 +4,7 @@ back. Identity comes from the session; the secret comes back once, in the answer
 
 import frappe
 
-from commera.b2b.settings import get_buyer_customer
+from commera.b2b.neo_settings import get_buyer_customer
 from commera.commera_b2b.partner_api import access
 
 

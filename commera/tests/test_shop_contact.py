@@ -10,10 +10,10 @@ from frappe.tests import IntegrationTestCase
 
 from commera import guest_gates, shop_contact
 from commera.api.admin.settings import get_store_settings, save_store_settings
+from commera.neo_storefront_access import render_closed_page
 from commera.roles import COMMERA_ADMIN
 from commera.shop_themes import orders_view
 from commera.store_config import get_store_company
-from commera.storefront_access import render_closed_page
 
 SHOP, FIRM = "shop@example.test", "firm@example.test"
 SHOP_PHONE, FIRM_PHONE = "+41 21 000 00 01", "+41 21 000 00 02"

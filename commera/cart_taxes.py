@@ -227,7 +227,7 @@ def get_tax_rule_template(quotation, market: Market | None = None) -> str | None
 	}
 	# //// Neoffice — upstream names no group for a visitor, and ERPNext then takes the rule of any group, the resellers'
 	# //// too: a visitor is read as the customer their order will make.
-	from commera.core import get_new_customer_group
+	from commera.neo_core import get_new_customer_group  # //// Neoffice
 
 	args.update(customer_group=customer.customer_group if customer else get_new_customer_group())
 	if billing or shipping:

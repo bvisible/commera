@@ -721,7 +721,7 @@ def is_cacheable_ssr_request(route_path: str, *, allowed_query_params: frozenset
 					return False
 			elif not _is_tracking_param(param):
 				return False
-	from commera.storefront_access import get_closure  # //// Neoffice — see below
+	from commera.neo_storefront_access import get_closure  # //// Neoffice — see below
 
 	# //// Neoffice — a closed shop answers with its closed page: a cache hit would be served before it.
 	return get_closure() is None and not shop.is_page_closed(clean)

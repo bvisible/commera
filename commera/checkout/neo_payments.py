@@ -1,0 +1,85 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""A payment with several methods: who settles it, when the provider is asked again."""
+
+import frappe
+from frappe.utils import getdate
+from frappe.utils.data import flt
+
+from commera.cart_charges import get_charge_amount
+from commera.commera_b2b.customizations import VIA_API_FIELD
+from commera.commera_b2b.offline import GIFT_CARD, LOYALTY
+from commera.commera_loyalty.cart import is_paid_by_gift_card
+from commera.commera_loyalty.orders import get_amount_paid_by_card
+from commera.commera_loyalty.points import is_paid_by_points
+from commera.core import system_user_session
+
+CLOSED_PAYMENT_READ_SECONDS = 5  # see may_ask_again
+
+
+# What a gift card or the shopper's points paid in full has no gateway to choose (commera_loyalty).
+def get_settling_method(quotation) -> str | None:
+	if is_paid_by_gift_card(quotation):
+		return GIFT_CARD
+	return LOYALTY if is_paid_by_points(quotation) else None
+
+
+# A guest who collects types no address: ERPNext then fills the cart with the one of an earlier
+# buyer with the same e-mail, which is not theirs to send to a payment provider.
+def get_gateway_address(quotation) -> str | None:
+	if quotation.custom_guest_cart_key and quotation.custom_is_store_pickup:
+		return None
+	return quotation.customer_address
+
+
+# An order the partner API sent: marked, with the program's reference and the day it asked for.
+def mark_partner_order(sales_order, partner_order: dict) -> None:
+	sales_order.set(VIA_API_FIELD, 1)
+	# A draft submitted later is settled by its hook, not this one; a dry run is undone, its number must not be reused.
+	sales_order.flags.partner_order_placed = True
+	if partner_order["dry_run"]:
+		sales_order.name = f"DRY-{frappe.generate_hash(length=12)}"
+		sales_order.flags.name_set = True
+	if partner_order.get("reference"):
+		sales_order.po_no = partner_order["reference"]
+		sales_order.po_date = getdate()
+	if day := partner_order.get("delivery_date"):
+		sales_order.delivery_date = day
+		for row in sales_order.items:
+			row.delivery_date = day
+
+
+# Upstream compares the total to charge with 0. A gift card sold as money leaves the order at its full
+# price and pays it by journal (commera_loyalty): what it took is not due, before or after the rounding of the total.
+def is_money_due(sales_order) -> bool:
+	total = min(flt(sales_order.grand_total), get_charge_amount(sales_order))
+	return flt(total - get_amount_paid_by_card(sales_order), sales_order.precision("grand_total")) > 0
+
+
+# The page can be opened again and again, by anybody who holds its address.
+def ask_again_now_and_then(payment_request):
+	key = f"commera:closed_payment_read:{payment_request.name}"
+	if not frappe.cache.get_value(key):
+		ask_again(payment_request)
+		frappe.cache.set_value(key, 1, expires_in_sec=CLOSED_PAYMENT_READ_SECONDS)
+
+
+# The invoice page asks too (invoice_payments.py).
+def ask_again(request) -> str | None:
+	"""What the provider says now of a payment that closed without money: another card may have paid on its page
+	since. None when it cannot be read, which stops nobody from paying another way."""
+	with system_user_session():
+		try:
+			result = request.get_payment_result()
+		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+			raise
+		except frappe.TimestampMismatchError as error:
+			# Its webhook wrote the payment while the provider answered: the request starts again and reads it.
+			frappe.clear_messages()
+			raise frappe.QueryDeadlockError(f"{request.name} was written while it was read") from error
+		except Exception:
+			frappe.clear_messages()
+			frappe.log_error(title="A closed payment could not be read at its provider", defer_insert=True)
+			return None
+		if result.status == "Paid":
+			request.take_late_payment(result.transaction_ref)
+	return result.status

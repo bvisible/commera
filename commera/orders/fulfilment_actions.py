@@ -21,7 +21,7 @@ from commera.orders.invoicing import (
 	get_order_due,
 	submit_order_payment_entry,
 )
-from commera.orders.lifecycle import refuse_pickup  # //// Neoffice
+from commera.orders.neo_lifecycle import refuse_pickup  # //// Neoffice
 from commera.orders.packages import (
 	attach_package_label_revisions,
 	build_label_order_context,

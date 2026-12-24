@@ -1,7 +1,7 @@
 import { computed, effectScope, reactive, ref, watch } from 'vue'
-import { refDebounced, useNow } from '@vueuse/core' //// Neoffice — useNow: see scheduleOf
+import { refDebounced } from '@vueuse/core'
 import { createAdminCaller } from './adminCaller'
-import { bootValue, storefrontLanguages } from './boot' //// Neoffice — bootValue: see scheduleOf
+import { storefrontLanguages } from './boot'
 import { useAdminAction, useAdminRead } from './api'
 import { isStaleWrite } from './errors'
 import { __ } from './translation'
@@ -9,7 +9,6 @@ import { rememberPreviewEntry, rememberedPreviewEntry } from '../ia/previewEntry
 import { capturePage } from '../utils/capturePage'
 import { createSequence } from '../utils/sequence'
 import { readableName } from '../utils/sectionSettingToField'
-import { sectionSchedule, timeInZone } from '../utils/sectionSchedule' //// Neoffice — see scheduleOf
 
 // Section text in the default language is the source the other languages translate.
 const sourceLanguage = () => storefrontLanguages[0]?.code ?? 'en'
@@ -49,28 +48,6 @@ export async function saveThemeThumbnail(theme) {
   await thumbnailAction.submit({ theme, image: light.image, scheme: 'light' })
   const dark = light.followsSystem ? await captureThumbnail(theme, 'dark') : light
   await thumbnailAction.submit({ theme, image: dark.image, scheme: 'dark' })
-}
-
-//// Neoffice — added: a section with dates says where it stands, in the list and above its settings.
-const SCHEDULE_LABELS = {
-  planned: __('Planned', null, 'A section shown between two dates'),
-  showing: __('Showing', null, 'A section shown between two dates'),
-  ended: __('Ended', null, 'A section shown between two dates'),
-}
-const SCHEDULE_NOTES = {
-  planned: __('Planned. The store does not show it yet.'),
-  showing: __('Showing. Today is within its dates.'),
-  ended: __('Ended. The store no longer shows it.'),
-}
-const CLOCK_MS = 30_000
-
-/** `scheduleOf(schema, section)`: `{ label, note }` by the clock of the store, or null without a date. */
-export function useSchedule() {
-  const now = useNow({ interval: CLOCK_MS })
-  return (schema, section) => {
-    const place = sectionSchedule(schema, section, timeInZone(bootValue('system_time_zone', ''), now.value))
-    return place && { label: SCHEDULE_LABELS[place], note: SCHEDULE_NOTES[place] }
-  }
 }
 
 const clone = (value) => JSON.parse(JSON.stringify(value))

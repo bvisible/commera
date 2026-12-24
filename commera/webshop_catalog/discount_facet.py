@@ -45,7 +45,7 @@ def get_asked_values(values) -> list[str]:
 def read_card_prices(sale_price_list: str | None, compare_at_price_list: str | None) -> dict:
 	"""`{"min", "max", "cuts"}` of what this shop sells: the range of its card prices and the pages whose price is cut
 	by a tranche at least, `{page: percent}`, in one read kept until a price or the catalogue changes."""
-	from commera.search.facets import read_price_range_and_cuts
+	from commera.search.neo_facets import read_price_range_and_cuts
 
 	def compute():
 		rows = read_price_range_and_cuts(sale_price_list, compare_at_price_list, TRANCHES[0])

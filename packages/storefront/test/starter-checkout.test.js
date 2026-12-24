@@ -35,6 +35,11 @@ function make_page(storage = make_storage(), commera = {}) {
 	};
 	vm.createContext(context);
 	vm.runInContext(readFileSync(STARTER_SCRIPT, 'utf8'), context);
+	// //// Neoffice — ours, laid over it as the page loads them
+	vm.runInContext(
+		readFileSync(new URL('neo_storefront.js', STARTER_SCRIPT), 'utf8'),
+		context,
+	);
 	return context;
 }
 

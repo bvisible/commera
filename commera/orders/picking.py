@@ -9,7 +9,7 @@ from frappe.utils.data import cint, cstr, flt, today  # //// Neoffice
 
 from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
-from commera.orders.lifecycle import refuse_without_delivery  # //// Neoffice
+from commera.orders.neo_lifecycle import refuse_without_delivery  # //// Neoffice
 from commera.orders.packages import (
 	read_active_order_dn_rows,
 	read_order_packages,
@@ -18,7 +18,7 @@ from commera.orders.packages import (
 from commera.orders.status import get_lines_the_store_ships
 from commera.refunds import hold_order  # //// Neoffice — see lock_sales_order
 from commera.shipping.shipment import CANCELLABLE_STATUSES, apply_status, lock_booking  # //// Neoffice
-from commera.shipping.status import is_unanswered_stamp, is_waiting_label  # //// Neoffice
+from commera.shipping.waiting_labels import is_unanswered_stamp, is_waiting_label  # //// Neoffice
 from commera.webshop_catalog import supply  # //// Neoffice — a supplier's goods ship once they arrived
 
 DROP_CHILD_META_FIELDS = (

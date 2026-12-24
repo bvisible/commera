@@ -4,7 +4,8 @@ import { useDebounceFn } from '@vueuse/core'
 import { Button } from 'frappe-ui'
 import SettingsFieldControl from '../settings/SettingsFieldControl.vue'
 import { sectionSettingToField } from '../../utils/sectionSettingToField'
-import { isTranslatable, maxProducts, useSchedule } from '../../data/themeLayout' //// Neoffice — useSchedule
+import { isTranslatable, maxProducts } from '../../data/themeLayout'
+import { useSchedule } from '../../data/sectionDates' //// Neoffice — a section with dates says where it stands
 import { language, languageDirection } from '../../data/boot'
 import { __ } from '../../data/translation'
 

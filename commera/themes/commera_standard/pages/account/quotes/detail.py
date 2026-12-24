@@ -7,10 +7,10 @@ from frappe import _
 # //// Neoffice — upstream: seo, and the quotes module alone
 from commera import seo, shop_contact
 from commera.b2b import quote_access, quote_settings
+from commera.b2b.neo_quotes import get_shop_title  # //// Neoffice
 from commera.b2b.quotes import (
 	format_quote_detail,
 	get_quote_address_countries,
-	get_shop_title,
 	load_buyer_quote,
 )
 from commera.cart_prices import get_document_market

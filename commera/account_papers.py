@@ -11,11 +11,10 @@ from frappe.translate import print_language
 from frappe.utils import cint, cstr, flt, getdate
 from pypika import Order
 
+from commera.neo_order_access import get_customer_order_condition, get_portal_customers
 from commera.order_access import (
 	OWNER_ACCESS,
-	get_customer_order_condition,
 	get_order_access,
-	get_portal_customers,
 	get_shopper_order_condition,
 )
 
@@ -56,7 +55,7 @@ def read_kept_credit(notes: list[str]) -> set[str]:
 
 def read_refunded_notes(names: list[str]) -> set[str]:
 	"""The credit notes whose money went back to the customer, by a payment or by a gift card's journal."""
-	from commera.orders.payments import read_note_journals
+	from commera.orders.neo_payments import read_note_journals
 
 	if not names:
 		return set()

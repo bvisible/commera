@@ -10,9 +10,9 @@ from commera.api.admin.payments import PROFILE_DOCTYPE as PAYMENT_PROFILE_DOCTYP
 from commera.api.admin.shipping_rates import get_rule_rows
 from commera.api.admin.shops import PROFILE, state_of  # //// Neoffice — see get_site
 from commera.branding import get_configured_brand_assets  # //// Neoffice
-from commera.builder_themes.pages import get_home_page_preview, get_page_preview  # //// Neoffice — the second
+from commera.builder_themes.pages import get_home_page_preview
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
-from commera.core import offers_cash_on_delivery  # //// Neoffice
+from commera.neo_core import offers_cash_on_delivery  # //// Neoffice
 from commera.onboarding import is_gst_setup_failed
 from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.providers import get_enabled_profiles, is_offline_provider
@@ -86,7 +86,7 @@ def has_stock(warehouse):
 def get_store_preview(theme: str | None) -> dict:
 	# //// Neoffice — the shop's own home page, made in Builder and set on its Website Profile, is what "/" answers.
 	if shop.has_own_home():
-		image = get_page_preview(shop.get_profile().get("home_page"))
+		image = shop.get_home_preview()
 		return {"image": image, "image_dark": image}
 	if not theme:
 		return {"image": None, "image_dark": None}

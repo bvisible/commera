@@ -16,10 +16,11 @@ from commera import guest_gates, shop_catalogue
 from commera import shop as shops
 from commera.api.admin.orders import WEB_ORDER_FILTERS
 from commera.b2b import quote_settings
-from commera.b2b.settings import is_b2b_enabled, is_sold_in_a_market, validate_sold_list
+from commera.b2b.neo_settings import is_sold_in_a_market, validate_sold_list
+from commera.b2b.settings import is_b2b_enabled
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.core import get_default_customer_group
-from commera.localization.languages import get_name_in
+from commera.localization.language_names import get_name_in
 from commera.roles import has_app_permission, is_commera_admin
 
 PROFILE = "Website Profile"

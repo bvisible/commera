@@ -8,7 +8,7 @@ from erpnext.selling.doctype.customer.customer import get_credit_limit, get_cust
 
 from commera import shop
 from commera.b2b import groups
-from commera.b2b.settings import get_default_wholesale_list, get_own_lists, is_reseller, sells_in
+from commera.b2b.neo_settings import get_default_wholesale_list, get_own_lists, is_reseller, sells_in
 from commera.buyer_standing import bypasses_credit_limit, waiting_total
 from commera.commera_b2b import method_rules
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER, get_method_settings

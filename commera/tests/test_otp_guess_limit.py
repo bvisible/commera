@@ -15,9 +15,9 @@ from commera.core import (
 	MAX_OTP_SENDS_PER_HOUR,
 	get_otp_attempts_key,
 	get_otp_key,
-	get_otp_sends_key,
 	send_otp,
 )
+from commera.neo_core import get_otp_sends_key
 from commera.sdk import auth
 from commera.shopper_auth import MAX_OTP_ATTEMPTS  # //// Neoffice — upstream moved it out of api.signup
 

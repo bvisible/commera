@@ -14,8 +14,8 @@ BRANDS = {"Brand One": 3, "Brand Two": 1}
 
 
 def declared(name: str):
-	"""The value hooks.py gives ``name``, read from the source: this one is a plain list."""
-	for node in ast.parse((APP / "hooks.py").read_text(encoding="utf-8")).body:
+	"""The value neoffice_hooks.py gives ``name``, read from the source: this one is a plain list."""
+	for node in ast.parse((APP / "neoffice_hooks.py").read_text(encoding="utf-8")).body:
 		if isinstance(node, ast.Assign) and any(getattr(target, "id", "") == name for target in node.targets):
 			return ast.literal_eval(node.value)
 	return None

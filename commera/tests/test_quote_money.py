@@ -291,7 +291,9 @@ class TestAPriceNobodyGave(QuoteMoneyCase):
 		frappe.db.set_value("Item", self.item, "custom_price_on_request", 1)
 		frappe.clear_document_cache("Item", self.item)
 		quotation = self.ask()
-		with patch("commera.b2b.quotes.validate_quote_prices"):  # sent from the desk, which asks for no price
+		with patch(
+			"commera.b2b.neo_quotes.validate_quote_prices"
+		):  # sent from the desk, which asks for no price
 			key = self.send(quotation, rate=0)
 
 		with self.assertRaisesRegex(frappe.ValidationError, "price"):

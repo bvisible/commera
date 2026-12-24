@@ -20,6 +20,7 @@ from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoff
 from commera.core import get_address_docs, get_party, get_recipient_name, is_shoppers_address
 from commera.guest import is_guest
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
+from commera.neo_order_access import is_read_by_buyer  # //// Neoffice
 from commera.order_access import (
 	CUSTOMER_ACCESS,  # //// Neoffice
 	FULL_ACCESS,
@@ -28,7 +29,6 @@ from commera.order_access import (
 	email_order_link,
 	get_order_access,
 	get_shopper_order_condition,
-	is_read_by_buyer,  # //// Neoffice — see get_order
 )
 from commera.orders import return_requests  # //// Neoffice
 from commera.orders.refunds import cancel_shopper_order

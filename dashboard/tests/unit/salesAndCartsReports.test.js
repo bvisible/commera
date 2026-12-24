@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as Vue from 'vue'
 import { findNode, loadComponent, mount } from '../helpers/mountVue.js'
-import { changeSince, hasValues, reportParams } from '../../src/data/analytics.js'
+import { hasValues, reportParams } from '../../src/data/analytics.js'
+import { changeSince } from '../../src/data/neoAnalytics.js'
 
 const box = (tag) => ({
   inheritAttrs: false,

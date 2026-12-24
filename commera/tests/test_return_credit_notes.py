@@ -18,7 +18,8 @@ from commera.compat import (  # //// Neoffice — the return
 )
 from commera.doc_events.delivery_note import save_credit_note
 from commera.orders.invoicing import get_order_due  # //// Neoffice
-from commera.orders.payments import read_credited_off, read_paid_orders  # //// Neoffice
+from commera.orders.neo_payments import read_credited_off  # //// Neoffice
+from commera.orders.payments import read_paid_orders
 from commera.refunds import get_open_credit_notes, settle  # //// Neoffice
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.shop_themes.orders_view import build_order_detail_view  # //// Neoffice

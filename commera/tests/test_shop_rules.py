@@ -74,7 +74,7 @@ class TestPricesAreShownToWhoTheMerchantSays(GateCase):
 				self.assertEqual(guest_gates.get_hidden_price_text(), words)
 
 	def test_the_cart_of_a_shop_that_shows_no_price_is_closed_to_everyone(self):
-		from commera.storefront_access import get_buying_closure
+		from commera.neo_storefront_access import get_buying_closure
 
 		set_gate(custom_prices_shown=NOBODY)
 		for user in (VISITOR, CUSTOMER):

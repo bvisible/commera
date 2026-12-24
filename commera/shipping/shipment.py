@@ -12,11 +12,11 @@ from commera.shipping.status import (
 	IN_FLIGHT,
 	can_advance,
 	is_terminal,
-	is_unanswered_stamp,  # //// Neoffice
 	validate_status,
 )
 from commera.shipping.units import normalise_parcels
 from commera.shipping.utils import get_address_payload
+from commera.shipping.waiting_labels import is_unanswered_stamp  # //// Neoffice
 
 CANCELLABLE_STATUSES = ("Draft", "On Hold", *AWAITING_PICKUP_STATUSES)
 

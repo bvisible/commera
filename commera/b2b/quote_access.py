@@ -9,9 +9,11 @@ import frappe
 from frappe.utils import add_days, cint, cstr, getdate, nowdate
 
 from commera import shop
-from commera.b2b.settings import get_buyer_customer, is_b2b_enabled, is_reseller
-from commera.core import get_user_email, is_guest_record
+from commera.b2b.neo_settings import get_buyer_customer, is_reseller
+from commera.b2b.settings import is_b2b_enabled
+from commera.core import get_user_email
 from commera.guest import is_guest, is_guest_cart, set_guest_cart_cookie
+from commera.neo_core import is_guest_record
 
 KEY_FIELD = "custom_quote_access_key"
 # A draft discarded at the desk (keep_untold).

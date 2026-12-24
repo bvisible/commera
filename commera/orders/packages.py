@@ -16,8 +16,8 @@ from commera.core import COD_PAYMENT_MODE, latest_committed_reads
 from commera.localization import street  # //// Neoffice
 from commera.localization.formatter import Formatter
 from commera.orders.status import update_sales_order_ecommerce_status
-from commera.shipping.status import is_unanswered_stamp  # //// Neoffice
 from commera.shipping.tracking import read_delivered_scans
+from commera.shipping.waiting_labels import is_unanswered_stamp  # //// Neoffice
 from commera.utils import get_address_lines
 from commera.webshop_catalog import supply  # //// Neoffice
 

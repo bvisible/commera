@@ -8,7 +8,7 @@ from commera.api.admin.settings import save_pickup_address, save_warehouse_picku
 from commera.api.storefront import checkout as checkout_api
 from commera.checkout.payments import open_checkout, resolve_checkout_payment
 from commera.commera_b2b.offline import PICKUP
-from commera.core import get_or_create_user_contact
+from commera.neo_core import get_or_create_user_contact
 from commera.sdk import checkout
 from commera.shopper_auth import get_placeholder_first_name
 from commera.tests import test_offline_payments, test_sdk_checkout

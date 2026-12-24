@@ -7,7 +7,7 @@ import frappe
 from frappe.utils.data import flt
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
-from commera.b2b.settings import (  # //// Neoffice — a buyer's own list (for_buyer)
+from commera.b2b.neo_settings import (  # //// Neoffice
 	get_buyer_customer,
 	get_default_wholesale_list,
 	get_own_list,

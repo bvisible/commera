@@ -8,7 +8,7 @@ from frappe import _
 from frappe.utils import cint, now_datetime
 
 from commera import shop
-from commera.b2b.settings import get_buyer_customer
+from commera.b2b.neo_settings import get_buyer_customer
 from commera.commera_b2b.reseller_catalogues import (
 	CATALOGUE,
 	FEED,

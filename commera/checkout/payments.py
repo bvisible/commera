@@ -11,10 +11,7 @@ from bwh_payments_core.connectors.mpesa.gateway import (
 from bwh_payments_core.currency import to_minor_units
 from frappe import _
 from frappe.translate import print_language
-from frappe.utils import (  # //// Neoffice — getdate: the day of an API order's reference
-	getdate,
-	validate_email_address,
-)
+from frappe.utils import validate_email_address
 from frappe.utils.data import cint, cstr, flt, fmt_money
 
 from commera import shop, telemetry  # //// Neoffice — shop.py
@@ -28,8 +25,6 @@ from commera.buyer_standing import check_buyer_standing  # //// Neoffice — fro
 from commera.cart_charges import (
 	copy_delivery_option_to_order,
 	get_charge_amount,
-	has_nothing_to_ship,  # //// Neoffice
-	is_cod_chargeable,  # //// Neoffice — see its definition
 	is_delivery_unavailable,
 	reprice_shipping_discount,
 )
@@ -42,6 +37,7 @@ from commera.cart_prices import (
 	validate_available,
 )
 from commera.cart_stock import validate_stock_available
+from commera.checkout import neo_payments  # //// Neoffice
 from commera.checkout.addresses import (
 	is_party_address,
 	set_cod_charges,
@@ -72,7 +68,6 @@ from commera.checkout_state import (
 	validate_cod_total,
 	validate_reviewed_checkout,
 )
-from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice — the mark of an API order
 from commera.commera_b2b.method_rules import (  # //// Neoffice
 	apply_method_fee,
 	check_method_conditions,
@@ -93,9 +88,6 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	clear_ordered_cart,
 	get_session_cart,
 )
-from commera.commera_loyalty.cart import is_paid_by_gift_card  # //// Neoffice
-from commera.commera_loyalty.orders import get_amount_paid_by_card  # //// Neoffice
-from commera.commera_loyalty.points import is_paid_by_points  # //// Neoffice
 from commera.commera_payment_gateways.connectors import (
 	PROFILE_DOCTYPE,
 	get_available_payment_modes,
@@ -109,7 +101,6 @@ from commera.core import (
 	COD_PAYMENT_MODE,
 	get_user_email,
 	is_cod,
-	offers_cash_on_delivery,  # //// Neoffice
 	system_user_session,
 )
 from commera.discounts.selection import get_discount_codes, get_unusable_code_reason
@@ -118,6 +109,8 @@ from commera.guest import is_guest, is_guest_cart
 from commera.invoice_currency import get_invoice_currency_error
 from commera.item_price_guard import skip_auto_item_price
 from commera.localization.market_prices import MarketPrices
+from commera.neo_cart_charges import has_nothing_to_ship, is_cod_chargeable  # //// Neoffice
+from commera.neo_core import offers_cash_on_delivery  # //// Neoffice
 from commera.order_access import get_order_link, set_order_access_key
 from commera.orders.invoicing import create_sales_invoice, get_rounding_account
 from commera.paid_checkout import keep_accepted_addresses, keep_accepted_checkout, note_checkout_changes
@@ -135,7 +128,6 @@ class MpesaPromptLimitError(frappe.ValidationError):
 MPESA_STK_RATE_LIMIT = 5
 MPESA_STK_RATE_WINDOW_SECONDS = 10 * 60
 MPESA_QUERY_INTERVAL_SECONDS = 10
-CLOSED_PAYMENT_READ_SECONDS = 5  # //// Neoffice — see may_ask_again
 
 
 def open_checkout(
@@ -188,7 +180,7 @@ def open_checkout(
 	check_buyer_standing(quotation, resolve_payment_mode(payment_mode) or payment_mode)
 	remember_offline_choice(quotation, None)  # //// Neoffice — set again below when chosen offline
 	# //// Neoffice — a gift card or points that paid it all stay the order's method: the page sends none at CHF 0.
-	settled_by = None if is_cod(payment_mode) else get_settling_method(quotation)
+	settled_by = None if is_cod(payment_mode) else neo_payments.get_settling_method(quotation)
 	if settled_by:
 		payment_mode = settled_by
 	elif get_charge_amount(quotation) == 0 and get_payable_total(quotation, payment_mode) == 0:
@@ -260,7 +252,7 @@ def open_checkout(
 			"ref_docname": quotation.name,
 			"customer_ref": quotation.party_name,
 			# //// Neoffice — was the cart's, whoever's it is
-			"customer_address": get_gateway_address(quotation),
+			"customer_address": neo_payments.get_gateway_address(quotation),
 			**customer,
 		}
 	).insert(ignore_permissions=True)
@@ -369,26 +361,11 @@ def get_checkout_payment_methods(quotation, strict: bool = False) -> list[str]:
 		return [method for method in payment_methods if method != PICKUP]
 	if is_delivery_unavailable(quotation):
 		return []
-	if settled_by := get_settling_method(
+	if settled_by := neo_payments.get_settling_method(  # //// Neoffice
 		quotation
 	):  # //// Neoffice — nothing left to charge (commera_loyalty)
 		return [settled_by]
 	return filter_payment_methods(quotation, payment_methods, strict)
-
-
-# //// Neoffice — what a gift card or the shopper's points paid in full has no gateway to choose (commera_loyalty).
-def get_settling_method(quotation) -> str | None:
-	if is_paid_by_gift_card(quotation):
-		return GIFT_CARD
-	return LOYALTY if is_paid_by_points(quotation) else None
-
-
-# //// Neoffice — a guest who collects types no address: ERPNext then fills the cart with the one of an earlier
-# buyer with the same e-mail, which is not theirs to send to a payment provider.
-def get_gateway_address(quotation) -> str | None:
-	if quotation.custom_guest_cart_key and quotation.custom_is_store_pickup:
-		return None
-	return quotation.customer_address
 
 
 def get_gateway_customer(quotation) -> dict:
@@ -397,7 +374,9 @@ def get_gateway_customer(quotation) -> dict:
 		return {
 			"customer_email": get_gateway_email(quotation.contact_email),
 			# //// Neoffice — see get_gateway_address
-			"customer_phone": frappe.db.get_value("Address", get_gateway_address(quotation), "phone"),
+			"customer_phone": frappe.db.get_value(
+				"Address", neo_payments.get_gateway_address(quotation), "phone"
+			),
 		}
 
 	customer_contact = (
@@ -590,23 +569,6 @@ def place_order(
 		)
 
 
-# //// Neoffice — an order the partner API sent: marked, with the program's reference and the day it asked for.
-def mark_partner_order(sales_order, partner_order: dict) -> None:
-	sales_order.set(VIA_API_FIELD, 1)
-	# A draft submitted later is settled by its hook, not this one; a dry run is undone, its number must not be reused.
-	sales_order.flags.partner_order_placed = True
-	if partner_order["dry_run"]:
-		sales_order.name = f"DRY-{frappe.generate_hash(length=12)}"
-		sales_order.flags.name_set = True
-	if partner_order.get("reference"):
-		sales_order.po_no = partner_order["reference"]
-		sales_order.po_date = getdate()
-	if day := partner_order.get("delivery_date"):
-		sales_order.delivery_date = day
-		for row in sales_order.items:
-			row.delivery_date = day
-
-
 def place_paid_order(
 	quotation,
 	payment_mode: str,
@@ -640,7 +602,7 @@ def place_paid_order(
 		set_attribution_fields(sales_order)
 		sales_order.flags.ignore_permissions = True
 		if partner_order:  # //// Neoffice
-			mark_partner_order(sales_order, partner_order)
+			neo_payments.mark_partner_order(sales_order, partner_order)
 		sales_order.insert()
 		set_order_access_key(sales_order)
 		if not draft:  # //// Neoffice
@@ -672,7 +634,9 @@ def invoice_settled_order(sales_order, payment_mode, gateway_amount, gateway_ref
 	"""A free order must stay free through both ERPNext mappings."""
 	if not payment_mode:
 		validate_expected_total(sales_order, payment_mode, 0)
-	if flt(gateway_amount) <= 0 and is_money_due(sales_order):  # //// Neoffice — see is_money_due
+	if flt(gateway_amount) <= 0 and neo_payments.is_money_due(
+		sales_order
+	):  # //// Neoffice — see is_money_due
 		return False
 	invoice = create_sales_invoice(
 		sales_order, payment_mode, flt(gateway_amount), gateway_reference, gateway_request=gateway_request
@@ -680,13 +644,6 @@ def invoice_settled_order(sales_order, payment_mode, gateway_amount, gateway_ref
 	if not payment_mode:
 		validate_expected_total(invoice, payment_mode, 0)
 	return True
-
-
-# //// Neoffice — upstream compares the total to charge with 0. A gift card sold as money leaves the order at its full
-# price and pays it by journal (commera_loyalty): what it took is not due, before or after the rounding of the total.
-def is_money_due(sales_order) -> bool:
-	total = min(flt(sales_order.grand_total), get_charge_amount(sales_order))
-	return flt(total - get_amount_paid_by_card(sales_order), sales_order.precision("grand_total")) > 0
 
 
 def record_checkout_purchase(sales_order, shopper, payment_mode, paid):
@@ -721,7 +678,7 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 		# //// Neoffice — a hosted page takes a second card after a refused one: the provider is asked before the
 		# //// buyer reads that nothing was paid, and pays again.
 		elif payment_request.status in ("Not Paid", "Expired"):
-			ask_again_now_and_then(payment_request)
+			neo_payments.ask_again_now_and_then(payment_request)
 		# //// Neoffice — money taken but no order: the buyer is told, not shown an order.
 		status = "Unplaced" if is_unplaced(payment_request) else payment_request.status
 		return {
@@ -747,7 +704,7 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 				**sales_order_purchase_summary(frappe.get_doc("Sales Order", row.commera_b2b_sales_order)),
 			}
 		if is_offline(payment_mode):  # //// Neoffice — a quote accepted on transfer or on invoice
-			from commera.b2b.quotes import place_quote_offline_order
+			from commera.b2b.neo_quotes import place_quote_offline_order  # //// Neoffice
 
 			sales_order = place_quote_offline_order(reference_id, payment_mode)
 			return {"status": "Paid", **sales_order_purchase_summary(sales_order)}
@@ -778,36 +735,6 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 
 	sales_order = place_cod_order(reference_id)
 	return {"status": "Paid", **sales_order_purchase_summary(sales_order)}
-
-
-# //// Neoffice — the page can be opened again and again, by anybody who holds its address.
-def ask_again_now_and_then(payment_request):
-	key = f"commera:closed_payment_read:{payment_request.name}"
-	if not frappe.cache.get_value(key):
-		ask_again(payment_request)
-		frappe.cache.set_value(key, 1, expires_in_sec=CLOSED_PAYMENT_READ_SECONDS)
-
-
-# //// Neoffice — the invoice page asks too (invoice_payments.py).
-def ask_again(request) -> str | None:
-	"""What the provider says now of a payment that closed without money: another card may have paid on its page
-	since. None when it cannot be read, which stops nobody from paying another way."""
-	with system_user_session():
-		try:
-			result = request.get_payment_result()
-		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
-			raise
-		except frappe.TimestampMismatchError as error:
-			# Its webhook wrote the payment while the provider answered: the request starts again and reads it.
-			frappe.clear_messages()
-			raise frappe.QueryDeadlockError(f"{request.name} was written while it was read") from error
-		except Exception:
-			frappe.clear_messages()
-			frappe.log_error(title="A closed payment could not be read at its provider", defer_insert=True)
-			return None
-		if result.status == "Paid":
-			request.take_late_payment(result.transaction_ref)
-	return result.status
 
 
 def sync_pending_request(payment_request):
@@ -859,7 +786,8 @@ def validate_reference_owner(doctype: str, docname: str):
 
 		if may_act(frappe.get_doc("Quotation", paid_quote)):
 			return
-	from commera.b2b.settings import get_wholesale_customer, is_reseller  # //// Neoffice
+	from commera.b2b.neo_settings import is_reseller  # //// Neoffice
+	from commera.b2b.settings import get_wholesale_customer
 
 	customer = get_wholesale_customer()
 	if is_reseller(customer):  # //// Neoffice — approved, or of a group this shop admits

@@ -8,7 +8,10 @@ from frappe.utils import cstr, flt
 from commera.compat import make_delivery_return  # //// Neoffice — see make_return_note
 from commera.core import latest_committed_reads, system_user_session
 from commera.order_access import is_shoppers_order
-from commera.orders import return_requests  # //// Neoffice — what a buyer asked to send back holds its units
+from commera.orders import (
+	neo_returns,  # //// Neoffice
+	return_requests,  # //// Neoffice — what a buyer asked to send back holds its units
+)
 from commera.orders.delivery_dates import read_delivery_dates
 from commera.orders.return_window import (
 	get_last_return_date,
@@ -30,7 +33,7 @@ def return_items(sales_order_id: str, items: list | str) -> dict:
 	frappe.has_permission("Delivery Note", ptype="create", throw=True)
 
 	# //// Neoffice — `allocate_return` is upstream's own check, shared with a buyer's request (return_requests.py)
-	allocations = allocate_return(sales_order_id, items)
+	allocations = neo_returns.allocate_return(sales_order_id, items)
 	with system_user_session():
 		# //// Neoffice — Frappe 15 has no `frappe.get_docs`: the notes are locked by their rows, then ERPNext maps each.
 		originals = frappe.db.get_values(
@@ -47,51 +50,6 @@ def return_items(sales_order_id: str, items: list | str) -> dict:
 			# //// Neoffice — see make_return_note
 			make_return_note(original, allocations[original]).insert(ignore_permissions=True)
 	return {"success": True}
-
-
-def allocate_return(sales_order_id: str, items: list | str) -> dict:
-	"""//// Neoffice — which lines of which parcel the units come from: {delivery note: {line: the item asked, its qty}}.
-	The order's row stays locked, so two requests at once cannot take the same units."""
-	items = frappe.parse_json(items)
-	if not isinstance(items, list) or not all(
-		isinstance(item, dict) and isinstance(item.get("item_code"), str) for item in items
-	):
-		frappe.throw(_("Items to return must be a list of objects."))
-
-	with latest_committed_reads():
-		frappe.db.get_value("Sales Order", sales_order_id, "name", for_update=True)
-		rows = return_rows(sales_order_id, for_update=True)
-	if not any(is_window_open(row.last_return_date) for row in rows):
-		frappe.throw(_("This order is not delivered yet or its return period has expired."))
-	available = remaining_lines(rows)
-	allocations = {}
-	if not items or len({item.get("item_code") for item in items}) != len(items):
-		frappe.throw(_("Select each item to return once."))
-	for item in items:
-		code = item.get("item_code")
-		lines = available.get(code)
-		if not lines:
-			# //// Neoffice — asked for already, and not back yet: "already been returned" would be untrue
-			if any(row.item_code == code and row.get("return_request") for row in rows):
-				frappe.throw(_("A return of this item is already under way."))
-			if any(row.item_code == code and row.qty < 0 for row in rows):
-				frappe.throw(_("Some of these items have already been returned."))
-			deadlines = [
-				row.last_return_date for row in rows if row.item_code == code and row.last_return_date
-			]
-			if deadlines and not is_window_open(max(deadlines)):
-				frappe.throw(_("The return period for this item has expired."))
-			frappe.throw(_("This item cannot be returned online. Contact the store."))
-
-		total = sum(qty for _, qty in lines)
-		remaining = get_return_qty(frappe._dict(qty=total, item_code=code), item.get("qty"))
-		for row, qty in lines:
-			take = min(qty, remaining)
-			allocations.setdefault(row.parent, {})[row.name] = {**item, "qty": take}
-			remaining -= take
-			if remaining <= 0:
-				break
-	return allocations  # //// Neoffice — upstream goes on to write the notes here: see return_items
 
 
 def return_rows(order_name, *, return_period: int | None = None, for_update=False):
@@ -134,7 +92,7 @@ def remaining_lines(rows, *, include_closed=False):
 
 	available = {}
 	for code, lines in outbound.items():
-		if code in blocked or is_ambiguous(lines):  # //// Neoffice
+		if code in blocked or neo_returns.is_ambiguous(lines):  # //// Neoffice
 			continue
 		for line in lines:
 			if not line.last_return_date or not (include_closed or is_window_open(line.last_return_date)):
@@ -145,15 +103,6 @@ def remaining_lines(rows, *, include_closed=False):
 	for lines in available.values():
 		lines.sort(key=lambda entry: entry[0].last_return_date)
 	return available
-
-
-def is_ambiguous(lines) -> bool:
-	"""//// Neoffice — upstream refuses every item that stands on two lines of the order. Two lines sold at the same
-	price give back the same money whichever is returned: only a gift or another price needs the store."""
-	return (
-		len({line.so_detail for line in lines}) > 1
-		and len({(flt(line.rate), line.uom) for line in lines}) > 1
-	)
 
 
 def read_return_windows(order_name, return_period: int | None = None) -> list[dict]:

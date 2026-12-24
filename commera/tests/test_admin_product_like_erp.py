@@ -16,7 +16,7 @@ from frappe.utils.nestedset import get_root_of
 
 from commera import jobs, plugin_events
 from commera.api import analytics_dashboard
-from commera.api.admin import analytics, inventory
+from commera.api.admin import analytics, inventory, neo_inventory
 from commera.api.admin.catalog import (
 	SIZE_ATTRIBUTE,
 	create_category,
@@ -826,7 +826,7 @@ class TestAGroupOfWarehousesAsTheStores(ProductLikeErpTestCase):
 		)
 		held.db_insert()
 
-		self.assertEqual(inventory.read_held_for_other_lines([item_code]), {item_code: 2})
+		self.assertEqual(neo_inventory.read_held_for_other_lines([item_code]), {item_code: 2})
 
 
 def list_values(attribute: str, values: list) -> None:

@@ -26,7 +26,7 @@ from commera.commera_b2b.reseller_catalogues import (
 	store,
 	words,
 )
-from commera.storefront_access import get_closure
+from commera.neo_storefront_access import get_closure
 
 SECRET = "[A-Za-z0-9_-]{20,64}"
 PATTERNS = (

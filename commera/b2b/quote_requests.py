@@ -9,10 +9,11 @@ from frappe import _
 from frappe.utils import cint, cstr, validate_phone_number
 
 from commera import guest_forms, guest_gates, shop, shop_notices
+from commera.b2b.neo_settings import is_reseller, plain_line
 from commera.b2b.quote_emails import send_requested
 from commera.b2b.quote_party import COMPANY_FIELD, get_account, get_requester
 from commera.b2b.quote_settings import EVERYONE, NOBODY, WHOLESALE, get_announced_answer, get_requesters
-from commera.b2b.settings import get_wholesale_customer, is_reseller, plain_line
+from commera.b2b.settings import get_wholesale_customer
 from commera.cart_stock import MAX_CART_LINES
 from commera.core import system_user_session
 from commera.guest import is_guest
@@ -90,7 +91,8 @@ def submit_request(
 ) -> dict:
 	"""File the request, write to its buyer and tell the shop. `lines` None: the browser's cart, emptied once asked.
 	`proof`: what the page of a visitor joins to it (guest_forms.py)."""
-	from commera.b2b.quotes import quote_display_id, read_request, submit_quote_request
+	from commera.b2b.neo_quotes import read_request
+	from commera.b2b.quotes import quote_display_id, submit_quote_request
 
 	if not may_request():
 		raise frappe.PermissionError
@@ -173,7 +175,7 @@ def write_out(contact: dict, asked, attachment: tuple | None) -> str:
 
 
 def forget_cart(asked) -> None:
-	from commera.b2b.quotes import clear_requested_cart
+	from commera.b2b.neo_quotes import clear_requested_cart
 
 	if asked.cart:
 		clear_requested_cart(asked.cart.get_selected_lines(), frappe.session.user)

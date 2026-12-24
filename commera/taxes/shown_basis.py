@@ -37,6 +37,6 @@ def get_rule_key() -> tuple:
 
 
 def get_customer():
-	from commera.b2b.settings import get_buyer_customer
+	from commera.b2b.neo_settings import get_buyer_customer
 
 	return get_buyer_customer()

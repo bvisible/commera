@@ -1,0 +1,72 @@
+# //// Neoffice — added file (no upstream equivalent): our patches. They run after upstream's (patches.txt, which stays
+# upstream's); commera/neoffice_patches.py reads both, and says which of upstream's do not run here.
+[pre_model_sync]
+
+[post_model_sync]
+# The numbering of a site is its own: see the patch.
+commera.patches.give_the_site_its_numbering_back
+commera.patches.seed_customer_emails #newsletter-confirmation-email
+# The titles the theme translated enter the search index
+commera.patches.index_theme_titles
+# A shop installed before: its menus are copied into the site's, where the one editor holds them
+commera.patches.move_shop_menus_to_the_site
+# The shop's colour and size attributes are designated on the attribute, filled in once
+commera.patches.designate_shop_option_kinds
+# A shop installed before: its contact, hours, payment methods and networks are copied into the site's footer, where the one editor holds them
+commera.patches.move_shop_footer_to_the_site
+# A shop installed before: its information pages become the site's own pages, and their old address leads to them (301)
+commera.patches.move_shop_pages_to_the_site
+# The shop's owner (Commera Admin) writes Commera Settings: the dashboard saves them as him
+commera.patches.grant_commera_admin_settings_write
+# The shop's owner drafts a supplier order and a sales invoice from the dashboard: create and write, nothing more
+commera.patches.grant_commera_admin_supplier_order_and_invoice_drafts
+# The shop's owner throws away the draft supplier order and sales invoice Nora made for him (the card's Undo): delete, which reaches drafts only
+commera.patches.grant_commera_admin_supplier_order_and_invoice_delete
+# Who runs the shop does what upstream kept to the System Manager: themes, delivery, analytics
+commera.patches.grant_commera_admin_shop_owner_actions
+# A cart now says its shop; the carts that exist are the main shop's (shop.py)
+commera.patches.set_cart_shop
+# A migrated shop promised a return period no request was held to
+commera.patches.set_return_period
+# A shop already switched over: the old shop's other pages (search, thank-you, gift cards…) lead to what replaced them
+commera.patches.record_the_retired_pages_of_the_old_shop
+# A shop already switched over: the product entries of its site menus name the product's page, no longer a Website Item
+commera.patches.convert_the_product_entries_of_the_site_menus
+# A shop already switched over: the Google feed keeps its state and token, the excluded items stay out (Commera's own fields)
+commera.patches.copy_the_google_feed_of_the_webshop
+# From which sum a delivery is free is said by the delivery rules alone
+commera.patches.drop_free_delivery_amount
+# The cards say the points a purchase earns, in the shops that have a loyalty program
+commera.patches.show_points_on_cards
+# A shop already switched over: the shop entry of its menus opens the products, no longer the old listing
+commera.patches.point_the_shop_entry_of_the_menus_at_the_products
+# A new gift card is valid five years where the shop has not chosen
+commera.patches.sell_gift_cards_for_five_years
+# "on request" now wins over a price: an item flagged for want of one, and priced since, keeps showing it
+commera.patches.show_the_price_of_items_priced_since
+# The import wrote each old address a second time in Website Settings, where it lost the page's language
+commera.patches.drop_the_import_redirects_commera_already_holds
+# A used unit is put on sale with its serial number: the shop's owner writes the bundle that holds it
+commera.patches.grant_commera_admin_serial_numbers
+# A page kept the item group its item had the day the page was made
+commera.patches.file_the_pages_where_their_items_are
+# The cards hold a cart button, a heart, the state of the stock and the mark of a video, unless switched off
+commera.patches.show_the_buttons_of_the_cards
+# The row of the email that answers a question about a product
+commera.patches.seed_customer_emails #question-answered-email
+# The rows of the two emails that answer a return request
+commera.patches.seed_customer_emails #return-request-emails
+# The row of the copy a person gets of the quote they ask for
+commera.patches.seed_customer_emails #quote-requested-email
+# Anybody asks for a quote (/cart/quote), and opens it by the link of its e-mail
+commera.patches.open_the_pages_of_a_quote
+# A quote already sent says the country it was priced for (b2b/quote_destination.py)
+commera.patches.keep_the_country_a_quote_was_priced_for
+# A shop taken over kept its return delay without a reason to pick from
+commera.patches.offer_first_reasons
+# The old shop's reseller pages lead to the catalogues made here, no longer to the account's first page
+commera.patches.record_the_retired_pages_of_the_old_shop #reseller-catalogues
+# A shop taken by an update opened in English and Arabic: it opens in the site's language
+commera.patches.open_the_shop_in_the_sites_language
+# A code of the shop and a gift card are one ERP document: the shop's screens write it, not the standard API
+commera.patches.close_coupon_codes_to_commera_admin

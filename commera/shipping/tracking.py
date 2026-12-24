@@ -7,7 +7,7 @@ import frappe
 from frappe.utils.data import cstr
 
 from commera.shipping.shipment import get_order_shipments
-from commera.shipping.status import is_waiting_label  # //// Neoffice
+from commera.shipping.waiting_labels import is_waiting_label  # //// Neoffice
 
 
 def read_order_tracking(sales_order: str) -> dict:

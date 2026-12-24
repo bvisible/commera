@@ -9,7 +9,6 @@ from commera.cart_charges import (
 	clear_pickup_charges,
 	get_cod_charge,
 	get_priced_checkout_summary,
-	has_nothing_to_ship,  # //// Neoffice
 	is_delivery_unavailable,
 	reprice_selected_option,
 	set_charges,
@@ -32,8 +31,6 @@ from commera.core import (
 	ADDRESS_TYPES,
 	create_party,
 	get_checkout_address_title,
-	get_guest_customer,  # //// Neoffice — upstream's get_customer_contact, see core.get_guest_customer
-	get_or_create_user_contact,  # //// Neoffice
 	get_user_by_email,
 	is_shoppers_address,
 	new_cart_quotation,
@@ -48,6 +45,8 @@ from commera.guest import (
 from commera.item_price_guard import skip_auto_item_price
 from commera.localization.address_countries import AddressCountries
 from commera.localization.address_states import normalize_phone, normalize_state
+from commera.neo_cart_charges import has_nothing_to_ship  # //// Neoffice
+from commera.neo_core import get_guest_customer, get_or_create_user_contact  # //// Neoffice
 from commera.plugin_events import get_handlers, get_plugin_fieldnames
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address  # //// Neoffice
 from commera.shipping.pricing import has_rule_options  # //// Neoffice

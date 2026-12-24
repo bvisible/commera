@@ -9,6 +9,7 @@ from frappe import _
 from frappe.utils import cint
 
 from commera import telemetry
+from commera.localization.language_names import as_admin_dict, get_name_in  # //// Neoffice
 from commera.localization.languages import (
 	MAX_STOREFRONT_LANGUAGES,
 	Language,
@@ -91,7 +92,7 @@ class LanguageSettings:
 			"max_languages": MAX_STOREFRONT_LANGUAGES,
 			"languages": [
 				# //// Neoffice — named in the merchant's language (as_admin_dict)
-				{**Language.from_code(code).as_admin_dict(), "published": published or code == self.default}
+				{**as_admin_dict(Language.from_code(code)), "published": published or code == self.default}
 				for code, published in rows
 			],
 		}
@@ -153,7 +154,7 @@ class LanguageSettings:
 
 
 def name_of(code: str) -> str:
-	return Language.from_code(code).label  # //// Neoffice — said in the merchant's language
+	return get_name_in(code, frappe.local.lang)  # //// Neoffice — said in the merchant's language
 
 
 def require_store_admin():

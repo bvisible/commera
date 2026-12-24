@@ -18,13 +18,14 @@ from commera.frappe15 import has_automation_engine  # //// Neoffice — see can_
 from commera.localization import StorefrontLanguages, url  # //// Neoffice — `url` for `refuse`
 from commera.localization.boot_translations import get_translation_version
 from commera.localization.formatter import Formatter
+from commera.localization.language_names import as_admin_dict  # //// Neoffice
 from commera.localization.languages import Language, is_rtl_language
+from commera.neo_storefront_access import get_closed_page_context  # //// Neoffice
 from commera.onboarding import is_onboarding_pending
 from commera.option_kinds import COLOUR, SIZE, get_attributes_of_kind  # //// Neoffice
 from commera.plugins.registry import get_visible_plugins
 from commera.roles import is_commera_admin, is_commera_user_only  # //// Neoffice — the second for `has_desk`
 from commera.storefront_access import (  # //// Neoffice — the last two for `refuse`
-	get_closed_page_context,
 	is_storefront_hidden,
 	is_storefront_published,
 )
@@ -144,7 +145,7 @@ def get_boot():
 			# The theme editors preview every configured language, unpublished ones included.
 			"storefront_languages": [
 				# //// Neoffice — named in the merchant's language (as_admin_dict)
-				language.as_admin_dict()
+				as_admin_dict(language)
 				for language in StorefrontLanguages.load().configured
 			],
 		}

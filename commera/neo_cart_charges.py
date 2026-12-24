@@ -1,0 +1,78 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The shop's own charges on a cart: their VAT, the rule of the delivery option, a cart with nothing to ship."""
+
+import frappe
+from frappe.model.document import Document
+from frappe.utils.data import cstr, flt
+
+from commera import cart_charges as upstream
+from commera.shipping.fee_vat import has_fee_vat
+
+
+def has_nothing_to_ship(quotation) -> bool:
+	"""Gift cards only: they travel by email."""
+	from commera.commera_loyalty.sales import get_card_items
+
+	items = quotation.get("items")
+	cards = get_card_items() if items else set()
+	return bool(cards) and all(row.item_code in cards for row in items)
+
+
+# The options of a cart, which may be a summary of it read without loading it.
+def get_cart_rule_options(quotation) -> list[dict] | None:
+	if not quotation.shipping_address_name:
+		return None
+	if not isinstance(quotation, Document):
+		quotation = frappe.get_doc("Quotation", quotation.name)
+	return upstream.get_delivery_options(quotation)
+
+
+# What sits on top of the goods, read in one place by the cart's summary and by the discount test
+# cart: both give the goods on the basis their prices are written in (a tax-inclusive price holds its tax).
+def get_added_charges(charge_lines: dict) -> float:
+	charges = charge_lines["shipping"] + charge_lines["cod_charge"]
+	charges += sum(
+		line["amount"]
+		for line in charge_lines["taxes"] + charge_lines["plugin_fees"]
+		if not line.get("included")
+	)
+	charges += charge_lines["loyalty"]  # below zero: the subtotal stays before the points
+	return charges
+
+
+def get_goods_total(quotation) -> float:
+	"""The goods after every discount, before delivery, fees and the tax their prices do not hold."""
+	charge_lines = upstream.get_charge_lines(quotation.taxes, quotation.shipping_rule, quotation)
+	return flt(
+		flt(quotation.grand_total) - get_added_charges(charge_lines), quotation.precision("grand_total")
+	)
+
+
+# The VAT lines a buyer reads
+def tax_label(description) -> str:
+	"""The rate alone: an account name such as "2200 - VAT 8.1% - Due" reads "VAT 8.1%"."""
+	name = cstr(description).strip()
+	# a Swiss chart names its accounts by their number first
+	named_rates = (part for part in name.split(" - ") if "%" in part and any(map(str.isalpha, part)))
+	return next(named_rates, name)
+
+
+def add_tax_line(lines: list[dict], label: str, amount: float, included: bool) -> None:
+	"""None for a rate that takes nothing, one line for the rows of one rate."""
+	if not flt(amount, 2):
+		return
+	for line in lines if "%" in label else []:
+		if line["description"] == label and line.get("included", False) == included:
+			line["amount"] = flt(line["amount"] + amount, 2)
+			return
+	lines.append({"description": label, "amount": amount, **({"included": True} if included else {})})
+
+
+# A fee for paying on delivery waits for the VAT of a Shipping Rule.
+def is_cod_chargeable(quotation) -> bool:
+	if not quotation or has_fee_vat():
+		return True
+	# Only then is the cart read: it can be a summary of it, and a sale abroad needs no VAT.
+	if not isinstance(quotation, Document):
+		quotation = frappe.get_doc("Quotation", quotation.name)
+	return has_fee_vat(quotation) or not upstream.get_cod_charge(quotation)

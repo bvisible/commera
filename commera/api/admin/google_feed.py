@@ -8,7 +8,7 @@ from frappe.utils import cint, cstr
 from commera import google_taxonomy, guest_gates
 from commera import merchant_feed_languages as languages
 from commera import merchant_feed_rules as rules
-from commera.localization.languages import get_name_in
+from commera.localization.language_names import get_name_in
 from commera.merchant_feed import MerchantFeed
 from commera.roles import is_commera_admin
 

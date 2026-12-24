@@ -20,7 +20,8 @@ from commera.account_papers import (
 	require_own_paper,
 )
 from commera.buyer_standing import ask_if_frozen_or_disabled
-from commera.checkout.payments import ask_again, sync_pending_request
+from commera.checkout.neo_payments import ask_again
+from commera.checkout.payments import sync_pending_request
 from commera.checkout_state import CheckoutPriceChangedError, get_current_cart_payment_requests
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD, is_offered
 from commera.commera_b2b.offline import PICKUP, get_method_settings, is_offline
@@ -35,7 +36,7 @@ from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_s
 from commera.localization import url
 from commera.localization.formatter import Formatter
 from commera.orders.invoicing import create_advance_entry, create_payment_entry, get_order_due
-from commera.orders.payments import read_taken_off
+from commera.orders.neo_payments import read_taken_off
 from commera.plugin_events import STORE_ORDER_TYPE, fire_event
 from commera.sdk.format import money
 from commera.store_config import get_store_company

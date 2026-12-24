@@ -134,7 +134,7 @@ def pays_the_public_price(user: str, stamp: str | None) -> bool:
 	from erpnext.accounts.party import get_default_price_list
 
 	from commera import shop
-	from commera.b2b.settings import is_reseller
+	from commera.b2b.neo_settings import is_reseller
 	from commera.core import get_existing_party_ref
 
 	if shop.get_price_list_of(stamp):

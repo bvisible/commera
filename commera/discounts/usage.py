@@ -11,7 +11,7 @@ from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
 
 # //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-from commera.discounts.codes import get_coupon
+from commera.discounts.neo_codes import get_coupon  # //// Neoffice
 from commera.plugin_events import fire_event
 
 
@@ -85,29 +85,6 @@ def get_earlier_orders(doc) -> list[str]:
 	return orders
 
 
-# //// Neoffice — added: a sale billed straight at the desk is a use too.
-def record_uses_on_invoice(invoice, method=None):
-	# One that continues an order was counted there.
-	# //// Neoffice — a till sale counts too: one priced without the shop's discounts has no allocation and counts nothing.
-	if invoice.is_return:
-		return
-	if not any(item.get("sales_order") or item.get("delivery_note") for item in invoice.items):
-		record_discount_uses(invoice)
-
-
-# //// Neoffice — added: an order typed at the desk is a draft in the making; its uses count when it is confirmed.
-def record_uses_on_placement(sales_order, method=None):
-	if sales_order.order_type == "Shopping Cart" or any(
-		item.get("prevdoc_docname") for item in sales_order.items
-	):
-		record_discount_uses(sales_order)
-
-
-def record_uses_on_submit(sales_order, method=None):
-	if not frappe.db.exists("Commera Discount Use", {"sales_order": sales_order.name}):
-		record_discount_uses(sales_order)
-
-
 def check_discount_capacity(sales_order, *, for_update: bool):
 	"""Check current limits before opening a payment and again at order insertion."""
 	amounts = {}
@@ -167,79 +144,6 @@ def record_discount_uses(sales_order, method=None):
 			data={"discount": discount, "code": code, "amount": amount},
 			key=f"{discount}-{code or ''}",
 		)
-
-
-# //// Neoffice — added: a cancelled or deleted order gives its uses back, as ERPNext gives back its coupon's.
-@latest_committed_reads()
-def release_discount_uses(document, method=None):
-	use = frappe.qb.DocType("Commera Discount Use")
-	column = use.sales_invoice if document.doctype == "Sales Invoice" else use.sales_order
-	# A locking read: two cancellations of one order give a use back once.
-	rows = (
-		frappe.qb.from_(use)
-		.select(use.name, use.discount, use.code, use.base_amount, use.base_order_total)
-		.where(column == document.name)
-		.for_update()
-		.run(as_dict=True)
-	)
-	if not rows:
-		return
-	rule = frappe.qb.DocType("Pricing Rule")
-	for name in {row.discount for row in rows}:
-		own = [row for row in rows if row.discount == name]
-		(
-			frappe.qb.update(rule)
-			.set(rule.custom_shop_times_used, rule.custom_shop_times_used - 1)
-			.set(
-				rule.custom_shop_discount_given,
-				rule.custom_shop_discount_given - sum(flt(row.base_amount) for row in own),
-			)
-			.set(rule.custom_shop_sales, rule.custom_shop_sales - flt(own[0].base_order_total))
-			.where((rule.name == name) & (rule.custom_shop_times_used > 0))
-		).run()
-		frappe.clear_document_cache("Pricing Rule", name)
-	coupon = frappe.qb.DocType("Coupon Code")
-	for code in {row.code for row in rows if row.code}:
-		# The counter ERPNext itself counts on, and like it never below zero.
-		(
-			frappe.qb.update(coupon)
-			.set(coupon.used, coupon.used - 1)
-			.where((coupon.coupon_code == code) & (coupon.used > 0))
-		).run()
-	frappe.db.delete("Commera Discount Use", {"name": ("in", [row.name for row in rows])})
-
-
-# //// Neoffice — added: a till sale that is returned in full gives its uses back, as its cancellation does. A part of it
-# //// returned leaves them: the customer kept the rest, and with it the discount.
-def release_uses_on_full_return(invoice, method=None):
-	if not (invoice.get("is_return") and invoice.get("return_against")):
-		return
-	original = frappe.db.get_value(
-		"Sales Invoice", invoice.return_against, ["name", "is_pos", "docstatus"], as_dict=True
-	)
-	if (
-		not original
-		or not original.is_pos
-		or original.docstatus != 1
-		or not is_returned_in_full(original.name)
-	):
-		return
-	release_discount_uses(frappe._dict(doctype="Sales Invoice", name=original.name))
-
-
-def is_returned_in_full(invoice: str) -> bool:
-	sold = {}
-	for row in frappe.get_all("Sales Invoice Item", filters={"parent": invoice}, fields=["item_code", "qty"]):
-		sold[row.item_code] = sold.get(row.item_code, 0) + flt(row.qty)
-	returns = frappe.get_all(
-		"Sales Invoice", filters={"return_against": invoice, "is_return": 1, "docstatus": 1}, pluck="name"
-	)
-	returned = {}
-	for row in frappe.get_all(
-		"Sales Invoice Item", filters={"parent": ["in", returns or [""]]}, fields=["item_code", "qty"]
-	):
-		returned[row.item_code] = returned.get(row.item_code, 0) + abs(flt(row.qty))
-	return bool(sold) and all(flt(returned.get(item_code)) >= qty for item_code, qty in sold.items())
 
 
 @latest_committed_reads()

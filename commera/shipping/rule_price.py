@@ -5,7 +5,8 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils.data import cint, cstr, flt
 
-from commera.shipping.coverage import find_rule, ships_to_address
+from commera.shipping.coverage import ships_to_address
+from commera.shipping.kept_rule import find_rule
 from commera.shipping.pricing import get_covering_band
 from commera.shipping.shown_total import CONSTRAINTS, get_judged_total, judging
 

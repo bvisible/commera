@@ -15,10 +15,10 @@ from commera.discounts.codes import (
 	add_code,
 	enqueue_codes,
 	get_code_discount,
-	get_coupon,  # //// Neoffice
 	get_discount_code_refusal,
 	normalize_code,
 )
+from commera.discounts.neo_codes import get_coupon  # //// Neoffice
 from commera.discounts.preview import get_preview_quotation
 from commera.discounts.selection import (
 	Selection,
@@ -348,7 +348,7 @@ def test_discount(
 	# //// Neoffice — the subtotal is the list price, so the total is read on the same basis: a tax-inclusive
 	# //// price holds its VAT, which the net total leaves out (8.00 at 15 % showed 1.71 off and 6.29, not 1.20 and 6.80).
 	subtotal = sum(flt(item.price_list_rate) * flt(item.qty) for item in quotation.items)
-	from commera.cart_charges import get_goods_total
+	from commera.neo_cart_charges import get_goods_total  # //// Neoffice
 
 	total = get_goods_total(quotation)
 	estimate = preview_payable(quotation, delivery, payment_kind, total) if delivery is not None else None

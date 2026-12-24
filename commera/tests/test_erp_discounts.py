@@ -10,7 +10,7 @@ from commera.api.admin import discounts as admin_discounts
 from commera.api.admin import gift_cards as admin_cards
 from commera.cart_charges import get_order_charge_lines
 from commera.commera_loyalty import cards, ledger
-from commera.discounts.pricing import is_typed_at_the_desk, take_shop_coupon
+from commera.discounts.neo_pricing import is_typed_at_the_desk, take_shop_coupon
 from commera.notifications import get_order_totals
 from commera.patches import close_coupon_codes_to_commera_admin
 from commera.roles import add_admin_permission

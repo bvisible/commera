@@ -6,17 +6,18 @@ from frappe import _
 from frappe.utils import cstr, get_datetime
 
 from commera.b2b import quote_access, quote_destination, quote_party
-from commera.b2b.quotes import (
+from commera.b2b.neo_quotes import (
 	QuoteTermsError,
-	are_delivered_alike,
-	get_customer_addresses,
-	get_quote_address_countries,
 	get_quoted_country,
-	has_address_fields,
 	has_quoted_address_changed,
 	is_address_from_link,
 	price_destination,
 	quote_ships_to,
+)
+from commera.b2b.quotes import (
+	get_customer_addresses,
+	get_quote_address_countries,
+	has_address_fields,
 	validate_quote_destination,
 	validate_quote_payable,
 )
@@ -25,6 +26,7 @@ from commera.checkout_state import validate_cart_is_not_in_checkout
 from commera.core import system_user_session
 from commera.localization import street
 from commera.localization.address_states import normalize_phone, normalize_state
+from commera.shipping.audience import are_delivered_alike
 
 ADDRESS_FIELDS = ("address_line1", "address_line2", "city", "state", "pincode", "country", "phone")
 DELIVERED = ("shipping_address_name", "shipping_address")

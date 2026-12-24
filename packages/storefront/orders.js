@@ -8,14 +8,8 @@ export async function get_return_options(name) {
 	return get('orders.get_return_options', { name });
 }
 
-//// Neoffice — with a word and photos (data URLs) for the store, which answers the request.
-export async function request_return(name, items, { word, photos } = {}) {
-	return post('orders.request_return', { name, items, word, photos });
-}
-
-//// Neoffice — added
-export async function cancel_return_request(name, request) {
-	return post('orders.cancel_return_request', { name, request });
+export async function request_return(name, items) {
+	return post('orders.request_return', { name, items });
 }
 
 export async function get_invoice_url(name) {

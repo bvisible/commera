@@ -8,6 +8,7 @@ from commera.base_prices import get_sales_units, memoize_public_rates
 from commera.catalog.recommendations import get_recommended_products
 from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
 from commera.localization.market_prices import MarketPrices
+from commera.neo_utils import finite_price  # //// Neoffice
 from commera.plugin_events import get_ecommerce_warehouse, get_listed_items
 from commera.product_collections import (
 	get_first_collections,
@@ -44,7 +45,6 @@ from commera.shop_data import translate_categories
 from commera.swatches import get_swatch_map
 from commera.utils import (
 	IN_CLAUSE_CHUNK_SIZE,
-	finite_price,  # //// Neoffice — see list_products
 	get_available_stocks,
 	get_product_list,
 	get_quantity_available,

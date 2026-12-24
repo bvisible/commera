@@ -10,12 +10,11 @@ from commera.api.admin.customers import read_customer_addresses
 from commera.api.admin.settings import write_settings_fields
 from commera.api.admin.shops import check_read, check_write, read_json
 from commera.b2b import groups as wholesale_groups
+from commera.b2b.neo_settings import is_sold_in_a_market, validate_sold_list
 from commera.b2b.quotes import effective_quote_status
 from commera.b2b.settings import (
 	B2B_SETTINGS_FIELDS,
 	is_b2b_enabled,
-	is_sold_in_a_market,
-	validate_sold_list,
 )
 from commera.b2b.visitor_request import ADDRESSES_FIELD, theme_installed
 from commera.commera_b2b.method_rules import get_group_lineage

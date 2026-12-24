@@ -12,7 +12,7 @@ from frappe.website.serve import get_response
 
 from commera.api.storefront import shop as storefront_shop
 from commera.notifications import get_customer_email_setting, render_customer_email
-from commera.sdk import shop
+from commera.sdk import neo_shop, shop
 
 GROUP = shop.NEWSLETTER_EMAIL_GROUP
 CONFIRMATION = "Commera Newsletter Confirmation"
@@ -86,7 +86,7 @@ class TestNewsletterConfirmation(IntegrationTestCase):
 		code = self.get_code(self.ask())
 		frappe.db.savepoint("before_confirmation")
 
-		with patch.object(shop, "add_newsletter_member", side_effect=frappe.ValidationError("boom")):
+		with patch.object(neo_shop, "add_newsletter_member", side_effect=frappe.ValidationError("boom")):
 			self.assertRaises(frappe.ValidationError, shop.confirm_newsletter_subscription, code)
 		# What the request does with an error.
 		frappe.db.rollback(save_point="before_confirmation")
@@ -145,7 +145,7 @@ class TestNewsletterConfirmation(IntegrationTestCase):
 	def test_an_address_gets_three_confirmation_mails_an_hour_without_an_error(self):
 		sent = sum(self.ask().call_count for _ in range(5))
 
-		self.assertEqual(sent, shop.MAX_NEWSLETTER_REQUESTS_PER_HOUR)
+		self.assertEqual(sent, neo_shop.MAX_NEWSLETTER_REQUESTS_PER_HOUR)
 		self.assertEqual(self.ask(self.email.upper()).call_count, 0)
 		self.assertEqual(self.members(), 0)
 
@@ -179,7 +179,7 @@ class TestNewsletterConfirmation(IntegrationTestCase):
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 
 		self.assertEqual(get_customer_email_setting("newsletter_confirmation").enabled, 1)
-		patches = frappe.get_app_path("commera", "patches.txt")
+		patches = frappe.get_app_path("commera", "neoffice_patches.txt")
 		with open(patches) as file:
 			self.assertIn("commera.patches.seed_customer_emails #newsletter-confirmation-email", file.read())
 

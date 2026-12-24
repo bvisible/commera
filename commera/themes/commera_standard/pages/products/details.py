@@ -3,7 +3,11 @@ from urllib.parse import urlencode
 import frappe
 from frappe import _
 
-from commera import product_schema, seo
+from commera import (
+	neo_seo,  # //// Neoffice
+	product_schema,
+	seo,
+)
 from commera.localization import get_localization
 from commera.sdk import catalog, wishlist
 from commera.sdk.format import product_url, url
@@ -97,7 +101,7 @@ def add_seo(context, product):
 		(variant for variant in product["variants"] if variant["id"] == product["selected_variant_id"]), None
 	)
 	price = selected["price"] if selected else product["price"]
-	availability = seo.get_availability(selected or product)  # //// Neoffice — backorder
+	availability = neo_seo.get_availability(selected or product)  # //// Neoffice — backorder
 	context.seo = seo.build_product_seo(
 		variant_fields,
 		product_fields,

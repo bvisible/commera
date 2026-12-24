@@ -120,7 +120,8 @@ def check_translations(lang: str):
 	"""List missing or broken translations in the starter theme, SDK, API, packages and dashboard.
 	Exits with 1 when the language file needs a fix: translations/<lang>.csv (ar) or locale/<lang>.po (fr, de, it)."""
 	# //// Neoffice — the file is a CSV for Arabic and a PO for French, German and Italian.
-	from commera.localization.untranslated import check_translations, get_messages, get_translation_file
+	from commera.localization.neo_untranslated import get_translation_file  # //// Neoffice
+	from commera.localization.untranslated import check_translations, get_messages
 
 	problems = check_translations(lang)
 	for problem in problems:

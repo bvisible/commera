@@ -5,11 +5,11 @@
 
 import frappe
 
-from commera import core  # //// Neoffice
+from commera import neo_core  # //// Neoffice
 from commera.install import TEST_ITEM_GROUP
 
 # //// Neoffice — the shop does not offer cash on delivery; its code stays and so do its tests, which offer it here.
-core.CASH_ON_DELIVERY_OFFERED = True
+neo_core.CASH_ON_DELIVERY_OFFERED = True
 
 
 def get_test_item() -> str:

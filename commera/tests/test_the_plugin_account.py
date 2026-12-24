@@ -14,14 +14,13 @@ from commera import hooks, plugin_events
 from commera.api.admin.pages import save_page
 from commera.api.orders import create_refund_payment_entry
 from commera.doc_events.payment_request import on_payment_request_update
+from commera.neo_plugin_events import refuse_plugin_user_login, refuse_plugin_user_request
 from commera.notifications import seed_customer_emails
 from commera.plugin_events import (
 	PLUGINS_USER,
 	WITHHELD_ROLES,
 	add_plugin_user,
 	fire_event,
-	refuse_plugin_user_login,
-	refuse_plugin_user_request,
 )
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE, as_plugin_user, catalog, discounts, orders
@@ -100,7 +99,7 @@ class TestNobodySignsInWithThePluginAccount(IntegrationTestCase):
 				self.assertEqual(frappe.db.count("Activity Log", tried), before + 1)
 
 	def test_an_api_key_opens_no_request(self):
-		self.assertIn("commera.plugin_events.refuse_plugin_user_request", hooks.auth_hooks)
+		self.assertIn("commera.neo_plugin_events.refuse_plugin_user_request", hooks.auth_hooks)
 		self.addCleanup(frappe.set_user, frappe.session.user)
 		frappe.set_user(PLUGINS_USER)
 		with self.assertRaises(frappe.AuthenticationError):
