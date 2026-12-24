@@ -44549,3 +44549,222 @@ msgstr "Questo cliente perde il listino {0}, nello shop e nel gestionale. Gli or
 msgctxt "Edit a choice"
 msgid "Change"
 msgstr "Modifica"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "The products are still being added. Open « Add product » again to see them."
+msgstr "I prodotti sono ancora in fase di aggiunta. Riapra « Aggiungi prodotto » per vederli."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Take an item from Neoffice"
+msgstr "Prendi un articolo da Neoffice"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "It is already among your items. Tick one, or several."
+msgstr "È già tra i suoi articoli. Selezioni uno o più."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "All your items are in the shop already."
+msgstr "Tutti i suoi articoli sono già nel negozio."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Create a new product"
+msgstr "Crea un nuovo prodotto"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "It exists nowhere yet. Its item is created in Neoffice at the same time."
+msgstr "Non esiste ancora da nessuna parte. Il suo articolo viene creato in Neoffice contemporaneamente."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Title, price, photos"
+msgstr "Titolo, prezzo, foto"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Tick at least one item."
+msgstr "Selezioni almeno un articolo."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "no photo"
+msgstr "nessuna foto"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "What you ticked is in the shop already."
+msgstr "Quanto selezionato è già nel negozio."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "No product was added"
+msgstr "Nessun prodotto è stato aggiunto"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Not every product was added"
+msgstr "Non tutti i prodotti sono stati aggiunti"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Where does this product come from?"
+msgstr "Da dove proviene questo prodotto?"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "An item you already have keeps its price and its stock."
+msgstr "Un articolo che possiede già mantiene il suo prezzo e la sua giacenza."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Adding your products"
+msgstr "Aggiunta dei suoi prodotti"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "You can close this window, it goes on."
+msgstr "Può chiudere questa finestra, l'operazione prosegue."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "One moment…"
+msgstr "Un momento…"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "It stopped before the end. The products already added are kept: add the others again."
+msgstr "Si è interrotto prima della fine. I prodotti già aggiunti sono conservati: aggiunga di nuovo gli altri."
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgctxt "Button"
+msgid "Later"
+msgstr "Più tardi"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Give a price"
+msgstr "Indica un prezzo"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Open its page"
+msgstr "Apri la sua scheda"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "1 item was not added"
+msgstr "1 articolo non è stato aggiunto"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+#, python-brace-format
+msgid "{0} items were not added"
+msgstr "{0} articoli non sono stati aggiunti"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Many products in an Excel or CSV file?"
+msgstr "Molti prodotti in un file Excel o CSV?"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Import a sheet"
+msgstr "Importa un foglio"
+
+#: dashboard/src/components/neo/AddProductChoice.vue
+msgid "Items already in the shop are not in this list."
+msgstr "Gli articoli già nel negozio non compaiono in questo elenco."
+
+#: dashboard/src/components/neo/TakenItemNote.vue
+msgid "Taken from Neoffice."
+msgstr "Ripreso da Neoffice."
+
+#: dashboard/src/components/neo/TakenItemNote.vue
+msgid "Read its text, then put it online."
+msgstr "Legga il suo testo, poi lo metta online."
+
+#: dashboard/src/components/neo/TakenItemNote.vue
+msgid "Add a photo and a text, then put it online."
+msgstr "Aggiunga una foto e un testo, poi lo metta online."
+
+#: dashboard/src/components/neo/TakenItemNote.vue
+msgid "Take another item"
+msgstr "Prendi un altro articolo"
+
+#: dashboard/src/components/neo/accountRequest.js
+#, python-brace-format
+msgid "refused on {0}"
+msgstr "rifiutata il {0}"
+
+#: dashboard/src/data/addedProducts.js
+msgid "1 item not in the shop yet"
+msgstr "1 articolo non ancora nel negozio"
+
+#: dashboard/src/data/addedProducts.js
+#, python-brace-format
+msgid "{0} items not in the shop yet"
+msgstr "{0} articoli non ancora nel negozio"
+
+#: dashboard/src/data/addedProducts.js
+msgid "Add 1 product"
+msgstr "Aggiungi 1 prodotto"
+
+#: dashboard/src/data/addedProducts.js
+#, python-brace-format
+msgid "Add {0} products"
+msgstr "Aggiungi {0} prodotti"
+
+#: dashboard/src/data/addedProducts.js
+msgid "No product went online"
+msgstr "Nessun prodotto è andato online"
+
+#: dashboard/src/data/addedProducts.js
+msgid "1 product is online"
+msgstr "1 prodotto è online"
+
+#: dashboard/src/data/addedProducts.js
+#, python-brace-format
+msgid "{0} products are online"
+msgstr "{0} prodotti sono online"
+
+#: dashboard/src/data/addedProducts.js
+msgid "1 product added, not online yet"
+msgstr "1 prodotto aggiunto, non ancora online"
+
+#: dashboard/src/data/addedProducts.js
+#, python-brace-format
+msgid "{0} products added, not online yet"
+msgstr "{0} prodotti aggiunti, non ancora online"
+
+#: dashboard/src/data/addedProducts.js
+msgid "1 is ready."
+msgstr "1 è pronto."
+
+#: dashboard/src/data/addedProducts.js
+#, python-brace-format
+msgid "{0} are ready."
+msgstr "{0} sono pronti."
+
+#: dashboard/src/data/addedProducts.js
+msgid "1 needs a price."
+msgstr "1 richiede un prezzo."
+
+#: dashboard/src/data/addedProducts.js
+#, python-brace-format
+msgid "{0} need a price."
+msgstr "{0} richiedono un prezzo."
+
+#: dashboard/src/data/addedProducts.js
+msgid "Put online the one that is ready"
+msgstr "Metti online quello pronto"
+
+#: dashboard/src/data/addedProducts.js
+#, python-brace-format
+msgid "Put online the {0} that are ready"
+msgstr "Metti online i {0} pronti"
+
+# no opinion on purpose
+#: dashboard/src/data/addedProducts.js
+#, fuzzy
+msgctxt "A product of the shop"
+msgid "Online"
+msgstr "Online"
+
+#: dashboard/src/data/addedProducts.js
+msgctxt "A product of the shop"
+msgid "Ready"
+msgstr "Pronto"
+
+#: dashboard/src/data/addedProducts.js
+msgctxt "A product of the shop"
+msgid "To complete"
+msgstr "Da completare"
+
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Put online"
+msgstr "Metti online"
+
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Not online"
+msgstr "Non online"
