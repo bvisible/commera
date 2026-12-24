@@ -611,6 +611,14 @@ class TestTheLink(ResellerCase):
 		self.assertEqual(self.open(path).status_code, 404)
 		self.assertEqual(self.open(f"{path}/file").status_code, 404)
 
+	def test_a_link_given_before_the_brand_says_who_it_is_from(self):
+		frappe.db.set_value(PROFILE, {"customer": self.customer}, "brand_name", None)
+		frappe.db.set_value("Customer", self.customer, "customer_name", "Comptoir du Lac")
+		frappe.clear_document_cache("Customer", self.customer)
+		text = self.open(self.give_link()).get_data(as_text=True)
+		self.assertIn("Comptoir du Lac", text)
+		self.assertNotIn("Your brand", text)
+
 	def test_a_wrong_an_ended_and_a_cut_link_answer_alike(self):
 		path = self.give_link()
 		wrong = self.open(f"{share.ADDRESS}/{'x' * 32}").get_data()
