@@ -6,7 +6,7 @@ import { onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast, useKeyboardShortcut } from 'frappe-ui'
 import { createAdminCaller } from '../data/adminCaller'
-import { canUseNora, isAdmin } from '../data/boot'
+import { b2bQuotesEnabled, canUseNora, isAdmin } from '../data/boot'
 import { openImport } from '../data/importFlow'
 import { NORA_STARTERS, openNora, setDoorLoader } from '../data/nora'
 import { usePluginRun } from '../data/recordPlugins'
@@ -57,7 +57,7 @@ const PLUGINS = pluginCommands().map((command) => ({ ...command, suffix: command
 // What is typed picks the commands: the bar's own filter only sorts the rows the reads answered.
 function matchingCommands(text) {
   const needle = text.trim().toLowerCase()
-  return offeredCommands({ isAdmin, goTo: GO_TO, create: CREATE, appearance: APPEARANCE, settings: SETTINGS, plugins: PLUGINS }).filter((command) =>
+  return offeredCommands({ isAdmin, hasQuotes: b2bQuotesEnabled.value, goTo: GO_TO, create: CREATE, appearance: APPEARANCE, settings: SETTINGS, plugins: PLUGINS }).filter((command) =>
     [command.label, command.suffix ?? '', ...command.keywords].some((word) => word.toLowerCase().includes(needle)),
   )
 }

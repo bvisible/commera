@@ -2,10 +2,9 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt  # //// Neoffice — cint
+from frappe.utils import flt
 
-from commera.shipping.pricing import get_covering_bands  # //// Neoffice
-from commera.shipping.shown_total import judges_as_the_shop_says  # //// Neoffice
+from commera.shipping.shown_total import charges_nothing, judges_as_the_shop_says  # //// Neoffice
 
 
 class StoreShippingRule:
@@ -31,7 +30,7 @@ class StoreShippingRule:
 			shipping_amount = self.shipping_amount
 
 		if doc.currency != doc.company_currency:
-			shipping_amount = flt(shipping_amount / doc.conversion_rate, 2)
+			shipping_amount = flt(shipping_amount / (flt(doc.conversion_rate) or 1.0), 2)
 
 		self.add_shipping_rule_to_tax_table(doc, shipping_amount)
 
@@ -42,8 +41,7 @@ class StoreShippingRule:
 
 	# //// Neoffice — a line ticked « free » charges nothing, whatever amount was left in it: the shop says it is free.
 	def get_shipping_amount_from_rules(self, value):
-		bands = get_covering_bands(self.conditions, flt(value))
-		if bands and cint(bands[0].get("free_shipping")):
+		if charges_nothing(self, flt(value)):
 			return 0.0
 		return super().get_shipping_amount_from_rules(value)
 

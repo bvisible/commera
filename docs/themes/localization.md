@@ -38,7 +38,7 @@ Write each piece of interface text in `_()`:
 <p>{{ _("{0} items").format(count) | e }}</p>
 ```
 
-`_()` reads the translation files of the installed apps, such as `commera/translations/ar.csv`. Put the translations of your theme strings in the translation files of your app. Write each string as one literal inside `_()`, so that Frappe's string extraction finds it. Commera ships Arabic for the starter theme, the SDK, the API, the storefront package and the dashboard. `bench commera check-translations --lang ar` lists the strings that have no Arabic yet.
+`_()` reads the translation files of the installed apps, such as `commera/translations/ar.csv`. Put the translations of your theme strings in the translation files of your app. Write each string as one literal inside `_()`, so that Frappe's string extraction finds it. Commera ships Arabic for the starter theme, the SDK, the API, the storefront package, and the dashboard. `bench commera check-translations --lang ar` lists the strings that have no Arabic yet.
 
 <!-- //// Neoffice — French, German and Italian ship as PO files, not as CSV: Neoffice translates every app of its own that way, and Frappe loads a language's compiled PO after its CSV. -->
 Commera also ships French, German and Italian, as PO files: `commera/locale/fr.po`, `de.po` and `it.po`, from the template `commera/locale/main.pot`. A language is either a CSV or a PO, never both. Every UI string of the storefront, the SDK, the API, the packages and the dashboard has a translation in all four languages: `bench commera check-translations --lang fr` (or `de`, `it`) lists the ones that have none, and the test suite fails on them. A text that another app of the fleet already translates stays untranslated in the PO on purpose and is listed in `commera/locale/keep_empty.txt`: Frappe merges the dictionaries of all apps, so a text of ours would replace the other app's translation on every screen of the site. A word that reads the same in the language (a brand, an acronym) is a `#, fuzzy` entry with the comment `no opinion on purpose`.
@@ -62,7 +62,7 @@ Write every link to a storefront page through `url()`:
 
 - Links to another site.
 - Relative links, such as `details` or `#reviews`.
-- Paths that are not storefront pages: `/api/`, `/assets/`, `/files/`, `/app/` and the like.
+- Paths that are not storefront pages: `/api/`, `/assets/`, `/files/`, `/app/`, and the like.
 
 A `javascript:`, `data:` or `vbscript:` link becomes `#`.
 
@@ -116,13 +116,13 @@ The `commera` SDK object gives store content in the language of the page. You do
 <h1>{{ product.title | e }}</h1>
 ```
 
-These objects come translated: products, product cards, cart lines, collections, menus, pages, the shop and SEO data. The values come from Content Translation records. A field without a translation falls back to `_()` of the source text, then to the source text. <!-- //// Neoffice — the doctype is Content Translation here (upstream drops the prefix, a name another app owns). -->
+These objects come translated: products, product cards, cart lines, collections, menus, pages, the shop, and SEO data. The values come from Content Translation records. A field without a translation falls back to `_()` of the source text, then to the source text. <!-- //// Neoffice — the doctype is Content Translation here (upstream drops the prefix, a name another app owns). -->
 
 `commera.format.product_url(handle)` gives a product link with the language prefix. Do not pass it through `url()` again.
 
-## Money, numbers and dates
+## Money, numbers, and dates
 
-Format money, numbers and dates through `commera.format`. Each function uses the rules of the page language:
+Format money, numbers, and dates through `commera.format`. Each function uses the rules of the page language:
 
 ```jinja
 {{ commera.format.money(product.price, product.currency) }}
@@ -134,13 +134,13 @@ Format money, numbers and dates through `commera.format`. Each function uses the
 | --- | --- |
 | `money(amount, currency=None)` | The amount with the currency symbol. The symbol goes before the amount in a left-to-right language and after it in a right-to-left one. Without `currency`, it uses the store currency. |
 | `number(value, precision=0)` | The number with the digit grouping of the language. |
-| `date(value, style="medium")` | The date in the language. `style` is `short`, `medium`, `long` or `full`. |
+| `date(value, style="medium")` | The date in the language. `style` is `short`, `medium`, `long`, or `full`. |
 
 Do not join a currency symbol and an amount by hand.
 
 ## Right-to-left layout
 
-Arabic, Hebrew, Persian and Urdu read from right to left. For these languages, `localization.language.direction` is `rtl` and the page has `dir="rtl"`. The browser then flips the text and the flow of the layout. Your CSS must flip with it.
+Arabic, Hebrew, Persian, and Urdu read from right to left. For these languages, `localization.language.direction` is `rtl` and the page has `dir="rtl"`. The browser then flips the text and the flow of the layout. Your CSS must flip with it.
 
 Use the logical CSS properties. They follow the direction of the page:
 
@@ -153,7 +153,7 @@ Use the logical CSS properties. They follow the direction of the page:
 | `border-left` | `border-inline-start` |
 | `width`, `max-width` | `inline-size`, `max-inline-size` |
 
-In Tailwind, use the logical classes: `ms-4`, `me-4`, `ps-4`, `pe-4`, `start-0`, `end-0`, `text-start`, `text-end`, `rounded-s` and `border-s`.
+In Tailwind, use the logical classes: `ms-4`, `me-4`, `ps-4`, `pe-4`, `start-0`, `end-0`, `text-start`, `text-end`, `rounded-s`, and `border-s`.
 
 Flip an icon that points in a direction, such as an arrow, with the `rtl:` variant:
 

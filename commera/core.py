@@ -29,9 +29,6 @@ from commera.store_config import get_store_company
 
 COD_PAYMENT_MODE = "COD"
 OTP_EXPIRY_SECONDS = 5 * 60
-# //// Neoffice — codes per address and hour: rotating IP addresses cannot renew the guess budget at will.
-MAX_OTP_SENDS_PER_HOUR = 10
-OTP_SEND_WINDOW_SECONDS = 60 * 60
 DEADLOCK_ATTEMPTS = 3
 ADDRESS_TYPES = ("Billing", "Shipping")
 CHECKOUT_ADDRESS_TITLE_PREFIX = "Shop {} Address - "
@@ -157,16 +154,7 @@ def send_otp(
 ):
 	"""Generate OTP and store it temporarily in Redis"""
 
-	# //// Neoffice — at most MAX_OTP_SENDS_PER_HOUR codes an hour for one address, however many IP addresses ask.
-	sends_key = frappe.cache.make_key(neo_core.get_otp_sends_key(email))
-	sends = frappe.cache.incrby(sends_key, 1)
-	if sends == 1:
-		frappe.cache.expire(sends_key, OTP_SEND_WINDOW_SECONDS)
-	if sends > MAX_OTP_SENDS_PER_HOUR:
-		frappe.throw(
-			_("Too many sign-in codes were requested for this address. Please try again later."),
-			frappe.RateLimitExceededError,
-		)
+	neo_core.count_otp_send(email)  # //// Neoffice — at most ten codes an hour for one address
 
 	otp = generate_otp()
 	cache_key = frappe.cache.make_key(get_otp_key(email, purpose))

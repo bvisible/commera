@@ -183,7 +183,8 @@ def get_kind(has_variants, attributes: list) -> str:
 
 
 def get_option_attribute(kind: str, attributes: list) -> str:
-	if kind in ("plain", "size_only"):
+	# A template marked with variants but no attribute rows has nothing to split options by.
+	if kind in ("plain", "size_only") or not attributes:
 		return DEFAULT_OPTION_ATTRIBUTE
 	if kind in ("colour_size", "colour_only"):
 		return next(attribute for attribute in attributes if is_colour_attribute(attribute))  # //// Neoffice
@@ -467,6 +468,8 @@ def get_entry_option_values(entry: dict) -> list[dict]:
 
 
 def add_product(plan: dict):
+	if not plan["options"]:
+		frappe.throw(_("{0} has no variants with attribute values to import.").format(plan["item_code"]))
 	option_rows_by_option = {
 		option: get_entry_option_values(entry) for option, entry in plan["options"].items()
 	}

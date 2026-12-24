@@ -43,6 +43,7 @@ LISTING = "commera.api.storefront.products.get_products"
 CART = "commera.api.storefront.cart.get_cart"
 CHECKOUT = "commera.api.storefront.checkout.get"  # //// Neoffice
 SIGN_IN = "commera.api.storefront.auth.log_in"
+PAID = "commera.api.payments.confirm_payment"
 # Every page that lists or sells the catalogue, and every text file a crawler reads.
 CATALOGUE_PAGES = ("/", "/products", "/index.md", "/products.md", "/llms.txt", "/llms-full.txt")
 
@@ -726,7 +727,22 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 		with self.assertRaises(frappe.PermissionError):
 			call_api(VISITOR, LISTING)
 		call_api(VISITOR, SIGN_IN)
+		call_api(VISITOR, PAID)
 		call_api(STAFF, LISTING)
+
+	def test_upstreams_guard_leaves_a_shop_in_maintenance_to_ours(self):
+		"""It would refuse a quote, or an order, opened by the link of its e-mail."""
+		by_link = "commera.api.storefront.quotes.get_quote"
+		for closure, refused in (("maintenance", False), ("login", False), ("unpublished", True)):
+			with (
+				self.subTest(closure=closure),
+				patch.object(storefront_access, "get_api_method", return_value=by_link),
+				patch.object(neo_storefront_access, "get_closure", return_value=closure),
+			):
+				if refused:
+					self.assertRaises(frappe.PermissionError, storefront_access.block_private_storefront_api)
+				else:
+					storefront_access.block_private_storefront_api()
 
 	def test_a_shop_in_maintenance_answers_503_but_keeps_signing_in_and_payments_open(self):
 		set_gate(custom_maintenance=1)
@@ -734,6 +750,7 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 			with self.subTest(user=user), self.assertRaises(frappe.SessionStopped):
 				call_api(user, LISTING)
 		call_api(VISITOR, SIGN_IN)
+		call_api(VISITOR, PAID)
 		call_api(VISITOR, "commera.commera_payment_gateways.api.handle_webhook")
 
 	def test_hidden_prices_keep_the_catalogue_but_refuse_a_visitor_a_cart(self):

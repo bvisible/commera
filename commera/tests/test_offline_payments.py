@@ -24,9 +24,12 @@ from commera.checkout.payments import (  # //// Neoffice — moved by upstream
 from commera.commera_b2b import offline, terms
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.discounts.codes import add_code
+from commera.discounts.usage import add_usage
 from commera.notifications import get_order_attachments
 from commera.sdk import account
 from commera.shop_themes.orders_view import build_order_detail_view
+from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 from commera.tests.test_order_refunds import refund_part  # //// Neoffice
@@ -99,7 +102,24 @@ class OfflineCase(IntegrationTestCase):
 			frappe.db.set_value("Customer", self.customer, "commera_b2b_status", "Approved")
 		self.contact_email = self.create_contact(self.customer)
 		self.quotation = self.create_cart_quotation()
+		ignore_erp_rule_options(self)
+		self.give_the_cart_an_address()
 		self.shopper = self.create_shopper_user(self.contact_email)
+
+	def give_the_cart_an_address(self):
+		"""Its buyer's own, in the shop's country: no delivery is ordered without one (checkout/addresses.py)."""
+		address = frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": self.customer,
+				"address_type": "Billing",
+				"address_line1": "1 Test Street",
+				"city": "Test",
+				"country": frappe.get_cached_value("Company", self.quotation.company, "country"),
+				"links": [{"link_doctype": "Customer", "link_name": self.customer}],
+			}
+		).insert(ignore_permissions=True)
+		self.quotation.db_set({"customer_address": address.name, "shipping_address_name": address.name})
 
 	def set_method(self, settings_doctype: str, **values):
 		settings = frappe.get_single(settings_doctype)
@@ -205,6 +225,53 @@ class TestOfflineAudience(OfflineCase):
 
 
 class TestOfflineOrders(OfflineCase):
+	# What upstream asks of a cash order, asked of ours too: its confirmation can be posted without the checkout page.
+	def confirm_after_the_checkout(self, message: str):
+		frappe.set_user(self.shopper)
+		# A refused code is taken off in a commit of its own; a test must not commit its fixtures.
+		with patch.object(frappe.db, "commit"), self.assertRaisesRegex(frappe.ValidationError, message):
+			resolve_checkout_payment(self.quotation.name, TRANSFER)
+		frappe.set_user("Administrator")
+		self.assertFalse(self.submitted_sales_orders(self.quotation.name))
+
+	def open_the_checkout(self):
+		with self.set_user(self.shopper):
+			open_checkout(frappe.get_doc("Quotation", self.quotation.name), TRANSFER)
+
+	def test_no_order_is_placed_without_an_address_of_its_buyer(self):
+		self.open_the_checkout()
+		address = self.quotation.customer_address
+
+		frappe.db.set_value("Address", address, "disabled", 1)
+		self.confirm_after_the_checkout("Enter your address first")
+
+		frappe.db.set_value("Address", address, "disabled", 0)
+		self.quotation.db_set({"customer_address": None, "shipping_address_name": None})
+		self.confirm_after_the_checkout("Enter your address first")
+
+	def test_a_code_used_up_since_the_checkout_is_taken_off_and_said(self):
+		shop_discounts.switch_off_automatic()
+		discount = shop_discounts.create(
+			{
+				"title": f"ZZ Last Use {frappe.generate_hash(length=6)}",
+				"discount_type": "Amount Off Order",
+				"applies_to": "All Products",
+				"value_type": "Fixed Amount",
+				"value": 10,
+				"currency": self.quotation.currency,
+				"usage_limit": 1,
+			}
+		)
+		code = add_code(discount, f"zz{frappe.generate_hash(length=8)}")
+		self.quotation.reload()
+		self.quotation.custom_discount_codes = code
+		self.quotation.save(ignore_permissions=True)
+		self.open_the_checkout()
+
+		add_usage({discount: 10}, {code}, 0)
+
+		self.confirm_after_the_checkout("We removed the code")
+
 	def test_a_transfer_order_waits_on_hold_with_a_payment_request_and_no_invoice(self):
 		result, order = self.check_out(TRANSFER)
 

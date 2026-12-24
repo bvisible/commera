@@ -1,0 +1,37 @@
+{#- //// Neoffice — added file (no upstream equivalent): the PDFs of an order (shop_themes/papers_view.py). `papers`: [{url, label}]. -#}
+{% from "components/macros/icons.html" import icon %}
+
+{# Folded at the foot of the page, on a phone. #}
+{% macro papers_on_a_phone(papers) %}
+{% if papers %}
+<details class="group order-3 rounded-2xl border border-outline-gray-2 bg-surface-base md:hidden" data-order-papers>
+	<summary class="flex list-none items-center gap-4 px-4 py-4 [&::-webkit-details-marker]:hidden">
+		<span class="shrink-0 text-ink-gray-9">{{ icon("download", "size-5") }}</span>
+		<span class="min-w-0 flex-1">
+			<span class="block text-base font-medium text-ink-gray-9">{{ (papers[0].label if (papers | length) == 1 else _("Invoice and delivery note")) | e }}</span>
+			<span class="mt-0.5 block text-sm text-ink-gray-6">PDF</span>
+		</span>
+		<span class="shrink-0 text-ink-gray-9 transition-transform group-open:rotate-90 rtl:rotate-180">{{ icon("right", "size-5") }}</span>
+	</summary>
+	<ul class="border-t border-outline-gray-2 px-4 py-2">
+		{% for paper in papers %}
+		<li><a href="{{ paper.url | e }}" class="flex min-h-11 items-center gap-2 text-base text-ink-gray-9 link"><bdi>{{ paper.label | e }}</bdi>, PDF</a></li>
+		{% endfor %}
+	</ul>
+</details>
+{% endif %}
+{% endmacro %}
+
+{# Buttons under the total. `order_to_pay_url`: the order with its payment slip, for one still to pay. #}
+{% macro papers_under_the_total(papers, order_to_pay_url) %}
+{% if papers or order_to_pay_url %}
+<div class="mt-4 flex flex-col gap-2.5">
+	{% if order_to_pay_url %}
+	<a href="{{ order_to_pay_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small w-full">{{ icon("download", "size-4 shrink-0 text-ink-gray-7") }}<span class="min-w-0 truncate">{{ _("Order with payment slip") }}</span></a>
+	{% endif %}
+	{% for paper in papers %}
+	<a href="{{ paper.url | e }}" class="button-secondary button-small w-full max-md:hidden">{{ icon("download", "size-4 shrink-0 text-ink-gray-7") }}<span class="min-w-0 truncate"><bdi>{{ paper.label | e }}</bdi>, PDF</span></a>
+	{% endfor %}
+</div>
+{% endif %}
+{% endmacro %}

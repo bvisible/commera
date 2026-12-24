@@ -82,7 +82,7 @@ export function collectionRow(collection, push) {
     kind: 'record',
     icon: 'tag',
     title: collection.title,
-    sub: __('{0} products', [collection.count]),
+    sub: collection.count === 1 ? __('1 product') : __('{0} products', [collection.count]),
     run: () => push({ name: 'CollectionDetail', params: { id: collection.name } }),
   }
 }

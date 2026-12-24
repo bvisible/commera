@@ -9,7 +9,7 @@ from commera.b2b import quote_requests
 from commera.b2b.neo_quotes import validate_quotable_lines
 from commera.b2b.neo_settings import is_reseller
 from commera.b2b.settings import get_wholesale_customer
-from commera.cart_stock import get_cart_price
+from commera.cart_stock import get_cart_price, validate_items_listed
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import MAX_LINE_QUANTITY
 from commera.guest import is_guest
 from commera.localization.address_countries import AddressCountries
@@ -51,6 +51,7 @@ def describe(form) -> dict | None:
 def describe_product(item_code: str, qty: int) -> dict | None:
 	"""The product as a line of the cart shows it, without the price the shop does not tell this reader."""
 	try:
+		validate_items_listed([item_code])
 		on_request = validate_quotable_lines([{"item_code": item_code, "qty": qty}])
 	except frappe.ValidationError:
 		frappe.clear_last_message()

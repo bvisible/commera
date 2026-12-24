@@ -1,5 +1,7 @@
 {% from "components/macros/form.html" import field, required_mark, select %}
 {% from "components/macros/icons.html" import icon %}
+{# //// Neoffice — the Swiss address; `set`: the account's form and the quote's page import it from here. #}
+{% from "components/neo/swiss_address.html" import postcode_input, swiss_street as neo_swiss_street %}{% set swiss_street = neo_swiss_street %}
 {# //// Neoffice — who collects an order in store is no address: a browser fills his name without « shipping » or « billing ». #}
 {% macro autofill(kind) -%}{{ kind ~ " " if kind != "collector" }}{%- endmacro %}
 
@@ -101,42 +103,7 @@
 </div>
 {%- endmacro %}
 
-{# //// Neoffice — added macros for the Swiss address: the street (and house number) fields with their GeoAdmin
-suggestions, and the postcode field. `kind` is the checkout's address ("shipping"/"billing"), empty in the account. #}
-{% macro swiss_street(model, geo, kind="", autocomplete="address-line1", house_number=False) -%}
-{% set only = "`" ~ kind ~ "`" if kind else "" %}
-{% set first = "`" ~ kind ~ "`, " if kind else "" %}
-<div class="flex gap-3">
-	<div class="relative min-w-0 flex-1" @click.outside="geo_close({{ only }})" @keydown.escape="geo_close({{ only }})">
-		<label class="flex min-w-0 flex-col gap-2">
-			{# //// Neoffice — our wording of the label, with upstream's required mark. #}
-			<span class="field-label">{{ _("Street") if house_number else _("Street and number") }}{{ required_mark() }}</span>
-			<input type="text" name="address_line1" x-model="{{ model }}.address_line1" @input="geo_input({{ only }})" @keydown.down.prevent="geo_move({{ first }}1)" @keydown.up.prevent="geo_move({{ first }}-1)" @keydown.enter="geo_enter({{ first }}$event)" autocomplete="{{ autocomplete }}" maxlength="240" required role="combobox" aria-autocomplete="list" :aria-expanded="{{ geo }}.open" class="field">
-		</label>
-		<ul x-cloak x-show="{{ geo }}.open" role="listbox" aria-label="{{ _("Suggested addresses") }}" class="absolute start-0 top-full z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-outline-gray-3 bg-surface-base py-1 shadow-lg">
-			<template x-for="(item, index) in {{ geo }}.items" :key="index">
-				<li role="option" :aria-selected="index === {{ geo }}.active" @mousedown.prevent="geo_pick({{ first }}item)" @mouseenter="{{ geo }}.active = index" :class="index === {{ geo }}.active && 'bg-surface-gray-2'" class="cursor-pointer px-3.5 py-2.5 text-md" x-text="item.text"></li>
-			</template>
-		</ul>
-	</div>
-	{% if house_number %}
-	<label class="flex w-28 shrink-0 flex-col gap-2">
-		<span class="field-label">{{ _("House no.") }}</span>
-		<input type="text" name="house_number" x-model="{{ model }}.house_number" maxlength="20" autocomplete="{{ autocomplete | replace('address-line1', 'address-line2') }}" class="field">
-	</label>
-	{% endif %}
-</div>
-{%- endmacro %}
-
-{# //// Neoffice — `swiss`: a Swiss NPA is four digits (localization/street.py). #}
-{% macro postcode_input(kind, swiss=False) -%}
-<label class="flex min-w-0 flex-col gap-2">
-	<span class="field-label"><span x-text="address_format(`{{ kind }}`).postcode_label"></span>{{ required_mark() }}</span>
-	{# //// Neoffice — four digits for a Swiss NPA: numeric keypad, pattern and a hint. #}
-	<input type="text" x-model="forms.{{ kind }}.pincode" autocomplete="{{ kind }} postal-code" {% if swiss %}inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="{{ _("A Swiss postal code (NPA) has four digits.") | e }}"{% else %}maxlength="140"{% endif %} required class="field">
-</label>
-{%- endmacro %}
-
+{# //// Neoffice — `swiss`: the Swiss street search and postcode, drawn by components/neo/swiss_address.html #}
 {% macro address_picker(kind, countries, saved_addresses, other_markets=[], swiss=None) -%}
 {% set address_type_labels = {"Billing": _("Billing"), "Shipping": _("Shipping")} %}
 <div class="flex flex-col gap-3">
@@ -151,7 +118,7 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 					<span dir="auto" class="min-w-0 truncate font-medium">{{ (address.recipient_name or address.street_line or address.address_line1) | e }}</span>
 					{% if address.address_type in address_type_labels %}<span class="shrink-0 text-base text-ink-gray-6">{{ address_type_labels[address.address_type] }}</span>{% endif %}
 				</span>
-				<span class="text-ink-gray-6"><bdi>{{ address.lines | join(", ") }}</bdi></span>{# //// Neoffice — the address as its country writes it: "1003 Lausanne" (localization/street.py) #}
+				<span class="text-ink-gray-6"><bdi>{{ (address.lines or [address.address_line1, address.address_line2, address.city, address.state, address.pincode, address.country]) | select | join(", ") | e }}</bdi></span>{# //// Neoffice — the address as its country writes it: "1003 Lausanne" (localization/street.py) #}
 			</span>
 		</label>
 		{% endfor %}

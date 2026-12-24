@@ -151,6 +151,14 @@ class TestTheTermsAreAPageOfTheShop(TermsCase):
 		self.assertIn("We deliver on Fridays.", context.terms_html)
 		self.assertNotIn("<script", context.terms_html)
 
+	def test_the_checkout_shows_that_text_without_its_script_too(self):
+		self.write(TEXT)  # as an import writes it: a save cleans the text by itself
+		text = terms.get_checkout_terms_text()
+		self.assertIn("We deliver on Fridays.", text)
+		self.assertNotIn("<script", text)
+		self.name_terms(None)
+		self.assertEqual(terms.get_checkout_terms_text(), "")
+
 	def test_the_address_answers_with_the_text_of_the_commera_setting(self):
 		response = self.ask()
 

@@ -145,7 +145,7 @@ const isGiftCard = computed(() => Boolean(product.value?.is_gift_card))
 const isDirty = computed(() => changed.value.length > 0 || Boolean(shopsCard.value?.isDirty) || Boolean(giftCard.value?.isDirty))
 
 const titleError = computed(() =>
-  draft.value?.title.trim() ? titleLengthError(draft.value.title) : __('Enter a title.'),
+  (draft.value?.title ?? '').trim() ? titleLengthError(draft.value.title) : __('Enter a title.'),
 )
 const priceError = computed(() =>
   changed.value.includes('price') && !hasPrice(draft.value.price) ? __('Enter a price above zero.') : '',

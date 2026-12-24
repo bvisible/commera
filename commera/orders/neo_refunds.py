@@ -15,6 +15,16 @@ from commera.orders.status import update_sales_order_ecommerce_status
 from commera.sdk import STORE_ORDER_TYPE
 
 
+# An order is closed by a credit note: it says so, where upstream says it cannot be cancelled while Closed.
+# A second cancel would credit the invoice again.
+def validate_can_cancel(order_doc):
+	if order_doc.docstatus <= 1 and (
+		order_doc.status == "Closed" or order_doc.custom_ecommerce_status == "Cancelled"
+	):
+		frappe.throw(_("Order already closed!"))
+	upstream.validate_can_cancel(order_doc)
+
+
 def cancel_held_order(
 	order_id: str,
 ):  # upstream's cancel_shopper_order, under the order's lock
@@ -26,7 +36,7 @@ def cancel_held_order(
 		if names := sorted({name for name in quotations if name}):
 			frappe.db.get_values("Quotation", {"name": ["in", names]}, "name", for_update=True)
 		order_doc = frappe.get_doc("Sales Order", order_id, for_update=True)
-		upstream.validate_can_cancel(order_doc)
+		validate_can_cancel(order_doc)
 		# money that may be this order's is tied first, or the cancel could leave it unpaid.
 		refunds.require_no_loose_money(order_doc)
 		# upstream refuses an invoice shared with another order and cancels the invoices. Here an
@@ -183,7 +193,7 @@ def ask_the_provider_for_a_cancel(order_doc, money: tuple) -> tuple:
 	with latest_committed_reads():
 		gateway_requests = upstream.lock_receipt_gateway_requests(order_doc.name)
 		locked = frappe.get_doc("Sales Order", order_doc.name, for_update=True)
-		upstream.validate_can_cancel(locked)
+		validate_can_cancel(locked)
 	return provider_refund, locked, gateway_requests
 
 

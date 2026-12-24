@@ -62,7 +62,7 @@
 				<label class="block">
 					<span class="field-label">{{ _("Country") }}{{ required_mark() }}</span>
 					{% call select('name="country" x-model="form.country" required autocomplete="country-name"', "mt-2") %}
-					{% for country in countries %}<option value="{{ country.name | e }}">{{ country.title }}</option>{% endfor %}
+					{% for country in countries %}<option value="{{ country.name | e }}">{{ country.title | e }}</option>{% endfor %}
 					{% endcall %}
 				</label>
 				<label class="block">

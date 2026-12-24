@@ -16,6 +16,7 @@ import { __ } from '../../data/translation'
 import { useSettingsTab } from '../../data/useSettingsTab'
 import { customerRoute } from '../../ia/routes'
 import { settings } from '../../ia/settings'
+import { createWriteQueue } from '../../utils/sequence'
 
 const ACCOUNT = 'on_account'
 
@@ -57,10 +58,12 @@ const saveSettings = useAdminAction('wholesale.save_wholesale_settings')
 const saveApi = useAdminAction('partner_api.save_partner_api_settings')
 const addGroup = useAdminAction('wholesale.add_wholesale_group')
 
+// The settings share one request, so their writes wait their turn: a second one would abort the first.
+const queueWrite = createWriteQueue()
 async function run(key, action, params) {
   busy.value = key
   try {
-    const answer = await action.submit(params)
+    const answer = await queueWrite(() => action.submit(params))
     if (!answer) return
     if (answer.groups) page.value = answer
     else await request.reload()
@@ -69,7 +72,7 @@ async function run(key, action, params) {
   } catch {
     // useAdminAction has already said why.
   } finally {
-    busy.value = ''
+    if (busy.value === key) busy.value = ''
   }
 }
 

@@ -66,7 +66,7 @@
 					</div>
 					<p x-show="missing_option" data-template="{{ _('Choose {0} first.') }}" x-text="$el.dataset.template.replace('{0}', variant_options.map((option) => option.name).join(' / '))" class="card-error" role="alert"></p>
 					<p x-show="error || failure" x-text="error || failure" class="card-error" role="alert"></p>
-					<p x-show="variant?.available && available_quantity != null && at_stock_limit && !stock?.counted" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', available_quantity)" class="choice-note"></p>
+					<p x-show="variant?.available && available_quantity != null && at_stock_limit && (quantity_left === 0 || !stock?.counted)" aria-live="polite" data-template="{{ _('Only {0} left') }}" data-all-in-cart="{{ _('All available stock is already in your cart.') }}" x-text="quantity_left === 0 ? $el.dataset.allInCart : $el.dataset.template.replace('{0}', Math.floor(available_quantity))" class="choice-note"></p>
 					<p x-show="at_line_limit" aria-live="polite" class="choice-note">{{ _("You can add at most {0} of an item.").format(get_max_line_quantity()) }}</p>
 					<p x-show="closed && is_awaited" role="status" class="choice-note">{{ _("We will send you an email as soon as it is back.") }}</p>
 					<p class="choice-more"><a :href="product_url({ handle })" class="link">{{ _("See the whole page of the product") }}</a></p>

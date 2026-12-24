@@ -3,9 +3,9 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, flt
+from frappe.utils import cint, cstr, flt
 
-from commera.compat import make_delivery_return  # //// Neoffice — see make_return_note
+from commera.compat import make_delivery_note_return
 from commera.core import latest_committed_reads, system_user_session
 from commera.order_access import is_shoppers_order
 from commera.orders import (
@@ -35,20 +35,14 @@ def return_items(sales_order_id: str, items: list | str) -> dict:
 	# //// Neoffice — `allocate_return` is upstream's own check, shared with a buyer's request (return_requests.py)
 	allocations = neo_returns.allocate_return(sales_order_id, items)
 	with system_user_session():
-		# //// Neoffice — Frappe 15 has no `frappe.get_docs`: the notes are locked by their rows, then ERPNext maps each.
-		originals = frappe.db.get_values(
-			"Delivery Note",
-			{"name": ["in", list(allocations)], "docstatus": 1, "is_return": 0},
-			"name",
-			order_by="name asc",
-			pluck=True,
-			for_update=True,
-		)
-		if len(originals) != len(allocations):
+		# One by one, as Frappe 16 has no frappe.get_docs. Sorted, so two requests lock in the same order.
+		originals = [frappe.get_doc("Delivery Note", name, for_update=True) for name in sorted(allocations)]
+		if any(original.docstatus != 1 or original.is_return for original in originals):
 			frappe.throw(_("This item cannot be returned online. Contact the store."))
 		for original in originals:
-			# //// Neoffice — see make_return_note
-			make_return_note(original, allocations[original]).insert(ignore_permissions=True)
+			make_return_note(original, allocations[original.name], sales_order_id).insert(
+				ignore_permissions=True
+			)
 	return {"success": True}
 
 
@@ -114,22 +108,99 @@ def eligible_quantities(rows):
 	return {code: sum(qty for _, qty in lines) for code, lines in remaining_lines(rows).items()}
 
 
-# //// Neoffice — ERPNext's own return mapping keeps the unit, the batch and the serials of each line; upstream
-# copies the delivery note by hand. Which lines, and how many of each, is upstream's (`allocations`).
-def make_return_note(delivery_note: str, allocated: dict):
-	return_note = make_delivery_return(delivery_note)
-	return_note.items = [row for row in return_note.items if row.dn_detail in allocated]
-	for index, row in enumerate(return_note.items, start=1):
-		line = allocated[row.dn_detail]
-		row.idx = index
-		row.qty = -flt(line["qty"])
-		row.custom_reason_for_return = line.get("reason")
-		row.custom_return_remarks = line.get("comment")
-	return return_note
+RETURN_CLEARED_FIELDS = (
+	"custom_fulfilment_status",
+	"custom_fulfilment_on_hold",
+	"custom_hold_reason",
+	"custom_hold_note",
+	"custom_held_at",
+	"custom_tracking_carrier",
+	"custom_tracking_number",
+	"custom_tracking_url",
+	"custom_fulfilled_at",
+	"custom_delivered_at",
+	"custom_label_printed_at",
+	"custom_tracking_ref",
+	"custom_pickup_ref",
+	"custom_label_url",
+)
+
+
+def make_return_note(original_dn, item_map: dict, sales_order_id):
+	"""ERPNext's mapper negates the order discount; the shopper's return refunds no shipping or COD charge."""
+	return_dn = make_delivery_note_return(original_dn.name)
+	kept = []
+	for item in return_dn.items:
+		meta = item_map.get(item.dn_detail)
+		if meta is None or str(item.against_sales_order) != str(sales_order_id):
+			continue
+		# //// Neoffice — upstream checks it again against the whole line: allocate_return did, then split it over the parcels.
+		item.qty = -flt(meta["qty"])
+		item.stock_qty = flt(item.qty) * (flt(item.conversion_factor) or 1)
+		item.custom_reason_for_return = meta.get("reason")
+		item.custom_return_remarks = meta.get("comment")
+		kept.append(item)
+	keep_returned_items(return_dn, kept)
+	strip_cart_charges(return_dn)
+	# //// Neoffice — not share_order_discount: a gift card, kept with the discounts, may have paid the delivery too.
+	neo_returns.share_the_discount(return_dn, original_dn)
+	for field in RETURN_CLEARED_FIELDS:
+		if return_dn.meta.has_field(field):
+			return_dn.set(field, None)
+	return_dn.run_method("calculate_taxes_and_totals")
+	return return_dn
+
+
+def keep_returned_items(return_dn, kept: list):
+	"""Drop unreturned lines and the bundle parts that belong to them."""
+	new_idx = {item.idx: position for position, item in enumerate(kept, start=1)}
+	packed = [row for row in return_dn.get("packed_items") or [] if row.parent_detail_docname in new_idx]
+	for row in packed:
+		row.parent_detail_docname = new_idx[row.parent_detail_docname]
+	for position, item in enumerate(kept, start=1):
+		item.idx = position
+	return_dn.set("items", kept)
+	return_dn.set("packed_items", packed)
+
+
+def strip_cart_charges(return_dn):
+	"""As on credit notes: fixed charges (shipping, COD, and fees) are not refunded with the goods."""
+	charges = {row.idx for row in return_dn.taxes if row.charge_type == "Actual"}
+	# A tax worked out on a charge row keeps that row, at zero, so its reference still holds.
+	referenced = {cint(row.row_id) for row in return_dn.taxes if row.idx not in charges and row.row_id}
+	taxes = []
+	for row in return_dn.taxes:
+		if row.idx in charges and row.idx not in referenced:
+			continue
+		if row.idx in charges:
+			row.tax_amount = 0
+			row.set_by_shipping_rule = 0
+		taxes.append(row)
+	positions = {row.idx: position for position, row in enumerate(taxes, start=1)}
+	for row in taxes:
+		row.idx = positions[row.idx]
+		if row.row_id:
+			row.row_id = str(positions[cint(row.row_id)])
+	return_dn.set("taxes", taxes)
+	return_dn.shipping_rule = None
+
+
+def share_order_discount(return_dn, original_dn):
+	"""ERPNext reverses the whole order discount; a partial return takes its lines' share.
+	A Commera code discount is shared out on validate instead."""
+	if not flt(original_dn.discount_amount) or flt(original_dn.get("custom_code_order_discount")):
+		return
+	return_dn.run_method("calculate_taxes_and_totals")
+	share = abs(flt(return_dn.total)) / flt(original_dn.total) if flt(original_dn.total) else 0
+	return_dn.additional_discount_percentage = 0
+	return_dn.discount_amount = -flt(
+		flt(original_dn.discount_amount) * share, return_dn.precision("discount_amount")
+	)
 
 
 def get_return_qty(delivered_item, requested_qty) -> float:
-	if requested_qty in (None, ""):
+	# //// Neoffice — a line comes back whole even when it is 1.5 m: upstream wants a whole number of what it cut out.
+	if requested_qty in (None, "") or flt(requested_qty) == flt(delivered_item.qty):
 		return flt(delivered_item.qty)
 	if not 0 < flt(requested_qty) <= flt(delivered_item.qty) or not flt(requested_qty).is_integer():
 		frappe.throw(

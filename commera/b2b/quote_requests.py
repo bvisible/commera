@@ -14,7 +14,6 @@ from commera.b2b.quote_emails import send_requested
 from commera.b2b.quote_party import COMPANY_FIELD, get_account, get_requester
 from commera.b2b.quote_settings import EVERYONE, NOBODY, WHOLESALE, get_announced_answer, get_requesters
 from commera.b2b.settings import get_wholesale_customer
-from commera.cart_stock import MAX_CART_LINES
 from commera.core import system_user_session
 from commera.guest import is_guest
 from commera.localization.address_states import normalize_phone
@@ -96,8 +95,6 @@ def submit_request(
 
 	if not may_request():
 		raise frappe.PermissionError
-	if lines and len(lines) > MAX_CART_LINES:
-		frappe.throw(_("A cart holds at most {0} lines.").format(MAX_CART_LINES))
 	contact = check_contact(contact or {})
 	if attachment:
 		check_file(*attachment)

@@ -43,7 +43,7 @@ const EMPTY_TABS = {
   shipped: { title: __('Nothing on its way'), description: __('Orders that have left your store show up here.') },
   //// Neoffice
   returns: { title: __('No return to handle'), description: __('Orders whose buyer asks to send items back show up here.') },
-  closed: { title: __('No closed orders'), description: __('Delivered, returned and cancelled orders show up here.') },
+  closed: { title: __('No closed orders'), description: __('Delivered, returned, and cancelled orders show up here.') },
 }
 
 const FILTER_FIELDS = [

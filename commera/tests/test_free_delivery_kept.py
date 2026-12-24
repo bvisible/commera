@@ -351,9 +351,8 @@ class TestThePromisedSumIsEnough(ShopWithRules):
 
 		self.assertIs(get_covering_band([below, free], 92.5), free)
 		self.assertIs(get_covering_band([below, free], 92.49), below)
-		self.assertIs(
-			get_covering_band([below, frappe._dict(free, shipping_amount=4, free_shipping=0)], 92.5), below
-		)
+		cheaper = frappe._dict(free, shipping_amount=4, free_shipping=0)
+		self.assertIs(get_covering_band([below, cheaper], 92.5), cheaper)
 
 	def test_a_sum_that_ends_a_line_and_starts_the_free_one_is_free(self):
 		"""« 0 to 100: 9 » then « from 100: nothing », as a merchant types them in the ERP."""

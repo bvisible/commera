@@ -18,6 +18,7 @@ import { __ } from '../data/translation'
 import { useResourceList } from '../data/useResourceList'
 import { ia } from '../ia/store'
 import { labelTabs } from '../utils/listHelpers'
+import { createWriteQueue } from '../utils/sequence'
 
 const TABS = [
   { label: __('To answer', null, 'Views of the questions'), value: 'to_answer', counted: true },
@@ -86,6 +87,8 @@ function close() {
 }
 
 const showAction = useAdminAction('questions.set_on_product_page', { quiet: true })
+// Switches on different rows share one request, so their writes wait their turn: a second one would abort the first.
+const queueWrite = createWriteQueue()
 const flipped = reactive({})
 const pending = ref('')
 watch(
@@ -98,12 +101,12 @@ async function toggleShown(item) {
   flipped[item.name] = shown
   pending.value = item.name
   try {
-    await showAction.submit({ name: item.name, shown: shown ? 1 : 0 })
+    await queueWrite(() => showAction.submit({ name: item.name, shown: shown ? 1 : 0 }))
   } catch (error) {
     flipped[item.name] = !shown
     toast.error(errorMessage(error))
   } finally {
-    pending.value = ''
+    if (pending.value === item.name) pending.value = ''
   }
 }
 </script>

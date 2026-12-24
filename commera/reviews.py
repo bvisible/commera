@@ -6,6 +6,8 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Avg, Count
 from frappe.utils.data import cint, flt
 
+from commera.storefront_access import get_store_name
+
 PAGE_LENGTH = 10
 MAX_PAGE_LENGTH = 50
 
@@ -67,8 +69,9 @@ def get_own_review(variant: str) -> dict | None:
 def get_reviews(variant: str, start: int = 0, page_length: int = PAGE_LENGTH) -> dict:
 	"""Published reviews for the storefront, plus the summary, histogram and the session's own
 	review/write state. One query per concern; reviewer names are batched, never fetched per row."""
-	start_int = cint(start)
-	limit_int = min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH)
+	# A negative LIMIT or OFFSET is a SQL error, so clamp both.
+	start_int = max(0, cint(start))
+	limit_int = min(max(1, cint(page_length) or PAGE_LENGTH), MAX_PAGE_LENGTH)
 
 	def _build():
 		if not frappe.db.exists("Style Attribute Variant", variant):
@@ -81,19 +84,19 @@ def get_reviews(variant: str, start: int = 0, page_length: int = PAGE_LENGTH) ->
 		)
 
 		review_rows = _fetch_published_review_rows(variant, limit_int, start_int) if total else []
+		# Guests read this, so a reply names the store and an unnamed reviewer stays anonymous.
+		store_name = get_store_name()
 		reviews = [
 			{
 				"name": row.name,
-				# //// Neoffice — a visitor reads these names: never an email address, whoever wrote or answered.
-				# Upstream shows the owner's login (an email) when the reviewer has no full name.
-				"reviewer": row.reviewer_name or _("A customer"),
+				"reviewer": row.reviewer_name or _("Customer"),
 				"rating": cint(row.rating),
 				"review_title": row.review_title,
 				"comment": row.comment,
 				"verified_purchase": bool(cint(row.verified_purchase)),
 				"seller_reply": row.seller_reply,
 				"replied_on": row.replied_on,
-				"replied_by": row.replier_name,  # //// Neoffice — the replier's full name, never a login
+				"replied_by": (store_name or _("Store")) if row.seller_reply else None,
 				"creation": row.creation,
 			}
 			for row in review_rows
@@ -132,17 +135,11 @@ def get_reviews(variant: str, start: int = 0, page_length: int = PAGE_LENGTH) ->
 def _fetch_published_review_rows(variant: str, limit: int, offset: int) -> list:
 	product_review = frappe.qb.DocType("Product Review")
 	user = frappe.qb.DocType("User")
-	# //// Neoffice — the reply's author is shown by full name, never by login (an email): join the User row
-	# of `replied_by` too, and no longer select `owner` / `replied_by` (a visitor must not read them).
-	replier = frappe.qb.DocType("User", alias="replier")
 	return (
 		frappe.qb.from_(product_review)
 		.left_join(user)
 		.on(user.name == product_review.owner)
-		.left_join(replier)  # //// Neoffice
-		.on(replier.name == product_review.replied_by)
 		.select(
-			# //// Neoffice — `owner` and `replied_by` are no longer selected: a visitor must not read them.
 			product_review.name,
 			product_review.rating,
 			product_review.review_title,
@@ -152,7 +149,6 @@ def _fetch_published_review_rows(variant: str, limit: int, offset: int) -> list:
 			product_review.replied_on,
 			product_review.creation,
 			user.full_name.as_("reviewer_name"),
-			replier.full_name.as_("replier_name"),  # //// Neoffice
 		)
 		.where(product_review.variant == variant)
 		.where(product_review.is_published == 1)

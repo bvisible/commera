@@ -13,7 +13,7 @@ from commera.abandoned_checkout.tracker import (
 	find_recent_order_for_checkout,
 	set_checkout_recovered,
 )
-from commera.cart_stock import get_cart_price
+from commera.cart_stock import get_cart_prices
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
 from commera.discounts.shop_discount import (
 	DiscountCodeError,  # //// Neoffice — the Commera Discount doctype is deleted: a shop discount is a Pricing Rule or a Coupon Code (shop_discount.py)
@@ -21,6 +21,7 @@ from commera.discounts.shop_discount import (
 from commera.guest import is_guest
 from commera.localization import StorefrontLanguages, url
 from commera.localization.market_prices import MarketPrices
+from commera.localization.markets import StorefrontMarkets
 from commera.message_rules import refused_elsewhere  # //// Neoffice
 from commera.order_access import get_order_email_origin
 from commera.sdk.lines import LineProducts
@@ -160,16 +161,17 @@ def get_live_recovery_items(checkout) -> tuple[list[dict], float, str]:
 	for row in checkout.lines:
 		if cint(row.qty) > 0:
 			requested_quantities[row.item_code] = requested_quantities.get(row.item_code, 0) + cint(row.qty)
+	prices = get_checkout_prices(checkout)
+	currency = prices.currency
 	if not requested_quantities:
-		return [], 0.0, checkout.currency or MarketPrices.current().currency
+		return [], 0.0, currency
 
-	live_lines = get_sellable_recovery_lines(requested_quantities)
+	live_lines = get_sellable_recovery_lines(requested_quantities, prices)
 	if not live_lines:
-		return [], 0.0, checkout.currency or MarketPrices.current().currency
+		return [], 0.0, currency
 
 	item_codes = [line["item_code"] for line in live_lines]
 	images = get_item_images(item_codes)
-	currency = checkout.currency or MarketPrices.current().currency
 	items = []
 	total = 0.0
 	for line in live_lines:
@@ -193,6 +195,12 @@ def get_live_recovery_items(checkout) -> tuple[list[dict], float, str]:
 			}
 		)
 	return items, total, currency
+
+
+def get_checkout_prices(checkout) -> MarketPrices:
+	"""The prices of the market the shopper checked out in, else the primary market's once it is gone."""
+	markets = StorefrontMarkets.load(include_hidden=True)
+	return MarketPrices.of(markets.find(checkout.get("market")) or markets.primary)
 
 
 def get_suppression_reason(
@@ -314,7 +322,9 @@ def resolve_language_code(language: str | None) -> str:
 	return resolved.code.lower()
 
 
-def get_sellable_recovery_lines(requested_quantities: dict[str, int]) -> list[dict]:
+def get_sellable_recovery_lines(
+	requested_quantities: dict[str, int], prices: MarketPrices | None = None
+) -> list[dict]:
 	if not requested_quantities:
 		return []
 	color_size_item = frappe.qb.DocType("Color Size Item")
@@ -341,7 +351,7 @@ def get_sellable_recovery_lines(requested_quantities: dict[str, int]) -> list[di
 	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
 	stock_by_code = get_available_stocks(list(row_by_code), warehouse)
 	products = LineProducts(list(row_by_code))
-	prices = MarketPrices.current()
+	price_by_code = get_cart_prices(list(row_by_code), prices or MarketPrices.current())
 
 	lines = []
 	for item_code, requested_qty in requested_quantities.items():
@@ -352,7 +362,7 @@ def get_sellable_recovery_lines(requested_quantities: dict[str, int]) -> list[di
 		in_stock_qty = requested_qty if stock_detail.get("unlimited") else cint(stock_detail.get("stock_qty"))
 		if in_stock_qty < 1:
 			continue
-		default_price, price = get_cart_price(item_code, prices)
+		default_price, price = price_by_code[item_code]
 		if price is None:
 			continue
 		lines.append(

@@ -33,11 +33,14 @@ def get_guest_cart_token() -> str | None:
 	if (token := request.headers.get(CART_TOKEN_HEADER)) and STOREFRONT_API_PATH.match(request.path):
 		validate_cart_token(token)
 		return token
+	# A malformed cookie is no cart: ignore it, so a fresh token replaces it.
+	cookie = request.cookies.get(GUEST_CART_COOKIE)
 	# //// Neoffice — a visitor's first call gets its cart token only in the response: the lines a call adds one
 	# after the other (the quick order) must all go to that cart, not each to a cart of its own.
-	return request.cookies.get(GUEST_CART_COOKIE) or get_issued_guest_cart_token(request)
+	return cookie if cookie and CART_TOKEN_PATTERN.fullmatch(cookie) else get_issued_guest_cart_token(request)
 
 
+# //// Neoffice — added function, see get_guest_cart_token.
 def get_issued_guest_cart_token(request) -> str | None:
 	"""The token issued earlier in this very request, which the browser sends back only from the next one."""
 	issued = getattr(frappe.local, "issued_guest_cart", None)
@@ -57,8 +60,14 @@ def get_guest_cart_key() -> str | None:
 def set_guest_cart_cookie(token: str | None = None) -> str:
 	"""Keep the given or the browser's cart token, or issue one, and return the key the cart is stored under."""
 	token = token or get_guest_cart_token() or frappe.generate_hash(length=32)
+	request = getattr(frappe.local, "request", None)
 	frappe.local.cookie_manager.set_cookie(
-		GUEST_CART_COOKIE, token, max_age=GUEST_CART_COOKIE_MAX_AGE, httponly=True, samesite="Lax"
+		GUEST_CART_COOKIE,
+		token,
+		max_age=GUEST_CART_COOKIE_MAX_AGE,
+		httponly=True,
+		samesite="Lax",
+		secure=bool(request and request.is_secure),
 	)
 	# //// Neoffice — remembered for the rest of this request (see get_guest_cart_token).
 	frappe.local.issued_guest_cart = (getattr(frappe.local, "request", None), token)

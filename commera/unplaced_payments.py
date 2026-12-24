@@ -106,18 +106,13 @@ def report_paid_cart_without_order(payment_request, docstatus: int | None):
 
 @in_team_language()
 def get_spent_elsewhere(quotation) -> str | None:
-	"""Why this cart's card, points or code can no longer pay what it priced: another cart spent it since.
-	Each is read under a lock kept until the order is placed, so a second payment waits for the first."""
+	"""Why this cart's card or points can no longer pay what it priced: another cart spent them since. Each is read under
+	a lock kept until the order is placed, so a second payment waits for the first. A code used up since is upstream's
+	to settle: the order is placed, keeps its discount and says so to the staff (discounts/usage.note_exceeded_limits)."""
 	from commera.commera_loyalty.orders import get_card_shortfall
 	from commera.commera_loyalty.points_orders import get_points_shortfall
-	from commera.discounts.selection import get_discount_codes
-	from commera.webshop_catalog.coupons import get_used_up_reason
 
-	if reason := get_card_shortfall(quotation) or get_points_shortfall(quotation):
-		return reason
-	return next(
-		filter(None, (get_used_up_reason(code, True) for code in get_discount_codes(quotation))), None
-	)
+	return get_card_shortfall(quotation) or get_points_shortfall(quotation)
 
 
 def report_unplaced_payment(

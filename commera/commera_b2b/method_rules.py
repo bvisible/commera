@@ -323,18 +323,20 @@ def price_with_method(quotation, method: str | None, plan=None):
 	return priced
 
 
-def carry_method_fee(quotation, priced):
-	"""A sent quote keeps its lines and totals: it carries the percentage, and its order gets the rows."""
+def carry_method_fee(quotation, priced) -> dict:
+	"""A sent quote keeps its lines and totals: it carries the percentage, and its order gets the rows. Set in memory and
+	returned to be written once no earlier payment can settle: one that does was charged with the former percentage."""
 	engine = fee_engine()
 	if not engine or not quotation.meta.has_field(engine.DOCUMENT_PERCENT_FIELD):
-		return
+		return {}
 	percent = flt(priced.get(engine.DOCUMENT_PERCENT_FIELD))
 	if not percent and not flt(quotation.get(engine.DOCUMENT_PERCENT_FIELD)):
-		return
+		return {}
 	values = {engine.DOCUMENT_PERCENT_FIELD: percent}
 	if quotation.meta.has_field(THEME_FEE_FIELD):
 		values[THEME_FEE_FIELD] = cint(bool(percent))
-	quotation.db_set(values, update_modified=False)
+	quotation.update(values)
+	return values
 
 
 def get_quote_total_with_fee(quotation) -> float:
@@ -455,16 +457,22 @@ def get_installment_plans(quotation) -> list[dict]:
 
 def choose_installment_plan(quotation, method: str | None, plan_id: str | None):
 	"""The plan the buyer picked for `method`, checked and kept on the cart or quote; none clears the earlier one."""
-	row = None
-	if plan_id:
-		if method != ACCOUNT:
-			refuse(_("Instalments are for paying on an invoice."), quotation)
-		row = find_plan(get_method_settings(ACCOUNT), plan_id)
-		if not row:
-			refuse(_("This installment plan does not exist any more. Choose another."), quotation)
-		if not is_in_bounds(row, get_total_without_fee(quotation)):
-			refuse(_("This installment plan does not apply to an order of this amount."), quotation)
+	row = check_installment_plan(quotation, method, plan_id)
 	remember_installment_plan(quotation, row)
+	return row
+
+
+def check_installment_plan(quotation, method: str | None, plan_id: str | None):
+	"""The plan the buyer picked for `method`, refused when it does not hold."""
+	if not plan_id:
+		return None
+	if method != ACCOUNT:
+		refuse(_("Instalments are for paying on an invoice."), quotation)
+	row = find_plan(get_method_settings(ACCOUNT), plan_id)
+	if not row:
+		refuse(_("This installment plan does not exist any more. Choose another."), quotation)
+	if not is_in_bounds(row, get_total_without_fee(quotation)):
+		refuse(_("This installment plan does not apply to an order of this amount."), quotation)
 	return row
 
 

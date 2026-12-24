@@ -29,9 +29,10 @@ from commera.utils import get_store_company
 NOTHING = {"free_delivery_above": None, "free_delivery_shortfall": 0}
 
 
-def get_free_from(rule) -> float | None:
-	"""The total before tax from which this rule charges nothing any more; None when it never does, or always does."""
-	bands = list(read_bands(rule))
+def get_free_from(rule, option: str | None = None) -> float | None:
+	"""The total before tax from which this rule charges nothing any more, by the bands it keeps for `option` when one is
+	named; None when it never does, or always does."""
+	bands = list(read_bands(rule, option))
 	starts = [low for low, _high, charge, unconditional in bands if not charge and unconditional and low > 0]
 	if not starts:
 		return None
@@ -67,8 +68,11 @@ def get_delivery_country(doc, company: str) -> str | None:
 
 
 def get_lowest_start(buyer, company: str, country: str | None) -> float | None:
-	"""The lowest sum before tax that frees a delivery for this buyer."""
-	starts = [get_free_from(rule) for rule in get_rules(buyer, company, country)]
+	"""The lowest sum before tax that frees a delivery for this buyer, whichever option they are offered it by."""
+	options = [None, *(service["name"] for service in keep_offered(buyer, get_enabled_services()))]
+	starts = [
+		get_free_from(rule, option) for rule in get_rules(buyer, company, country) for option in options
+	]
 	return min(filter(None, starts), default=None)
 
 

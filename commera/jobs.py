@@ -1,82 +1,49 @@
 import frappe
-from frappe.utils import add_to_date, now_datetime  # //// Neoffice — get_url comes from commera.shop
+from frappe.utils import add_to_date, flt, get_url, now_datetime
 
 from commera import shop  # //// Neoffice — the shop a shopper asked in
 from commera.analytics import carts as cart_records  # //// Neoffice — see delete_old_draft_quotations
 from commera.commera_swiss_payments.bridge import get_paid_after_closing  # //// Neoffice
 from commera.localization import StorefrontLanguages
 from commera.notifications import get_back_in_stock_context, is_customer_email_enabled, send_customer_email
+from commera.plugin_events import get_transaction_batch
+from commera.utils import get_available_stocks
 from commera.webshop_catalog import restock  # //// Neoffice
 from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
 
+RESTOCK_VOUCHER_TYPES = ("Stock Entry", "Purchase Receipt", "Stock Reconciliation")
+RESTOCKED_ITEMS_FLAG = "commera_restocked_items"
+
 
 def send_product_back_in_stock_email(doc, method):
+	if doc.is_cancelled or doc.voucher_type not in RESTOCK_VOUCHER_TYPES or not adds_stock(doc):
+		return
 	ecommerce_warehouse = frappe.get_cached_value(
 		"Commera Settings", "Commera Settings", "ecommerce_warehouse"
 	)
-	# //// Neoffice — any warehouse of the store's group; the voucher is read for the one that moved.
+	# //// Neoffice — any warehouse of the store's group.
 	if doc.warehouse not in get_store_warehouses(ecommerce_warehouse):
 		return
-	# The jobs read the voucher, which a worker sees only after this transaction commits.
-	if doc.voucher_type == "Stock Entry":
-		frappe.enqueue(
-			send_product_in_stock_email_stock_entry,
-			enqueue_after_commit=True,
-			doc=doc,
-			warehouse=doc.warehouse,  # //// Neoffice
-		)
-
-	if doc.voucher_type == "Purchase Receipt":
-		frappe.enqueue(
-			send_product_in_stock_email_purchase_receipt,
-			enqueue_after_commit=True,
-			doc=doc,
-			warehouse=doc.warehouse,  # //// Neoffice
-		)
-
-	if doc.voucher_type == "Stock Reconciliation":
-		frappe.enqueue(
-			send_product_in_stock_email_stock_reconciliation,
-			enqueue_after_commit=True,
-			doc=doc,
-			warehouse=doc.warehouse,  # //// Neoffice
-		)
+	get_transaction_batch(RESTOCKED_ITEMS_FLAG, set, enqueue_restocked_items).add(doc.item_code)
 
 
-def read_voucher(doctype: str, name: str):
-	"""//// Neoffice — None once it is deleted: it brought nothing back, and upstream's job failed on it."""
-	return frappe.get_doc(doctype, name) if frappe.db.exists(doctype, name) else None
+def adds_stock(entry) -> bool:
+	# ERPNext inserts a reconciliation entry with no actual_qty and the counted stock as its balance.
+	if entry.voucher_type == "Stock Reconciliation" and entry.get("qty_after_transaction") is not None:
+		return flt(entry.qty_after_transaction) > 0
+	return flt(entry.actual_qty) > 0
 
 
-def send_product_in_stock_email_stock_entry(doc, warehouse):
-	voucher = read_voucher("Stock Entry", doc.voucher_no)  # //// Neoffice
-
-	if not voucher or not voucher.stock_entry_type == "Material Receipt":
-		return
-
-	for item in voucher.items:
-		if not item.t_warehouse == warehouse:
-			continue
-		notify_users_if_item_in_stock(item.item_code)
+def enqueue_restocked_items():
+	# One job for the whole transaction: a voucher writes one ledger entry for each of its rows.
+	item_codes = frappe.local.flags.pop(RESTOCKED_ITEMS_FLAG, None)
+	if item_codes:
+		frappe.enqueue(notify_restocked_items, item_codes=sorted(item_codes))
 
 
-def send_product_in_stock_email_purchase_receipt(doc, warehouse):
-	voucher = read_voucher("Purchase Receipt", doc.voucher_no)  # //// Neoffice
-
-	if not voucher or not voucher.set_warehouse == warehouse:
-		return
-
-	for item in voucher.items:
-		notify_users_if_item_in_stock(item.item_code)
-
-
-def send_product_in_stock_email_stock_reconciliation(doc, warehouse):
-	voucher = read_voucher("Stock Reconciliation", doc.voucher_no)  # //// Neoffice
-
-	for item in voucher.items if voucher else ():
-		if not item.warehouse == warehouse:
-			continue
-		notify_users_if_item_in_stock(item.item_code)
+def notify_restocked_items(item_codes: list[str]):
+	for item_code in item_codes:
+		notify_users_if_item_in_stock(item_code)
 
 
 def notify_users_if_item_in_stock(item_code):
@@ -95,7 +62,7 @@ def notify_users_if_item_in_stock(item_code):
 		color_size_item[0],
 		fields=["route", "is_published", "display_name"],
 	)
-	if not style_attribute_variant.is_published:
+	if not style_attribute_variant.is_published or not is_in_stock(item_code):
 		return
 	user_subscriptions = frappe.get_all(
 		"OOS Notify Subscription",
@@ -103,9 +70,6 @@ def notify_users_if_item_in_stock(item_code):
 		pluck="user",
 	)
 	if not user_subscriptions:
-		return
-	# //// Neoffice — a stock count can also empty the shelf, and a receipt be owed to other orders.
-	if not restock.is_back(item_code):
 		return
 	shops = restock.get_shops(item_code)  # //// Neoffice — the shop each one asked in
 
@@ -155,6 +119,11 @@ def notify_users_if_item_in_stock(item_code):
 				reference_doctype="OOS Notify Subscription",
 				reference_name=user,
 			)
+
+
+def is_in_stock(item_code: str) -> bool:
+	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
+	return bool(get_available_stocks([item_code], warehouse).get(item_code, {}).get("in_stock"))
 
 
 def claim_oos_subscription(item_code: str, user: str) -> bool:

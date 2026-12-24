@@ -333,6 +333,7 @@ doc_events = {
 			"commera.refunds.refuse_shipping_a_refunded_order",
 			"commera.doc_events.neo_delivery_note.before_submit",  # one credit note per return
 		],
+		"on_submit": "commera.doc_events.neo_delivery_note.on_submit",  # the buyer's request, the Swiss Post label
 		"before_cancel": "commera.doc_events.neo_delivery_note.before_cancel",  # its credit note first
 		"on_cancel": "commera.doc_events.neo_delivery_note.on_cancel",  # the buyer's return request
 	},
@@ -715,8 +716,6 @@ before_tests = ["commera.install_neoffice_test_shop.before_tests"]
 
 # Ours that run before upstream's own.
 RUN_FIRST = {
-	# Upstream assigns after_request twice in hooks.py: the second list drops this handler of the first.
-	"after_request": ["commera.search.engine_cache.close_search_engine"],
 	"auth_hooks": [
 		"commera.neo_plugin_events.refuse_plugin_user_request",  # nobody calls as the plugins' account
 		# A closed shop, hidden prices or quote mode refuse a visitor on the API too.

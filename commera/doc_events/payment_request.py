@@ -77,7 +77,7 @@ def on_payment_request_update(doc, method=None):
 		place = place_order
 
 	quotation = frappe.get_doc("Quotation", doc.ref_docname)
-	# //// Neoffice — money taken for another amount, or for a card, points or a code spent since (a cart only:
+	# //// Neoffice — money taken for another amount, or for a card or points spent since (a cart only:
 	# a quote's price was agreed): flagged, not retried in silence. Upstream raises on a mismatch.
 	spent_elsewhere = None if is_quote else get_spent_elsewhere(quotation)
 	if reason := get_amount_mismatch(quotation, doc) or spent_elsewhere:

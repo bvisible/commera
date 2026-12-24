@@ -18,7 +18,7 @@
 {% macro page_url(number) %}{{ invoices_url }}?page={{ number }}{% endmacro %}
 
 {% macro state_pill(state) %}
-<span class="{{ state_classes.get(state.key, 'bg-surface-gray-2 text-ink-gray-8') }} inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap">{{ state.label }}</span>
+<span class="{{ state_classes.get(state.key, 'bg-surface-gray-2 text-ink-gray-8') }} inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap">{{ state.label | e }}</span>
 {%- endmacro %}
 
 {% macro amount(invoice) %}
@@ -64,13 +64,13 @@
 			{% for invoice in view.invoices %}
 			<tr class="border-t border-outline-gray-2" data-invoice="{{ invoice.name | e }}">
 				<th scope="row" class="px-5 py-3.5 text-start font-medium text-ink-gray-9"><bdi>{{ invoice.name | e }}</bdi></th>
-				<td class="px-3 py-3.5 whitespace-nowrap">{{ invoice.date }}</td>
+				<td class="px-3 py-3.5 whitespace-nowrap">{{ invoice.date | e }}</td>
 				<td class="px-3 py-3.5">
 					{% if invoice.subject and invoice.subject.url %}
 					<a href="{{ invoice.subject.url | e }}" class="underline decoration-outline-gray-4 underline-offset-4 hover:decoration-current"><bdi>{{ invoice.subject.label | e }}</bdi></a>
 					{% elif invoice.subject %}<bdi>{{ invoice.subject.label | e }}</bdi>{% endif %}
 				</td>
-				<td class="px-3 py-3.5">{{ state_pill(invoice.state) }}{% if invoice.is_overdue %}<span class="mt-1 block text-xs whitespace-nowrap text-ink-gray-6">{{ _("due on {0}").format(invoice.due_by) }}</span>{% endif %}</td>
+				<td class="px-3 py-3.5">{{ state_pill(invoice.state) }}{% if invoice.is_overdue %}<span class="mt-1 block text-xs whitespace-nowrap text-ink-gray-6">{{ _("due on {0}").format(invoice.due_by) | e }}</span>{% endif %}</td>
 				<td class="px-3 py-3.5 text-end font-medium text-ink-gray-9">{{ amount(invoice) }}{{ remaining(invoice) }}</td>
 				<td class="px-5 py-3.5">
 					<div class="flex items-center justify-end gap-2">
@@ -94,7 +94,7 @@
 		<div class="mt-2 flex min-h-11 items-center justify-between gap-3">
 			<p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-ink-gray-7">
 				{{ state_pill(invoice.state) }}
-				<span>{% if invoice.is_overdue %}{{ _("due on {0}").format(invoice.due_by) }}{% elif invoice.due_by %}{{ _("before {0}").format(invoice.due_by) }}{% else %}{{ invoice.short_date }}{% endif %}</span>
+				<span>{% if invoice.is_overdue %}{{ _("due on {0}").format(invoice.due_by) | e }}{% elif invoice.due_by %}{{ _("before {0}").format(invoice.due_by) | e }}{% else %}{{ invoice.short_date | e }}{% endif %}</span>
 			</p>
 			<span class="flex shrink-0 items-center gap-1">
 				{{ pay_button(invoice) }}

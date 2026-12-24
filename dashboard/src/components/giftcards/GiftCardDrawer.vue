@@ -16,6 +16,7 @@ import { bareMoney, count, fullMoney, longDate, shortDateTime } from '../../data
 import { CARD_SOURCES, DAY_FORMAT, cardShare, cardState, cardsApi, cardsChanged } from '../../data/giftCards'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
+import { createWriteQueue } from '../../utils/sequence'
 
 const props = defineProps({ cardRef: { type: String, required: true } })
 const open = defineModel('open', { type: Boolean, required: true })
@@ -33,10 +34,13 @@ function show(data) {
 watch(() => request.data, (data) => data && show(data), { immediate: true })
 
 const busy = ref('')
+// The day and the customer share one request, so their writes wait their turn: a second one would abort the first.
+const queueWrite = createWriteQueue()
 async function act(key, method, params, done) {
   busy.value = key
-  const { data } = await cardsApi.attempt(method, { ref: props.cardRef, ...params })
-  busy.value = ''
+  const asked = { ref: props.cardRef, ...params }
+  const { data } = await queueWrite(() => cardsApi.attempt(method, asked))
+  if (busy.value === key) busy.value = ''
   if (!data) return card.value && show(card.value)
   if (data.moves) {
     show(data)

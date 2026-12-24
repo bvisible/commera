@@ -28,7 +28,7 @@ from commera.checkout_state import (
 	save_cart_quotation,
 	validate_checkout_version,
 )
-from commera.core import get_existing_party_ref, get_party
+from commera.core import get_existing_party_ref, get_party, retry_on_deadlock
 from commera.localization.market_prices import MarketPrices  # //// Neoffice
 from commera.sdk.cart import get_open_cart_quotation
 
@@ -142,6 +142,7 @@ def get_buyer_quote(quote_name: str) -> dict:
 # //// Neoffice — allow_guest: the link of the quote's e-mail pays it (`key`), checked by load_buyer_quote
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=60, seconds=3600, user_based=True)
+@retry_on_deadlock
 @keep_refused_right  # //// Neoffice — a sale refused for a right only the desk has was lost without a trace
 def start_quote_payment(
 	quote_name: str,
@@ -176,7 +177,7 @@ def start_quote_payment(
 @rate_limit(limit=30, seconds=3600, user_based=True)
 # //// Neoffice — permission-check: ok the quote's own customer, or the key of its email
 def decline_quote(quote_name: str, reason: str | None = None, key: str | None = None) -> dict:
-	quotation, _ = load_buyer_quote(quote_name, for_update=True, key=key)  # //// Neoffice — key
+	quotation, _ = load_buyer_quote(quote_name, key=key)  # //// Neoffice — key
 	# //// Neoffice — a withdrawn buyer still reads their quote (load_buyer_quote); acting on it stays closed.
 	if not may_act(quotation):
 		raise frappe.PermissionError

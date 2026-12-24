@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The goods that come back on a Delivery Note: what ERPNext credits itself is not credited twice, and the latest balance of
-the invoice is read first."""
+the invoice is read first. Everything here runs beside upstream's delivery_note.py."""
 
 import frappe
 from frappe.utils import cint, flt
@@ -9,7 +9,9 @@ from commera.discounts.neo_pricing import get_code_part
 from commera.doc_events import delivery_note as upstream
 from commera.orders import picking, return_requests
 from commera.orders.serials import take_only_serials
-from commera.refunds import get_account_total
+from commera.refunds import get_account_total, settle
+
+RETURN_REMARK_PREFIX = "Goods returned with "  # then the return note: see before_cancel
 
 
 def before_submit(delivery_note, method=None):
@@ -21,9 +23,21 @@ def before_submit(delivery_note, method=None):
 		picking.refuse_unanswered_stamp(delivery_note.name)
 	if not delivery_note.is_return or not delivery_note.get("issue_credit_note"):
 		return
-	order_lines = [item.so_detail for item in delivery_note.items]
-	if all(order_lines) and upstream.get_invoiced_lines(order_lines):
+	# Upstream credits the shop's own orders only: any other sale keeps the box, or nobody would credit its goods.
+	store_orders = upstream.get_store_orders(delivery_note)
+	if not all(item.so_detail and item.against_sales_order in store_orders for item in delivery_note.items):
+		return
+	if upstream.get_invoiced_lines([item.so_detail for item in delivery_note.items]):
 		delivery_note.issue_credit_note = 0
+
+
+def on_submit(delivery_note, method=None):
+	"""After upstream's, which has written the credit note of a return (neoffice_hooks.py)."""
+	if delivery_note.is_return:
+		written = get_credit_notes_written(delivery_note)
+		return_requests.follow_return_note(delivery_note, credit_notes=written)
+	else:
+		picking.leave_with_label(delivery_note.name)
 
 
 # The credit note took these goods off what the buyer owes: a return cancelled alone left the invoice lowered
@@ -49,7 +63,7 @@ def get_credit_notes_written(return_note) -> list[str]:
 		.distinct()
 		.where(line.so_detail.isin([item.so_detail for item in return_note.items if item.so_detail] or [""]))
 		.where((credit.docstatus == 1) & (credit.is_return == 1))
-		.where(credit.remarks == f"{upstream.RETURN_REMARK_PREFIX}{return_note.name}")
+		.where(credit.remarks == f"{RETURN_REMARK_PREFIX}{return_note.name}")
 		.orderby(credit.name)
 	).run(pluck=True)
 
@@ -62,21 +76,38 @@ def on_cancel(delivery_note, method=None):
 
 # A return that also takes back goods sold without an order keeps ERPNext's own credit note
 # (before_submit), which holds the lines of the order too: they were credited a second time here.
-def get_lines_credited_by_erpnext(return_note, so_details: set) -> set:
+def leave_out_credited_lines(return_note, items: list) -> list:
+	if not items or not return_note.get("issue_credit_note"):
+		return items
 	credit = frappe.qb.DocType("Sales Invoice")
 	line = frappe.qb.DocType("Sales Invoice Item")
-	return set(
+	credited = set(
 		frappe.qb.from_(line)
 		.join(credit)
 		.on(credit.name == line.parent)
 		.select(line.so_detail)
 		.distinct()
-		.where(line.so_detail.isin(list(so_details)))
+		.where(line.so_detail.isin(list({item.so_detail for item in items})))
 		.where(line.delivery_note == return_note.name)
 		.where(credit.is_return == 1)
 		.where(credit.docstatus == 1)
 		.run(pluck=True)
 	)
+	return [item for item in items if item.so_detail not in credited]
+
+
+def complete_the_amounts(credit_note, invoice, return_note: str | None):
+	"""What a credit note of ours has beyond upstream's, before it is saved."""
+	leave_the_delivery_discount(credit_note, invoice)
+	take_off_the_invoice(credit_note, invoice)
+	if return_note:
+		credit_note.remarks = f"{RETURN_REMARK_PREFIX}{return_note}"  # see before_cancel
+
+
+def settle_with_the_invoice(credit_note):
+	"""The part a partly paid invoice still asks is taken off by the note."""
+	settle(credit_note.return_against, credit_note.name)
+	return credit_note
 
 
 # Upstream leaves the credit note with a balance of its own beside an invoice that still asks for the
@@ -99,7 +130,8 @@ def require_the_latest_balance(invoice):
 		frappe.throw(frappe._("The balance changed. Refresh the order and check its payments."))
 
 
-# Cut out of save_credit_note, unchanged: orders/desk_returns.py makes its credit note with it.
+# Upstream's own count in save_credit_note, for orders/desk_returns.py, which makes its credit note itself: a change
+# there is made here too.
 def count_the_goods_alone(credit_note, invoice, delivery=()):
 	"""The amounts of a credit note whose lines are chosen: no shipping, and its share of the order's discount.
 	`delivery`: its rows the merchant gives back too (orders/returned_delivery.py)."""
@@ -110,7 +142,11 @@ def count_the_goods_alone(credit_note, invoice, delivery=()):
 		tax.idx = index
 
 	credit_note.calculate_taxes_and_totals()
-	if flt(invoice.discount_amount) and not flt(invoice.get("custom_code_order_discount")):
+	if (
+		flt(invoice.discount_amount)
+		and flt(invoice.total) > 0
+		and not flt(invoice.get("custom_code_order_discount"))
+	):
 		share = abs(flt(credit_note.total)) / flt(invoice.total)
 		credit_note.additional_discount_percentage = 0
 		credit_note.discount_amount = -flt(
@@ -122,15 +158,17 @@ def count_the_goods_alone(credit_note, invoice, delivery=()):
 
 # A gift card, a discount of the invoice, pays the delivery too, which is not credited: ERPNext
 # refused the return. With a code too, it put the whole card on the first article that came back.
+# A return note (orders/neo_returns.py) shares its parcel's discount the same way.
 def leave_the_delivery_discount(credit_note, invoice, with_delivery=False):
 	code = flt(invoice.get("custom_code_order_discount"))
 	discount = flt(invoice.discount_amount) - code
 	if discount <= 0 or not flt(invoice.total):
 		return
 	filters = {"return_against": invoice.name, "is_return": 1, "docstatus": 1}
-	# grand_total, loyalty_amount: what went back already, for a delivery given back too.
-	fields = ["total", "discount_amount", "custom_code_order_discount", "grand_total", "loyalty_amount"]
-	earlier = frappe.get_all("Sales Invoice", filters=filters, fields=fields)
+	fields = ["total", "discount_amount", "custom_code_order_discount"]
+	if with_delivery:
+		fields += ["grand_total", "loyalty_amount"]  # what went back already
+	earlier = frappe.get_all(credit_note.doctype, filters=filters, fields=fields)
 	share = abs(flt(credit_note.total)) / flt(invoice.total)
 	left = discount - sum(abs(row.discount_amount) - abs(row.custom_code_order_discount) for row in earlier)
 	is_last = abs(credit_note.total) + sum(abs(row.total) for row in earlier) >= flt(invoice.total) - 0.005

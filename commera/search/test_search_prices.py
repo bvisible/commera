@@ -599,3 +599,30 @@ class TestUnpricedSearchFallback(SearchPriceTestCase):
 
 	def cards_qb(self, names):
 		return utils.get_product_list_qb(product_list=names)
+
+
+class TestSearchIndexFreshness(SearchPriceTestCase):
+	def test_renaming_a_product_drops_its_old_name(self):
+		doc = frappe.get_doc(PRODUCT, self.other)
+		with patch("commera.search.sync.frappe.enqueue") as enqueue:
+			sync.after_rename(doc, "after_rename", self.other, f"{self.other}-renamed")
+		jobs = [(call.args[0], call.kwargs["name"]) for call in enqueue.call_args_list]
+		self.assertIn(("commera.search.sync.remove_doc", self.other), jobs)
+
+		frappe.db.delete(PRODUCT, self.other)
+		sync.remove_doc(PRODUCT, self.other)
+		self.assertNotIn(self.other, self.engine.typeahead(TOKEN, 10)["product_names"])
+
+	def test_the_first_upsert_on_a_fresh_site_builds_the_index(self):
+		SqliteProductSearch().drop_index()
+		clear_search_engine()
+		self.assertFalse(self.engine.index_exists())
+
+		with patch("commera.search.sqlite_product_search.frappe.enqueue") as enqueue:
+			sync.upsert_doc(PRODUCT, self.mixed)
+
+		# Patching an absent index does nothing: the upsert queues the full build instead.
+		self.assertEqual(enqueue.call_args.args, (sqlite_product_search.CORE_BUILD_INDEX,))
+
+	# //// Neoffice — upstream proves here that a wholesale buyer's typeahead skips the index, which holds retail prices.
+	# //// Ours reads it at the buyer's own prices (search/engine_limits.py): test_search_references.py proves that.

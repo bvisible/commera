@@ -9,12 +9,12 @@
 {% block uncontained_body %}
 <section x-data='twint_payment({{ twint_page_config | tojson }})' class="section-x pt-6 md:pt-10"><div class="mx-auto flex max-w-md flex-col items-center gap-6 text-center">
 	<h1 class="page-title">{{ _("Pay with TWINT") }}</h1>
-	<p class="tabular text-3xl">{{ amount_label }}</p>
+	<p class="tabular text-3xl">{{ amount_label | e }}</p>
 
 	<div x-show="status === 'waiting'" class="flex w-full flex-col items-center gap-6">
 		<div class="twint-qr rounded-2xl p-4">{{ payment.qr_svg | safe }}</div>
 		<p class="text-p-md text-ink-gray-6">{{ _("Scan this code with your TWINT app.") }}</p>
-		<p class="text-p-md text-ink-gray-6">{{ _("Or enter this code in the app:") }} <strong class="tabular text-ink-gray-9">{{ payment.pairing_token }}</strong></p>
+		<p class="text-p-md text-ink-gray-6">{{ _("Or enter this code in the app:") }} <strong class="tabular text-ink-gray-9">{{ payment.pairing_token | e }}</strong></p>
 		<a x-cloak x-show="android_link" :href="android_link" class="button-primary">{{ _("Open the TWINT app") }}</a>
 		<div x-cloak x-show="is_ios" class="flex w-full flex-col gap-3">
 			<p class="text-p-md text-ink-gray-6">{{ _("Open the TWINT app of your bank:") }}</p>

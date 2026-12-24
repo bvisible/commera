@@ -1,0 +1,27 @@
+{#- //// Neoffice — added file (no upstream equivalent): the head of a parcel: where it is, its four steps, its tracking.
+From pages/account/orders/detail.html: pkg, v, order. -#}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/parcel.html" import parcel_steps %}
+{% from "components/neo/order_due.html" import due_box with context %}
+<div class="flex items-start justify-between gap-3">
+	<div class="min-w-0">
+		{# Named by where it is; its number only when there are several. #}
+		<h2 class="text-lg font-medium text-ink-gray-9">{{ (pkg.headline or pkg.title) | e }}</h2>
+		{% if pkg.all_returned or pkg.held or (v.packages | length) > 1 or v.unfulfilled_items %}
+		<p class="mt-0.5 text-sm text-ink-gray-6">{{ pkg.title | e }} · {{ (pkg.subtitle if (pkg.all_returned or pkg.held) else pkg.item_count_label) | e }}</p>
+		{% endif %}
+	</div>
+	{% if pkg.show_track_cta %}
+	<a href="{{ pkg.tracking.url | e }}" target="_blank" rel="noopener noreferrer" class="button-secondary button-small shrink-0 whitespace-nowrap">{{ icon("external", "size-4 text-ink-gray-7") }}{{ _("Tracking", context="Shop order") }}</a>
+	{% endif %}
+</div>
+{% if v.parcel_tells and v.payment_summary.cod_due_amount > 0 %}<div class="mt-3">{{ due_box(_("Pay on delivery"), v.payment_summary.cod_due_amount, order.currency) }}</div>{% endif %}
+{% if pkg.steps %}<div class="mt-4">{{ parcel_steps(pkg.steps) }}</div>{% endif %}
+
+{% if pkg.tracking %}
+<button type="button" data-copy-value="{{ pkg.tracking.number | e }}" data-copy-label="{{ _('Tracking number copied') | e }}" @click="copy_text('awb-{{ pkg.no | e }}', $el.dataset.copyValue, $el.dataset.copyLabel)" class="mt-3 inline-flex min-h-9 max-w-full items-center gap-1.5 text-start text-sm text-ink-gray-6 hover:text-ink-gray-9" aria-label="{{ _('Copy tracking number {0}').format(pkg.tracking.number) | e }}">
+	<span class="min-w-0 [overflow-wrap:anywhere]"><bdi>{{ pkg.tracking.courier | e }}</bdi> · <bdi class="tabular">{{ pkg.tracking.number | e }}</bdi></span>
+	<span x-show="copied_key !== 'awb-{{ pkg.no | e }}'" class="shrink-0">{{ icon("copy", "size-3.5") }}</span>
+	<span x-cloak x-show="copied_key === 'awb-{{ pkg.no | e }}'" class="shrink-0 text-ink-green-8">{{ icon("check", "size-3.5") }}</span>
+</button>
+{% endif %}

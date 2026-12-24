@@ -10,6 +10,7 @@ from frappe.utils import cint, cstr, flt
 from frappe.utils.background_jobs import get_job_status
 from rq.job import JobStatus
 
+from commera.core import latest_committed_reads
 from commera.orders.invoicing import invoice_cod_order
 from commera.plugin_events import (
 	STORE_ORDER_TYPE,
@@ -88,34 +89,34 @@ def queue_ecommerce_status_update(sales_order_name):
 def update_sales_order_ecommerce_status(sales_order_name):
 	# Locked first, before any other read: two recomputes then run one after the other, and the second
 	# sees what the first committed instead of writing back a status derived from older documents.
-	order = frappe.db.get_value(
-		"Sales Order",
-		sales_order_name,
-		["docstatus", "custom_ecommerce_status", "order_type", "modified", "status"],  # //// Neoffice
-		as_dict=True,
-		for_update=True,
-	)
-	if not order:
-		return
+	with latest_committed_reads():
+		order = frappe.db.get_value(
+			"Sales Order",
+			sales_order_name,
+			["docstatus", "custom_ecommerce_status", "order_type", "modified"],
+			as_dict=True,
+			for_update=True,
+		)
+		if not order:
+			return
 
-	from commera.refunds import is_closed_by_credit_note  # //// Neoffice — refunds imports this module
+		from commera.refunds import is_closed_by_credit_note  # //// Neoffice — refunds imports this module
 
-	# //// Neoffice — an invoiced order is cancelled by a credit note, then closed (commera/refunds.py): the
-	# //// order stays submitted, so only that closing tells it from one that was closed some other way.
-	if order.status == "Closed" and is_closed_by_credit_note(sales_order_name):
-		new_status = "Cancelled"
-	elif order.docstatus == 2:
-		new_status = "Cancelled"
-	elif order.docstatus == 0:
-		new_status = "Waiting for Approval"
-	else:
-		new_status = get_fulfilment_status(sales_order_name)
+		# //// Neoffice — an invoiced order is undone by a credit note, then closed: it stays submitted.
+		if order.docstatus == 2 or is_closed_by_credit_note(sales_order_name):
+			new_status = "Cancelled"
+		elif order.docstatus == 0:
+			new_status = "Waiting for Approval"
+		else:
+			new_status = get_fulfilment_status(sales_order_name)
 
-	# Writing an unchanged status would bump modified and fail the next save from an open form.
-	if new_status != order.custom_ecommerce_status:
-		frappe.db.set_value("Sales Order", sales_order_name, "custom_ecommerce_status", new_status)
-		if order.order_type == STORE_ORDER_TYPE:
-			fire_status_events(sales_order_name, new_status, order.modified)
+		# Writing an unchanged status would bump modified and fail the next save from an open form.
+		changed = new_status != order.custom_ecommerce_status
+		if changed:
+			frappe.db.set_value("Sales Order", sales_order_name, "custom_ecommerce_status", new_status)
+
+	if changed and order.order_type == STORE_ORDER_TYPE:
+		fire_status_events(sales_order_name, new_status, order.modified)
 
 	if new_status == "Delivered":
 		invoice_cod_order(sales_order_name)

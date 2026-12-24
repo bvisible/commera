@@ -97,13 +97,13 @@
 	<aside class="order-first rounded-2xl bg-surface-gray-1 p-5 lg:order-none" aria-label="{{ _('Invoice') }}">
 		<h2 class="mb-4 text-2xl font-medium"><bdi>{{ invoice.name | e }}</bdi></h2>
 		<dl class="flex flex-col gap-2.5 text-md">
-			{{ line(_("Date"), invoice.date) }}
+			{{ line(_("Date"), invoice.date | e) }}
 			{% if invoice.is_overdue %}
 			<div x-show="invoice.is_payable" class="flex justify-between gap-3 font-medium text-ink-red-8" data-overdue>
 				<dt class="min-w-0">{{ _("Overdue since") }}</dt>
-				<dd class="tabular shrink-0 whitespace-nowrap">{{ invoice.due_by }}</dd>
+				<dd class="tabular shrink-0 whitespace-nowrap">{{ invoice.due_by | e }}</dd>
 			</div>
-			{% elif invoice.due_by and invoice.is_payable %}{{ line(_("To pay by"), invoice.due_by) }}{% endif %}
+			{% elif invoice.due_by and invoice.is_payable %}{{ line(_("To pay by"), invoice.due_by | e) }}{% endif %}
 			{{ line(_("Total"), commera.format.money_html(invoice.total, invoice.currency)) }}
 			<div x-cloak x-show="invoice.paid > 0" class="flex justify-between gap-3">
 				<dt class="min-w-0 text-ink-gray-6">{{ _("Already paid") }}</dt>

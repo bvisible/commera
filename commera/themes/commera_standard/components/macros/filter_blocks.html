@@ -10,13 +10,17 @@
 {%- endif %}
 {%- endmacro %}
 
-{% macro facet_rows(key, values, selected, swatches, outside=false) %}
-{% for facet in values %}
-<label data-facet-row data-facet-text="{{ (facet.label or facet.value) | lower | e }}" class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">
+{#- The boxes of one filter: `group` is `{key, label, options, kind}` (neo_option_filters.py). As upstream, a value that would find nothing stays, greyed out, unless it is ticked. -#}
+{% macro facet_rows(group, selected, swatches, outside=false) %}
+{% set ticked_values = selected[group.key] or [] %}
+{% for facet in group.options %}
+{% set is_ticked = facet.value in ticked_values %}
+{% set is_empty = not facet.count and not is_ticked %}
+<label data-facet-row data-facet-text="{{ (facet.label or facet.value) | lower | e }}" class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md {{ 'cursor-not-allowed opacity-45' if is_empty else 'text-ink-gray-8 hover:bg-surface-gray-3' }}">
 	{#- A value with a quote or an ampersand (a tag, a brand) broke the attribute: written out escaped. #}
-	<input type="checkbox" name="{{ key }}" value="{{ facet.value | e }}" {{ "checked" if facet.value in selected[key] }}{% if outside %} form="listing-filters"{% endif %} class="size-4 shrink-0">
-	{#- A colour is seen before it is read: the swatch's image or flat colour, as on the product page (swatches: pages/products/list.py). #}
-	{% if key == "colors" %}{% set swatch = (swatches or {}).get(facet.value) %}{% if swatch and swatch.image %}{{ image(swatch.image, "", 64, "size-4 shrink-0 rounded-full object-cover") }}{% elif swatch %}{{ colour_dot(swatch.color, "size-4") }}{% endif %}{% endif %}
+	<input type="checkbox" name="{{ group.key | e }}" value="{{ facet.value | e }}" {{ "checked" if is_ticked }}{{ "disabled" if is_empty }}{% if outside %} form="listing-filters"{% endif %} class="size-4 shrink-0">
+	{#- A colour is seen before it is read: the swatch's image or flat colour, as on the product page (swatches: shop_themes/neo_listing.py). #}
+	{% if group.key == "colors" or group.kind == "Colour" %}{% set swatch = (swatches or {}).get(facet.value) %}{% if swatch and swatch.image %}{{ image(swatch.image, "", 64, "size-4 shrink-0 rounded-full object-cover") }}{% elif swatch %}{{ colour_dot(swatch.color, "size-4") }}{% endif %}{% endif %}
 	<span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><bdi>{{ (facet.label or facet.value) | e }}</bdi></span>
 	<span class="tabular shrink-0 text-base text-ink-gray-6">{{ facet.count }}</span>
 </label>

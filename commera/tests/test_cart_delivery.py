@@ -67,7 +67,11 @@ class TestThePricesOfferedToACart(UnitTestCase):
 			patch.object(cart_delivery, "get_enabled_services", return_value=[]),
 			patch.object(cart_delivery, "keep_offered", return_value=list(services)),
 			patch.object(cart_delivery, "get_offered_rules", return_value=list(rules)),
-			patch.object(cart_delivery, "get_shipping_rule", return_value=store_rule),
+			patch.object(
+				cart_delivery,
+				"get_shipping_rule",
+				side_effect=lambda _name, country: None if country == "Elsewhere" else store_rule,
+			),
 			patch.object(cart_delivery, "get_store_shipping_rule", return_value=None),
 			patch.object(cart_delivery, "is_offline_provider", side_effect=lambda name: name == "Own"),
 			patch.object(cart_delivery, "price_rule", side_effect=lambda rule, doc: rule.price),
@@ -105,6 +109,9 @@ class TestThePricesOfferedToACart(UnitTestCase):
 		)
 
 		self.assertEqual(self.read([own], store_rule=rule), [18])
+		# In a country the rule does not list, the option costs its own charge, as at the checkout.
+		with patch.object(cart_delivery, "get_delivery_country", return_value="Elsewhere"):
+			self.assertEqual(self.read([own], store_rule=rule), [12])
 
 	def test_a_carriers_live_price_is_left_to_the_checkout(self):
 		live = {"name": "Live", "provider": "Carrier", "backup_charge": 12}

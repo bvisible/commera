@@ -19,9 +19,9 @@ const settle = async () => { await Promise.resolve(); await Vue.nextTick() }
 const textOf = (node) => node.text + node.children.map(textOf).join('')
 const __ = (text, values = []) => text.replace(/\{(\d+)\}/g, (_match, index) => values?.[index])
 
-function open(name, data, props, phone = false) {
+function open(name, data, props, phone = false, error = null) {
   const asked = []
-  const request = Vue.reactive({ data, loading: false, error: null })
+  const request = Vue.reactive({ data, loading: false, error, reload: () => asked.push('again') })
   const useAdminRead = (path, { params }) => {
     Vue.watchEffect(() => asked.push({ path, ...params() }))
     return request
@@ -32,10 +32,10 @@ function open(name, data, props, phone = false) {
     Skeleton: box('skeleton'), BarChart: box('chart'),
     List: box('list'), ListCell: box('cell'), ListHeader: box('header'), ListHeaderCell: box('head'),
     ListRow: box('row'), ListRows: rowsOf, ListSkeleton: box('skeleton'),
-    EmptyState: { props: ['title'], render() { return Vue.h('empty', this.title) } },
+    EmptyState: { props: ['title', 'description'], render() { return Vue.h('empty', [this.title, this.description, this.$slots.default?.()]) } },
     Thumb: box('thumb'), ShopFilter: box('shops'),
     ia: { density: 44 }, severalShops: Vue.ref(false), useIsMobile: () => Vue.ref(phone),
-    useAdminRead, reportParams, changeSince, hasValues, __,
+    useAdminRead, reportParams, changeSince, hasValues, __, errorMessage: (error) => error.message,
     count: String, money: (amount) => `CHF ${amount}`, shortDate: String, productRoute: (product) => `/products/${product}`,
   })
   const state = Vue.reactive(props)
@@ -128,4 +128,16 @@ test('on a phone what the narrow table leaves out is under the name and under th
   assert.match(view.text(), /12 × Glass, Carafe and 2 more/)
   assert.match(view.text(), /2026-12-22/)
   view.unmount()
+})
+
+test('a read that failed says so and is tried again: never an empty period nor zeros', () => {
+  for (const [name, said] of [['BestSellers', 'The best sellers could not be loaded'], ['CartReport', 'The carts could not be loaded']]) {
+    const view = open(name, null, { range: 'Last 7 days', shop: '' }, false, new Error('No network'))
+    assert.match(view.text(), new RegExp(`${said}No network`))
+    assert.doesNotMatch(view.text(), /in this period|CHF/)
+    assert.equal(view.find('chart') ?? view.find('list'), undefined)
+    view.find('button').props.onClick()
+    assert.equal(view.asked.at(-1), 'again')
+    view.unmount()
+  }
 })

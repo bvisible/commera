@@ -6,6 +6,7 @@ from unittest.mock import patch
 import frappe
 from bwh_payments_core.connectors.stripe.stub import StubStripeClient
 from erpnext.controllers.accounts_controller import get_taxes_and_charges
+from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
@@ -35,6 +36,7 @@ from commera.tests.test_payment_method_rules import (
 	fee_rows,
 	make_fee_account,
 )
+from commera.tests.test_return_credit_notes import get_credit_notes, invoice, return_items, ship
 from commera.tests.test_swiss_payments import ensure_bank_account
 
 
@@ -432,6 +434,35 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 		order = frappe.get_doc("Sales Order", orders[0])
 		self.assertAlmostEqual(order.rounded_total or order.grand_total, request.amount, places=2)
 		self.assertTrue(fee_rows(order))
+
+	def test_what_comes_back_of_a_paid_quote_is_credited_by_the_shop(self):
+		"""The merchant made the quote, the buyer ordered it on the shop. An order typed at the desk is credited by ERPNext's
+		box alone: this one is the shop's, however it was paid."""
+		make_stock_entry(item_code=self.item, qty=10, to_warehouse=self.warehouse, rate=10)
+		StubStripeClient.reset()
+		configure_stripe_gateway()
+		self.make_gateway_mode()
+		for paid, place in (("online", self.pay_online), ("on account", lambda: self.pay(ACCOUNT))):
+			with self.subTest(paid=paid):
+				order = place()
+				frappe.set_user("Administrator")
+				lines = {"sales_order": order.name, "docstatus": 1}
+				bills = set(frappe.get_all("Sales Invoice Item", filters=lines, pluck="parent"))
+				[bill] = bills or {invoice(order).name}
+
+				return_items(ship(order), 1)
+
+				[credit] = get_credit_notes(frappe.get_doc("Sales Invoice", bill))
+				self.assertEqual((credit.items[0].qty, credit.net_total), (-1, -60))
+
+	def pay_online(self):
+		started = b2b_api.start_quote_payment(self.quoted(), GATEWAY)
+		frappe.set_user("Administrator")
+		request = frappe.get_doc("Gateway Payment Request", started["reference_id"])
+		request.status = "Paid"
+		request.save(ignore_permissions=True)  # role-check: ok what the gateway's webhook does
+		self.assertEqual(request.ref_doctype, "Sales Order")  # the payment names the order it placed
+		return frappe.get_doc("Sales Order", request.ref_docname)
 
 	def make_gateway_mode(self):
 		if frappe.db.exists("Mode of Payment", GATEWAY):

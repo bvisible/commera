@@ -1,5 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""On which line of the order a returned quantity falls, when the same product was bought on several."""
+"""On which line of the order a returned quantity falls, when the same product was bought on several, and which part of
+the order's discount its return note takes."""
 
 import frappe
 from frappe import _
@@ -49,10 +50,27 @@ def allocate_return(sales_order_id: str, items: list | str) -> dict:
 		for row, qty in lines:
 			take = min(qty, remaining)
 			allocations.setdefault(row.parent, {})[row.name] = {**item, "qty": take}
-			remaining -= take
+			remaining = flt(remaining - take, 9)  # 2 - 1.4 - 0.6 leaves a trace: an empty line on the note
 			if remaining <= 0:
 				break
 	return allocations  # upstream goes on to write the notes here: see return_items
+
+
+def share_the_discount(return_note, original):
+	"""In place of upstream's share_order_discount, for a note whose lines are chosen and whose charges are off. A gift
+	card kept with the discounts may have paid the delivery too, which does not come back: its share would be above the
+	goods, which ERPNext refuses. The credit note counts it the same way, and the last return takes what is left."""
+	from commera.discounts.allocations import get_allocations
+	from commera.doc_events import neo_delivery_note  # both load this package
+
+	if flt(original.discount_amount) > flt(original.get("custom_code_order_discount")) or get_allocations(
+		return_note
+	):
+		# ERPNext refuses the whole of it on a part of the goods. A code's share is counted when the note is saved.
+		return_note.additional_discount_percentage = 0
+		return_note.discount_amount = return_note.custom_code_order_discount = 0
+	return_note.run_method("calculate_taxes_and_totals")
+	neo_delivery_note.leave_the_delivery_discount(return_note, original)
 
 
 def is_ambiguous(lines) -> bool:

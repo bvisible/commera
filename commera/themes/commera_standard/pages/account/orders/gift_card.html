@@ -41,7 +41,7 @@
 			<div class="line"><span></span><i></i></div>
 			<div class="facts">
 				<div><small>{{ _("The code") }}</small><bdi dir="ltr" class="code tabular" data-code>{{ card.code | e }}</bdi></div>
-				{% if card.valid_upto %}<div class="until"><small>{{ _("Valid until", context="Gift card") }}</small><span class="tabular">{{ card.valid_upto }}</span></div>{% endif %}
+				{% if card.valid_upto %}<div class="until"><small>{{ _("Valid until", context="Gift card") }}</small><span class="tabular">{{ card.valid_upto | e }}</span></div>{% endif %}
 			</div>
 			<p class="where">{{ (_("Online at {0}, or at the till of the store.") if at_till else _("Online at {0}.")).format(card.site) | e }}</p>
 		</div>

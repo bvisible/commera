@@ -191,7 +191,11 @@ def get_tab_condition(rule, tab: str):
 		running = rule.valid_upto.isnull() | (rule.valid_upto >= day)
 		used_up = (
 			(rule.custom_shop_usage_limit > 0) & (rule.custom_shop_times_used >= rule.custom_shop_usage_limit)
-		) | ((rule.custom_shop_budget > 0) & (rule.custom_shop_discount_given >= rule.custom_shop_budget))
+		) | (
+			# //// Neoffice — upstream's count in the company's currency, on the Pricing Rule's columns
+			(rule.custom_shop_budget > 0)
+			& (rule.custom_shop_discount_given >= records.get_company_budget(rule))
+		)
 		live = (rule.disable == 0) & started & running
 		return live & used_up if tab == "used_up" else live & used_up.negate()
 	if tab == "scheduled":

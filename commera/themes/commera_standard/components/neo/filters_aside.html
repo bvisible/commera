@@ -1,0 +1,63 @@
+{#- //// Neoffice — added file (no upstream equivalent): the filters beside the products, or in a drawer, as the merchant chose
+(Commera Settings, webshop_catalog/filter_layout.py). Its boxes sit outside the filter form of components/product_grid.html and name
+it. From there: flags, has_drawer; from shop_themes/neo_listing.py: filter_items and what each one shows. -#}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/filter_blocks.html" import facet_lookup, facet_rows, category_links, in_stock_box, condition_box, price_fields, on_sale_box with context %}
+{# On a wide screen the column stays under the sticky header, and scrolls on its own when it is taller than the screen. #}
+{% set sticky_column = "lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:max-h-[calc(100vh-var(--header-height)-3rem)] lg:overflow-y-auto" %}
+{% if has_drawer %}
+<div x-cloak x-show="drawer" x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="opacity-0" x-transition:leave="transition duration-200 ease-out" x-transition:leave-end="opacity-0" @click="drawer = false" class="fixed inset-0 z-40 cursor-pointer bg-surface-alpha-gray-6 {{ 'lg:hidden' if flags.side }}"></div>
+{% endif %}
+<aside data-filters-aside aria-label="{{ _('Filters') }}"
+	{% if flags.drawer %}x-trap.noscroll="drawer" :class="drawer ? 'translate-x-0' : 'invisible ltr:-translate-x-full rtl:translate-x-full'" class="fixed inset-y-0 start-0 z-50 w-80 max-w-[85vw] overflow-y-auto bg-surface-elevation-1 p-5 shadow-xl transition-transform duration-300 ease-drawer"
+	{% elif flags.top %}class="hidden lg:block {{ sticky_column }}"
+	{% else %}x-trap.noscroll="drawer" :class="drawer ? 'max-lg:translate-x-0' : 'max-lg:invisible max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'" class="max-lg:fixed max-lg:inset-y-0 max-lg:start-0 max-lg:z-50 max-lg:w-80 max-lg:max-w-[85vw] max-lg:overflow-y-auto max-lg:bg-surface-elevation-1 max-lg:p-5 max-lg:shadow-xl max-lg:transition-transform max-lg:duration-300 max-lg:ease-drawer lg:mt-8 {{ sticky_column }}"{% endif %}>
+	{% if has_drawer %}
+	<div class="mb-2 flex items-center justify-between {{ 'lg:hidden' if flags.side }}">
+		<p class="text-3xl font-medium">{{ _("Filters") }}</p>
+		<button type="button" @click="drawer = false" class="icon-button" aria-label="{{ _('Close') }}">{{ icon("close") }}</button>
+	</div>
+	{% endif %}
+	{% for item in filter_items %}
+	{% if item.key == "category" %}
+	{% if category_rows %}
+	<section data-side-filter="category" class="border-b border-outline-gray-2 py-4 first:pt-0">
+		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9">{{ _("Categories") }}</h2>
+		<div class="max-h-72 overflow-y-auto">{{ category_links(category_rows, category_all_url, collection) }}</div>
+	</section>
+	{% endif %}
+	{% elif item.group %}
+	<section data-side-filter="{{ item.group.key | e }}" class="border-b border-outline-gray-2 py-4 first:pt-0">
+		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9"><bdi>{{ item.group.label | e }}</bdi></h2>
+		{{ facet_lookup(item.group.options) }}
+		<div class="max-h-72 overflow-y-auto">{{ facet_rows(item.group, selected, swatches, true) }}</div>
+	</section>
+	{% elif item.key == "in_stock" %}
+	<section data-side-filter="in_stock" class="border-b border-outline-gray-2 py-4 first:pt-0">
+		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ in_stock_box(selected, in_stock_by_default, true) }}{{ _("In stock") }}</label>
+	</section>
+	{% elif item.key == "condition" %}
+	{% if facets.condition or selected.condition %}
+	<section data-side-filter="condition" class="border-b border-outline-gray-2 py-4 first:pt-0">
+		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ condition_box(selected, true) }}{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular ms-auto text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
+	</section>
+	{% endif %}
+	{% elif item.key == "price" %}
+	{% if facets.price.max %}
+	<section data-side-filter="price" data-apply-later class="py-4 last:pb-0">
+		<h2 class="px-2.5 pb-2 text-md font-medium text-ink-gray-9">{{ _("Price") }}</h2>
+		<div class="px-2.5">
+			{{ price_fields(facets, selected, true, item.with_sale) }}
+			<button type="submit" form="listing-filters" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
+		</div>
+	</section>
+	{% endif %}
+	{% elif item.key == "on_sale" %}
+	{% if facets.price.max %}
+	<section data-side-filter="on_sale" class="border-b border-outline-gray-2 py-4 first:pt-0 last:border-b-0 last:pb-0">
+		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ on_sale_box(selected, true) }}{{ _("On sale only") }}</label>
+	</section>
+	{% endif %}
+	{% endif %}
+	{% endfor %}
+</aside>

@@ -5,30 +5,15 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
-from commera import guest_gates  # //// Neoffice — see get_sort_options
+from commera import guest_gates, neo_option_filters  # //// Neoffice — see get_sort_options and Listing
 from commera.builder_themes.cards import get_cards
 from commera.localization.urls import url
+from commera.option_filters import OPTION_PARAM_PREFIX, get_selected_options
 from commera.sdk import catalog
-from commera.webshop_catalog import (
-	custom_facets,  # //// Neoffice — the merchant's own filters
-	discount_facet,  # //// Neoffice — a discount tranche, as the theme's list offers it
-	filter_layout,  # //// Neoffice — shared with the theme's list
-)
+from commera.webshop_catalog import filter_layout  # //// Neoffice — see get_data
 
 PAGE_SIZE = 24
-# Facet key and query parameter, in the order a filter sidebar lists them.
-# //// Neoffice — the facets (filter_layout), in the order and with the tags the theme's own list offers.
-FILTER_KEYS = filter_layout.FACET_KEYS
-
-
-# //// Neoffice — and the fields and attributes the merchant listed as filters (webshop_catalog/custom_facets.py).
-def get_filter_keys() -> list[str]:
-	return filter_layout.get_facet_keys()
-
-
-# //// Neoffice — the headings of the theme's own list, tags included.
-def get_filter_labels() -> dict[str, str]:
-	return filter_layout.get_facet_labels()
+FILTER_KEYS = ("colors", "sizes", "brands")
 
 
 def get_sort_options(is_search: bool) -> tuple:
@@ -53,12 +38,11 @@ class Listing:
 		self.query = cstr(form.get("search")).strip()
 		self.collection = catalog.get_collection(form.get("category")) if form.get("category") else None
 		self.selected = {
-			# //// Neoffice — the merchant's own filters and the tranches are among the keys (get_filter_keys)
-			key: [value for value in cstr(form.get(key)).split(",") if value]
-			for key in get_filter_keys()
+			key: [value for value in cstr(form.get(key)).split(",") if value] for key in FILTER_KEYS
 		}
-		# //// Neoffice — only the tranches the list offers are asked for
-		self.selected["min_discount"] = discount_facet.get_asked_values(self.selected["min_discount"])
+		self.options = get_selected_options(form)
+		self.selected |= {f"{OPTION_PARAM_PREFIX}{name}": values for name, values in self.options.items()}
+		self.selected |= neo_option_filters.get_selected(form)  # //// Neoffice — our own filters
 		self.on_sale = form.get("has_discount") == "1"
 		self.sort_options = get_sort_options(bool(self.query))
 		sort = form.get("sort_by")
@@ -78,8 +62,7 @@ class Listing:
 			"filters": self.get_filters(listing["facets"]),
 			"active_filters": self.get_active_filters(),
 			"has_active_filters": bool(self.get_active_filters()),
-			# //// Neoffice — Clear all drops every facet key, tags included.
-			"clear_filters_url": self.get_url(**dict.fromkeys(get_filter_keys()), has_discount=None),
+			"clear_filters_url": self.get_url(**dict.fromkeys((*self.selected, "has_discount"))),
 			"sort_options": [
 				{"label": label, "url": self.get_url(sort_by=key), "is_active": key == self.sort}
 				for key, label in self.sort_options
@@ -89,14 +72,11 @@ class Listing:
 
 	def get_listing(self) -> dict:
 		arguments = {
-			# //// Neoffice — the fields and attributes the merchant chose, ticked in the address
-			"fields": {key: self.selected[key] for key in custom_facets.get_keys()},
 			"brands": self.selected["brands"],
 			"colors": self.selected["colors"],
 			"sizes": self.selected["sizes"],
-			"tags": self.selected["tags"],  # //// Neoffice — the theme's list filters on tags too
-			# //// Neoffice — and on a discount tranche: of the ones ticked, the widest
-			"min_discount": discount_facet.get_widest_percent(self.selected["min_discount"]) or None,
+			"options": self.options,
+			**neo_option_filters.get_arguments(self.selected),  # //// Neoffice — our own filters
 			"on_sale": self.on_sale,
 			"sort": self.sort,
 			"page": self.page,
@@ -130,19 +110,32 @@ class Listing:
 		return links
 
 	def get_filters(self, facets: dict) -> list[dict]:
-		labels = get_filter_labels()
+		filters = [
+			(
+				f"{OPTION_PARAM_PREFIX}{option['name']}",
+				catalog.translate_term(option["name"]),
+				option["values"],
+			)
+			for option in facets.get("options", [])
+		]
+		filters.append(("brands", _("Brand"), facets.get("brands")))
+		# //// Neoffice — the merchant's own filters too, in the order of his list.
+		filters = neo_option_filters.get_rows(filters, facets)
 		return [
-			{
-				"name": labels[key],
-				"values": [self.get_filter_value(key, facet) for facet in facets.get(key, [])],
-			}
-			# //// Neoffice — the merchant's list of filters decides which boxes show, and in what order.
-			for key in filter_layout.get_shown_facet_keys()
-			if facets.get(key)
+			{"name": label, "values": values}
+			for key, label, facets_of_filter in filters
+			if (values := self.get_filter_values(key, facets_of_filter or []))
+		]
+
+	def get_filter_values(self, key: str, facets: list[dict]) -> list[dict]:
+		return [
+			self.get_filter_value(key, facet)
+			for facet in facets
+			if facet["count"] or facet["value"] in self.selected.get(key, [])
 		]
 
 	def get_filter_value(self, key: str, facet: dict) -> dict:
-		selected = self.selected[key]
+		selected = self.selected.get(key, [])
 		is_active = facet["value"] in selected
 		values = (
 			[value for value in selected if value != facet["value"]]
@@ -151,7 +144,7 @@ class Listing:
 		)
 		return {
 			# //// Neoffice — a tranche reads "20% off or more"
-			"label": facet.get("label") or facet["value"],
+			"label": neo_option_filters.get_value_label(key, facet["value"]),
 			"count": facet["count"],
 			"url": self.get_url(**{key: ",".join(values)}),
 			"is_active": is_active,
@@ -160,27 +153,17 @@ class Listing:
 	def get_active_filters(self) -> list[dict]:
 		chips = [
 			{
-				# //// Neoffice — a chosen tranche reads as the box does
-				"label": self.get_chip_label(key, value),
+				"label": neo_option_filters.get_value_label(key, value),  # //// Neoffice — as its box
 				"url": self.get_url(
 					**{key: ",".join(other for other in self.selected[key] if other != value)}
 				),
 			}
-			# //// Neoffice — the merchant's own filters and the tranches are among the keys (get_filter_keys)
-			for key in get_filter_keys()
+			for key in self.selected
 			for value in self.selected[key]
 		]
 		if self.on_sale:
 			chips.append({"label": _("On sale"), "url": self.get_url(has_discount=None)})
 		return chips
-
-	# //// Neoffice — added method, see get_active_filters
-	@staticmethod
-	def get_chip_label(key: str, value: str) -> str:
-		"""A ticked value as its box reads it: a tranche as "20% off or more", a chosen field's value translated."""
-		if key == discount_facet.KEY:
-			return discount_facet.get_label(value)
-		return custom_facets.get_label(key, value) if key in custom_facets.get_definitions() else value
 
 	def get_pagination(self, last_page: int) -> dict:
 		return {
@@ -202,8 +185,7 @@ class Listing:
 		values = {
 			"search": self.query,
 			"category": self.collection_handle,
-			# //// Neoffice — the merchant's own filters and the tranches are among the keys (get_filter_keys)
-			**{key: ",".join(self.selected[key]) for key in get_filter_keys()},
+			**{key: ",".join(self.selected[key]) for key in self.selected},
 			"has_discount": "1" if self.on_sale else None,
 			"sort_by": self.sort if self.sort != self.sort_options[0][0] else None,
 			"page": None,

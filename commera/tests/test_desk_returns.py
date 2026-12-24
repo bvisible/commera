@@ -9,6 +9,7 @@ import frappe
 from bwh_payments_core import testing
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from filelock import FileLock, Timeout
+from frappe.tests import IntegrationTestCase
 from frappe.utils.data import add_to_date, flt, now_datetime, nowdate
 
 from commera import refunds
@@ -17,6 +18,7 @@ from commera.commera_b2b.offline import TRANSFER
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE, get_gateway_class
 from commera.compat import make_delivery_note, make_sales_invoice
+from commera.orders import neo_returns
 from commera.orders.desk_returns import DEFAULT_REASONS, WINDOW_REASONS, get_shop_return
 from commera.orders.return_requests import DOCTYPE
 from commera.orders.returns import make_return_note
@@ -133,11 +135,16 @@ class TestTheInvoice(DeskCase):
 		credit = self.credit(self.open_shop(note), invoice, 1)
 		self.assertEqual((flt(credit.discount_amount), flt(credit.grand_total)), (-15, -(ITEM_RATE - 15)))
 
+	def test_a_return_takes_the_share_of_a_line_it_was_given(self):
+		"""2 m over two parcels of 1.5 m: the second gives 0.5, checked and split by allocate_return."""
+		back = make_return_note(self.note, {self.note.items[0].name: {"qty": 0.5}}, self.order.name)
+		self.assertEqual([flt(row.qty) for row in back.items], [-0.5])
+
 	def test_a_return_the_window_credits_is_not_credited_again(self):
 		bill(self.order)
 		for flagged, credited in ((True, 0), (False, 1)):
 			with self.subTest(flagged=flagged):
-				back = make_return_note(self.note.name, {self.note.items[0].name: {"qty": 1}})
+				back = make_return_note(self.note, {self.note.items[0].name: {"qty": 1}}, self.order.name)
 				back.flags.credited_by_the_return_window = flagged
 				back.insert(ignore_permissions=True)
 				back.submit()
@@ -715,3 +722,25 @@ class TestADiscountCode(DiscountCodeTestCase):
 	def test_a_second_return_takes_the_rest_of_the_code_and_no_more(self):
 		self.bring_one_back()
 		self.assertEqual(self.bring_one_back(), (self.credited, self.credited))
+
+
+class TestTheSharesOfAQuantity(IntegrationTestCase):
+	def test_a_quantity_split_over_three_lines_leaves_nothing(self):
+		"""1.4 and 0.6 m make 2 m: a computer finds 0.0000000000000001 m left for the third line."""
+		rows = [
+			SimpleNamespace(
+				name=f"line-{qty}", parent="parcel", last_return_date=None, so_detail="line", rate=20
+			)
+			for qty in (1.4, 0.6, 3.0)
+		]
+		lines = {"cloth": list(zip(rows, (1.4, 0.6, 3.0), strict=True))}
+		with (
+			patch.object(neo_returns.upstream, "return_rows", return_value=rows),
+			patch.object(neo_returns.upstream, "remaining_lines", return_value=lines),
+			patch.object(neo_returns.upstream, "get_return_qty", return_value=2.0),
+			patch.object(neo_returns, "is_window_open", return_value=True),
+		):
+			split = neo_returns.allocate_return("zz", [{"item_code": "cloth", "qty": 2}])
+		self.assertEqual(
+			{name: item["qty"] for name, item in split["parcel"].items()}, {"line-1.4": 1.4, "line-0.6": 0.6}
+		)

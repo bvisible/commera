@@ -18,6 +18,7 @@ from commera.b2b.quotes import (
 	get_customer_addresses,
 	get_quote_address_countries,
 	has_address_fields,
+	save_quote_fields,
 	validate_quote_destination,
 	validate_quote_payable,
 )
@@ -148,7 +149,7 @@ def take_off(quotation, fields: tuple[str, ...]) -> tuple[dict, dict]:
 def move_to(quotation, invoicing: str | None, shipping: str | None, **quoted) -> bool:
 	"""False: the quote was not made for that address. It keeps its own, and the shop is asked for one that is."""
 	try:
-		validate_quote_destination(quotation, invoicing, shipping, **quoted)
+		save_quote_fields(quotation, validate_quote_destination(quotation, invoicing, shipping, **quoted))
 	except QuoteTermsError:
 		frappe.clear_last_message()
 		quote_destination.ask_for(

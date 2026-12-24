@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue' // //// Neoffice — `ref`
-import { SettingsBody } from 'frappe-ui'
+import { Button, SettingsBody } from 'frappe-ui'
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import EmptyState from '../EmptyState.vue'
 import SettingsFieldRows from './SettingsFieldRows.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
+import { errorMessage } from '../../data/errors'
 import { useSettingsAutosave } from '../../data/useSettingsAutosave'
 import { __ } from '../../data/translation'
 //// Neoffice — Google Merchant: its line here, and its own page in the same window
@@ -143,15 +144,24 @@ async function commitField(fieldname, value, label) {
 
   <!-- //// Neoffice — hidden while the page of Google Merchant is open -->
   <SettingsBody v-if="!isMerchantOpen" v-scroll-fade>
-    <!-- The refusal itself is already toasted by useAdminRead. This says why the panel is
-         empty, so an empty screen never reads as "nothing is connected". -->
+    <!-- The refusal itself is already toasted by useAdminRead. This says why the panel is empty:
+         only a permission refusal is about the role, anything else is worth another try. -->
     <EmptyState
-      v-if="analytics.error"
+      v-if="analytics.error?.type === 'PermissionError'"
       compact
       icon="lucide-lock"
       :title="__('Hidden from your role')"
       :description="__('These credentials are only visible to a System Manager.')"
     />
+    <EmptyState
+      v-else-if="analytics.error"
+      compact
+      icon="lucide-triangle-alert"
+      :title="__('Analytics settings could not be loaded')"
+      :description="errorMessage(analytics.error)"
+    >
+      <Button :label="__('Try again')" :loading="analytics.loading" @click="analytics.reload()" />
+    </EmptyState>
 
     <SettingsSkeleton v-else-if="!analytics.data" :rows="6" />
 

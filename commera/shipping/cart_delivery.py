@@ -8,7 +8,7 @@ from commera.cart_charges import get_cart_context
 from commera.neo_cart_charges import has_nothing_to_ship
 from commera.shipping.audience import keep_offered
 from commera.shipping.coverage import get_store_shipping_rule
-from commera.shipping.free_delivery import NOTHING, get_offered_rules
+from commera.shipping.free_delivery import NOTHING, get_delivery_country, get_offered_rules
 from commera.shipping.pricing import (
 	UNPRICEABLE,
 	get_band_value,
@@ -58,7 +58,9 @@ def get_prices(doc) -> list[float] | None:
 	prices = [price for rule in get_offered_rules(doc) if (price := price_rule(rule, doc)) is not None]
 	if services:
 		cart = get_cart_context(doc)
-		store_rule = get_shipping_rule(get_store_shipping_rule())
+		# A rule that lists countries prices nothing elsewhere, as at the checkout (pricing.quote_services).
+		country = get_delivery_country(doc, doc.get("company"))
+		store_rule = get_shipping_rule(get_store_shipping_rule(), country)
 		bands, value = get_rule_bands(store_rule), get_band_value(store_rule, cart)
 		for service in services:
 			priced = price_service(service, None, cart, get_covering_band(bands.get(service["name"]), value))

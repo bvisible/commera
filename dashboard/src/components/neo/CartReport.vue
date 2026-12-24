@@ -2,13 +2,14 @@
      Visits do not say their shop, carts do: it is chosen here (commera.api.admin.analytics.get_cart_report). -->
 <script setup>
 import { computed } from 'vue'
-import { Skeleton } from 'frappe-ui'
+import { Button, Skeleton } from 'frappe-ui'
 import { BarChart } from 'frappe-ui/charts'
 import { List, ListCell, ListHeader, ListHeaderCell, ListRow, ListRows } from 'frappe-ui/list'
 import EmptyState from '../EmptyState.vue'
 import ShopFilter from './ShopFilter.vue'
 import { useAdminRead } from '../../data/api'
 import { hasValues, reportParams } from '../../data/analytics'
+import { errorMessage } from '../../data/errors'
 import { count, money, shortDate } from '../../data/format'
 import { severalShops } from '../../data/shops'
 import { ia } from '../../ia/store'
@@ -29,6 +30,8 @@ const SERIES = {
   left: { label: __('Not converted', null, 'Carts') },
 }
 
+// A failed read is not a period without carts: it says so, with a retry, in place of zeros.
+const failed = computed(() => Boolean(request.error) && !request.data)
 const waiting = computed(() => request.loading && !request.data)
 const series = computed(() => request.data?.series ?? [])
 const biggest = computed(() => (request.data?.biggest_left ?? []).map((cart, index) => ({ ...cart, key: String(index) })))
@@ -73,7 +76,16 @@ const figures = computed(() => {
       <ShopFilter v-if="severalShops || shop" v-model="shop" />
     </div>
 
-    <dl class="mt-3 grid rounded-5 border border-outline-gray-1 max-sm:divide-y sm:grid-cols-3 sm:divide-x sm:rtl:divide-x-reverse divide-outline-gray-2">
+    <EmptyState
+      v-if="failed"
+      compact
+      icon="lucide-triangle-alert"
+      :title="__('The carts could not be loaded')"
+      :description="errorMessage(request.error)"
+    >
+      <Button :label="__('Try again')" variant="subtle" theme="gray" :loading="request.loading" @click="request.reload()" />
+    </EmptyState>
+    <dl v-else class="mt-3 grid rounded-5 border border-outline-gray-1 max-sm:divide-y sm:grid-cols-3 sm:divide-x sm:rtl:divide-x-reverse divide-outline-gray-2">
       <div v-for="figure in figures" :key="figure.label" class="px-4 py-3.5">
         <dt class="flex items-center gap-2 text-sm text-ink-gray-5">
           <span v-if="figure.swatch" class="size-2.5 shrink-0 rounded-[3px]" :class="figure.swatch" aria-hidden="true" />
@@ -92,14 +104,14 @@ const figures = computed(() => {
 
     <Skeleton v-if="waiting" class="mt-5 h-64 w-full rounded-4" />
     <EmptyState
-      v-else-if="!hasValues(series, 'ordered', 'left')"
+      v-else-if="!failed && !hasValues(series, 'ordered', 'left')"
       class="h-64"
       compact
       icon="lucide-shopping-cart"
       :title="__('No cart in this period')"
       :description="__('Try a wider date range.')"
     />
-    <div v-else class="mt-5 h-64 [&_[data-slot=chart-legend]]:hidden">
+    <div v-else-if="!failed" class="mt-5 h-64 [&_[data-slot=chart-legend]]:hidden">
       <BarChart
         :data="series"
         x="label"

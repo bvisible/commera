@@ -71,6 +71,9 @@ const returnOpen = ref(false)
 watch(() => route.params.id, () => {
   returnOpen.value = false
   refundOpen.value = false
+  ui.dialog = null
+  ui.packageId = null
+  refusing.value = null //// Neoffice — the return of the order left
 })
 
 const { cards, actionGroup, openAction, record, reload: reloadPlugins } = useRecordPlugins(
@@ -293,7 +296,7 @@ function handleMarkProcessing(items) {
     'mark_processing',
     markProcessingAction,
     { sales_order: order.value.name, items: items ? JSON.stringify(items) : undefined },
-    __('Started packing Package {0} · {1}', [nextNo, unitsLabel(units)]),
+    (res) => __('Started packing Package {0} · {1}', [res?.package_no ?? nextNo, unitsLabel(units)]),
   )
 }
 
@@ -304,7 +307,7 @@ function handleFulfilNow(items) {
     'fulfil_items',
     fulfilItemsAction,
     { sales_order: order.value.name, items: items ? JSON.stringify(items) : undefined },
-    __('Package {0} marked as shipped · {1}', [nextNo, unitsLabel(units)]),
+    (res) => __('Package {0} marked as shipped · {1}', [res?.package_no ?? nextNo, unitsLabel(units)]),
   )
 }
 
@@ -446,6 +449,7 @@ function handleNotDelivered(deliveryNote) {
 }
 
 async function handleSaveTracking({ deliveryNote, courier, number, url, notify }) {
+  if (dialogBusy.value) return
   dialogBusy.value = true
   try {
     const isEdit = Boolean(activePackage.value?.tracking)
@@ -471,6 +475,7 @@ async function handleSaveTracking({ deliveryNote, courier, number, url, notify }
 }
 
 async function handleSaveHold({ deliveryNote, reason, note }) {
+  if (dialogBusy.value) return
   dialogBusy.value = true
   try {
     const pkg = activePackage.value
@@ -933,6 +938,7 @@ const loadFailure = computed(() =>
                     :key="item.so_detail || `${item.item_code}-${index}`"
                     :item="item"
                     :qty="item.qty"
+                    :currency="order.currency"
                   />
                 </ul>
               </section>
@@ -954,6 +960,7 @@ const loadFailure = computed(() =>
                     :key="item.so_detail || `${item.item_code}-${index}`"
                     :item="item"
                     :qty="item.qty"
+                    :currency="order.currency"
                   />
                 </ul>
               </section>
@@ -982,7 +989,7 @@ const loadFailure = computed(() =>
         <ScrollArea v-scroll-fade class="min-h-0 flex-1">
           <!-- //// Neoffice — `pickup`: as above -->
           <OrderRail :order="order" @record-payment="openDialog(pickup ? 'hand-over' : 'payment')" />
-          <div v-if="cards.length" class="border-t border-outline-gray-1 p-4">
+          <div v-if="cards.length" class="space-y-4 border-t border-outline-gray-1 p-4">
             <PluginSlot :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />
           </div>
         </ScrollArea>

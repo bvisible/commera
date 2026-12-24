@@ -31,6 +31,7 @@ from commera.order_access import (
 	get_shopper_order_condition,
 )
 from commera.orders import return_requests  # //// Neoffice
+from commera.orders.invoicing import read_order_invoices
 from commera.orders.refunds import cancel_shopper_order
 from commera.orders.return_window import get_next_return_by
 from commera.orders.returns import get_returned_items_map, read_return_windows
@@ -276,12 +277,8 @@ def cancel_return_request(name: str, request: str) -> ReturnOptions:
 
 
 def get_invoice_url(name: str) -> str | None:
-	invoices = frappe.get_all(
-		"Sales Invoice Item",
-		filters={"sales_order": get_own_order(name), "docstatus": 1},
-		pluck="parent",
-		limit=1,
-	)
+	# Credit notes carry the order link too; only the newest Sales Invoice is the order's invoice.
+	invoices = read_order_invoices(get_own_order(name))
 	if not invoices:
 		return None
 	print_format = frappe.get_cached_value("Commera Settings", "Commera Settings", "print_format")

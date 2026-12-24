@@ -190,8 +190,11 @@ def revise_quote(quote: str):
 @frappe.whitelist(methods=["POST"])
 def decline_quote(quote: str, reason: str | None = None):
 	check_quote_access(quote=quote, permission="write")
-	doc = frappe.get_doc("Quotation", quote, for_update=True)
+	doc = frappe.get_doc("Quotation", quote)
 	if not cint(doc.get("commera_is_b2b_quote")):
 		# //// Neoffice — any buyer's, not only wholesale
 		frappe.throw(_("This quotation was not asked for in the shop."), frappe.DoesNotExistError)
+	if cint(doc.docstatus) == 1:
+		# Declining a sent quote cancels it.
+		check_quote_access(quote=quote, permission="cancel")
 	return decline_quote_doc(doc, reason=reason, by_buyer=False)

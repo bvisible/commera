@@ -15,11 +15,11 @@
 	<li class="flex items-start justify-between gap-6 py-3">
 		<div class="min-w-0">
 			<p class="text-md text-ink-gray-9 [overflow-wrap:anywhere]">{{ move.label | e }}</p>
-			<p class="mt-0.5 text-sm text-ink-gray-6">{{ _("{0}, expired").format(move.date) if move.expired else move.date }}</p>
+			<p class="mt-0.5 text-sm text-ink-gray-6">{{ (_("{0}, expired").format(move.date) if move.expired else move.date) | e }}</p>
 		</div>
 		<div class="tabular shrink-0 text-end">
-			<p dir="ltr" class="whitespace-nowrap font-medium text-ink-gray-9">{{ move.points }}</p>
-			{% if move.value %}<p class="mt-0.5 whitespace-nowrap text-sm text-ink-gray-6">{{ move.value }}</p>{% endif %}
+			<p dir="ltr" class="whitespace-nowrap font-medium text-ink-gray-9">{{ move.points | e }}</p>
+			{% if move.value %}<p class="mt-0.5 whitespace-nowrap text-sm text-ink-gray-6">{{ move.value | e }}</p>{% endif %}
 		</div>
 	</li>
 	{% endfor %}

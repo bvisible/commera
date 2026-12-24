@@ -16,6 +16,7 @@ import { loadMerchant, merchant, merchantApi, merchantError, reasonLabel, saveMe
 import { __ } from '../../data/translation'
 import { productRoute } from '../../ia/routes'
 import { settings } from '../../ia/settings'
+import { createWriteQueue } from '../../utils/sequence'
 
 const emit = defineEmits(['back'])
 const router = useRouter()
@@ -37,10 +38,12 @@ const groups = ref([])
 watch(() => categories.data, (rows) => rows && (groups.value = rows), { immediate: true })
 
 const busy = ref('')
+// The switches share one request, so their writes wait their turn: a second one would abort the first.
+const queueWrite = createWriteQueue()
 async function run(key, write) {
   busy.value = key
-  const saved = await write()
-  busy.value = ''
+  const saved = await queueWrite(write)
+  if (busy.value === key) busy.value = ''
   if (!saved) return false
   toast.success(__('Saved'))
   counts.reload()

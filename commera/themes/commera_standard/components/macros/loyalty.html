@@ -125,9 +125,9 @@
 		</div>
 		{% endif %}
 		<div class="min-w-0">
-			<p class="tabular text-[28px] font-medium leading-tight tracking-tight text-ink-gray-9"><bdi>{{ page.text }}</bdi></p>
+			<p class="tabular text-[28px] font-medium leading-tight tracking-tight text-ink-gray-9"><bdi>{{ page.text | e }}</bdi></p>
 			{% if page.value_text or page.expiring %}
-			<p class="mt-1 text-md text-ink-gray-6">{% if page.value_text %}{{ _("Worth {0} on a coming purchase.").format(page.value_text) }}{% endif %} {% if page.expiring %}{{ _("1 point expires on {0}.").format(page.expiring.date) if page.expiring.points == 1 else _("{0} expire on {1}.").format(page.expiring.text, page.expiring.date) }}{% endif %}</p>
+			<p class="mt-1 text-md text-ink-gray-6">{% if page.value_text %}{{ _("Worth {0} on a coming purchase.").format(page.value_text) | e }}{% endif %} {% if page.expiring %}{{ (_("1 point expires on {0}.").format(page.expiring.date) if page.expiring.points == 1 else _("{0} expire on {1}.").format(page.expiring.text, page.expiring.date)) | e }}{% endif %}</p>
 			{% endif %}
 		</div>
 	</div>

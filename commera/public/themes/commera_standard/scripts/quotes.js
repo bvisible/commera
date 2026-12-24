@@ -160,6 +160,23 @@ function quote_request(page) {
 	};
 }
 
+// Upstream's payment leaves the page once it is taken. A page with an answer of its own to a refusal (`stay_on`) stays:
+// its button must work again.
+const pay_and_leave = globalThis.save_change_and_leave;
+globalThis.save_change_and_leave = async (state, change, action) => {
+	let stays = false;
+	const change_or_stay = async () => {
+		try {
+			await change();
+		} catch (error) {
+			stays = await state.stay_on?.(error);
+			if (!stays) throw error;
+		}
+	};
+	await pay_and_leave(state, change_or_stay, action);
+	if (stays) state.busy = false;
+};
+
 // `config` is upstream's, with the `key` of the link, `needs_acceptance`, and what an address typed here needs.
 function quote_page(config) {
 	const blank_address = () => ({
@@ -173,9 +190,7 @@ function quote_page(config) {
 		country: config.default_country || '',
 		phone: '',
 	});
-	const form = globalThis.quote_review_pay(config);
-	const { submit } = form; // extend_component writes over it
-	return extend_component(form, {
+	return extend_component(globalThis.quote_review_pay(config), {
 		needs_acceptance: Boolean(config.needs_acceptance),
 		types_address: Boolean(config.types_address),
 		address_error: config.address_error || '',
@@ -260,21 +275,15 @@ function quote_page(config) {
 		},
 
 		// The server refuses to be paid for an address of the account that the quote was not made for: it is given then.
-		async submit(change, action) {
-			const pay_or_ask = async () => {
-				try {
-					await change();
-				} catch (error) {
-					if (error.exc_type !== 'QuoteTermsError') throw error;
-					this.take(
-						await commera.quotes.set_address({
-							quote_name: this.quote_name,
-							saved_address: this.selected_address,
-						}),
-					);
-				}
-			};
-			await submit.call(this, pay_or_ask, action);
+		async stay_on(error) {
+			if (error.exc_type !== 'QuoteTermsError') return false;
+			this.take(
+				await commera.quotes.set_address({
+					quote_name: this.quote_name,
+					saved_address: this.selected_address,
+				}),
+			);
+			return true;
 		},
 
 		// The first press accepts and shows the address, the method and its total; the next one pays what was read.
