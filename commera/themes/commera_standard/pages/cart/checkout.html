@@ -75,8 +75,7 @@
 		</div>
 	</div>
 
-	{#- //// Neoffice — the same two columns as the loading skeleton above: one gap, no cap on the form (2026-12-17). #}
-	<div x-cloak x-show="ready && !sign_in_required && $store.cart.count" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12">
+	<div x-cloak x-show="ready && !sign_in_required && $store.cart.count" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12">{#- //// Neoffice — the same two columns as the loading skeleton above: one gap, no cap on the form (2026-12-17). #}
 		<div class="flex flex-col">
 			<form @submit.prevent="save_address()" class="flex flex-col gap-5 pb-8">
 				<div class="flex items-center justify-between gap-3">
@@ -96,7 +95,7 @@
 
 				<div class="mt-3 flex items-center justify-between gap-3">
 					<h2 class="text-3xl">{{ _("Delivery") }}</h2>
-					<button type="button" x-show="!editing_address" @click="editing_address = true" class="inline-flex h-10 items-center rounded-lg px-2 text-base text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Change") }}</button>
+					<button type="button" x-show="!editing_address" @click="editing_address = true" class="inline-flex h-10 items-center rounded-lg px-2 text-base text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Change", context="Edit a choice") }}</button>{# //// Neoffice — a bare "Change" took the till's word, the money given back #}
 				</div>
 
 				<div x-show="!editing_address" class="rounded-xl bg-surface-gray-1 p-4 text-md">
@@ -139,8 +138,7 @@
 					<div x-show="delivery_method === 'ship'" class="flex flex-col gap-5">
 						<template x-if="delivery_method === 'ship'">
 							<div class="flex flex-col gap-5">
-								{# //// Neoffice — the Swiss address form (localization/street.py) reaches the picker as `swiss`. #}
-								{{ address_picker("shipping", countries, saved_addresses, other_markets, checkout_config.swiss) }}
+								{{ address_picker("shipping", countries, saved_addresses, other_markets, checkout_config.swiss) }}{# //// Neoffice — the Swiss address form (localization/street.py) reaches the picker as `swiss`. #}
 								<label class="flex items-center gap-2 text-md text-ink-gray-8">
 									<input type="checkbox" x-model="billing_same" class="size-4">
 									{{ _("Billing address is the same") }}
@@ -148,8 +146,7 @@
 								<template x-if="!billing_same">
 									<div class="flex flex-col gap-3">
 										<h3 class="text-2xl font-medium">{{ _("Billing address") }}</h3>
-										{# //// Neoffice — see the shipping address. #}
-										{{ address_picker("billing", countries, saved_addresses, other_markets, checkout_config.swiss) }}
+										{{ address_picker("billing", countries, saved_addresses, other_markets, checkout_config.swiss) }}{# //// Neoffice — see the shipping address. #}
 									</div>
 								</template>
 							</div>

@@ -259,7 +259,7 @@
 
 			<div x-show="quoted_address && !needs_address && !changing" class="flex items-start justify-between gap-3 text-[14.5px]">
 				<div class="min-w-0"><p class="text-ink-gray-6">{{ _("Delivery address") }}</p><p class="mt-0.5 [overflow-wrap:anywhere]" x-text="(quoted_address ?? []).join(', ')"></p></div>
-				<button type="button" x-show="can_change" @click="change_address()" :disabled="Boolean(busy)" class="link shrink-0">{{ _("Change") }}</button>
+				<button type="button" x-show="can_change" @click="change_address()" :disabled="Boolean(busy)" class="link shrink-0">{{ _("Change", context="Edit a choice") }}</button>
 			</div>
 
 			{% if not checkout.address_error %}

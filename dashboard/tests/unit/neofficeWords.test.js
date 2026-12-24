@@ -8,6 +8,8 @@ const FRENCH = {
   Open: 'Ouvert',
   'Open:Button': 'Ouvrir',
   'Open:Access to the catalogues': 'Libre',
+  Change: 'Rendu',
+  'Change:Edit a choice': 'Modifier',
   'Clear:A selection': 'Effacer',
   Free: 'Libre',
   Save: 'Enregistrer',
@@ -17,6 +19,7 @@ const __ = withMeanings(createTranslator(FRENCH))
 
 test('a word another app owns reads as this dashboard means it', () => {
   assert.equal(__('Open'), 'Ouvrir')
+  assert.equal(__('Change'), 'Modifier')
   assert.equal(__('Clear'), 'Effacer')
   assert.equal(__('{0} items', [3]), '3 articles')
 })
