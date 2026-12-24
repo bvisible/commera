@@ -26,6 +26,7 @@ from commera.orders.payments import (
 )
 from commera.orders.refunds import get_refund_status, make_refund_payment_entry
 from commera.orders.return_requests import DEFAULT_REASONS, DOCTYPE, OPEN
+from commera.orders.returned_delivery import read_delivery_left, restore_delivery_rows, take_delivery_rows
 from commera.orders.sent_refunds import already_given_back, book_sent_refund, get_sent_refund, is_given_back
 from commera.sdk import STORE_ORDER_TYPE
 
@@ -123,8 +124,18 @@ class ShopReturn:
 		with system_user_session():
 			return make_sales_return(invoice)
 
-	def count_credit_note(self, credit_note):
-		count_the_goods_alone(credit_note, frappe.get_doc("Sales Invoice", credit_note.return_against))
+	def read_delivery(self, invoice: str) -> float:
+		"""What the buyer paid for the delivery and has not had back: due unless the person gives it back too."""
+		return read_delivery_left(frappe.get_doc("Sales Invoice", invoice))
+
+	def count_credit_note(self, credit_note, delivery: bool = False):
+		"""`delivery`: what is left of it goes back with the goods."""
+		invoice = frappe.get_doc("Sales Invoice", credit_note.return_against)
+		rows = []
+		if delivery and read_delivery_left(invoice):
+			restore_delivery_rows(credit_note, invoice)
+			rows = take_delivery_rows(credit_note, invoice)
+		count_the_goods_alone(credit_note, invoice, rows)
 		# The share of a discount code is counted when a note is saved: the window says its amount before.
 		apply_recorded_discounts(credit_note)
 

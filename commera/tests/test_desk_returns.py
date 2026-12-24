@@ -29,7 +29,7 @@ from commera.tests.test_account_papers import bill, ship
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_discount_codes import DiscountCodeTestCase
 from commera.tests.test_order_access import make_staff_user
-from commera.tests.test_return_credit_notes import SHIPPING, bill_parcel, make_order
+from commera.tests.test_return_credit_notes import COD_CHARGE, SHIPPING, bill_parcel, make_order
 from commera.tests.test_return_requests import REASONS, ReturnCase, keep_in_stock
 from commera.tests.test_sent_refunds_on_the_order import gave_back_at
 
@@ -67,10 +67,22 @@ class DeskCase(ReturnCase):
 	def open_shop(self, note=None):
 		return get_shop_return(frappe.get_doc("Delivery Note", (note or self.note).name))
 
-	def credit(self, shop, invoice, qty=1):
+	def bill_and_send(self, order):
+		"""A web order billed and sent, as checkout and the shop leave it; the shop's admin goes on from there."""
+		order.db_set("order_type", STORE_ORDER_TYPE)
+		invoice = make_sales_invoice(order.name)
+		invoice.insert(ignore_permissions=True)
+		invoice.submit()
+		note = make_delivery_note(order.name)
+		note.insert(ignore_permissions=True)
+		note.submit()
+		frappe.set_user(self.admin)
+		return invoice, note
+
+	def credit(self, shop, invoice, qty=1, **said):
 		note = shop.make_credit_note(invoice.name)
 		note.items[0].qty = -qty
-		shop.count_credit_note(note)
+		shop.count_credit_note(note, **said)
 		return note
 
 	def sent_refund(self, **values):
@@ -95,18 +107,6 @@ class TestWhoseParcelItIs(DeskCase):
 
 
 class TestTheInvoice(DeskCase):
-	def bill_and_send(self, order):
-		"""A web order billed and sent, as checkout and the shop leave it; the shop's admin goes on from there."""
-		order.db_set("order_type", STORE_ORDER_TYPE)
-		invoice = make_sales_invoice(order.name)
-		invoice.insert(ignore_permissions=True)
-		invoice.submit()
-		note = make_delivery_note(order.name)
-		note.insert(ignore_permissions=True)
-		note.submit()
-		frappe.set_user(self.admin)
-		return invoice, note
-
 	def test_the_orders_invoice_bills_the_parcel_and_a_credit_note_does_not(self):
 		invoice = bill(self.order)
 		self.bring_back()  # writes a credit note, whose lines name the same order line
@@ -143,6 +143,135 @@ class TestTheInvoice(DeskCase):
 				back.submit()
 				filters = {"is_return": 1, "customer": self.order.customer, "docstatus": 1}
 				self.assertEqual(frappe.db.count("Sales Invoice", filters), credited)
+
+
+class TestTheDelivery(DeskCase):
+	"""It stays due when the goods come back, unless the merchant ticks « give the delivery back too »."""
+
+	def setUp(self):
+		super().setUp()
+		order = make_order(shipping_and_cod=True, tax=True)
+		self.invoice, note = self.bill_and_send(order)
+		self.shop = self.open_shop(note)
+		self.goods = flt(self.invoice.grand_total) - SHIPPING - COD_CHARGE
+
+	def charges(self, note) -> list[float]:
+		return [flt(tax.tax_amount) for tax in note.taxes if tax.charge_type == "Actual"]
+
+	def write(self, qty, **said):
+		note = self.credit(self.shop, self.invoice, qty, **said)
+		self.shop.write_credit_note(note)
+		self.shop.settle_credit_note(self.invoice.name, note.name)
+		return note
+
+	def test_it_goes_back_with_the_goods_when_the_merchant_says_so(self):
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), SHIPPING)
+		note = self.credit(self.shop, self.invoice, 1, delivery=True)
+		self.assertEqual(self.charges(note), [-SHIPPING])
+		self.assertEqual(flt(note.grand_total, 2), -flt(self.goods / 2 + SHIPPING, 2))
+		self.assertEqual(self.charges(self.credit(self.shop, self.invoice, 1)), [])
+
+	def test_it_goes_back_once(self):
+		self.write(1, delivery=True)
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), 0)
+		self.assertEqual(self.charges(self.credit(self.shop, self.invoice, 1, delivery=True)), [])
+
+	def test_a_return_without_it_leaves_it_to_the_next_one(self):
+		self.write(1)
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), SHIPPING)
+		self.assertEqual(self.charges(self.credit(self.shop, self.invoice, 1, delivery=True)), [-SHIPPING])
+
+	def test_an_unpaid_order_asks_nothing_more_for_it(self):
+		self.write(2, delivery=True)
+		owed = frappe.db.get_value("Sales Invoice", self.invoice.name, "outstanding_amount")
+		self.assertEqual(flt(owed), COD_CHARGE)
+
+	def test_the_vat_inside_the_fee_goes_back_with_it(self):
+		[row] = [tax for tax in self.invoice.taxes if flt(tax.tax_amount) == SHIPPING]
+		vat = next(tax.account_head for tax in self.invoice.taxes if tax.charge_type != "Actual")
+		row.db_set({"tax_amount": 37, "commera_cart_charge": "delivery"})
+		frappe.copy_doc(row).update(
+			{"parent": self.invoice.name, "account_head": vat, "tax_amount": 3, "idx": 9}
+		).db_insert()
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), SHIPPING)
+		note = self.credit(self.shop, self.invoice, 1, delivery=True)
+		self.assertEqual(sorted(self.charges(note)), [-37, -3])
+
+	def test_the_vat_a_shipping_rule_wrote_goes_back_with_its_fee(self):
+		"""Our ERPNext's row « <rule> - <VAT account> », without a mark: 7.86 was announced for a delivery of 8.50."""
+		[row] = [tax for tax in self.invoice.taxes if flt(tax.tax_amount) == SHIPPING]
+		vat = next(tax.account_head for tax in self.invoice.taxes if tax.charge_type != "Actual")
+		row.db_set("tax_amount", 37)
+		frappe.copy_doc(row).update(
+			{
+				"parent": self.invoice.name,
+				"account_head": vat,
+				"cost_center": None,
+				"description": f"{row.description} - VAT",
+				"tax_amount": 3,
+				"idx": 9,
+			}
+		).db_insert()
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), SHIPPING)
+		note = self.credit(self.shop, self.invoice, 1, delivery=True)
+		self.assertEqual(sorted(self.charges(note)), [-37, -3])
+
+	def test_its_vat_is_known_when_the_rule_has_another_name_since(self):
+		[row] = [tax for tax in self.invoice.taxes if flt(tax.tax_amount) == SHIPPING]
+		vat = next(tax.account_head for tax in self.invoice.taxes if tax.charge_type != "Actual")
+		values = {"parent": self.invoice.name, "account_head": vat, "description": f"{row.description} - VAT"}
+		frappe.copy_doc(row).update({**values, "tax_amount": 3, "idx": 9}).db_insert()
+		frappe.db.set_value("Shipping Rule", self.invoice.shipping_rule, "label", "ZZ another name")
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), SHIPPING + 3)
+
+	def test_the_delivery_of_an_invoice_for_two_orders_is_no_one_orders(self):
+		row = frappe.copy_doc(self.invoice.items[0])
+		row.update({"parent": self.invoice.name, "sales_order": None, "idx": 9}).db_insert()
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), SHIPPING)  # a line added by hand
+		row.db_set("sales_order", make_order().name)
+		self.assertEqual(self.shop.read_delivery(self.invoice.name), 0)
+		self.assertEqual(self.charges(self.credit(self.shop, self.invoice, 1, delivery=True)), [])
+
+	def test_cancelling_one_of_two_orders_of_an_invoice_bills_no_delivery(self):
+		"""A fixed rule was applied again on the credit note, above zero: the buyer got that much less."""
+		rule = {"calculate_based_on": "Fixed", "shipping_amount": SHIPPING}
+		frappe.db.set_value("Shipping Rule", self.invoice.shipping_rule, rule)
+		frappe.clear_document_cache("Shipping Rule", self.invoice.shipping_rule)
+		order = self.invoice.items[0].sales_order
+		with patch.object(refunds, "get_order_shares", return_value={order: 1, self.invoice.name: 0.5}):
+			[note] = refunds.get_rest_notes(order)
+		note.insert(ignore_permissions=True)
+		self.assertEqual(self.charges(note), [])
+
+	def test_an_order_cancelled_gives_back_the_delivery_a_rule_priced(self):
+		"""ERPNext leaves it out of the return it draws: the cancellation was refused for the amount of the fee."""
+		order = self.invoice.items[0].sales_order
+		[note] = refunds.get_rest_notes(order)
+		self.assertEqual(sorted(self.charges(note)), [-SHIPPING, -COD_CHARGE])
+		self.assertEqual(flt(note.grand_total, 2), -flt(self.invoice.grand_total, 2))
+		refunds.require_whole_credit(order)
+
+	def test_a_tax_counted_on_the_delivery_still_is_on_the_credit_note(self):
+		"""It names the row of the fee by its number, which ERPNext changed when it took that row out."""
+		[row] = [tax for tax in self.invoice.taxes if flt(tax.tax_amount) == SHIPPING]
+		vat = next(tax.account_head for tax in self.invoice.taxes if tax.charge_type != "Actual")
+		[other] = [tax for tax in self.invoice.taxes if flt(tax.tax_amount) == COD_CHARGE]
+		for tax, index in ((other, 1), (row, 2)):  # with a row above it
+			tax.db_set("idx", index)
+		values = {"parent": self.invoice.name, "account_head": vat, "tax_amount": 4, "rate": 10, "idx": 9}
+		on_the_fee = {"charge_type": "On Previous Row Amount", "row_id": 2, "included_in_print_rate": 0}
+		frappe.copy_doc(row).update({**values, **on_the_fee}).db_insert()
+		[note] = refunds.get_rest_notes(self.invoice.items[0].sales_order)
+		self.assertEqual(flt(note.taxes[-1].tax_amount), -SHIPPING / 10)
+
+	def test_an_order_cancelled_after_that_gives_back_the_rest_and_no_more(self):
+		"""The delivery and the cash on delivery on one account: the rest took the delivery a second time."""
+		fees = [tax for tax in self.invoice.taxes if tax.charge_type == "Actual"]
+		self.assertEqual(len(fees), 2)
+		fees[1].db_set("account_head", fees[0].account_head)
+		self.write(1, delivery=True)
+		[rest] = refunds.get_rest_notes(self.invoice.items[0].sales_order)
+		self.assertEqual(flt(rest.grand_total, 2), -flt(self.goods / 2 + COD_CHARGE, 2))
 
 
 class TestTheBuyersRequest(DeskCase):

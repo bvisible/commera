@@ -151,9 +151,9 @@ def mint_for(invoice):
 
 def was_never_paid(invoice) -> bool:
 	"""Credit notes alone brought it to nothing: a card would be money nobody gave."""
-	from commera.orders.payments import is_credited_whole, read_taken_off
+	from commera.orders.payments import read_credited_whole
 
-	return is_credited_whole(invoice, read_taken_off([invoice.name], own=True).get(invoice.name, 0))
+	return bool(read_credited_whole([invoice]))
 
 
 def read_units_given_back(invoice, rows, cards) -> dict[str, int]:

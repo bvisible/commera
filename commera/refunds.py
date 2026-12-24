@@ -30,6 +30,7 @@ from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
+from commera.orders.returned_delivery import restore_delivery_rows
 from commera.plugin_events import on_sales_order_cancel, on_sales_order_stock_reservation
 from commera.storefront_cache import bump_stock
 
@@ -758,8 +759,10 @@ def get_rest_notes(order_id: str) -> list:
 		if shared:
 			# A charge of an invoice for several orders is no one order's: the merchant credits it by hand.
 			note.set("taxes", [row for row in note.taxes if row.charge_type != "Actual"])
+			note.shipping_rule = None  # applied again when the note is saved: it would bill the delivery back
 			note.run_method("calculate_taxes_and_totals")
 		else:
+			restore_delivery_rows(note, frappe.get_doc("Sales Invoice", invoice_name))
 			leave_out_credited_charges(note, invoice_name)
 		notes.append(note)
 	return notes
@@ -781,6 +784,8 @@ def leave_out_credited_charges(note, invoice_name: str):
 		given[row.account_head] = given.get(row.account_head, 0) + flt(row.tax_amount)
 	for row in note.taxes:
 		if row.charge_type == "Actual" and (credited := given.pop(row.account_head, 0)):
+			# Two charges can sit on one account (delivery, cash on delivery): what the first cannot take is the next's.
+			given[row.account_head] = min(0, credited - flt(row.tax_amount))
 			row.tax_amount = min(0, flt(row.tax_amount) - credited)
 	note.run_method("calculate_taxes_and_totals")
 

@@ -65,6 +65,8 @@ class StubDriver:
 		self.requests = []
 		self.refunds = []
 		self.refund_answer = {"status": "refunded"}
+		self.refund_seen = None  # what became of a refund it never answered
+		self.refund_reads = []
 
 	def create_intent(self, request):
 		from payments.drivers.base import DriverResponse
@@ -93,6 +95,10 @@ class StubDriver:
 
 		self.refunds.append((provider_intent_id, amount))
 		return DriverResponse(provider_intent_id=provider_intent_id, **self.refund_answer)
+
+	def read_refund(self, provider_intent_id, amount):
+		self.refund_reads.append((provider_intent_id, amount))
+		return self.refund_seen
 
 
 class TestSwissGatewayRegistry(IntegrationTestCase):
@@ -524,6 +530,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 			("Too many requests (HTTP 429) on POST /refund", "Pending"),
 			("Bad gateway (HTTP 502) on POST /refund", "Pending"),
 			("Read timed out", "Pending"),
+			("TWINT answered FAILURE", "Pending"),
 		):
 			with self.subTest(message):
 				refund = self.ask_for_a_refund(status="failed", error_message=message)
@@ -547,6 +554,42 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		self.assertIn(
 			"commera.refunds.report_unbooked", [call.args[0] for call in enqueue.call_args_list if call.args]
 		)
+
+	def look_again(self, refund, seen, minutes=0):
+		"""What the hourly pass finds, `minutes` after the refund was asked."""
+		self.driver.refund_seen = seen
+		frappe.db.set_value(
+			"Gateway Refund", refund.name, "creation", add_to_date(now_datetime(), minutes=-minutes)
+		)
+		lost_refunds.look_up(refund.payment_request)
+		return refund.reload().status
+
+	def test_a_refund_whose_answer_was_lost_is_read_at_the_provider(self):
+		refund = self.ask_for_a_refund(status="failed", error_message="Read timed out")
+		request = frappe.get_doc("Gateway Payment Request", refund.payment_request)
+		sent = len(self.driver.refunds)
+		for seen in (None, "processing"):
+			with self.subTest(seen):
+				self.assertEqual(self.look_again(refund, seen, minutes=60), "Pending")
+
+		self.assertEqual(self.look_again(refund, "refunded", minutes=60), "Processed")
+
+		self.assertEqual(refund.refund_id, request.order_ref)
+		self.assertEqual(request.reload().status, "Refunded")
+		self.assertEqual(frappe.db.get_value("Payment Intent", request.order_ref, "status"), "refunded")
+		self.assertEqual(self.driver.refund_reads[-1], self.driver.refunds[-1])
+		self.assertEqual(len(self.driver.refunds), sent)
+
+	def test_a_refund_the_provider_never_got_is_failed_after_a_while(self):
+		refund = self.ask_for_a_refund(status="failed", error_message="Read timed out")
+		self.assertEqual(self.look_again(refund, "none", minutes=1), "Pending")
+
+		self.assertEqual(self.look_again(refund, "none", minutes=60), "Failed")
+
+		request = frappe.get_doc("Gateway Payment Request", refund.payment_request)
+		self.driver.refund_answer = {"status": "refunded"}
+		request.refund(flt(request.amount))
+		self.assertEqual(request.reload().status, "Refunded")
 
 	def test_only_money_the_provider_sent_by_itself_went_back_by_itself(self):
 		_quotation, request = self.make_quotation_and_request()

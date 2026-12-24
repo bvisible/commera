@@ -271,10 +271,12 @@ def require_the_latest_balance(invoice):
 
 
 # //// Neoffice — cut out of save_credit_note, unchanged: orders/desk_returns.py makes its credit note with it.
-def count_the_goods_alone(credit_note, invoice):
-	"""The amounts of a credit note whose lines are chosen: no shipping, and its share of the order's discount."""
+def count_the_goods_alone(credit_note, invoice, delivery=()):
+	"""The amounts of a credit note whose lines are chosen: no shipping, and its share of the order's discount.
+	//// Neoffice — `delivery`: its rows the merchant gives back too (orders/returned_delivery.py)."""
 	credit_note.shipping_rule = None
-	credit_note.taxes = [tax for tax in credit_note.taxes if tax.charge_type != "Actual"]
+	kept = {id(row) for row in delivery}  # //// Neoffice
+	credit_note.taxes = [tax for tax in credit_note.taxes if tax.charge_type != "Actual" or id(tax) in kept]
 	for index, tax in enumerate(credit_note.taxes, start=1):
 		tax.idx = index
 
@@ -286,19 +288,20 @@ def count_the_goods_alone(credit_note, invoice):
 			flt(invoice.discount_amount) * share, credit_note.precision("discount_amount")
 		)
 		credit_note.calculate_taxes_and_totals()
-	leave_the_delivery_discount(credit_note, invoice)  # //// Neoffice
+	leave_the_delivery_discount(credit_note, invoice, bool(kept))  # //// Neoffice
 	# //// Neoffice — upstream inserts and submits here: save_credit_note does it above.
 
 
 # //// Neoffice — added: a gift card, a discount of the invoice, pays the delivery too, which is not credited: ERPNext
 # //// refused the return. With a code too, it put the whole card on the first article that came back.
-def leave_the_delivery_discount(credit_note, invoice):
+def leave_the_delivery_discount(credit_note, invoice, with_delivery=False):
 	code = flt(invoice.get("custom_code_order_discount"))
 	discount = flt(invoice.discount_amount) - code
 	if discount <= 0 or not flt(invoice.total):
 		return
 	filters = {"return_against": invoice.name, "is_return": 1, "docstatus": 1}
-	fields = ["total", "discount_amount", "custom_code_order_discount"]
+	# //// Neoffice — grand_total, loyalty_amount: what went back already, for a delivery given back too.
+	fields = ["total", "discount_amount", "custom_code_order_discount", "grand_total", "loyalty_amount"]
 	earlier = frappe.get_all("Sales Invoice", filters=filters, fields=fields)
 	share = abs(flt(credit_note.total)) / flt(invoice.total)
 	left = discount - sum(abs(row.discount_amount) - abs(row.custom_code_order_discount) for row in earlier)
@@ -311,9 +314,18 @@ def leave_the_delivery_discount(credit_note, invoice):
 	credit_note.discount_amount = 0
 	credit_note.calculate_taxes_and_totals()
 	asked = abs(flt(credit_note.grand_total))
-	most = abs(flt(credit_note.net_total)) if credit_note.apply_discount_on == "Net Total" else asked
-	if asked:  # the points of these goods come back too (commera_loyalty/returns.py)
-		most *= max(1 - flt(invoice.get("loyalty_amount")) * share / asked, 0)
-	discount = max(min(left if is_last else min(discount * share, left), most - by_code), 0)
+	points = flt(invoice.get("loyalty_amount"))
+	# The points of these goods come back too (commera_loyalty/returns.py).
+	worth = max(asked - points * share, 0)
+	taken = 1  # what the total loses for each franc of discount: a fixed charge bears none of a net one
+	if credit_note.apply_discount_on == "Net Total" and flt(credit_note.net_total):
+		fixed = sum(abs(flt(tax.tax_amount)) for tax in credit_note.taxes if tax.charge_type == "Actual")
+		taken = (asked - fixed) / abs(flt(credit_note.net_total)) or 1
+	wanted = left if is_last else min(discount * share, left)
+	if with_delivery:  # //// Neoffice — never more money back than was paid: the card takes the rest.
+		back = sum(abs(flt(row.grand_total)) - abs(flt(row.loyalty_amount)) for row in earlier)
+		money = flt(invoice.grand_total) - points - back
+		wanted = min(max(wanted, (worth - money) / taken - by_code), left)
+	discount = max(min(wanted, worth / taken - by_code), 0)
 	credit_note.discount_amount = -flt(discount, credit_note.precision("discount_amount"))
 	credit_note.calculate_taxes_and_totals()
