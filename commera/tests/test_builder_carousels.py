@@ -15,6 +15,7 @@ from commera.sdk.format import money_html, product_url
 from commera.storefront_cache import bump_epochs
 from commera.tests.test_dormant import load_hooks, site_config
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
+from commera.webshop_catalog.fields import MODULE
 
 PRODUCTS = "commera/templates/includes/product_carousel.html"
 BRANDS = "commera/templates/includes/brand_carousel.html"
@@ -551,6 +552,25 @@ class TestBuilderDeclaration(CarouselCase):
 
 		self.assertEqual(first["value"], "")
 		self.assertTrue(first["label"])
+
+	def test_the_first_migrate_of_a_shop_switched_on_reads_them_before_our_fields_are_laid(self):
+		"""Builder asks for the choices in its own after_migrate, which runs before the one that lays our fields."""
+		shown = self.make_collection([self.make_product("Seen")])
+		doctypes = set(frappe.get_all("Custom Field", {"module": MODULE}, pluck="dt"))
+		self.assertIn("Commera Settings", doctypes)
+
+		def read_them_again():
+			for doctype in doctypes:
+				frappe.clear_cache(doctype=doctype)
+
+		frappe.db.savepoint("our_fields")
+		try:
+			frappe.db.delete("Custom Field", {"module": MODULE})
+			read_them_again()
+			self.assertIn(shown, self.category_values())
+		finally:
+			frappe.db.rollback(save_point="our_fields")
+			read_them_again()
 
 	def test_a_category_that_would_draw_nothing_is_not_offered(self):
 		empty = frappe.new_doc("Commera Collection")

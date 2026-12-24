@@ -115,6 +115,10 @@ def get_facet_groups(facets: dict) -> list[dict]:
 
 
 def get_filters_text() -> str:
+	# Builder asks for the categories in its own after_migrate, which runs before ours lays this field: read without it,
+	# the first migrate of a shop just switched on stopped there.
+	if not frappe.get_meta("Commera Settings").has_field(FILTERS_FIELD):
+		return ""
 	return frappe.db.get_single_value("Commera Settings", FILTERS_FIELD, cache=True) or ""
 
 
