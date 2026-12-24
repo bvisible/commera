@@ -40984,3 +40984,48 @@ msgstr "Retrait"
 msgctxt "Store pickup"
 msgid "Pickup from"
 msgstr "Retrait à"
+
+#: commera/public/js/extends/item_online.js
+msgid "Publish in Website"
+msgstr "Publier sur le site"
+
+#: commera/public/js/extends/item_online.js
+msgid "View Website Item"
+msgstr "Voir l'article du site"
+
+#: commera/public/js/extends/item_online.js
+msgid "Creating Website Item..."
+msgstr "Création de l'article web..."
+
+#: commera/public/js/extends/item_online.js
+msgid "Website Item not found"
+msgstr "Article du site non trouvé"
+
+#: commera/public/js/extends/item_online.js
+msgid "Publish on which sites?"
+msgstr "Publier sur quels sites ?"
+
+#: commera/public/js/extends/item_online.js
+msgid "default site"
+msgstr "site par défaut"
+
+#: commera/public/js/extends/item_online.js
+msgid "Select at least one site."
+msgstr "Sélectionnez au moins un site."
+
+#: commera/webshop_catalog/put_online.py
+msgid "Already Published"
+msgstr "Déjà publié"
+
+#: commera/webshop_catalog/put_online.py
+#, python-brace-format
+msgid "Website Item already exists against {0}"
+msgstr "Un article du site existe déjà pour {0}"
+
+#: commera/webshop_catalog/put_online.py
+msgid "It is disabled, or is not an item you sell."
+msgstr "Il est désactivé, ou ce n'est pas un article que vous vendez."
+
+#: commera/webshop_catalog/put_online.py
+msgid "This product is already on sale: its variants are sold on the same sites as the product."
+msgstr "Ce produit est déjà en vente : ses variantes sont vendues sur les mêmes sites que le produit."

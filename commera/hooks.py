@@ -185,6 +185,8 @@ doctype_js = {
 	# //// Neoffice — the footer editor of this form (footer_manager.js) is gone: the site editor holds the footer.
 	"Commera Settings": ["public/js/extends/seo_listing.js"],
 }
+# //// Neoffice — the item's one button towards the shop (webshop_catalog/put_online.py)
+doctype_js["Item"].append("public/js/extends/item_online.js")
 
 # //// Neoffice — upstream switches Webshop off on the site when Commera is installed (before_install =
 # //// "commera.webshop_migration.switch_off_webshop"). Every instance of the fleet carries the same apps, and a

@@ -189,6 +189,7 @@ CLASSES = {
 	"product_sheet.save_product_photo": "B",
 	"product_sheet.save_product_sheet": "B",
 	"product_sheet.sell_used_unit": "B",
+	"put_online.put_item_online": "B",  # //// Neoffice — the Item form's button: unticked again takes it off
 	"questions.set_on_product_page": "B",  # //// Neoffice — shown on the product's page, or taken off it
 	# //// Neoffice — the catalogues of a reseller: given, cut, given back, a link closed, a feed stopped
 	"reseller_catalogues.close_customer_catalogue_link": "B",

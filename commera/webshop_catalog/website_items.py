@@ -9,6 +9,7 @@ from frappe.utils import cint, create_batch, cstr, now
 from commera import doctype_owner, old_addresses
 from commera.catalog.media import can_be_reduced
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog.put_online import COPIED_FIELDS, make_website_item
 
 # The imports of the publish rules are inside the functions: the admin API, which creates the products, imports this
 # module, and those rules import the admin API.
@@ -27,18 +28,6 @@ OWN_CONTENT_FIELDS = (
 	"seo_description",
 )
 OWN_CONTENT_TABLES = ("videos", "tabs", "offers", "website_specifications")
-# What the webshop's make_website_item copies from the Item.
-WEBSITE_ITEM_SOURCES = (
-	"item_code",
-	"item_name",
-	"item_group",
-	"stock_uom",
-	"brand",
-	"has_variants",
-	"variant_of",
-	"description",
-	"image",
-)
 
 
 def has_website_items() -> bool:
@@ -48,20 +37,21 @@ def has_website_items() -> bool:
 
 def ensure_website_items(product: str) -> list:
 	"""A Website Item for the product and each variant that has none, online only where a published page sells it."""
-	# The app is what makes one: its table alone may outlive it, and the import below would stop the product's creation.
-	if not has_website_items() or "webshop" not in frappe.get_installed_apps():
+	# An app that owns the type is enough, whichever it is: its table alone may outlive it.
+	if not has_website_items():
 		return []
 	codes = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name", order_by="name")]
 	have = set()
 	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
 		have.update(frappe.get_all("Website Item", filters={"item_code": ["in", chunk]}, pluck="item_code"))
-	missing = [code for code in codes if code not in have]
-	if not missing:
+	return make_website_items(product, [code for code in codes if code not in have])
+
+
+def make_website_items(product: str, missing: list) -> list:
+	"""The Website Items of these items of the product, which have none; the names made. See ensure_website_items."""
+	if not missing or not has_website_items():
 		return []
-
-	from webshop.webshop.doctype.website_item.website_item import make_website_item
-
-	sources = frappe.get_all("Item", filters={"name": ["in", missing]}, fields=list(WEBSITE_ITEM_SOURCES))
+	sources = frappe.get_all("Item", filters={"name": ["in", missing]}, fields=[*COPIED_FIELDS, "image"])
 	made = []
 	online = get_online_codes(product, missing)
 	for source in sources:
