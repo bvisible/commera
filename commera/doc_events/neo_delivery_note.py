@@ -98,7 +98,10 @@ def leave_out_credited_lines(return_note, items: list) -> list:
 
 def complete_the_amounts(credit_note, invoice, return_note: str | None):
 	"""What a credit note of ours has beyond upstream's, before it is saved."""
-	leave_the_delivery_discount(credit_note, invoice)
+	from commera.orders.copied_discount import share  # which loads this file
+
+	# ERPNext refuses the whole code its mapper puts on goods worth less, before the share is counted when a note is saved.
+	share(credit_note, invoice)
 	take_off_the_invoice(credit_note, invoice)
 	if return_note:
 		credit_note.remarks = f"{RETURN_REMARK_PREFIX}{return_note}"  # see before_cancel

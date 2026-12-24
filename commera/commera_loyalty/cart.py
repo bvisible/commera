@@ -62,7 +62,8 @@ def take_off(doc, wanted: float, before: float, balance: float) -> float:
 	def compute(added: float):
 		# Known before the totals: the delivery rule must not take the card for a discount (shipping/shown_total.py).
 		doc.set(ADDED, added)
-		doc.discount_amount = existing + added
+		# Rounded: ERPNext refuses a discount a billionth above the total.
+		doc.discount_amount = flt(existing + added, doc.precision("discount_amount"))
 		doc.calculate_taxes_and_totals()
 
 	doc.additional_discount_percentage = 0
@@ -73,14 +74,17 @@ def take_off(doc, wanted: float, before: float, balance: float) -> float:
 	# A discount of the net total is already there: the card's part is brought to net terms. The points are off
 	# `before` and not off the net.
 	ratio = flt(doc.net_total) / (before + points.get_value_on(doc))
-	added = flt(wanted * ratio, 2)
-	for _attempt in range(3):
-		compute(added)
-		gap = flt(wanted - (before - flt(doc.grand_total)), 2)
-		if not gap or before - flt(doc.grand_total) > balance:
+	added = max(flt(wanted * ratio, 2), 0.01)  # the code may have paid the goods whole: the delivery is left
+	compute(added)
+	# A delivery bears nothing of a net discount: what a franc of it took off is read, then counted on.
+	for _attempt in range(5):
+		lowered = flt(before - flt(doc.grand_total), 2)
+		step = flt((wanted - lowered) * added / lowered, 2) if lowered > 0 else 0
+		if not step:
 			break
-		added = flt(added + gap * ratio, 2)
-	while before - flt(doc.grand_total) > balance + 0.001 and added > 0:
+		added = flt(added + step, 2)
+		compute(added)
+	while (before - flt(doc.grand_total) > balance + 0.001 or flt(doc.grand_total) < 0) and added > 0:
 		added = flt(added - 0.01, 2)
 		compute(added)
 	return added

@@ -155,9 +155,7 @@ def apply_code_discounts(doc, method=None):
 		set_discount_links(doc, allocations)  # //// Neoffice — a desk invoice books them as its order would
 	# //// Neoffice — after the codes, the points come off as a line of the totals (commera_loyalty)
 	taken = apply_points(doc)
-	taken = (
-		apply_gift_card(doc) or taken
-	)  # //// Neoffice — then the gift card pays what is left, or a part of it
+	taken = apply_gift_card(doc) or taken  # //// Neoffice — then the gift card pays what is left, or a part
 	if taken or allocations:
 		set_amounts_from_grand_total(doc)
 
@@ -229,7 +227,7 @@ def apply_order_discount(doc, selections: list) -> list[dict]:
 		if not flt(doc.discount_amount):
 			doc.apply_discount_on = "Grand Total" if has_inclusive_tax(doc) else "Net Total"
 		# ERPNext's own percentage discount is kept as an amount, so this share can be added to it.
-		doc.discount_amount = flt(doc.discount_amount) + total
+		neo_pricing.set_discount(doc, flt(doc.discount_amount) + total)  # //// Neoffice — to the cent
 		doc.additional_discount_percentage = 0
 		doc.custom_code_order_discount = total
 	return allocations
@@ -354,7 +352,7 @@ def apply_recorded_discounts(doc):
 	source = get_discount_source(doc) if order_rows else None
 	shares = get_order_discount_shares(doc, order_rows, source)
 	if order_rows:
-		doc.discount_amount = get_other_order_discount(doc, source) + sum(shares)
+		neo_pricing.set_discount(doc, get_other_order_discount(doc, source) + sum(shares))  # //// Neoffice
 		doc.additional_discount_percentage = 0
 		doc.custom_code_order_discount = sum(shares)
 		doc.calculate_taxes_and_totals()

@@ -80,6 +80,11 @@ def report_typed_code(doc, allocations: list[dict]):
 
 
 # A credit note whose lines are chosen is counted before it is saved (delivery_note.py).
+def set_discount(doc, amount: float):
+	"""To the cent: 7.98 and 31.92 are 39.900000000000006 for a computer, and ERPNext refuses that on goods worth 39.90."""
+	doc.discount_amount = flt(amount, doc.precision("discount_amount"))
+
+
 def get_code_part(credit_note) -> float:
 	"""What the codes will take of this credit note once it is saved."""
 	rows = [row for row in get_allocations(credit_note) if row["discount_class"] == ORDER]

@@ -295,6 +295,9 @@ doc_events = {
 		"on_trash": "commera.storefront_cache.bump_catalog",
 	},
 	"Sales Invoice": {
+		# ERPNext gives the whole discount of the sale to one article that comes back
+		"before_insert": "commera.orders.copied_discount.share_the_copied_discount",
+		"before_validate": "commera.orders.copied_discount.share_the_copied_discount",
 		# An invoice paid from the account (invoice_payments.py).
 		"on_late_payment": "commera.invoice_payments.book_late_payment",
 		"on_submit": [
@@ -328,6 +331,9 @@ doc_events = {
 	# The record of the desk's returns window (the theme's): it names the credit note of the return
 	"Customer Return": {"on_change": "commera.orders.return_requests.follow_customer_return"},
 	"Delivery Note": {
+		# ERPNext gives the whole discount of the sale to one article that comes back
+		"before_insert": "commera.orders.copied_discount.share_the_copied_discount",
+		"before_validate": "commera.orders.copied_discount.share_the_copied_discount",
 		# Goods whose money went back in full do not leave.
 		"before_submit": [
 			"commera.refunds.refuse_shipping_a_refunded_order",
