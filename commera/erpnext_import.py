@@ -335,7 +335,7 @@ def queue_import(item_codes: list | None, import_reviews: bool = True) -> dict:
 	set_status(JOB_ID, get_new_progress("queued", log.name, total=len(item_codes or []), selection=selection))
 	frappe.enqueue(
 		import_items,
-		queue="long",
+		queue="default" if 0 < len(item_codes or []) <= 25 else "long",  # //// Neoffice — few do not wait
 		timeout=JOB_TIMEOUT,
 		job_id=JOB_ID,
 		deduplicate=True,
@@ -344,8 +344,7 @@ def queue_import(item_codes: list | None, import_reviews: bool = True) -> dict:
 		log_name=log.name,
 		import_id=JOB_ID,
 		import_reviews=import_reviews,
-		# //// Neoffice — an item taken into the store from the ERP gets its Website Item. The webshop migration,
-		# //// which reads items that have theirs, calls import_items without it.
+		# //// Neoffice — an item taken gets its Website Item; the webshop migration reads items that have theirs.
 		add_website_items=True,
 	)
 	return {"job_id": JOB_ID, "log": log.name}
