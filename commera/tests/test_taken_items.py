@@ -1,6 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 """« Add product »: what the summary says of the items just taken from the ERP."""
 
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
@@ -10,10 +11,32 @@ from commera.api.admin.imports import publish_imported_products
 from commera.api.admin.taken_items import get_added_products
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.erpnext_import import LOG_DOCTYPE
+from commera.roles import COMMERA_ADMIN
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 
 
 class TestTakenItems(ProductOnboardingTestCase):
+	def setUp(self):
+		super().setUp()
+		merchant = frappe.new_doc("User")
+		merchant.update({"email": f"takes-items-{self.suffix}@example.com", "first_name": "Zz"})
+		merchant.send_welcome_email = 0
+		merchant.append("roles", {"role": COMMERA_ADMIN})
+		self.merchant = merchant.insert(ignore_permissions=True).name
+
+	@contextmanager
+	def as_merchant(self):
+		"""Who takes the items and puts them online: a Commera Admin, with no other right. The scene is Administrator's."""
+		frappe.set_user(self.merchant)
+		try:
+			yield
+		finally:
+			frappe.set_user("Administrator")
+
+	def read(self, log):
+		with self.as_merchant():
+			return {row["item_template"]: row for row in get_added_products(log)}
+
 	def price(self, item_code, rate=48):
 		frappe.get_doc(
 			{
@@ -26,16 +49,18 @@ class TestTakenItems(ProductOnboardingTestCase):
 		).insert()
 
 	def take(self, *item_codes):
-		log = create_configurator_log()
-		with patch.object(frappe.db, "commit"):
+		with self.as_merchant(), patch.object(frappe.db, "commit"):
+			log = create_configurator_log()
 			erpnext_import.import_items(list(item_codes), log.name, import_id=f"taken-{self.suffix}")
 		return log.name
 
-	def test_each_product_says_whether_it_is_ready_and_what_it_lacks(self):
+	def test_each_product_says_whether_it_is_ready_and_what_it_lacks(
+		self,
+	):  # role-check: ok the merchant plays it
 		priced, unpriced = self.make_plain_item(), self.make_plain_item()
 		self.price(priced)
 
-		products = {row["item_template"]: row for row in get_added_products(self.take(priced, unpriced))}
+		products = self.read(self.take(priced, unpriced))
 
 		self.assertEqual(set(products), {priced, unpriced})
 		self.assertEqual(
@@ -48,7 +73,7 @@ class TestTakenItems(ProductOnboardingTestCase):
 		)
 		self.assertFalse(products[priced]["is_online"] or products[unpriced]["is_online"])
 
-	def test_only_what_was_ready_goes_online(self):
+	def test_only_what_was_ready_goes_online(self):  # role-check: ok the merchant plays it
 		"""A product with one priced colour and one without is not ready: the window leaves it alone, whole."""
 		priced = self.make_plain_item()
 		self.price(priced)
@@ -63,15 +88,16 @@ class TestTakenItems(ProductOnboardingTestCase):
 		)
 		creation_log.save(ignore_permissions=True)
 
-		products = {row["item_template"]: row for row in get_added_products(log)}
+		products = self.read(log)
 		self.assertEqual(
 			{name: (row["is_ready"], row["needs_price"]) for name, row in products.items()},
 			{priced: (True, False), self.item_template: (False, True)},
 		)
 
-		publish_imported_products([name for name, row in products.items() if row["is_ready"]])
+		with self.as_merchant():
+			publish_imported_products([name for name, row in products.items() if row["is_ready"]])
 
-		online = {row["item_template"]: row["is_online"] for row in get_added_products(log)}
+		online = {name: row["is_online"] for name, row in self.read(log).items()}
 		self.assertEqual(online, {priced: True, self.item_template: False})
 		for colour in (self.variant.name, unpriced_colour.name):
 			self.assertFalse(frappe.db.get_value("Style Attribute Variant", colour, "is_published"))
