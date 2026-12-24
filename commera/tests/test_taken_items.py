@@ -113,3 +113,16 @@ class TestTakenItems(ProductOnboardingTestCase):
 	def test_an_unknown_import_is_refused(self):
 		with self.assertRaises(frappe.DoesNotExistError):
 			get_added_products("no-such-import")
+
+	def test_a_few_items_take_the_first_free_worker_and_a_whole_catalogue_the_long_one(self):
+		"""At night one item waited five minutes for the only long worker."""
+		queues = []
+		with (
+			self.as_merchant(),
+			patch.object(erpnext_import, "is_job_enqueued", return_value=False),
+			patch.object(erpnext_import, "set_status"),
+			patch.object(frappe, "enqueue", side_effect=lambda *a, **job: queues.append(job["queue"])),
+		):
+			for item_codes in (["A"], [f"A{n}" for n in range(26)], None):
+				erpnext_import.queue_import(item_codes)
+		self.assertEqual(queues, ["default", "long", "long"])
