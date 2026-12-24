@@ -1,5 +1,5 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
-     What sold best over the report's period, one row per product, by amount or by quantity (commera.api.admin.analytics.get_best_sellers). -->
+     What sold best over the report's period, one row per product, by amount or by quantity (commera.api.admin.shop_reports.get_best_sellers). -->
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Button, TabButtons } from 'frappe-ui'
@@ -30,7 +30,7 @@ const sortBy = ref('revenue')
 const limit = ref(SHORT)
 watch(() => [props.range, props.shop], () => (limit.value = SHORT))
 
-const request = useAdminRead('analytics.get_best_sellers', {
+const request = useAdminRead('shop_reports.get_best_sellers', {
   params: () => ({
     ...reportParams(props.range),
     sort_by: sortBy.value,

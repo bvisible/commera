@@ -8,7 +8,7 @@ from frappe.utils.data import getdate
 
 from commera import shop
 from commera.analytics.best_sellers import get_best_sellers
-from commera.api.admin import analytics
+from commera.api.admin import analytics, shop_reports
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests.shop_support import TRADE_SHOP
@@ -143,10 +143,10 @@ class TestBestSellers(
 		create_user(SHOPPER, "Customer")
 
 		frappe.set_user(MERCHANT)
-		self.assertIn("products", analytics.get_best_sellers(days=7, sort_by="units"))
+		self.assertIn("products", shop_reports.get_best_sellers(days=7, sort_by="units"))
 		frappe.set_user(SHOPPER)
 		with self.assertRaises(frappe.PermissionError):
-			analytics.get_best_sellers(days=7)
+			shop_reports.get_best_sellers(days=7)
 
 	def test_a_sort_that_does_not_exist_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):

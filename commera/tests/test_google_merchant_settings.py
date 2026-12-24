@@ -10,7 +10,8 @@ from frappe.website.serve import get_response
 from commera import google_taxonomy
 from commera import merchant_feed_rules as rules
 from commera.api.admin import google_feed
-from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, MerchantFeed
+from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE
+from commera.merchant_feed_shop import ShopFeed as MerchantFeed
 from commera.roles import COMMERA_ADMIN
 from commera.tests.test_merchant_feed_rules import FeedRulesCase, settings
 
@@ -166,7 +167,7 @@ class TestWhatGoogleGot(GoogleMerchantCase):
 
 	def test_a_gift_card_never_goes_to_google(self):
 		name, codes = self.make_product("GIFT", {"M": (80, None)})
-		with patch("commera.merchant_feed.get_card_items", return_value={codes["M"]}):
+		with patch("commera.merchant_feed_shop.get_card_items", return_value={codes["M"]}):
 			feed = MerchantFeed()
 			feed.build()
 

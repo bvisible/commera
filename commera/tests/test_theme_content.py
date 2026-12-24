@@ -20,7 +20,7 @@ from commera import storefront_cache as sfc
 from commera.localization import get_localization, theme_content, theme_store
 from commera.localization.date_formats import DateFormats
 from commera.localization.formatter import Formatter
-from commera.merchant_feed import MerchantFeed
+from commera.merchant_feed_shop import ShopFeed as MerchantFeed
 from commera.product_collections import add_category_collection
 from commera.sdk import catalog
 from commera.sdk.lines import LineProducts

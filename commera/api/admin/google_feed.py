@@ -9,7 +9,7 @@ from commera import google_taxonomy, guest_gates
 from commera import merchant_feed_languages as languages
 from commera import merchant_feed_rules as rules
 from commera.localization.language_names import get_name_in
-from commera.merchant_feed import MerchantFeed
+from commera.merchant_feed_shop import ShopFeed
 from commera.roles import is_commera_admin
 
 # Not a reason of the feed: the products it sends that Google knows badly.
@@ -27,7 +27,7 @@ def read_report(language: str | None) -> dict:
 	if language and language not in languages.get_languages():
 		raise frappe.DoesNotExistError
 	with languages.speaking(language) if language else nullcontext():
-		feed = MerchantFeed()
+		feed = ShopFeed()
 		feed.get_xml()
 		missing = {"missing": languages.get_missing(language, feed.report)} if language else {}
 	return {**feed.report, **missing}

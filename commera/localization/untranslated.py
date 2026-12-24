@@ -1,9 +1,6 @@
 """Find UI strings in the starter theme, shopper emails and pages, SDK, API, storefront package,
 and dashboard with missing translations or broken markup in an app translation file."""
 
-# //// Neoffice — French, German and Italian ship as PO files (`commera/locale/<lang>.po`, Neoffice rule: PO only, never
-# a CSV), Arabic stays the upstream CSV. This module reads both, so the same check holds for the four languages.
-
 import os
 import re
 from collections import Counter
@@ -20,16 +17,11 @@ from frappe.translate import (
 )
 
 import commera
-from commera.localization import neo_untranslated  # //// Neoffice
+from commera.localization import neo_untranslated  # //// Neoffice — our PO files, the theme's schemas
 from commera.localization.javascript import extract_client_t_messages
 
 APP_ROOT = Path(commera.__file__).resolve().parent.parent
 TRANSLATIONS_DIR = APP_ROOT / "commera" / "translations"
-# //// Neoffice — the PO languages: the catalogs, the POT that `bench generate-pot-file` writes, and the bare words
-# the app leaves untranslated on purpose (one per line, `#` starts a comment).
-LOCALE_DIR = APP_ROOT / "commera" / "locale"
-POT_FILE = LOCALE_DIR / "main.pot"
-KEEP_EMPTY_FILE = LOCALE_DIR / "keep_empty.txt"
 
 # Paths are relative to the app root. The starter theme also renders the shared language switcher.
 SOURCES = (
@@ -100,15 +92,11 @@ class Problem:
 def check_translations(lang: str) -> list[Problem]:
 	"""Every UI string with no translation in `lang`, or whose translation drops or adds markup."""
 	translations = get_app_translations(lang)
-	# //// Neoffice — what a PO language leaves untranslated on purpose is not a defect.
-	left_empty = neo_untranslated.get_left_empty(lang)
 	problems = []
-	for message in get_messages():
+	for message in neo_untranslated.leave_out_left_empty(get_messages(), translations, lang):  # //// Neoffice
 		translation = translations.get(message.key)
 		if not translation:
-			# //// Neoffice — see `left_empty` above.
-			if message.key not in left_empty:
-				problems.append(Problem(message, "untranslated"))
+			problems.append(Problem(message, "untranslated"))
 		elif not markup_matches(message.text, translation):
 			problems.append(Problem(message, "placeholders or tags differ"))
 	return problems
@@ -127,12 +115,7 @@ def get_app_translations(lang: str) -> dict[str, str]:
 	"""Commera's own translation file, keyed as Frappe keys it: `text` or `text:context`."""
 	path = TRANSLATIONS_DIR / f"{lang}.csv"
 	if not path.exists():
-		# //// Neoffice — a language without a CSV is a PO language. A fuzzy entry is not compiled, so it says nothing.
-		return {
-			key: message.string
-			for key, message in neo_untranslated.read_po_messages(lang).items()
-			if neo_untranslated.is_translated(message)
-		}
+		return neo_untranslated.get_translations(lang)  # //// Neoffice — no CSV: a PO language
 	translations = {}
 	for row in read_csv_file(path):
 		if len(row) < 2:
@@ -153,23 +136,15 @@ def get_source_files() -> list[Path]:
 		for base, dirs, names in os.walk(path):
 			dirs[:] = sorted(name for name in dirs if name not in SKIPPED_DIRS)
 			files.extend(Path(base, name) for name in sorted(names) if name.endswith(EXTENSIONS))
-	# //// Neoffice — the theme editor says the words written in the section schemas.
-	files.extend(sorted((APP_ROOT / "commera" / "themes" / "commera_standard" / "sections").glob("*.json")))
-	return files
-
-
-# //// Neoffice — added: the words of the theme's section schemas (also `gettext_extractors.extract_theme_labels`).
+	return files + neo_untranslated.get_theme_schemas()  # //// Neoffice
 
 
 def extract_messages(path: Path) -> list[Message]:
 	"""Frappe's own extractors, as `bench get-untranslated` runs them, plus `t()` calls."""
 	code = path.read_text(encoding="utf-8")
 	shown_path = str(path.relative_to(APP_ROOT) if path.is_relative_to(APP_ROOT) else path)
-	if path.suffix == ".json":  # //// Neoffice — a section schema of the theme
-		found = [(1, word, None) for word in neo_untranslated.theme_schema_labels(code)]
-	elif path.suffix == ".py":
-		# //// Neoffice — "No" came out as "N" in the context "o".
-		found = neo_untranslated.extract_python_messages(code)
+	if path.suffix == ".py":
+		found = neo_untranslated.extract_messages_from_python_code(code)  # //// Neoffice — see there
 	else:
 		found = [tuple(row) for row in extract_messages_from_code(code)]
 		try:
@@ -182,6 +157,7 @@ def extract_messages(path: Path) -> list[Message]:
 			raise ValueError(f"{path}: {error}") from error
 	if path.suffix == ".js":
 		found += extract_messages_from_javascript_code(code)
+	found += neo_untranslated.extract_schema_labels(path, code)  # //// Neoffice
 	return [Message(text, context, shown_path, line) for line, text, context in found]
 
 

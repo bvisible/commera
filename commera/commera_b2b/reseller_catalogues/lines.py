@@ -12,7 +12,8 @@ from commera.commera_b2b.reseller_catalogues import choice
 from commera.commera_b2b.reseller_catalogues.pricing import Pricing
 from commera.commera_b2b.reseller_catalogues.refusals import Refused
 from commera.localization import theme_content
-from commera.merchant_feed import BATCH_SIZE, ProductBatch, get_product_link, plain_text
+from commera.merchant_feed import BATCH_SIZE, get_product_link, plain_text
+from commera.merchant_feed_shop import ShopBatch
 from commera.plugin_events import get_ecommerce_warehouse
 from commera.product_options import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_SIZE_VALUE
 from commera.sdk import catalog
@@ -45,7 +46,7 @@ def read_products(
 	brands = theme_content.get_labels("Brand", list({page.brand for page in pages if page.brand}))
 	done = 0
 	for part in create_batch(pages, BATCH_SIZE):
-		batch = ProductBatch(part, pricing.lists, warehouse)
+		batch = ShopBatch(part, pricing.lists, warehouse)
 		codes = [size["item_code"] for sizes in batch.sizes.values() for size in sizes if size["item_code"]]
 		read = {
 			"costs": pricing.read(codes) if prices != NO_PRICE else {},
@@ -75,7 +76,7 @@ def get_units(codes: list[str]) -> dict[str, str]:
 	return {**units, **get_sales_units(codes)}
 
 
-def make_product(page, batch: ProductBatch, pricing: Pricing, prices: str, read: dict) -> dict | None:
+def make_product(page, batch: ShopBatch, pricing: Pricing, prices: str, read: dict) -> dict | None:
 	sizes = [size for size in batch.sizes.get(page.name, []) if size["item_code"] in batch.items]
 	if not sizes:
 		return None

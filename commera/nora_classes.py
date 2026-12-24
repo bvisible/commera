@@ -14,6 +14,13 @@ FIXED_MODULES = {
 	"variant_pricing": "api/variant_pricing.py",
 }
 
+# Methods of ours that left an upstream file for one of ours: they keep the key they had there, the name Nora's tools are made of.
+# key -> the file of `api/admin/` that holds the method, by its stem.
+MOVED = {
+	"analytics.get_best_sellers": "shop_reports",
+	"analytics.get_cart_report": "shop_reports",
+}
+
 # A method whose name starts so reads and writes nothing (checked by problems(), and by the test that plays them).
 READ_PREFIXES = (
 	"count_",
@@ -350,12 +357,14 @@ def functions(root: str | None = None) -> dict[str, ast.FunctionDef]:
 	"""'<module>.<method>' -> the function, for every whitelisted method of the dashboard that guests cannot call."""
 	root = root or package_dir()
 	found = {}
+	kept = {f"{module}.{key.split('.', 1)[1]}": key for key, module in MOVED.items()}
 	for key, rel in module_files(root).items():
 		with open(os.path.join(root, rel), encoding="utf-8") as handle:
 			tree = ast.parse(handle.read())
 		for node in tree.body:
 			if isinstance(node, ast.FunctionDef) and _is_whitelisted_without_guest(node):
-				found[f"{key}.{node.name}"] = node
+				method_key = f"{key}.{node.name}"
+				found[kept.get(method_key, method_key)] = node
 	return found
 
 
@@ -372,7 +381,7 @@ def classify(method_key: str) -> str | None:
 def dotted_path(method_key: str, root: str | None = None) -> str:
 	"""The path frappe.get_attr takes for '<module>.<method>'."""
 	key, name = method_key.split(".", 1)
-	rel = module_files(root)[key]
+	rel = module_files(root)[MOVED.get(method_key, key)]
 	return "commera." + rel[: -len(".py")].replace("/", ".") + "." + name
 
 

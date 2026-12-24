@@ -10,7 +10,7 @@ import frappe
 from erpnext.stock.utils import get_or_make_bin
 from frappe.tests import UnitTestCase
 
-from commera import merchant_feed, sitemap
+from commera import merchant_feed, merchant_feed_shop, sitemap
 from commera.catalog.recommendations import get_recommended_products
 from commera.loyalty.recommendations import keep_offered
 from commera.sdk import catalog
@@ -306,7 +306,8 @@ class TestASoldUnitLeavesTheLists(UsedUnitCase):
 
 		config = sitemap.SEGMENT_CONFIG["products"]
 		listed = frappe.get_all(PRODUCT, filters=sitemap.get_segment_filters(config), pluck="name", limit=0)
-		fed = {product.name for batch in merchant_feed.iterate_product_batches() for product in batch}
+		batches = map(merchant_feed_shop.still_sold, merchant_feed.iterate_product_batches())
+		fed = {product.name for batch in batches for product in batch}
 
 		self.assertNotIn(self.second.name, listed)
 		self.assertNotIn(self.second.name, fed)

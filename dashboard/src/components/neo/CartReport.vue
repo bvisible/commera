@@ -1,5 +1,5 @@
 <!-- //// Neoffice — added file (no upstream equivalent). The carts of a period: created, ordered, not converted.
-     Visits do not say their shop, carts do: it is chosen here (commera.api.admin.analytics.get_cart_report). -->
+     Visits do not say their shop, carts do: it is chosen here (commera.api.admin.shop_reports.get_cart_report). -->
 <script setup>
 import { computed } from 'vue'
 import { Button, Skeleton } from 'frappe-ui'
@@ -19,7 +19,7 @@ import { __ } from '../../data/translation'
 const props = defineProps({ range: { type: String, required: true } })
 const shop = defineModel('shop', { type: String, default: '' })
 
-const request = useAdminRead('analytics.get_cart_report', {
+const request = useAdminRead('shop_reports.get_cart_report', {
   params: () => ({ ...reportParams(props.range), ...(shop.value && { website_profile: shop.value }) }),
   refetch: true,
 })

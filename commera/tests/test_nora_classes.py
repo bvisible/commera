@@ -4,6 +4,8 @@ import shutil
 import tempfile
 import unittest
 
+import frappe
+
 from commera import nora_classes
 
 
@@ -106,3 +108,18 @@ class TestNoraClasses(unittest.TestCase):
 		self.assertEqual(
 			nora_classes.dotted_path("dashboard.get_overview"), "commera.api.analytics_dashboard.get_overview"
 		)
+
+	def test_every_key_leads_to_the_method_frappe_runs(self):
+		for key in nora_classes.functions():
+			with self.subTest(key=key):
+				method = frappe.get_attr(nora_classes.dotted_path(key))
+				self.assertEqual(method.__name__, key.split(".", 1)[1])
+
+	def test_a_method_that_left_an_upstream_file_keeps_the_name_nora_calls_it_by(self):
+		found = nora_classes.functions()
+		for name in ("get_best_sellers", "get_cart_report"):
+			self.assertIn(f"analytics.{name}", found)
+			self.assertNotIn(f"shop_reports.{name}", found)
+			self.assertEqual(
+				nora_classes.dotted_path(f"analytics.{name}"), f"commera.api.admin.shop_reports.{name}"
+			)

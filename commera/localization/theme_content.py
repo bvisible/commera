@@ -49,6 +49,23 @@ def get_language() -> str | None:
 		return None
 
 
+def get_feed_language() -> str:
+	"""The language the product feed speaks: the website profile's when its address has one, else the shop's own."""
+	from commera.localization.resolver import get_localization
+
+	return get_language() or get_localization().language.code
+
+
+def page_url(path: str) -> str:
+	"""`path` in the language of the feed. A language of the website profile has its prefix too: a German feed links German
+	pages."""
+	from commera.localization.urls import url
+
+	link = url(path)
+	language = get_language()
+	return f"/{language}{'' if link == '/' else link}" if language else link
+
+
 def get_profile_page_language() -> str | None:
 	"""What a page tells its calls (`frappe-call-script.html`), whose address has no prefix. Named for the templates."""
 	return get_language()

@@ -1,8 +1,7 @@
 # Copyright (c) 2026, company@bwhstudios.com and contributors
 # For license information, please see license.txt
 
-# //// Neoffice — upstream: the System Manager only
-"""Analytics Settings read/write (who runs the shop), plus the Revenue/Inventory/Storefront reports.
+"""Analytics Settings read/write (System Manager only), plus the Revenue/Inventory/Storefront reports.
 The reports reuse analytics_dashboard's session/conversion and is_webshop_order (drafts count) definitions."""
 
 import frappe
@@ -20,11 +19,8 @@ from frappe.utils.data import (
 	getdate,
 )
 
-from commera import shop  # //// Neoffice — several shops
-from commera.analytics import best_sellers, carts  # //// Neoffice — see get_best_sellers, get_cart_report
 from commera.analytics.queries import (
 	FUNNEL_STAGES,
-	STAGES_REACHED_BY,  # //// Neoffice
 	get_funnel,
 	get_landing_pages,
 	get_period_kpis,
@@ -35,13 +31,12 @@ from commera.analytics.queries import (
 	in_window,
 	is_provider_configured,
 )
-from commera.api.admin import neo_analytics  # //// Neoffice
+from commera.api.admin import neo_analytics  # //// Neoffice — several shops, and the stock report
 from commera.api.admin.settings import coerce_field_value
 from commera.catalog.pricing import get_default_rates, get_item_templates_by_item_code
 from commera.discounts.allocations import get_allocations
-from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
+from commera.roles import COMMERA_ADMIN
 from commera.store_config import get_store_currency
-from commera.webshop_catalog.stock import get_shop_bins, get_store_warehouses  # //// Neoffice
 
 ANALYTICS_SETTINGS_DOCTYPE = "Analytics Settings"
 
@@ -63,7 +58,7 @@ TOP_DISCOUNTS_LIMIT = 5
 
 
 def get_analytics_settings_doc():
-	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
+	frappe.only_for(("System Manager", COMMERA_ADMIN))  # //// Neoffice — the shop's admin too
 	return frappe.get_cached_doc(ANALYTICS_SETTINGS_DOCTYPE)
 
 
@@ -115,7 +110,7 @@ def apply_custom_tracking_scripts(settings, rows):
 
 @frappe.whitelist(methods=["POST"])
 def save_analytics_settings(**kwargs):
-	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
+	frappe.only_for(("System Manager", COMMERA_ADMIN))  # //// Neoffice — the shop's admin too
 
 	meta = frappe.get_meta(ANALYTICS_SETTINGS_DOCTYPE)
 	settings = frappe.get_doc(ANALYTICS_SETTINGS_DOCTYPE)
@@ -292,11 +287,8 @@ def read_window_totals(from_date, to_date):
 
 @frappe.whitelist(methods=["GET"])
 @frappe.read_only()
-def get_revenue_report(
-	months: int = REPORT_MONTHS_DEFAULT,
-	days: int = 0,
-	website_profile: str | None = None,  # //// Neoffice — several shops
-):
+# //// Neoffice — several shops
+def get_revenue_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0, website_profile: str = ""):
 	"""Monthly revenue/orders/discounts/refunds for the trailing N months, plus a vs-previous comparison.
 	Reuses orders.is_webshop_order, so drafts count as real sales here as on the Home screen and Orders list."""
 	frappe.only_for(("System Manager", COMMERA_ADMIN))
@@ -307,8 +299,7 @@ def get_revenue_report(
 	previous_start = add_days(start, -date_diff(today, start) - 1)
 
 	sales_order = frappe.qb.DocType("Sales Order")
-	# //// Neoffice — upstream runs the query at once: here it is narrowed to one shop first.
-	orders_query = (
+	all_order_rows = (
 		get_permitted_orders_query(
 			[
 				sales_order.name,
@@ -322,12 +313,10 @@ def get_revenue_report(
 		)
 		.where(is_webshop_order(sales_order))
 		.where(sales_order.transaction_date >= previous_start)
+		.where(neo_analytics.sold_by(website_profile))  # //// Neoffice — the orders of one shop
 		.where(sales_order.transaction_date <= today)
+		.run(as_dict=True)
 	)
-	# //// Neoffice — the orders of one shop
-	for condition in shop.get_order_filters(website_profile):
-		orders_query = orders_query.where(condition)
-	all_order_rows = orders_query.run(as_dict=True)
 	order_rows = []
 	previous_rows = []
 	for row in all_order_rows:
@@ -392,47 +381,6 @@ def get_revenue_report(
 		},
 		"discounts": get_discount_summary(order_rows),
 	}
-
-
-# //// Neoffice — the best sellers of the period, read apart: sorting them again leaves the rest of the report alone.
-@frappe.whitelist(methods=["GET"])
-@frappe.read_only()
-def get_best_sellers(
-	months: int = REPORT_MONTHS_DEFAULT,
-	days: int = 0,
-	website_profile: str | None = None,
-	sort_by: str = "revenue",
-	limit: int = 5,
-):
-	"""What sold best over the period, by amount or by quantity, next to the period before."""
-	frappe.only_for(("System Manager", COMMERA_ADMIN))
-	start, today, _days = report_window(months, days)
-	previous_start = add_days(start, -date_diff(today, start) - 1)
-	return best_sellers.get_best_sellers(
-		(start, today), (previous_start, add_days(start, -1)), website_profile, sort_by, limit
-	)
-
-
-# //// Neoffice — the carts started, ordered and left in the period (analytics/carts.py).
-@frappe.whitelist(methods=["GET"])
-@frappe.read_only()
-def get_cart_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0, website_profile: str | None = None):
-	"""How many carts were started, how many became an order and how many did not, with their amounts."""
-	frappe.only_for(("System Manager", COMMERA_ADMIN))
-	start, today, days = report_window(months, days)
-	report = carts.get_cart_report(start, today, website_profile)
-	series = {
-		key: {"month": key, "label": period_label(key, days), "ordered": 0, "left": 0}
-		for key in sorted(report_buckets(start, today, days))
-	}
-	totals = {kind: {"count": 0, "amount": 0.0} for kind in ("created", "ordered", "left")}
-	for day, row in report["days"].items():
-		for kind in ("ordered", "left"):
-			series[period_key(day, days)][kind] += row[kind]
-			for total in (totals[kind], totals["created"]):
-				total["count"] += row[kind]
-				total["amount"] += row[f"{kind}_amount"]
-	return {**totals, "series": list(series.values()), "biggest_left": report["biggest"]}
 
 
 def get_discount_summary(order_rows) -> dict:
@@ -507,51 +455,55 @@ def get_item_sales(from_date, to_date, item_codes):
 	return {row[0]: {"units": cint(row[1]), "revenue": flt(row[2]), "last_sold": row[3]} for row in rows}
 
 
-# //// Neoffice — every sale counts here, whatever document it started on (see the notes below).
 def get_item_sales_window_and_lifetime(window_start, to_date, item_codes):
-	"""Window units and lifetime last_sold per item_code over every sale, without a giant IN (...) list."""
+	"""30-day units and lifetime last_sold per item_code in one SQL pass without a giant IN (...) list."""
 	if not item_codes:
 		return {}, {}
+	from commera.orders.queries import is_webshop_order
 
 	wanted = set(item_codes)
-	# //// Neoffice — one pass per document a sale starts on, in stock units.
-	units, last_sold = {}, {}
-	for query, line, sold_on in neo_analytics.build_sale_queries():
-		query = (
-			query.select(
-				line.item_code,
-				Sum(frappe.qb.terms.Case().when(sold_on >= window_start, line.stock_qty).else_(0)),
-				Max(sold_on),
-			)
-			.where(sold_on <= to_date)
-			.groupby(line.item_code)
+	sales_order = frappe.qb.DocType("Sales Order")
+	sales_order_item = frappe.qb.DocType("Sales Order Item")
+	query = (
+		frappe.qb.from_(sales_order)
+		.join(sales_order_item)
+		.on(sales_order_item.parent == sales_order.name)
+		.select(
+			sales_order_item.item_code,
+			Sum(
+				frappe.qb.terms.Case()
+				.when(sales_order.transaction_date >= window_start, sales_order_item.qty)
+				.else_(0)
+			),
+			Max(sales_order.transaction_date),
 		)
-		# //// Neoffice — the passes add up per item, and the latest day wins.
-		if len(wanted) <= 50:
-			query = query.where(line.item_code.isin(list(wanted)))
-		for item_code, sold_in_window, last_day in query.run():
-			if item_code not in wanted:
-				continue
-			units[item_code] = units.get(item_code, 0) + flt(sold_in_window)
-			last_sold[item_code] = max(last_sold.get(item_code) or last_day, last_day)
-	return (  # //// Neoffice — only items with units in the window
-		{code: {"units": qty} for code, qty in units.items() if qty > 0},
-		{code: {"last_sold": day} for code, day in last_sold.items()},
+		.where(is_webshop_order(sales_order))
+		.where(sales_order.transaction_date <= to_date)
+		.groupby(sales_order_item.item_code)
 	)
+	if len(wanted) <= 50:
+		query = query.where(sales_order_item.item_code.isin(list(wanted)))
+	rows = query.run()
+	sales_30d, sales_lifetime = {}, {}
+	for item_code, units_30d, last_sold in rows:
+		if item_code not in wanted:
+			continue
+		if cint(units_30d):
+			sales_30d[item_code] = {"units": cint(units_30d)}
+		sales_lifetime[item_code] = {"last_sold": last_sold}
+	return sales_30d, sales_lifetime
 
 
 def read_inventory_report_rows() -> list[tuple]:
 	"""Slim tuple query for get_inventory_report: avoids building thousands of full UI dicts or sorting."""
-	# //// Neoffice — the store's warehouses (a group counts them all), summed per item before the join.
-	shop = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
-	warehouses = get_store_warehouses(shop)
+	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
 	csi = frappe.qb.DocType("Color Size Item")
 	sav = frappe.qb.DocType("Style Attribute Variant")
 	tpl = frappe.qb.DocType("Item").as_("tpl_item")
-	bin_dt = get_shop_bins(warehouses or [""])  # //// Neoffice
+	bin_dt = frappe.qb.DocType("Bin")
 	product_expr = Coalesce(NullIf(tpl.item_name, ""), sav.item_style)
 	option_expr = Coalesce(NullIf(sav.attribute_value, ""), sav.display_name)
-	stock_expr = Coalesce(bin_dt.actual_qty, 0) if warehouses else frappe.qb.terms.ValueWrapper(0)
+	stock_expr = Coalesce(bin_dt.actual_qty, 0) if warehouse else frappe.qb.terms.ValueWrapper(0)
 	query = (
 		frappe.qb.from_(csi)
 		.join(sav)
@@ -560,8 +512,10 @@ def read_inventory_report_rows() -> list[tuple]:
 		.on(tpl.name == sav.item_style)
 		.where((csi.parenttype == "Style Attribute Variant") & (Coalesce(csi.item_code, "") != ""))
 	)
-	if warehouses:
-		query = query.left_join(bin_dt).on(bin_dt.item_code == csi.item_code)  # //// Neoffice
+	if warehouse:
+		query = query.left_join(bin_dt).on(
+			(bin_dt.item_code == csi.item_code) & (bin_dt.warehouse == warehouse)
+		)
 	return query.select(csi.item_code, product_expr, sav.item_style, option_expr, stock_expr).run()
 
 
@@ -601,7 +555,7 @@ def get_inventory_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0):
 
 	start, today, days = report_window(months, days)
 
-	raw_rows = read_inventory_report_rows()
+	raw_rows = neo_analytics.read_stock_rows()  # //// Neoffice — a group of warehouses counts them all
 	item_codes = [row[0] for row in raw_rows]
 	rates = read_default_rates_map(item_codes)
 
@@ -615,7 +569,7 @@ def get_inventory_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0):
 	avg_price = stock_value_now / units_on_hand_now if units_on_hand_now else 0.0
 
 	window_start_30d = add_days(today, -29)
-	sales_30d, sales_lifetime = get_item_sales_window_and_lifetime(window_start_30d, today, item_codes)
+	sales_30d, sales_lifetime = neo_analytics.read_sales(window_start_30d, today, item_codes)  # //// Neoffice
 	units_sold_30d = sum(row["units"] for row in sales_30d.values())
 
 	stock_by_template, units_30d_by_template, titles_by_template = {}, {}, {}
@@ -795,6 +749,7 @@ def read_storefront_metrics_single_pass(
 		.orderby(analytics_event.creation, order=Order.asc)
 		.run()
 	)
+	rows = neo_analytics.with_checkouts(rows)  # //// Neoffice — a purchase went through the checkout
 
 	cur_sessions_set = set()
 	prev_sessions_set = set()
@@ -809,8 +764,7 @@ def read_storefront_metrics_single_pass(
 	for is_cur, ts_str, event, utm_source, session_id, path in rows:
 		if is_cur:
 			cur_sessions_set.add(session_id)
-			for reached in STAGES_REACHED_BY.get(event, (event,)):  # //// Neoffice
-				cur_event_sessions[reached].add(session_id)
+			cur_event_sessions[event].add(session_id)
 			month_sessions[ts_str[:bucket_len]].add(session_id)
 			channel_sessions[utm_source or "Direct"].add(session_id)
 			if event == "page_view":
@@ -822,8 +776,7 @@ def read_storefront_metrics_single_pass(
 					landing_paths[session_id].add("/" if path is None else path)
 		else:
 			prev_sessions_set.add(session_id)
-			for reached in STAGES_REACHED_BY.get(event, (event,)):  # //// Neoffice
-				prev_event_sessions[reached].add(session_id)
+			prev_event_sessions[event].add(session_id)
 
 	def build_stages(total_set, event_map):
 		stages = [{"key": "sessions", "label": "Sessions", "count": len(total_set)}]

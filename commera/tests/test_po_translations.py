@@ -10,11 +10,9 @@ from frappe.gettext.translate import compile_translations
 from frappe.tests import IntegrationTestCase
 from frappe.translate import get_all_translations, get_translations_from_apps
 
-from commera.localization import untranslated
-from commera.localization.neo_untranslated import get_left_empty, read_po_messages
+from commera.localization import neo_untranslated, untranslated
+from commera.localization.neo_untranslated import LOCALE_DIR, POT_FILE, get_left_empty, read_po_messages
 from commera.localization.untranslated import (
-	LOCALE_DIR,
-	POT_FILE,
 	TRANSLATIONS_DIR,
 	Message,
 	check_translations,
@@ -156,8 +154,9 @@ def _patched_locale(root):
 	from contextlib import ExitStack
 
 	stack = ExitStack()
-	stack.enter_context(patch.object(untranslated, "LOCALE_DIR", root))
-	stack.enter_context(patch.object(untranslated, "POT_FILE", root / "main.pot"))
-	stack.enter_context(patch.object(untranslated, "KEEP_EMPTY_FILE", root / "keep_empty.txt"))
+	stack.enter_context(patch.object(neo_untranslated, "LOCALE_DIR", root))
+	stack.enter_context(patch.object(neo_untranslated, "POT_FILE", root / "main.pot"))
+	stack.enter_context(patch.object(neo_untranslated, "KEEP_EMPTY_FILE", root / "keep_empty.txt"))
+	stack.enter_context(patch.object(neo_untranslated, "CSV_DIR", root / "no-csv"))
 	stack.enter_context(patch.object(untranslated, "TRANSLATIONS_DIR", root / "no-csv"))
 	return stack

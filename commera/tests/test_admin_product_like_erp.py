@@ -16,7 +16,7 @@ from frappe.utils.nestedset import get_root_of
 
 from commera import jobs, plugin_events
 from commera.api import analytics_dashboard
-from commera.api.admin import analytics, inventory, neo_inventory
+from commera.api.admin import inventory, neo_analytics, neo_inventory
 from commera.api.admin.catalog import (
 	SIZE_ATTRIBUTE,
 	create_category,
@@ -753,7 +753,7 @@ class TestAGroupOfWarehousesAsTheStores(ProductLikeErpTestCase):
 	def test_the_reports_add_up_the_warehouses_under_the_group(self):
 		item_code = self.add_with_stock()
 
-		stocks = {row[0]: row[4] for row in analytics.read_inventory_report_rows()}
+		stocks = {row[0]: row[4] for row in neo_analytics.read_stock_rows()}
 		self.assertEqual(stocks[item_code], 5)
 		# Offline with stock in hand: the report names it, with what the two warehouses hold.
 		set_product_published(item_code, 0)
