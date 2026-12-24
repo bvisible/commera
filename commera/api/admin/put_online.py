@@ -9,7 +9,9 @@ from commera.webshop_catalog import put_online
 @frappe.whitelist(methods=["POST"])
 def put_item_online(item_code: str, sites: str | list | None = None) -> dict:
 	# A form sends nothing as an empty text.
-	return put_online.put_item_online(item_code, sites=frappe.parse_json(sites) if sites else None)
+	place = put_online.put_item_online(item_code, sites=frappe.parse_json(sites) if sites else None)
+	# The form stays where it is while the person reads why the product is kept offline.
+	return {**place, "has_message": bool(frappe.get_message_log())}
 
 
 @frappe.whitelist()
