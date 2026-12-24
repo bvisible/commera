@@ -42,12 +42,13 @@ def get_discount_rows(allocations: list[dict], classes: tuple = (), line: int | 
 
 def get_order_discount_rows(doc) -> list[dict]:
 	rows = get_discount_rows(get_allocations(doc), ("Order",))
-	rows += get_gift_card_rows(doc)  # //// Neoffice — the card's own line (commera_loyalty)
+	card = get_gift_card_rows(doc)  # //// Neoffice — the card's own line (commera_loyalty)
 	# A discount ERPNext gave on its own, such as a Pricing Rule, has no allocation to name it.
-	other = flt(flt(doc.get("discount_amount")) - sum(row["amount"] for row in rows), 2)
+	other = flt(flt(doc.get("discount_amount")) - sum(row["amount"] for row in [*rows, *card]), 2)
 	if other > 0:
 		rows = [*rows, {"label": None, "amount": other}]
-	return [*rows, *get_points_discount_rows(doc)]  # //// Neoffice — the points' line (commera_loyalty)
+	# //// Neoffice — then the points and the card, in the order they pay (commera_loyalty)
+	return [*rows, *get_points_discount_rows(doc), *card]
 
 
 def get_price_discount_rows(doc) -> list[dict]:

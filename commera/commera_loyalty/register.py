@@ -263,11 +263,7 @@ def get_notes(card_name: str) -> list:
 
 def read_note(comment, code: str) -> dict:
 	"""`facts` as ledger.note wrote them, or the words alone: the old shop's, and ours from before they were kept."""
-	try:
-		facts = frappe.parse_json(comment.subject or "{}")
-	except ValueError:
-		facts = {}
-	facts = facts if isinstance(facts, dict) else {}
+	facts = ledger.read_facts(comment.subject)
 	text = strip_html(cstr(comment.content)).replace(code or "\0", ledger.masked(code))
 	if facts and text.endswith(")"):
 		text = text.rpartition(" (")[

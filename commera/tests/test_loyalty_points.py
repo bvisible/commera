@@ -14,7 +14,7 @@ from commera.checkout.payments import (  # //// Neoffice — moved by upstream
 from commera.commera_loyalty import points
 from commera.core import COD_PAYMENT_MODE, clear_user_party_cache
 from commera.tests import test_payment_hooks as hooks
-from commera.tests.test_gift_cards import GiftCardCartCase, make_card
+from commera.tests.test_gift_cards import GiftCardCartCase
 from commera.tests.test_offline_payments import make_staff
 from commera.tests.test_swiss_payments import ensure_bank_account
 
@@ -93,6 +93,24 @@ class PointsCase(GiftCardCartCase):
 		quotation.save()
 		return quotation
 
+	def shopper(self) -> str:
+		user = self.create_shopper_user(self.contact_email)
+		customer = frappe.get_doc("Customer", self.customer)
+		customer.append("portal_users", {"user": user})
+		customer.save(ignore_permissions=True)
+		clear_user_party_cache()
+		return user
+
+	def shopping_cart(self, user=None):
+		return frappe.get_doc(
+			{
+				"doctype": "Commera Cart",
+				"cart_key": frappe.generate_hash(length=20),
+				"user": user,
+				"lines": [{"item_code": self.item_code, "qty": 1, "selected": 1}],
+			}
+		)
+
 
 class TestPointsBalance(PointsCase):
 	def test_the_balance_is_shown_by_tens_with_its_value(self):
@@ -164,36 +182,6 @@ class TestPointsOnTheCart(PointsCase):
 		quotation = self.with_points(100000)
 		self.assertLessEqual(flt(quotation.custom_loyalty_amount), total)
 		self.assertGreater(flt(quotation.grand_total), -0.001)
-
-	def shopper(self) -> str:
-		user = self.create_shopper_user(self.contact_email)
-		customer = frappe.get_doc("Customer", self.customer)
-		customer.append("portal_users", {"user": user})
-		customer.save(ignore_permissions=True)
-		clear_user_party_cache()
-		return user
-
-	def shopping_cart(self, user=None):
-		return frappe.get_doc(
-			{
-				"doctype": "Commera Cart",
-				"cart_key": frappe.generate_hash(length=20),
-				"user": user,
-				"lines": [{"item_code": self.item_code, "qty": 1, "selected": 1}],
-			}
-		)
-
-	def test_a_gift_card_takes_the_place_of_the_points(self):
-		cart = self.shopping_cart()
-		cart.custom_loyalty_points = 200
-		cart.add_discount_code(make_card(30).code)
-		self.assertFalse(cart.custom_loyalty_points)
-
-	def test_points_take_the_place_of_a_gift_card(self):
-		cart = self.shopping_cart(self.shopper())
-		cart.add_discount_code(make_card(30).code)
-		points.set_cart_points(cart, 200)
-		self.assertEqual((cart.custom_loyalty_points, cart.custom_gift_card), (200, None))
 
 	def test_a_cart_with_no_customer_takes_no_points(self):
 		cart = self.shopping_cart()

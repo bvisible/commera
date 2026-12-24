@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils.data import cint, flt, today
 
 from commera.commera_loyalty import points
-from commera.commera_loyalty.orders import is_the_carts_order
+from commera.commera_loyalty.orders import count_total, is_the_carts_order
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads
 
 HOLD_TYPE = "Sales Order"
@@ -136,9 +136,9 @@ def get_points_left(order_name: str, invoice_name: str = "") -> int:
 		pluck="parent",
 		distinct=True,
 	)
-	for name in invoices:
-		wanted -= cint(frappe.db.get_value("Sales Invoice", name, "loyalty_points"))
-	return max(wanted, 0)
+	# The points a credit note gave back are the customer's again, not the order's.
+	filters = {"name": ["in", invoices or [""]], "is_return": 0}
+	return max(wanted - sum(frappe.get_all("Sales Invoice", filters=filters, pluck="loyalty_points")), 0)
 
 
 def redeem_on_invoice(invoice, method=None):
@@ -157,8 +157,7 @@ def redeem_on_invoice(invoice, method=None):
 		available = points.get_points(invoice.customer, program.name, invoice.company)
 		factor = flt(program.conversion_factor)
 		invoice.set_missing_values()
-		invoice.calculate_taxes_and_totals()
-		total = flt(invoice.grand_total if invoice.is_rounded_total_disabled() else invoice.rounded_total)
+		total = count_total(invoice)
 		wanted = min(wanted, available)
 		if points.money(wanted * factor) > total:
 			wanted = int(total / factor)
@@ -166,6 +165,7 @@ def redeem_on_invoice(invoice, method=None):
 	invoice.loyalty_points = wanted if program else 0
 	if invoice.redeem_loyalty_points:
 		invoice.loyalty_program = program.name
+		invoice.loyalty_amount = points.money(wanted * flt(program.conversion_factor))
 		invoice.loyalty_redemption_account = program.expense_account
 		invoice.loyalty_redemption_cost_center = program.cost_center or invoice.get("cost_center")
 	else:

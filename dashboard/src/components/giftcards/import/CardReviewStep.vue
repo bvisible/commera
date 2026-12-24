@@ -48,7 +48,7 @@ const noteOf = (row) => row.error || (row.expired ? __('Its date has passed: it 
     <div class="grid gap-4 sm:grid-cols-2">
       <label class="neo-help block">
         {{ __('Cards without a date, valid until') }}
-        <DatePicker v-model="flow.defaultEnd" :format="DAY_FORMAT" class="mt-1 w-full" :disabled="flow.isRunning || isBegun" />
+        <DatePicker v-model="flow.defaultEnd" :format="DAY_FORMAT" :placeholder="__('No end', null, 'A gift card')" class="mt-1 w-full" :disabled="flow.isRunning || isBegun" />
       </label>
       <div>
         <label class="neo-help block">

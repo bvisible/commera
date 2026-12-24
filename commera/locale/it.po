@@ -22865,6 +22865,26 @@ msgstr "Restituito: {0} non trattiene più la vendita di questa carta regalo."
 msgid "Given back: {0}. Left on the card: {1}."
 msgstr "Restituito: {0}. Saldo residuo sulla carta: {1}."
 
+#: commera/commera_loyalty/ledger.py:174
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled: {1}. Left on the card: {2}."
+msgstr "Di nuovo detratto, nota di credito {0} annullata: {1}. Saldo residuo sulla carta: {2}."
+
+#: commera/commera_loyalty/ledger.py:169
+#, python-brace-format
+msgid "Credit note {0} gave {1} back on a gift card, which was used since: it can no longer be cancelled."
+msgstr "La nota di credito {0} ha restituito {1} su una carta regalo, che da allora è stata usata: non può più essere annullata."
+
+#: commera/commera_loyalty/returns.py:312
+#, python-brace-format
+msgid "Credit note {0} gave {1} loyalty points back and the customer has used them since: it can no longer be cancelled."
+msgstr "La nota di credito {0} ha restituito {1} punti fedeltà e il cliente li ha usati da allora: non può più essere annullata."
+
+#: commera/commera_loyalty/returns.py:280
+#, python-brace-format
+msgid "Points and gift card given back by credit note {0}"
+msgstr "Punti e carta regalo restituiti dalla nota di credito {0}"
+
 #. Label of a Check field in DocType 'Commera Gift Card Settings'
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:37
 msgid "Let The Customer Choose The Amount"
@@ -34389,6 +34409,11 @@ msgstr "Scontrino di cassa {0}"
 #, python-brace-format
 msgid "Given back, order {0}"
 msgstr "Rimborsata, ordine {0}"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled"
+msgstr "Di nuovo detratto, nota di credito {0} annullata"
 
 #: dashboard/src/components/giftcards/GiftCardDrawer.vue
 msgctxt "A gift card"

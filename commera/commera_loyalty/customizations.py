@@ -98,6 +98,17 @@ CUSTOM_FIELDS = {
 			options="Journal Entry",
 		),
 	],
+	# What a credit note gave back of the points and the card, booked beside it (returns.py).
+	"Journal Entry": [
+		card_field(
+			"custom_commera_credit_note",
+			"Gives Back For Credit Note",
+			"user_remark",
+			fieldtype="Link",
+			options="Sales Invoice",
+			search_index=1,
+		),
+	],
 }
 PROPERTY_SETTERS = []
 

@@ -10548,6 +10548,26 @@ msgstr ""
 msgid "Given back: {0}. Left on the card: {1}."
 msgstr ""
 
+#: commera/commera_loyalty/ledger.py:174
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled: {1}. Left on the card: {2}."
+msgstr ""
+
+#: commera/commera_loyalty/ledger.py:169
+#, python-brace-format
+msgid "Credit note {0} gave {1} back on a gift card, which was used since: it can no longer be cancelled."
+msgstr ""
+
+#: commera/commera_loyalty/returns.py:312
+#, python-brace-format
+msgid "Credit note {0} gave {1} loyalty points back and the customer has used them since: it can no longer be cancelled."
+msgstr ""
+
+#: commera/commera_loyalty/returns.py:280
+#, python-brace-format
+msgid "Points and gift card given back by credit note {0}"
+msgstr ""
+
 #. Label of the seo_global_defaults_section (Section Break) field in DocType
 #. 'Commera Settings'
 #: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:840
@@ -36742,6 +36762,11 @@ msgstr ""
 #: dashboard/src/components/giftcards/GiftCardDrawer.vue
 #, python-brace-format
 msgid "Given back, order {0}"
+msgstr ""
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled"
 msgstr ""
 
 #: dashboard/src/components/giftcards/GiftCardDrawer.vue

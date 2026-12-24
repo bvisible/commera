@@ -93,14 +93,14 @@ def masked(code: str) -> str:
 	return f"…{code[len(code) - shown:]}" if code else code
 
 
-def was_noted(card_name: str, mark: str) -> bool:
+def was_noted(card_name: str, mark: str, for_update: bool = False) -> bool:
 	filters = {
 		"reference_doctype": "Coupon Code",
 		"reference_name": card_name,
 		"comment_type": "Info",
 		"content": ["like", f"%({mark})%"],
 	}
-	return bool(frappe.db.exists("Comment", filters))
+	return bool(frappe.db.get_value("Comment", filters, "name", for_update=for_update))
 
 
 def spend(card_name: str, amount: float, order: str, strict: bool = True) -> float | None:
@@ -132,16 +132,95 @@ def spend(card_name: str, amount: float, order: str, strict: bool = True) -> flo
 	return amount
 
 
-def give_back(card_name: str, order: str, amount: float):
-	"""A cancelled order gives the card what it took, once."""
+def give_back(card_name: str, order: str, amount: float, credit_note: str | None = None):
+	"""`credit_note` gives the card its part of `order`, once; without one, the order gives all that is left of it."""
 	card = read_card(card_name, for_update=True)
-	mark = f"back {order}"
-	if not card or not was_noted(card_name, order) or was_noted(card_name, mark):
+	mark = f"back {order} {credit_note}" if credit_note else f"back {order}"
+	if (
+		not card
+		or not was_noted(card_name, order, for_update=True)
+		or was_noted(card_name, mark, for_update=True)
+	):
+		return
+	if not credit_note:
+		amount = flt(amount) - sum(row.amount for row in get_given_back(card_name, order, for_update=True))
+	if flt(amount, 2) <= 0:
 		return
 	balance = flt(flt(card.get(BALANCE)) + flt(amount), 2)
 	write_balance(card, balance)
 	text = _("Given back: {0}. Left on the card: {1}.").format(money(amount), money(balance))
-	note(card_name, mark, text, kind="given_back", document=order, change=flt(amount, 2), left=balance)
+	facts = {"credit_note": credit_note} if credit_note else {}
+	note(
+		card_name,
+		mark,
+		text,
+		kind="given_back",
+		document=order,
+		change=flt(amount, 2),
+		left=balance,
+		**facts,
+	)
+
+
+def take_again(card_name: str, order: str, amount: float, credit_note: str):
+	"""A cancelled credit note takes from the card what it gave it."""
+	card = read_card(card_name, for_update=True)
+	if not card:
+		return
+	left = flt(flt(card.get(BALANCE)) - flt(amount), 2)
+	if left < 0:
+		frappe.throw(
+			_(
+				"Credit note {0} gave {1} back on a gift card, which was used since: it can no longer be cancelled."
+			).format(credit_note, money(amount))
+		)
+	write_balance(card, left)
+	text = _("Taken again, credit note {0} cancelled: {1}. Left on the card: {2}.").format(
+		credit_note, money(amount), money(left)
+	)
+	facts = {"document": order, "credit_note": credit_note, "change": -flt(amount, 2), "left": left}
+	note(card_name, f"again {order} {credit_note}", text, kind="taken_again", **facts)
+
+
+def get_given_back(card_name: str, order: str, for_update: bool = False) -> list[frappe._dict]:
+	"""What went back on the card for `order` and still stands: (credit_note, amount, date), without a credit note where
+	the whole order gave it, and `whole` where an old note says no amount. `for_update`: what others just wrote too."""
+	comment = frappe.qb.DocType("Comment")
+	query = (
+		frappe.qb.from_(comment)
+		.select(comment.content, comment.subject, comment.creation)
+		.where(comment.reference_doctype == "Coupon Code")
+		.where(comment.reference_name == card_name)
+		.where(comment.comment_type == "Info")
+		.where(comment.content.like(f"%(back {order}%") | comment.content.like(f"%(again {order}%"))
+		.orderby(comment.creation, comment.name)
+	)
+	if for_update:
+		read_card(card_name, for_update=True)  # one request at a time writes on a card
+		query = query.for_update()
+	given, taken = [], set()
+	for row in query.run(as_dict=True):
+		facts = read_facts(row.subject)
+		if facts.get("kind") == "taken_again" and facts.get("document") == order:
+			taken.add(facts.get("credit_note"))
+		elif facts.get("document") == order or f"(back {order})" in row.content:
+			given.append(
+				frappe._dict(
+					credit_note=facts.get("credit_note"),
+					amount=flt(facts.get("change"), 2),
+					whole="change" not in facts,
+					date=getdate(row.creation),
+				)
+			)
+	return [row for row in given if not row.credit_note or row.credit_note not in taken]
+
+
+def read_facts(subject: str | None) -> dict:
+	try:
+		facts = json.loads(subject or "{}")
+	except ValueError:
+		return {}
+	return facts if isinstance(facts, dict) else {}
 
 
 def money(amount: float) -> str:

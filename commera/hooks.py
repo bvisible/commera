@@ -613,8 +613,14 @@ doc_events = {
 		],
 		"on_late_payment": "commera.commera_payment_gateways.late_payments.notify_store_owners",
 	},
-	# //// Neoffice — a cancelled journal of a gift card gives the card its balance back (commera_loyalty)
-	"Journal Entry": {"on_cancel": "commera.commera_loyalty.orders.give_back_for_journal"},
+	# //// Neoffice — a cancelled journal of a gift card gives the card its balance back, and the one of a credit note
+	# //// takes again what it gave (commera_loyalty)
+	"Journal Entry": {
+		"on_cancel": [
+			"commera.commera_loyalty.orders.give_back_for_journal",
+			"commera.commera_loyalty.returns.on_journal_cancel",
+		]
+	},
 	# //// Neoffice — the points credited are the points announced (commera_loyalty)
 	"Loyalty Point Entry": {"before_insert": "commera.commera_loyalty.earning.settle_entry"},
 	"Loyalty Program": {"on_update": "commera.storefront_cache.bump_shop"},
@@ -863,8 +869,8 @@ doc_events = {
 		"before_validate": [
 			"commera.discounts.pricing.remove_code_discounts",
 			"commera.commera_b2b.offline.take_order_terms",
-			"commera.commera_loyalty.orders.take_card_advance",  # //// Neoffice — the gift card's journal
 			"commera.commera_loyalty.points_orders.redeem_on_invoice",  # //// Neoffice — ERPNext books the points
+			"commera.commera_loyalty.orders.take_card_advance",  # //// Neoffice — then the gift card's journal
 			"commera.taxes.business.preserve_invoice_pickup_gst",
 		],
 		"validate": [
@@ -878,11 +884,15 @@ doc_events = {
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.commera_loyalty.sales.on_invoice_submit",  # //// Neoffice — the gift cards of the sale
 			"commera.commera_loyalty.points_orders.hold_again",  # //// Neoffice — what is left to bill
+			"commera.commera_loyalty.returns.on_submit",  # //// Neoffice — a return gives back points and card
 		],
+		"before_submit": "commera.commera_loyalty.returns.before_submit",  # //// Neoffice
+		"before_cancel": "commera.commera_loyalty.returns.before_cancel",  # //// Neoffice
 		"on_update": "commera.commera_loyalty.points_orders.hold_again_for_draft",  # //// Neoffice
 		"on_cancel": [  # //// Neoffice
 			"commera.commera_loyalty.sales.on_invoice_cancel",
 			"commera.commera_loyalty.points_orders.hold_again",
+			"commera.commera_loyalty.returns.on_cancel",
 			"commera.discounts.usage.release_discount_uses",  # //// Neoffice — a sale billed at the desk
 		],
 	},

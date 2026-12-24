@@ -246,11 +246,10 @@ class CommeraCart(Document):
 		self.flags.dropped_codes = dropped
 
 	def add_discount_code(self, code: str):
-		# //// Neoffice — a code or a gift card takes the points' place (commera_loyalty)
-		self.custom_loyalty_points = 0
-		# //// Neoffice — a gift card goes in the same field (commera_loyalty)
+		# //// Neoffice — a gift card goes in the same field, and pays beside the points (commera_loyalty)
 		if apply_card_code(self, code):
 			return
+		self.custom_loyalty_points = 0  # //// Neoffice — a discount code takes the points' place
 		codes = [applied_code for applied_code in get_discount_codes(self) if get_code_discount(applied_code)]
 		preview = self.get_quotation_preview()
 		# A code that does not combine still joins the cart: pricing keeps whichever saves the shopper more.
