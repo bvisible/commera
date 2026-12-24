@@ -1,0 +1,75 @@
+{# //// Neoffice — added file (no upstream equivalent): a reseller's brand, with a cover and a page in its colours beside it. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/form.html" import required_mark %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/catalogues.html" import catalogue_tabs, small_sheet, foot_bar, tab_page %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/reseller_catalogues.js') }}"></script>{% endblock %}
+{% block head %}<style>{{ get_catalogue_fonts() }}</style>{% endblock %}
+{% set page = catalogue_page %}
+
+{% macro text_box(name, label, type="text", required=False, note="", autocomplete="off") %}
+<label class="block">
+	<span class="field-label flex justify-between gap-3"><span>{{ label }}{% if required %}{{ required_mark() }}{% endif %}</span>{% if note %}<span class="font-normal text-ink-gray-6">{{ note }}</span>{% endif %}</span>
+	<input type="{{ type }}" x-model="values.{{ name }}" {% if required %}required{% endif %} maxlength="{{ page.limits[name] }}" autocomplete="{{ autocomplete }}" class="field mt-1.5">
+</label>
+{% endmacro %}
+
+{% macro colour_box(name, label) %}
+<div>
+	<label class="field-label" for="{{ name }}">{{ label }}</label>
+	<div class="field mt-1.5 flex items-center gap-2.5 !px-2.5 has-[:focus]:border-outline-gray-9 has-[:focus]:ring-1 has-[:focus]:ring-outline-gray-9">
+		<input type="color" x-model="values.{{ name }}" aria-label="{{ label }}" class="size-7 shrink-0 cursor-pointer rounded-md border-0 bg-transparent p-0">
+		<input id="{{ name }}" type="text" x-model="values.{{ name }}" maxlength="7" dir="ltr" spellcheck="false" autocomplete="off" class="tabular w-full min-w-0 bg-transparent text-md uppercase outline-none">
+	</div>
+</div>
+{% endmacro %}
+
+{% block body %}
+<div class="{{ tab_page }}">
+{% call account_shell("catalogues", _("Catalogues")) %}
+{{ catalogue_tabs(page) }}
+<form x-data='catalogue_brand({{ page.form | tojson }})' @submit.prevent="save()">
+	<div class="grid items-start gap-x-9 gap-y-6 lg:grid-cols-[minmax(0,1fr)_316px]">
+		<div class="grid gap-4 max-lg:order-2">
+			{{ text_box("brand_name", _("Name of your brand"), required=True, autocomplete="organization") }}
+			<div>
+				<p class="field-label flex justify-between gap-3">{{ _("Logo") }}<span class="font-normal text-ink-gray-6">{{ _("PNG or JPEG, 2 MB at most") }}</span></p>
+				<div class="mt-1.5 flex min-h-19 items-center justify-between gap-3 rounded-lg border border-outline-gray-3 px-3.5 py-2.5">
+					<template x-if="logo"><img :src="logo" alt="{{ _('Your logo') }}" class="h-11 max-w-[60%] object-contain object-left"></template>
+					<span x-show="!logo" class="text-base text-ink-gray-6">{{ _("No logo: your name is written instead.") }}</span>
+					<span class="flex shrink-0 items-center gap-1">
+						<button x-cloak x-show="logo" type="button" @click="take_logo_off()" class="icon-button text-ink-gray-6" aria-label="{{ _('Take the logo off') }}">{{ icon("trash", "size-4") }}</button>
+						<label class="button-secondary button-small relative cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink-gray-9">
+							<input type="file" accept="image/png,image/jpeg" @change="pick_logo($el)" :disabled="reading" class="absolute inset-0 w-full cursor-pointer opacity-0" aria-label="{{ _('Choose a logo') }}">
+							<span x-text="logo ? {{ _('Replace') | tojson | forceescape }} : {{ _('Choose a file') | tojson | forceescape }}"></span>{{ spinner("reading", "size-4") }}
+						</label>
+					</span>
+				</div>
+			</div>
+			<div class="grid grid-cols-2 gap-3.5">{{ colour_box("primary_colour", _("Main colour")) }}{{ colour_box("secondary_colour", _("Second colour")) }}</div>
+			<div class="grid gap-4 sm:grid-cols-2 sm:gap-3.5">{{ text_box("contact_email", _("Email"), type="email", autocomplete="email") }}{{ text_box("contact_phone", _("Phone"), type="tel", autocomplete="tel") }}</div>
+			<div class="grid gap-4 sm:grid-cols-2 sm:gap-3.5">{{ text_box("contact_website", _("Website"), autocomplete="url") }}{{ text_box("vat_number", _("VAT number")) }}</div>
+			<label class="block"><span class="field-label">{{ _("Address") }}</span><textarea x-model="values.contact_address" rows="3" maxlength="{{ page.address_limit }}" autocomplete="street-address" class="field mt-1.5 h-auto py-2.5"></textarea></label>
+			{{ text_box("footer_text", _("At the foot of each page"), note=_("Optional", context="A field")) }}
+		</div>
+		<div class="flex flex-col items-center gap-4.5 rounded-2xl bg-surface-gray-2 px-4 py-5.5 max-lg:order-1 lg:sticky lg:top-[calc(var(--header-height)+1rem)]">
+			<p class="self-start ps-2 text-sm text-ink-gray-6 max-lg:hidden">{{ _("Preview") }}</p>
+			<div class="flex gap-4.5 transition-opacity lg:flex-col" :class="drawing && 'opacity-60'">
+				{{ small_sheet("draw_sheet($el, sheets.styles, sheets.cover)", "w-26 sm:w-40 lg:w-64") }}
+				{{ small_sheet("draw_sheet($el, sheets.styles, sheets.page)", "w-26 sm:w-40 lg:w-64") }}
+			</div>
+		</div>
+	</div>
+	{% call foot_bar(pinned=False) %}
+	<button type="submit" :disabled="busy || reading" :aria-busy="busy" class="button-primary relative max-md:order-2 max-md:w-full">{{ _("Save") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
+	<div class="min-w-0 max-md:w-full">
+		<p x-cloak x-show="error" x-text="error" class="text-base text-ink-red-7" role="alert"></p>
+		<p x-cloak x-show="saved" class="flex items-center gap-2 text-base text-ink-green-7" role="status">{{ icon("check", "size-4") }}{{ _("Saved.") }}</p>
+		<p x-show="!error && !saved" class="text-sm text-ink-gray-6">{{ _("The catalogues you already made do not change.") }}</p>
+	</div>
+	{% endcall %}
+</form>
+{% endcall %}
+</div>
+{% endblock %}

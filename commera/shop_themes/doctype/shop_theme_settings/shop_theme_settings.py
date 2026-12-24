@@ -125,6 +125,32 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/account/api_access.html",
 		"requires_auth": 1,
 	},
+	# //// Neoffice — a reseller's catalogues, in their account (each answers 404 to who may not make any).
+	{
+		"url_pattern": r"^account/catalogues$",
+		"template_path": "pages/account/catalogues.html",
+		"requires_auth": 1,
+	},
+	{
+		"url_pattern": r"^account/catalogues/brand$",
+		"template_path": "pages/account/catalogue_brand.html",
+		"requires_auth": 1,
+	},
+	{
+		"url_pattern": r"^account/catalogues/margins$",
+		"template_path": "pages/account/catalogue_margins.html",
+		"requires_auth": 1,
+	},
+	{
+		"url_pattern": r"^account/catalogues/feeds$",
+		"template_path": "pages/account/catalogue_feeds.html",
+		"requires_auth": 1,
+	},
+	{
+		"url_pattern": r"^account/catalogues/new$",
+		"template_path": "pages/account/catalogue_new.html",
+		"requires_auth": 1,
+	},
 	# //// Neoffice — the customer's invoices and deliveries, in the shop's account.
 	{
 		"url_pattern": r"^account/invoices$",

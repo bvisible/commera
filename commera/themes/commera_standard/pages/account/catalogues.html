@@ -1,0 +1,203 @@
+{# //// Neoffice — added file (no upstream equivalent): the catalogues a reseller made, their first steps, and the page of one the shop cut. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/transitions.html" import overlay, scrim, dialog, drawer, popover %}
+{% from "components/macros/catalogues.html" import catalogue_tabs, phone_action, small_sheet, tab_page, tall_page %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/reseller_catalogues.js') }}"></script>{% endblock %}
+{% block head %}{% if catalogue_page.sheets %}<style>{{ get_catalogue_fonts() }}</style>{% endif %}{% endblock %}
+{% set page = catalogue_page %}
+
+{# What a row begins with: the cover of a PDF, or the kind of the file. #}
+{% macro face() %}
+<span class="grid aspect-[620/876.6] w-11.5 shrink-0 place-items-center overflow-hidden rounded-[4px] bg-surface-gray-2 text-ink-gray-6 outline outline-1 -outline-offset-1 outline-outline-alpha-gray-1">
+	<template x-if="face_of(row)"><img :src="face_of(row)" alt="" loading="lazy" class="size-full object-cover"></template>
+	<template x-if="!face_of(row)"><span>
+		<span x-show="row.format === 'PDF'">{{ icon("book_open", "size-5") }}</span><span x-show="row.format === 'Excel'">{{ icon("sheet", "size-5") }}</span><span x-show="row.format === 'CSV'">{{ icon("table", "size-5") }}</span><span x-show="row.format === 'Shopify'">{{ icon("bag", "size-5") }}</span>
+	</span></template>
+</span>
+{% endmacro %}
+
+{% macro first_steps() %}
+<div x-data='catalogue_example({{ page.sheets | tojson }})' class="grid items-center gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,396px)]">
+	<div>
+		<h2 class="text-5xl leading-tight tracking-tight text-ink-gray-9">{{ _("Our products, your brand, your prices") }}</h2>
+		<p class="mb-5 mt-2.5 text-p-lg text-ink-gray-6">{{ _("Make a catalogue in your name with our products: a PDF for your customers, a file for your shop.") }}</p>
+		<ol>
+			{% for step in page.steps %}
+			<li class="flex items-start gap-3.5 border-t border-outline-gray-2 py-4">
+				<span class="grid size-7.5 shrink-0 place-items-center rounded-full text-base font-medium {{ 'bg-brand text-on-brand' if step.now else 'bg-surface-green-2 text-ink-green-7' if step.done else 'border-[1.5px] border-outline-gray-3 text-ink-gray-6' }}">{% if step.done %}{{ icon("check", "size-4") }}<span class="sr-only">{{ _("Done") }}</span>{% else %}{{ loop.index }}{% endif %}</span>
+				<div class="min-w-0 flex-1"><p class="text-lg font-medium text-ink-gray-9">{{ step.title }}</p><p class="text-md text-ink-gray-6">{{ step.text }}</p></div>
+				{% if step.now %}<a href="{{ step.address | e }}" class="button-primary button-small shrink-0">{{ _("Start") if loop.first else _("Continue") }}</a>
+				{% elif step.done %}<a href="{{ step.address | e }}" class="link inline-flex h-10 shrink-0 items-center text-base text-ink-gray-7">{{ _("Change") }}</a>{% endif %}
+			</li>
+			{% endfor %}
+		</ol>
+	</div>
+	<div class="grid h-[360px] place-items-center overflow-hidden rounded-2xl bg-surface-gray-2 lg:h-[430px]" aria-hidden="true">
+		<div class="relative h-[277px] w-[330px]">
+			{% if page.sheets.contents %}{{ small_sheet("draw($el, 'contents')", "absolute start-0 top-2 w-[196px] -rotate-6") }}{% endif %}
+			{{ small_sheet("draw($el, 'cover')", "absolute start-[67px] top-0 w-[196px]") }}
+			{% if page.sheets.page %}{{ small_sheet("draw($el, 'page')", "absolute start-[134px] top-2 w-[196px] rotate-6") }}{% endif %}
+		</div>
+	</div>
+</div>
+{% endmacro %}
+
+{% macro closed() %}
+<div class="max-w-xl">
+	<div class="rounded-xl bg-surface-amber-2 px-5 py-4.5" role="status">
+		<p class="text-lg font-medium text-ink-gray-9">{{ _("Your catalogues are closed") }}</p>
+		<p class="mt-1 text-p-md text-ink-gray-7">{% if page.cut_on %}{{ _("Your links and your feeds stopped answering on {0}.").format(page.cut_on) }}{% else %}{{ _("Your links and your feeds no longer answer.") }}{% endif %} {{ _("The files you downloaded stay yours.") }}</p>
+	</div>
+	{% if page.contact_link %}
+	<a href="{{ page.contact_link | e }}" class="mt-3.5 flex items-center gap-[13px] rounded-xl border border-outline-gray-2 px-4 py-3.5 hover:border-outline-gray-3">
+		{{ icon("mail", "size-5 shrink-0") }}
+		<span class="min-w-0 flex-1"><span class="block text-md font-medium text-ink-gray-9">{{ _("Ask why") }}</span><span class="block text-sm text-ink-gray-6">{{ _("A message to {0}").format(page.shop_name | e) }}</span></span>
+		{{ icon("right", "size-[17px] shrink-0 rtl:rotate-180") }}
+	</a>
+	{% endif %}
+	<ul class="mt-4.5">
+		{% for row in page.rows %}
+		<li class="flex items-center gap-3.5 border-t border-outline-gray-2 py-3 text-ink-gray-5"><span class="grid aspect-[620/876.6] w-10 shrink-0 place-items-center rounded-[4px] bg-surface-gray-2">{{ icon({"Excel": "sheet", "CSV": "table", "Shopify": "bag"}.get(row.format, "book_open"), "size-4.5") }}</span><span class="min-w-0"><span dir="auto" class="page-aligned block truncate text-md font-medium">{{ row.title | e }}</span><span class="block text-sm">{{ row.about | e }}</span></span></li>
+		{% endfor %}
+	</ul>
+</div>
+{% endmacro %}
+
+{% macro listing() %}
+<div class="{{ tall_page }}" x-data='catalogue_list({{ page.rows | tojson }})' @catalogue-shared.window="load()">
+	<p x-cloak x-show="error && !deleting" x-text="error" class="mb-3 text-base text-ink-red-7" role="alert"></p>
+	<ul>
+		<template x-for="row in rows" :key="row.name">
+			<li>
+				<template x-if="row.working">
+					<div class="mb-2 flex items-center gap-4.5 rounded-xl bg-surface-gray-2 px-4 py-4 sm:px-5" role="status">
+						{{ face() }}
+						<div class="min-w-0 flex-1">
+							<div class="flex flex-wrap items-baseline justify-between gap-x-4"><p dir="auto" class="min-w-0 truncate text-lg font-medium text-ink-gray-9" x-text="row.title"></p><p class="text-sm text-ink-gray-6" x-text="row.asked"></p></div>
+							<div class="my-2 h-1.5 overflow-hidden rounded-full bg-surface-gray-4" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="row.progress"><div class="h-full rounded-full bg-brand transition-[width] duration-500" :style="{ width: `${Math.max(row.progress, 3)}%` }"></div></div>
+							<p class="text-sm text-ink-gray-6"><span x-text="row.stage"></span> <span class="max-sm:hidden">{{ _("You can leave this page, it will be here.") }}</span></p>
+						</div>
+					</div>
+				</template>
+				<template x-if="!row.working">
+					<div class="relative flex flex-wrap items-start gap-x-4.5 gap-y-3 border-t border-outline-gray-2 py-4 sm:flex-nowrap sm:items-center">
+						<div class="flex min-w-0 flex-1 basis-full items-start gap-3.5 sm:basis-auto sm:items-center sm:gap-4.5">
+							{{ face() }}
+							<div class="min-w-0 flex-1 max-sm:pe-10">
+								<p dir="auto" class="page-aligned text-lg font-medium text-ink-gray-9 [overflow-wrap:anywhere]" x-text="row.title"></p>
+								<p class="text-md text-ink-gray-6"><span class="max-sm:hidden" x-text="row.about"></span><span class="sm:hidden" x-text="row.about_short"></span></p>
+								<p x-show="row.shared" class="mt-1 flex items-start gap-1.5 text-sm text-ink-green-7"><span class="mt-px shrink-0">{{ icon("link", "size-[15px]") }}</span><span class="max-sm:hidden" x-text="row.share_line"></span><span class="sm:hidden" x-text="row.share_short"></span></p>
+								<p x-show="row.ready && row.holds_costs" class="mt-1 flex items-start gap-1.5 text-sm text-ink-gray-6"><span class="mt-px shrink-0">{{ icon("lock", "size-[15px]") }}</span>{{ _("Holds what you pay: no link") }}</p>
+								<p x-show="row.stopped" class="mt-1 flex items-start gap-1.5 text-sm text-ink-red-7"><span class="mt-px shrink-0">{{ icon("alert", "size-[15px]") }}</span><span data-text="{{ _('Stopped: {0}') | e }}" x-text="$el.dataset.text.replace('{0}', row.reason)"></span></p>
+							</div>
+						</div>
+						<div class="flex shrink-0 items-center gap-2 max-sm:ps-15">
+							<button x-show="row.can_share" type="button" @click="share(row)" class="button-small" :class="row.shared ? 'button-primary max-sm:!border max-sm:!border-outline-gray-3 max-sm:!bg-surface-base max-sm:!text-ink-gray-9' : 'button-secondary'">{{ icon("share", "size-4") }}{{ _("Share", context="A catalogue") }}</button>
+							<a x-show="row.ready" :href="file_of(row)" download class="button-secondary button-small" :aria-label="{{ _('Download') | tojson | forceescape }} + ' ' + row.title">{{ icon("download", "size-4") }}<span class="sm:hidden">{{ _("Download") }}</span><span class="max-sm:hidden" x-text="row.format === 'PDF' ? 'PDF' : {{ _('File') | tojson | forceescape }}"></span></a>
+							<a x-show="row.stopped && row.change_choice" :href="`{{ page.address.new | e }}?from=${row.name}`" class="button-secondary button-small">{{ _("Change the choice") }}</a>
+							<div class="relative max-sm:absolute max-sm:end-0 max-sm:top-2.5" @click.outside="menu === row.name && (menu = '')" @keydown.escape="menu = ''">
+								<button type="button" @click="menu = menu === row.name ? '' : row.name" :aria-expanded="menu === row.name" class="button-secondary button-small !px-2.5 max-sm:!border-transparent" :aria-label="{{ _('More actions') | tojson | forceescape }} + ': ' + row.title">{{ icon("more", "size-4.5") }}</button>
+								<div x-cloak x-show="menu === row.name" {{ popover() }} class="absolute end-0 top-full z-20 mt-1.5 w-56 popover p-1.5">
+									<button type="button" @click="make_again(row)" class="flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-start text-base text-ink-gray-9 hover:bg-surface-gray-2"><span class="mt-px">{{ icon("refresh", "size-4") }}</span><span>{{ _("Make it again") }}<span class="block text-sm text-ink-gray-6">{{ _("With the prices of today") }}</span></span></button>
+									<a :href="`{{ page.address.new | e }}?from=${row.name}`" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-base text-ink-gray-9 hover:bg-surface-gray-2">{{ icon("pencil", "size-4") }}{{ _("Change the choice") }}</a>
+									<button type="button" @click="menu = ''; error = ''; deleting = row" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start text-base text-ink-red-7 hover:bg-surface-red-1">{{ icon("trash", "size-4") }}{{ _("Delete") }}</button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</template>
+			</li>
+		</template>
+	</ul>
+	<p x-show="rows.length" class="border-t border-outline-gray-2 pt-3.5 text-sm max-md:pb-6 text-ink-gray-6">{{ _("A catalogue stays here {0} days. « Make it again », in the menu « … », takes the prices of the day.").format(page.keep_days) }}</p>
+	<p x-cloak x-show="!rows.length" class="border-t border-outline-gray-2 py-6 text-md text-ink-gray-6">{{ _("No catalogue here for the moment.") }}</p>
+	{{ phone_action(page.address.new, _("New catalogue")) }}
+
+	<div x-cloak x-show="deleting" {{ overlay() }} @keydown.escape.window="deleting = null" class="fixed inset-0 z-50 grid place-items-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="delete-catalogue-title">
+		<div x-show="deleting" {{ scrim() }} @click="deleting = null" class="absolute inset-0 bg-surface-alpha-gray-6"></div>
+		<div x-show="deleting" x-trap.noscroll="deleting" {{ dialog() }} class="relative w-full max-w-md rounded-2xl bg-surface-elevation-1 p-6 shadow-xl">
+			<h2 id="delete-catalogue-title" class="text-3xl font-medium text-ink-gray-9 [overflow-wrap:anywhere]" data-text="{{ _('Delete {0}?') | e }}" x-text="$el.dataset.text.replace('{0}', deleting?.title ?? '')"></h2>
+			<p class="mt-2 text-p-md text-ink-gray-6">{{ _("Its file goes, and its link stops at once.") }}</p>
+			<p x-show="error" x-text="error" class="mt-2 text-base text-ink-red-7" role="alert"></p>
+			<div class="mt-5 flex justify-end gap-2.5"><button type="button" @click="deleting = null" class="button-secondary button-small">{{ _("Cancel") }}</button><button type="button" @click="delete_it()" :disabled="busy" :aria-busy="busy" class="button-primary button-small relative">{{ _("Delete") }}{{ spinner("busy", "size-4 text-on-brand") }}</button></div>
+		</div>
+	</div>
+	{{ share_panel() }}
+</div>
+{% endmacro %}
+
+{% macro share_panel() %}
+<div x-data='catalogue_share({{ {"default_days": 14, "max_message": page.share_limit} | tojson }})' @share-catalogue.window="open($event.detail)" x-cloak x-show="opened" {{ overlay() }} @keydown.escape.window="opened && close()" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="share-catalogue-title">
+	<div x-show="opened" {{ scrim() }} @click="close()" class="absolute inset-0 cursor-pointer bg-surface-alpha-gray-6"></div>
+	<div x-show="opened" x-trap.noscroll="opened" {{ drawer("end") }} class="absolute inset-y-0 end-0 flex w-full flex-col overflow-y-auto bg-surface-elevation-1 px-4 pb-6 pt-3 shadow-xl sm:max-w-[470px] sm:px-6 sm:pt-4">
+		<div class="mb-4 flex items-center justify-between"><h2 id="share-catalogue-title" class="text-4xl font-medium tracking-tight text-ink-gray-9">{{ _("Share", context="A catalogue") }}</h2><button type="button" @click="close()" class="icon-button -me-2.5" aria-label="{{ _('Close') }}">{{ icon("close", "size-[21px]") }}</button></div>
+		<template x-if="row">
+			<div class="mb-5 flex items-center gap-4">
+				<template x-if="row.format === 'PDF'"><img :src="`/account/catalogues/${row.name}/cover`" alt="" class="w-15.5 shrink-0 shadow-sm"></template>
+				<div class="min-w-0"><p dir="auto" class="page-aligned text-lg font-medium text-ink-gray-9 [overflow-wrap:anywhere]" x-text="row.title"></p><p class="text-md text-ink-gray-6" x-text="link?.about ?? row.about"></p></div>
+			</div>
+		</template>
+
+		<div x-show="link?.alive">
+			<label class="field-label" for="catalogue-link">{{ _("Link") }}</label>
+			<div class="mt-1.5 flex gap-2">
+				<input id="catalogue-link" x-ref="address" type="text" readonly :value="link?.address ?? ''" dir="ltr" @focus="$el.select()" class="field flex-1 truncate font-mono text-sm tracking-normal">
+				<button type="button" @click="copy()" class="button-primary shrink-0 !px-4"><span x-show="!copied">{{ icon("copy", "size-4") }}</span><span x-cloak x-show="copied">{{ icon("check", "size-4") }}</span><span x-text="copied ? {{ _('Copied') | tojson | forceescape }} : {{ _('Copy') | tojson | forceescape }}"></span></button>
+			</div>
+			<p class="mt-2 text-sm text-ink-gray-6" x-text="link?.opened"></p>
+		</div>
+		<div class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" x-show="link">
+			<div><p class="text-md font-medium text-ink-gray-9">{{ _("Open for") }}</p><p x-show="link?.alive" class="text-sm text-ink-gray-6" x-text="link?.until"></p></div>
+			<div class="inline-flex gap-0.5 rounded-lg bg-surface-gray-3 p-[3px] text-base" role="group" aria-label="{{ _('Open for') }}">
+				{% for days in page.share_days %}
+				<button type="button" @click="choose_days({{ days }})" :aria-pressed="days === {{ days }}" :disabled="Boolean(busy)" class="h-9 whitespace-nowrap rounded-md px-3 text-ink-gray-6 aria-pressed:bg-surface-base aria-pressed:font-medium aria-pressed:text-ink-gray-9 aria-pressed:shadow-sm">{{ _("{0} days").format(days) }}</button>
+				{% endfor %}
+			</div>
+		</div>
+		<button x-show="link && !link.alive" type="button" @click="open_link()" :disabled="Boolean(busy)" :aria-busy="busy === 'open'" class="button-primary relative mt-4 w-full">{{ icon("link", "size-4") }}{{ _("Create the link") }}{{ spinner("busy === 'open'", "size-5 text-on-brand") }}</button>
+		<p x-show="error" x-text="error" class="mt-3 text-base text-ink-red-7" role="alert"></p>
+
+		<form x-show="link" @submit.prevent="send()" class="mt-5 border-t border-outline-gray-2 pt-5">
+			<h3 class="mb-3 text-xl font-medium text-ink-gray-9">{{ _("Send by email") }}</h3>
+			<label class="block"><span class="field-label">{{ _("To", context="An email") }}</span><input type="email" x-model="to" required maxlength="140" autocomplete="email" class="field mt-1.5"></label>
+			<label class="mt-3 block"><span class="field-label flex justify-between">{{ _("Your message") }}<span class="font-normal text-ink-gray-6">{{ _("Optional", context="A field") }}</span></span><textarea x-model="message" rows="3" :maxlength="max_message" class="field mt-1.5 h-auto min-h-23 py-2.5"></textarea></label>
+			<button type="submit" :disabled="Boolean(busy)" :aria-busy="busy === 'send'" class="button-primary relative mt-3.5 w-full">{{ icon("send", "size-4") }}{{ _("Send") }}{{ spinner("busy === 'send'", "size-5 text-on-brand") }}</button>
+			<p x-show="sent_to" class="mt-2.5 flex items-center gap-2 text-base text-ink-green-7" role="status">{{ icon("check", "size-4") }}<span data-text="{{ _('Sent to {0}.') | e }}" x-text="$el.dataset.text.replace('{0}', sent_to)"></span></p>
+			<p x-show="!sent_to" class="mt-2.5 text-sm text-ink-gray-6">{{ _("The message wears your brand. The answer comes to you.") }}</p>
+		</form>
+
+		<div x-show="link?.alive" class="mt-auto pt-6">
+			<div class="border-t border-outline-gray-2 pt-4">
+				<div x-show="!asking" class="flex items-center justify-between gap-4 text-md">
+					<button type="button" @click="asking = 'renew'" class="inline-flex min-h-10 items-center gap-2 text-ink-gray-6">{{ icon("refresh", "size-4") }}<span class="link">{{ _("Change the link") }}</span></button>
+					<button type="button" @click="asking = 'close'" class="inline-flex min-h-10 items-center gap-2 text-ink-red-7">{{ icon("close", "size-4") }}<span class="link">{{ _("Close the link") }}</span></button>
+				</div>
+				<div x-cloak x-show="asking" class="rounded-xl bg-surface-gray-2 p-4" role="alertdialog">
+					<p class="text-base text-ink-gray-9" x-text="asking === 'close' ? {{ _('Whoever has this link will no longer open the catalogue.') | tojson | forceescape }} : {{ _('The address you gave stops at once, and another one takes its place.') | tojson | forceescape }}"></p>
+					<div class="mt-3 flex flex-wrap gap-2.5">
+						<button x-show="asking === 'renew'" type="button" @click="renew()" :disabled="Boolean(busy)" :aria-busy="busy === 'renew'" class="button-primary button-small relative">{{ _("Change the link") }}{{ spinner("busy === 'renew'", "size-4 text-on-brand") }}</button>
+						<button x-show="asking === 'close'" type="button" @click="close_link()" :disabled="Boolean(busy)" :aria-busy="busy === 'close'" class="button-primary button-small relative">{{ _("Close the link") }}{{ spinner("busy === 'close'", "size-4 text-on-brand") }}</button>
+						<button type="button" @click="asking = ''" class="button-secondary button-small">{{ _("Cancel") }}</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{% endmacro %}
+
+{% block body %}
+{# The action of the list stands beside the title; on a phone it is pinned to the bottom of the page. #}
+{% set new_catalogue %}{% if not page.is_cut and not page.is_first %}<a href="{{ page.address.new | e }}" class="button-primary button-small ms-auto max-md:hidden">{{ icon("plus", "size-4") }}{{ _("New catalogue") }}</a>{% endif %}{% endset %}
+<div class="{{ tab_page }}">
+{% call account_shell("catalogues", _("Catalogues"), badge=new_catalogue) %}
+{% if page.is_cut %}{{ closed() }}
+{% else %}
+{{ catalogue_tabs(page) }}
+{% if page.is_first %}{{ first_steps() }}{% else %}{{ listing() }}{% endif %}
+{% endif %}
+{% endcall %}
+</div>
+{% endblock %}

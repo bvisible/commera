@@ -1,0 +1,179 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-23 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "brand_section",
+  "brand_saved",
+  "brand_name",
+  "logo",
+  "primary_colour",
+  "secondary_colour",
+  "contact_email",
+  "contact_phone",
+  "contact_website",
+  "vat_number",
+  "contact_address",
+  "footer_text",
+  "margins_section",
+  "margins_saved",
+  "margin_percent",
+  "rounding",
+  "with_vat",
+  "margins"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "unique": 1,
+   "description": "Set by the server and never taken from a request."
+  },
+  {
+   "fieldname": "brand_section",
+   "fieldtype": "Section Break",
+   "label": "Brand"
+  },
+  {
+   "fieldname": "brand_saved",
+   "fieldtype": "Check",
+   "label": "Brand Saved",
+   "read_only": 1
+  },
+  {
+   "fieldname": "brand_name",
+   "fieldtype": "Data",
+   "label": "Brand Name",
+   "length": 80,
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Long Text",
+   "label": "Logo",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "A PNG rebuilt from the pixels of the file sent, as base64."
+  },
+  {
+   "fieldname": "primary_colour",
+   "fieldtype": "Data",
+   "label": "Main Colour",
+   "length": 7,
+   "read_only": 1
+  },
+  {
+   "fieldname": "secondary_colour",
+   "fieldtype": "Data",
+   "label": "Second Colour",
+   "length": 7,
+   "read_only": 1
+  },
+  {
+   "fieldname": "contact_email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "read_only": 1
+  },
+  {
+   "fieldname": "contact_phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "contact_website",
+   "fieldtype": "Data",
+   "label": "Website",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vat_number",
+   "fieldtype": "Data",
+   "label": "VAT Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "contact_address",
+   "fieldtype": "Small Text",
+   "label": "Address",
+   "read_only": 1
+  },
+  {
+   "fieldname": "footer_text",
+   "fieldtype": "Data",
+   "label": "Foot of Each Page",
+   "read_only": 1
+  },
+  {
+   "fieldname": "margins_section",
+   "fieldtype": "Section Break",
+   "label": "Margins"
+  },
+  {
+   "fieldname": "margins_saved",
+   "fieldtype": "Check",
+   "label": "Margins Saved",
+   "read_only": 1
+  },
+  {
+   "fieldname": "margin_percent",
+   "fieldtype": "Float",
+   "label": "Margin (%)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rounding",
+   "fieldtype": "Select",
+   "label": "Rounding",
+   "options": "0.05\n0.10\n1.00\nnone",
+   "default": "0.05",
+   "read_only": 1
+  },
+  {
+   "fieldname": "with_vat",
+   "fieldtype": "Check",
+   "label": "Prices Include VAT",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "margins",
+   "fieldtype": "Table",
+   "label": "Margins of Their Own",
+   "options": "Commera Reseller Markup",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Reseller Profile",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer"
+}

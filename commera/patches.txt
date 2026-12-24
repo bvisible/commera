@@ -147,3 +147,6 @@ commera.patches.keep_the_country_a_quote_was_priced_for
 
 # //// Neoffice — a shop taken over kept its return delay without a reason to pick from
 commera.patches.offer_first_reasons
+
+# //// Neoffice — the old shop's reseller pages lead to the catalogues made here, no longer to the account's first page
+commera.patches.record_the_retired_pages_of_the_old_shop #reseller-catalogues

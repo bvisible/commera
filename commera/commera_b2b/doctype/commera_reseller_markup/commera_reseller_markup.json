@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 21:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "target",
+  "percent"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Link",
+   "label": "Kind",
+   "options": "DocType",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Style Attribute Variant (a product of the shop), Item Group (a category) or Brand."
+  },
+  {
+   "fieldname": "target",
+   "fieldtype": "Dynamic Link",
+   "label": "Name",
+   "options": "kind",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "percent",
+   "fieldtype": "Float",
+   "label": "Margin (%)",
+   "in_list_view": 1,
+   "non_negative": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-23 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Reseller Markup",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

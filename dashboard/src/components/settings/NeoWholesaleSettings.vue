@@ -7,6 +7,7 @@ import { Button, Dropdown, Select, Skeleton, Switch, Textarea, toast } from 'fra
 import B2BSettings from './B2BSettings.vue'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import WholesaleGroupDrawer from '../neo/WholesaleGroupDrawer.vue'
+import ResellerCataloguesSettings from './ResellerCataloguesSettings.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { b2bEnabled } from '../../data/boot'
 import { count, longDate } from '../../data/format'
@@ -115,7 +116,7 @@ function openGroup(name) {
   isGroupOpen.value = true
 }
 
-// The four things a group decides, in the order of its window.
+// What a group decides, in the order of its window.
 const facts = (row) => [
   { label: __('Price list'), value: row.price_list || __('None of its own') },
   { label: __('Payments'), value: row.payments.join(', ') || __('As everyone') },
@@ -124,6 +125,7 @@ const facts = (row) => [
     label: __('First order'),
     value: row.first_order === 'transfer_first' ? __('Bank transfer first') : __('On an invoice from the first one'),
   },
+  { label: __('Catalogues'), value: row.catalogues ? __('Yes') : __('No') },
 ]
 
 function requestMeta(row) {
@@ -213,9 +215,9 @@ const goTo = (tab) => (settings.tab = tab)
                 <template v-else-if="companyTerms"> · {{ companyTerms }}</template>
               </span>
             </span>
-            <span class="neo-facts">
-              <span v-for="fact in facts(row)" :key="fact.label" class="neo-facts__one">
-                <span class="neo-facts__label">{{ fact.label }}</span>
+            <span class="neo-gist">
+              <span v-for="fact in facts(row)" :key="fact.label" class="neo-gist__one">
+                <span class="neo-gist__label">{{ fact.label }}</span>
                 {{ fact.value }}
               </span>
             </span>
@@ -344,6 +346,8 @@ const goTo = (tab) => (settings.tab = tab)
           />
         </label>
       </section>
+
+      <ResellerCataloguesSettings :groups="groups" @open-group="openGroup" />
 
       <section class="neo-card neo-card--sand">
         <h3 class="neo-card__title">{{ __('Set elsewhere') }}</h3>

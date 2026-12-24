@@ -18,6 +18,8 @@ import RecordActivity from '../components/RecordActivity.vue'
 import NeoRecordHead from '../components/neo/NeoRecordHead.vue'
 import CustomerAllOrders from '../components/customer/CustomerAllOrders.vue'
 import CustomerApiCard from '../components/customer/CustomerApiCard.vue'
+//// Neoffice — the catalogues a reseller makes
+import CustomerCataloguesCard from '../components/customer/CustomerCataloguesCard.vue'
 //// Neoffice — the cards of the design board 08
 import CustomerContactCard from '../components/customer/CustomerContactCard.vue'
 import CustomerNote from '../components/customer/CustomerNote.vue'
@@ -273,6 +275,8 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
                 @orders="tab = 'orders'"
               />
               <CustomerApiCard :key="customer.id" :customer-id="customer.id" :customer-name="customer.name" />
+              <!-- //// Neoffice — the catalogues a reseller makes: the right, the links, the cut -->
+              <CustomerCataloguesCard :key="customer.id" :customer-id="customer.id" :customer-name="customer.name" />
               <PluginSlot v-if="cards.length" :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />
             </div>
           </div>

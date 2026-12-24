@@ -1,0 +1,279 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-23 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "shop",
+  "title",
+  "format",
+  "status",
+  "choice_section",
+  "choices",
+  "prices",
+  "layout",
+  "cover",
+  "order_form",
+  "language",
+  "pictures",
+  "making_section",
+  "stage",
+  "progress",
+  "reason",
+  "reason_number",
+  "started_on",
+  "finished_on",
+  "products",
+  "line_count",
+  "pages",
+  "file_size",
+  "face",
+  "link_section",
+  "share_token",
+  "share_hash",
+  "share_days",
+  "share_until",
+  "share_opened_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "shop",
+   "fieldtype": "Data",
+   "label": "Shop",
+   "read_only": 1,
+   "description": "The shop the reseller made it in. Empty: the main shop. It holds what that shop sells, at their price there."
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 80,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "format",
+   "fieldtype": "Select",
+   "label": "Format",
+   "options": "PDF\nExcel\nCSV\nShopify",
+   "default": "PDF",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Waiting\nWorking\nReady\nStopped",
+   "default": "Waiting",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "choice_section",
+   "fieldtype": "Section Break",
+   "label": "What It Holds"
+  },
+  {
+   "fieldname": "choices",
+   "fieldtype": "Table",
+   "label": "Products Chosen",
+   "options": "Commera Catalogue Choice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "prices",
+   "fieldtype": "Select",
+   "label": "Prices",
+   "options": "selling\ncost\nboth\nnone",
+   "default": "selling",
+   "read_only": 1
+  },
+  {
+   "fieldname": "layout",
+   "fieldtype": "Select",
+   "label": "Layout",
+   "options": "grid\nlist\nproduct",
+   "default": "grid",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cover",
+   "fieldtype": "Select",
+   "label": "Cover",
+   "options": "full\npicture\nsober",
+   "default": "full",
+   "read_only": 1
+  },
+  {
+   "fieldname": "order_form",
+   "fieldtype": "Check",
+   "label": "Order Form at the End",
+   "read_only": 1
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Data",
+   "label": "Language",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pictures",
+   "fieldtype": "Select",
+   "label": "Pictures",
+   "options": "light\nstandard\nprint",
+   "default": "standard",
+   "read_only": 1
+  },
+  {
+   "fieldname": "making_section",
+   "fieldtype": "Section Break",
+   "label": "Making It"
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Data",
+   "label": "Stage",
+   "read_only": 1
+  },
+  {
+   "fieldname": "progress",
+   "fieldtype": "Int",
+   "label": "Progress",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Why It Stopped",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason_number",
+   "fieldtype": "Int",
+   "label": "Number of the Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "started_on",
+   "fieldtype": "Datetime",
+   "label": "Started On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "finished_on",
+   "fieldtype": "Datetime",
+   "label": "Finished On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "products",
+   "fieldtype": "Int",
+   "label": "Products",
+   "read_only": 1
+  },
+  {
+   "fieldname": "line_count",
+   "fieldtype": "Int",
+   "label": "Lines",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pages",
+   "fieldtype": "Int",
+   "label": "Pages",
+   "read_only": 1
+  },
+  {
+   "fieldname": "file_size",
+   "fieldtype": "Int",
+   "label": "File Size",
+   "read_only": 1
+  },
+  {
+   "fieldname": "face",
+   "fieldtype": "Long Text",
+   "label": "Cover Picture",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "The cover as a small JPEG, as base64."
+  },
+  {
+   "fieldname": "link_section",
+   "fieldtype": "Section Break",
+   "label": "Link"
+  },
+  {
+   "fieldname": "share_token",
+   "fieldtype": "Password",
+   "label": "Link Secret",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Kept encrypted while the link lives, so that its owner can copy it again."
+  },
+  {
+   "fieldname": "share_hash",
+   "fieldtype": "Data",
+   "label": "Link Hash",
+   "hidden": 1,
+   "read_only": 1,
+   "length": 64,
+   "search_index": 1
+  },
+  {
+   "fieldname": "share_days",
+   "fieldtype": "Int",
+   "label": "Open For (Days)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_until",
+   "fieldtype": "Date",
+   "label": "Open Until",
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_opened_on",
+   "fieldtype": "Datetime",
+   "label": "Last Opened On",
+   "read_only": 1,
+   "description": "To the hour."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Reseller Catalogue",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title"
+}

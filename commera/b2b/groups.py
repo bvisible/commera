@@ -18,6 +18,7 @@ from commera.commera_b2b.method_rules import (
 	pays_first_order_by_transfer,
 )
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER, get_method_settings, is_offline
+from commera.commera_b2b.reseller_catalogues import GROUP_FIELD as CATALOGUES_FIELD
 from commera.commera_payment_gateways.connectors import get_available_payment_modes
 from commera.discounts.records import get_company
 from commera.shipping.pricing import get_enabled_services
@@ -175,6 +176,8 @@ def get_scope(offer: dict, lineages: list) -> str:
 
 def read_group(name: str) -> dict:
 	fields = ["name", "default_price_list", "payment_terms"]
+	if frappe.get_meta(GROUP).has_field(CATALOGUES_FIELD):
+		fields.append(CATALOGUES_FIELD)
 	group = frappe.db.get_value(GROUP, name, fields, as_dict=True)
 	days, words = read_terms(group.payment_terms)
 	by_transfer = pays_first_order_by_transfer(get_group_lineage(name))
@@ -187,6 +190,7 @@ def read_group(name: str) -> dict:
 		"payment_days": days,
 		"payment_label": words,
 		"first_order": "transfer_first" if by_transfer else "invoice_now",
+		"catalogues": bool(group.get(CATALOGUES_FIELD)),
 	}
 
 
@@ -220,6 +224,8 @@ def save_group(name: str, values: dict) -> None:
 		if not by_transfer:
 			refuse_an_inherited_transfer(name)
 		group.set(FIRST_ORDER_FIELD, int(by_transfer))
+	if "catalogues" in values:
+		group.set(CATALOGUES_FIELD, int(bool(values["catalogues"])))
 	group.save(ignore_permissions=True)
 
 

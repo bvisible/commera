@@ -10,6 +10,7 @@ from werkzeug.wrappers import Response
 
 from commera.b2b.settings import get_b2b_context, get_buyer_customer
 from commera.commera_b2b.partner_api import access
+from commera.commera_b2b.reseller_catalogues import access as catalogues
 from commera.commera_loyalty.account import has_own_cards
 from commera.commera_loyalty.points import get_my_points
 from commera.commera_loyalty.product import get_gift_card_offer
@@ -115,6 +116,9 @@ def get_shop_pages() -> dict:
 		pages["quotes"] = (_("Quote requests"), url("/account/quotes"))
 	if b2b["enabled"]:
 		pages["wholesale"] = (_("Wholesale"), url("/b2b/apply"))
+	# //// Neoffice — a reseller's catalogues, where the merchant gave them that.
+	if theme_draws("pages/account/catalogues.html") and catalogues.shows_page(get_buyer_customer()):
+		pages["catalogues"] = (_("Catalogues"), url("/account/catalogues"))
 	# //// Neoffice — the buyer's API access: a pro account or a customer the shop gave an access to, where the API is open.
 	if access.page_is_open_to(get_buyer_customer()):
 		pages["api_access"] = (_("API access"), url("/account/api-access"))
@@ -171,6 +175,7 @@ def get_account_menu() -> list[dict]:
 			"loyalty_points",
 			"gift_cards",
 			"wholesale",
+			"catalogues",
 			"api_access",
 		)
 		if key in pages

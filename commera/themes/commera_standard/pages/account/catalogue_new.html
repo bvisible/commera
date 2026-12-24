@@ -1,0 +1,259 @@
+{# //// Neoffice — added file (no upstream equivalent): a catalogue or a feed made in two steps, the products then how it looks. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/catalogues.html" import address_once, foot_bar, line_select, product_search, segments, small_sheet, switch %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/reseller_catalogues.js') }}"></script>{% endblock %}
+{% block head %}<style>{{ get_catalogue_fonts() }}</style>{% endblock %}
+{% set page = catalogue_page %}
+
+{% macro head() %}
+<div class="mb-5 flex items-center justify-between gap-3 md:mb-4">
+	<div class="flex min-w-0 flex-1 items-center gap-2">
+		<button x-cloak x-show="step === 2" type="button" @click="go_back()" class="icon-button -ms-3 md:hidden" aria-label="{{ _('Back') }}">{{ icon("left", "size-5 rtl:rotate-180") }}</button>
+		<a x-show="step === 1" href="{{ (page.address.feeds if page.is_feed else page.address.catalogues) | e }}" class="icon-button -ms-3 md:hidden" aria-label="{{ _('Product feeds') if page.is_feed else _('My catalogues') }}">{{ icon("left", "size-5 rtl:rotate-180") }}</a>
+		<h1 x-show="!naming" class="page-title flex min-w-0 items-center gap-2.5 max-md:text-2xl max-md:font-medium" style="font-family: inherit"><span dir="auto" x-text="title || '…'">{{ page.form.title | e }}</span><button type="button" @click="naming = true; $nextTick(() => $refs.title.select())" class="shrink-0 text-ink-gray-5 hover:text-ink-gray-9" aria-label="{{ _('Change the name') }}">{{ icon("pencil", "size-[18px]") }}</button></h1>
+		<input x-cloak x-show="naming" x-ref="title" type="text" x-model="title" @blur="end_naming()" @keydown.enter.prevent="end_naming()" @keydown.escape="end_naming()" maxlength="{{ page.form.title_limit }}" aria-label="{{ _('Name of the feed') if page.is_feed else _('Name of the catalogue') }}" class="field h-12 max-w-xl text-3xl font-medium max-md:text-2xl">
+	</div>
+	<p class="tabular shrink-0 text-base text-ink-gray-6 md:hidden" data-text="{{ _('{0} of 2', context='The step of a form') | e }}" x-text="$el.dataset.text.replace('{0}', step)"></p>
+</div>
+<div class="mb-6 flex items-center justify-between gap-4 max-md:hidden">
+	<a href="{{ (page.address.feeds if page.is_feed else page.address.catalogues) | e }}" class="inline-flex min-h-9 items-center gap-1.5 text-md text-ink-gray-6 hover:text-ink-gray-9">{{ icon("left", "size-4 rtl:rotate-180") }}{{ _("Product feeds") if page.is_feed else _("My catalogues") }}</a>
+	<ol class="flex items-center gap-3 text-md">
+		{% for number, label in ((1, _("The products")), (2, _("The format") if page.is_feed else _("The look", context="The second step of a catalogue"))) %}
+		{% if number == 2 %}<li class="text-ink-gray-5" aria-hidden="true">{{ icon("right", "size-4 rtl:rotate-180") }}</li>{% endif %}
+		<li class="flex items-center gap-2" :class="step === {{ number }} ? 'font-medium text-ink-gray-9' : 'text-ink-gray-6'" :aria-current="step === {{ number }} ? 'step' : null">
+			<span class="grid size-5.5 place-items-center rounded-full text-sm" :class="step >= {{ number }} ? 'bg-brand text-on-brand' : 'border-[1.5px] border-outline-gray-3'">{% if number == 1 %}<span x-show="step === 1">1</span><span x-cloak x-show="step === 2">{{ icon("check", "size-3.5") }}</span>{% else %}2{% endif %}</span>{{ label }}
+		</li>
+		{% endfor %}
+	</ol>
+</div>
+{% endmacro %}
+
+{# The categories and the brands: a column beside the products, a window of its own on a narrow screen. #}
+{% macro picks() %}
+<div x-trap.noscroll="picking" @keydown.escape.window="picking = false" :class="picking && 'max-lg:!flex'" class="max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:hidden max-lg:flex-col max-lg:bg-surface-base">
+	<div class="flex items-center justify-between border-b border-outline-gray-2 px-4 py-2.5 lg:hidden"><h2 class="text-xl font-medium text-ink-gray-9">{{ _("Category or brand") }}</h2><button type="button" @click="picking = false" class="icon-button -me-2" aria-label="{{ _('Close') }}">{{ icon("close", "size-[21px]") }}</button></div>
+	<div class="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:px-4 max-lg:py-4">
+		<h3 class="mb-1.5 text-md font-medium text-ink-gray-9">{{ _("Categories") }}</h3>
+		<ul>
+			{% for row in page.offer.categories %}
+			{% set name = row.name | tojson | forceescape %}
+			<li {% if row.parent %}x-show="is_unfolded({{ row.parent | tojson | forceescape }})"{% endif %} class="flex items-center gap-1 max-lg:min-h-11 lg:min-h-9.5" style="padding-inline-start: {{ [row.depth, 4] | min * 26 }}px">
+				<label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1.5 text-md text-ink-gray-9">
+					<input type="checkbox" :checked="is_in({{ name }})" x-effect="$el.indeterminate = !is_in({{ name }}) && holds_some({{ name }})" @change="toggle_category({{ name }})" class="size-4.5 shrink-0 rounded">
+					<bdi class="min-w-0 truncate">{{ row.label | e }}</bdi>
+				</label>
+				<button type="button" x-show="folds && has_children({{ name }})" x-cloak @click="toggle_fold({{ name }})" :aria-expanded="unfolded.includes({{ name }})" class="grid size-8 shrink-0 place-items-center rounded-md text-ink-gray-6 hover:bg-surface-gray-2" aria-label="{{ _('What is under {0}').format(row.label | e) }}"><span :class="unfolded.includes({{ name }}) && 'rotate-180'" class="transition-transform">{{ icon("down", "size-4") }}</span></button>
+				<span class="tabular shrink-0 text-sm text-ink-gray-6">{{ row.count }}</span>
+			</li>
+			{% endfor %}
+		</ul>
+		{% if page.offer.brands %}
+		<h3 class="mb-2.5 mt-5.5 text-md font-medium text-ink-gray-9">{{ _("Brands") }}</h3>
+		<div class="flex flex-wrap gap-2">
+			{% for row in page.offer.brands %}
+			{% set name = row.name | tojson | forceescape %}
+			<button type="button" {% if loop.index > 12 %}x-show="all_brands || chosen.brands.includes({{ name }})" x-cloak{% endif %} @click="toggle_brand({{ name }})" :aria-pressed="chosen.brands.includes({{ name }})" class="inline-flex h-9 max-w-full items-center rounded-full border border-outline-gray-3 px-3.5 text-base text-ink-gray-8 hover:border-outline-gray-5 aria-pressed:border-outline-gray-9 aria-pressed:font-medium aria-pressed:text-ink-gray-9 aria-pressed:ring-1 aria-pressed:ring-outline-gray-9 max-lg:h-10"><bdi class="truncate">{{ row.label | e }}</bdi></button>
+			{% endfor %}
+			{% if page.offer.brands | length > 12 %}<button type="button" x-show="!all_brands" @click="all_brands = true" class="link inline-flex h-9 items-center px-1 text-base text-ink-gray-7">{{ _("All brands") }}</button>{% endif %}
+		</div>
+		{% endif %}
+	</div>
+	<div class="border-t border-outline-gray-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 lg:hidden"><button type="button" @click="picking = false" class="button-primary w-full" x-text="choice.said || {{ _('Done') | tojson | forceescape }}"></button></div>
+</div>
+{% endmacro %}
+
+{% macro products() %}
+<div x-show="step === 1" class="grid items-start gap-x-9 gap-y-4 lg:grid-cols-[236px_minmax(0,1fr)]">
+	{{ picks() }}
+	<div class="min-w-0">
+		{{ product_search("add_product(product.name)", "has_product(product.name)", _("Add a product: name or reference")) }}
+		<div class="mt-3 flex flex-wrap gap-2 lg:hidden">
+			<template x-for="entry in ticked" :key="entry.kind + entry.name">
+				<button type="button" @click="untick(entry)" class="inline-flex h-10 max-w-full items-center gap-2 rounded-full border border-outline-gray-9 pe-2.5 ps-3.5 text-base font-medium text-ink-gray-9 ring-1 ring-outline-gray-9" :aria-label="{{ _('Remove') | tojson | forceescape }} + ' ' + entry.label"><span class="truncate" x-text="`${entry.label} · ${entry.count}`"></span>{{ icon("close", "size-3.5") }}</button>
+			</template>
+			<button type="button" @click="picking = true" class="inline-flex h-10 items-center gap-2 rounded-full border border-outline-gray-3 pe-4 ps-3 text-base font-medium text-ink-gray-8">{{ icon("plus", "size-4") }}{{ _("Category or brand") }}</button>
+		</div>
+		<div class="mb-3 mt-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<h2 class="text-xl font-medium text-ink-gray-9" x-text="choice.said" aria-live="polite"></h2>
+			<p class="flex items-baseline gap-3 text-sm text-ink-gray-6"><button x-cloak x-show="chosen.removed.length" type="button" @click="put_back()" class="link">{{ _("Put back what I took out") }}</button><span x-show="choice.products.length">{{ _("At your selling price") }}</span></p>
+		</div>
+		<div x-cloak x-show="!reading && !choice.count" class="rounded-xl bg-surface-gray-2 px-5 py-10 text-center"><p class="text-lg font-medium text-ink-gray-9">{{ _("Choose what goes in it") }}</p><p class="mx-auto mt-1 max-w-[44ch] text-md text-ink-gray-6">{{ _("Tick a category or a brand, or look for a product by its name.") }}</p></div>
+		<ul class="grid grid-cols-2 gap-x-4 gap-y-5 transition-opacity md:grid-cols-3 xl:grid-cols-4" :class="reading && 'opacity-60'" :aria-busy="reading">
+			<template x-for="product in choice.products" :key="product.name">
+				<li class="min-w-0">
+					<div class="media relative aspect-[1/1.1] overflow-hidden rounded-xl">
+						<template x-if="product.image"><img :src="product.image" alt="" loading="lazy" class="size-full object-cover"></template>
+						<template x-if="!product.image"><span class="grid size-full place-items-center text-ink-gray-5">{{ icon("image", "size-6") }}</span></template>
+						<button type="button" @click="take_out(product.name)" class="absolute end-2 top-2 grid size-7 place-items-center rounded-full bg-surface-elevation-2 text-ink-gray-8 shadow-md before:absolute before:-inset-2" :aria-label="{{ _('Take out', context='A product, of a catalogue') | tojson | forceescape }} + ' ' + product.title">{{ icon("close", "size-3.5") }}</button>
+					</div>
+					<p dir="auto" class="page-aligned mt-2 line-clamp-2 text-md font-medium leading-snug text-ink-gray-9" x-text="product.title"></p>
+					<p class="tabular text-md font-medium text-ink-gray-9" x-text="product.price"></p>
+					<p class="tabular text-sm text-ink-gray-6" x-text="product.cost"></p>
+				</li>
+			</template>
+		</ul>
+		<div x-cloak x-show="choice.products.length < choice.count && choice.products.length" class="mt-6 text-center"><button type="button" @click="show_more()" :disabled="reading" class="button-secondary button-small">{{ _("Show more") }}</button></div>
+	</div>
+</div>
+{% endmacro %}
+
+{% macro format_choice() %}
+<div class="grid gap-2.5 {{ 'grid-cols-3' if page.formats | length == 3 else 'grid-cols-4' }}" role="radiogroup" aria-label="{{ _('Format') }}">
+	{% for format in page.formats %}
+	<label class="relative flex cursor-pointer flex-col gap-2 rounded-xl border border-outline-gray-3 p-4 has-[:checked]:border-outline-gray-9 has-[:checked]:ring-1 has-[:checked]:ring-outline-gray-9 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink-gray-9 max-md:items-center max-md:px-1 max-md:py-4 max-md:text-center">
+		<input type="radio" name="format" value="{{ format.value }}" :checked="options.format === '{{ format.value }}'" @change="choose_format('{{ format.value }}')" class="absolute inset-0 opacity-0">
+		{{ icon(format.icon, "size-5.5") }}
+		<span><span class="block text-md font-medium text-ink-gray-9">{{ format.label }}</span><span class="block text-sm leading-snug text-ink-gray-6 max-md:hidden">{{ format.text }}</span></span>
+	</label>
+	{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro small_drawing(kind) %}
+<svg viewBox="0 0 60 64" width="72" height="77" aria-hidden="true"><rect x=".5" y=".5" width="59" height="63" rx="3" fill="#fff" stroke="#e4e0d8"/><g fill="#d9d4c9">
+	{% if kind == "grid" %}{% for x in (7, 23, 39) %}{% for y in (9, 35) %}<rect x="{{ x }}" y="{{ y }}" width="13" height="15" rx="1.6"/><rect x="{{ x }}" y="{{ y + 17 }}" width="9" height="2.4" rx="1.2"/>{% endfor %}{% endfor %}
+	{% elif kind == "list" %}{% for y in (9, 21, 33, 45) %}<rect x="7" y="{{ y }}" width="9" height="9" rx="1.6"/><rect x="20" y="{{ y + 2 }}" width="22" height="2.4" rx="1.2"/><rect x="20" y="{{ y + 6 }}" width="14" height="2.4" rx="1.2"/><rect x="47" y="{{ y + 3 }}" width="6" height="2.6" rx="1.3"/>{% endfor %}
+	{% else %}<rect x="7" y="9" width="46" height="28" rx="1.6"/><rect x="7" y="41" width="26" height="4" rx="1.6"/><rect x="7" y="48" width="40" height="2.4" rx="1.2"/><rect x="7" y="53" width="34" height="2.4" rx="1.2"/>{% endif %}
+</g></svg>
+{% endmacro %}
+
+{# Three pictures to choose from: `drawn` is what shows each. #}
+{% macro picture_choice(name, title, choices, covers=False) %}
+<fieldset class="mt-5.5"><legend class="mb-2.5 text-md font-medium text-ink-gray-9">{{ title }}</legend>
+	<div class="grid grid-cols-3 gap-2.5">
+		{% for value, label in choices %}
+		<label class="group relative block cursor-pointer text-center">
+			<input type="radio" name="{{ name }}" value="{{ value }}" x-model="options.{{ name }}" class="peer absolute inset-0 opacity-0">
+			<span class="grid place-items-center rounded-[10px] border border-outline-gray-3 py-2.5 peer-checked:border-outline-gray-9 peer-checked:ring-1 peer-checked:ring-outline-gray-9 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink-gray-9">{% if covers %}{{ small_sheet("draw_cover($el, '" ~ value ~ "')", "w-15.5") }}{% else %}{{ small_drawing(value) }}{% endif %}</span>
+			<span class="mt-1.5 block text-sm text-ink-gray-6 peer-checked:font-medium peer-checked:text-ink-gray-9">{{ label }}</span>
+		</label>
+		{% endfor %}
+	</div>
+</fieldset>
+{% endmacro %}
+
+{% macro line_choice(title, text="") %}
+<div class="flex min-h-15 items-center justify-between gap-4 border-t border-outline-gray-2 py-2.5"><div class="min-w-0"><p class="text-md font-medium text-ink-gray-9">{{ title }}</p>{% if text %}<p class="text-sm text-ink-gray-6">{{ text }}</p>{% endif %}</div>{{ caller() }}</div>
+{% endmacro %}
+
+{% macro language_choice() %}
+{% if page.languages | length > 1 %}
+{% call line_choice(_("Language of the texts")) %}
+{% call line_select("options.language", _("Language of the texts")) %}{% for language in page.languages %}<option value="{{ language.code | e }}">{{ language.label | e }}</option>{% endfor %}{% endcall %}
+{% endcall %}
+{% endif %}
+{% endmacro %}
+
+{% macro for_a_pdf() %}
+<div x-show="is_pdf" class="grid grid-cols-[minmax(0,1fr)] items-start gap-x-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+	<div class="lg:order-2 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:pt-6.5">
+		<div class="mt-3 flex justify-center gap-4 rounded-2xl bg-surface-gray-2 p-3.5 max-sm:gap-2.5 transition-opacity sm:p-6.5 lg:mt-0 lg:grid lg:grid-cols-2" :class="drawing && 'opacity-60'" :aria-busy="drawing">
+			{{ small_sheet("draw_cover($el, options.cover)", "w-full min-w-0 max-lg:max-w-44") }}
+			{{ small_sheet("draw_page($el, 'products')", "w-full min-w-0 max-lg:max-w-44") }}
+			<div x-show="drawn?.pages?.contents" class="w-full max-lg:hidden">{{ small_sheet("draw_page($el, 'contents')") }}</div>
+			<div x-show="drawn?.pages?.order" class="w-full min-w-0 max-lg:max-w-44">{{ small_sheet("draw_page($el, 'order')") }}</div>
+			<p class="col-span-2 text-center text-sm text-ink-gray-6 max-lg:hidden">{{ _("Preview with your products") }}</p>
+		</div>
+	</div>
+	<div>
+		<div x-cloak x-show="needs_brand" class="mt-5.5 rounded-xl bg-surface-amber-2 px-4 py-3.5 text-md text-ink-gray-9">{{ _("A PDF wears your brand, and it is not saved yet.") }} <a href="{{ page.address.brand | e }}" class="link font-medium">{{ _("My brand") }}</a></div>
+		{{ picture_choice("layout", _("Layout", context="Three products a row, a list, a page a product"), (("grid", _("Three a row")), ("list", _("In a list")), ("product", _("One page a product")))) }}
+		{{ picture_choice("cover", _("Cover", context="The first page of a catalogue"), (("full", _("Full colour")), ("picture", _("A picture")), ("sober", _("Plain", context="The cover of a catalogue"))), covers=True) }}
+		<div class="mt-5">
+			{% call line_choice(_("Prices")) %}{{ segments("pdf_prices", "options.prices", (("selling", _("My prices")), ("none", _("No prices"))), _("Prices")) }}{% endcall %}
+			{% call line_choice(_("Order form at the end"), _("A page to fill in by hand")) %}{{ switch("options.order_form", _("Order form at the end")) }}{% endcall %}
+			{{ language_choice() }}
+			{% call line_choice(_("Pictures", context="Pictures of a catalogue"), _("Light, standard or for the printer")) %}{% call line_select("options.pictures", _("Pictures", context="Pictures of a catalogue")) %}<option value="light">{{ _("Light", context="Pictures of a catalogue") }}</option><option value="standard">{{ _("Standard", context="Pictures of a catalogue") }}</option><option value="print">{{ _("For the printer") }}</option>{% endcall %}{% endcall %}
+		</div>
+	</div>
+</div>
+{% endmacro %}
+
+{% macro price_card(value, title, text) %}
+<label x-show="prices_offered.includes('{{ value }}')" class="choice-card !rounded-xl">
+	<input type="radio" name="file_prices" value="{{ value }}" x-model="options.prices" class="mt-0.5 size-4.5 shrink-0">
+	<span class="min-w-0"><span class="block text-md font-medium text-ink-gray-9">{{ title }}</span>{% if text %}<span class="block text-sm text-ink-gray-6">{{ text }}</span>{% endif %}</span>
+</label>
+{% endmacro %}
+
+{% macro for_a_file() %}
+<div x-cloak x-show="!is_pdf">
+	<div x-show="prices_offered.length > 1">
+		<h2 class="mb-2.5 mt-6.5 text-md font-medium text-ink-gray-9">{% if page.is_feed %}{{ _("Which price in the feed?") }}{% else %}<span x-show="options.format !== 'Shopify'">{{ _("Which price in the file?") }}</span><span x-show="options.format === 'Shopify'">{{ _("The prices") }}</span>{% endif %}</h2>
+		<div class="grid gap-2.5 sm:grid-cols-2">
+			{% if page.is_feed %}
+			{{ price_card("selling", _("My selling price"), "") }}{{ price_card("none", _("No prices"), "") }}
+			{% else %}
+			{{ price_card("selling", _("My selling price"), _("Can be shared by a link")) }}
+			{{ price_card("cost", _("What I pay"), _("Stays with you: never a link")) }}
+			<div class="contents" x-show="options.format !== 'Shopify'">{{ price_card("both", _("Both", context="Prices in a file"), _("Stays with you: never a link")) }}</div>
+			<div class="contents" x-show="options.format === 'Shopify'">{{ price_card("both", _("My price, and what I pay"), _("Column « Cost per item ». Stays with you.")) }}</div>
+			{{ price_card("none", _("No prices"), _("Can be shared by a link")) }}
+			{% endif %}
+		</div>
+	</div>
+	{% if page.languages | length > 1 %}<div class="mt-5 border-b border-outline-gray-2">{{ language_choice() }}</div>{% endif %}
+	{% if not page.is_feed %}
+	<div class="mb-2.5 mt-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+		<h2 class="text-md font-medium text-ink-gray-9"><span x-show="options.format !== 'Shopify'">{{ _("The columns") }}</span><span x-show="options.format === 'Shopify'">{{ _("The file, with the columns of Shopify") }}</span></h2>
+		<p x-show="options.format !== 'Shopify'" class="text-sm text-ink-gray-6">{{ _("One line per variant. Also: barcode, description, weight, other pictures.") }}</p>
+	</div>
+	<div class="overflow-x-auto rounded-xl border border-outline-gray-2 transition-opacity" :class="drawing && 'opacity-60'" :aria-busy="drawing" tabindex="0" role="region" aria-label="{{ _('The first lines of the file') }}">
+		<table class="w-full text-base">
+			<thead class="bg-surface-gray-1 text-ink-gray-6"><tr><template x-for="head in drawn?.heads ?? []" :key="head"><th scope="col" class="whitespace-nowrap px-3.5 py-2.5 text-start font-normal" x-text="head"></th></template></tr></thead>
+			<tbody><template x-for="(row, index) in drawn?.rows ?? []" :key="index"><tr class="border-t border-outline-gray-2"><template x-for="(cell, column) in row" :key="column"><td class="tabular max-w-56 truncate whitespace-nowrap px-3.5 py-2.5 text-ink-gray-9" x-text="cell"></td></template></tr></template></tbody>
+		</table>
+	</div>
+	<ol x-show="options.format === 'Shopify'" class="mt-4.5 rounded-xl bg-surface-gray-2 px-5 py-3.5 text-md text-ink-gray-9">
+		{% for text in (_("Download the file."), _("In Shopify: Products, then Import."), _("Check the preview, then import.")) %}<li class="flex gap-3 py-1.5"><span class="tabular w-3.5 text-ink-gray-6">{{ loop.index }}</span>{{ text }}</li>{% endfor %}
+	</ol>
+	{% endif %}
+</div>
+{% endmacro %}
+
+{% macro feet() %}
+{% call foot_bar() %}
+<p x-cloak x-show="error || choice.refusal" x-text="error || choice.refusal" class="w-full text-base text-ink-red-7" role="alert"></p>
+<div class="min-w-0 max-md:w-full max-md:text-center" :class="step === 1 && 'max-md:hidden'">
+	<p class="text-md font-medium text-ink-gray-9 max-md:text-base max-md:font-normal max-md:text-ink-gray-6" x-text="step === 1 || {{ page.is_feed | tojson }} ? choice.said : drawn?.said ?? choice.said"></p>
+	<p x-show="step === 1" class="text-sm text-ink-gray-6" x-text="choice.summary"></p>
+	<p x-cloak x-show="step === 2" class="text-sm text-ink-gray-6 max-md:hidden">{% if page.is_feed %}{{ _("Updated each night.") }}{% else %}<span x-show="is_pdf">{{ _("About a minute. You can leave the page.") }}</span><span x-show="!is_pdf && options.format !== 'Shopify'">{{ _("A few seconds.") }}</span><span x-show="options.format === 'Shopify'">{{ _("The stock is not in this file.") }}</span>{% endif %}</p>
+</div>
+<div class="flex gap-2.5 max-md:w-full">
+	<button x-show="step === 1" type="button" @click="go_on()" :disabled="!choice.count || Boolean(choice.refusal)" class="button-primary max-md:w-full"><span class="max-md:hidden">{{ _("Continue") }}</span><span class="md:hidden" data-text="{{ _('Continue with {0}') | e }}" x-text="$el.dataset.text.replace('{0}', choice.said)"></span></button>
+	<button x-cloak x-show="step === 2" type="button" @click="go_back()" class="button-secondary max-md:hidden">{{ _("Back") }}</button>
+	<button x-cloak x-show="step === 2" type="button" @click="make()" :disabled="Boolean(busy) || needs_brand || !choice.count" :aria-busy="Boolean(busy)" class="button-primary relative max-md:w-full">{% if page.is_feed %}{{ _("Create the feed") }}{% else %}<span x-show="is_pdf">{{ _("Make the catalogue", context="A PDF") }}</span><span x-show="!is_pdf">{{ _("Make the file") }}</span>{% endif %}{{ spinner("busy", "size-5 text-on-brand") }}</button>
+</div>
+{% endcall %}
+{% endmacro %}
+
+{% block body %}
+<div class="max-md:[&_nav]:hidden">
+{% call account_shell("catalogues") %}
+<div x-data='catalogue_maker({{ page.form | tojson }})'>
+	{% if page.is_feed %}
+	<template x-if="address">
+		<div class="max-w-2xl">
+			<h1 class="page-title mb-1" style="font-family: inherit" x-text="title"></h1>
+			<p class="mb-5 text-md text-ink-gray-6">{{ _("Your feed is being made: it answers in a moment.") }}</p>
+			{{ address_once("address", 'x-ref="address"', "copy_address()") }}
+			<a href="{{ page.address.feeds | e }}" class="button-secondary mt-5">{{ _("Done") }}</a>
+		</div>
+	</template>
+	{% endif %}
+	<div x-show="!address" class="max-md:flex max-md:min-h-[calc(100svh-6rem)] max-md:flex-col">
+		{{ head() }}
+		{{ products() }}
+		<div x-cloak x-show="step === 2">
+			{{ format_choice() }}
+			{% if not page.is_feed %}{{ for_a_pdf() }}{% endif %}
+			{{ for_a_file() }}
+		</div>
+		{{ feet() }}
+	</div>
+</div>
+{% endcall %}
+</div>
+{% endblock %}

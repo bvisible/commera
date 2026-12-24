@@ -29,8 +29,12 @@ const request = useAdminRead('wholesale.get_wholesale_group', { params: () => ({
 const detail = ref(null)
 // Kept apart so that a refused choice goes back to what the server holds.
 const firstOrder = ref('')
+const catalogues = ref(false)
 watch(() => request.data, (data) => data && (detail.value = data))
-watch(detail, (data) => (firstOrder.value = data.first_order))
+watch(detail, (data) => {
+  firstOrder.value = data.first_order
+  catalogues.value = data.catalogues
+})
 watch(open, (isOpen) => isOpen && request.reload())
 
 const saveGroup = useAdminAction('wholesale.save_wholesale_group')
@@ -50,6 +54,7 @@ function save(values) {
     } catch {
       state.value = ''
       firstOrder.value = detail.value.first_order
+      catalogues.value = detail.value.catalogues
     }
   })
 }
@@ -84,6 +89,15 @@ const FIRST_ORDER = [
   { value: 'invoice_now', title: __('On an invoice from the first one'), text: __('No order to pay in advance.') },
 ]
 
+const CATALOGUES = [
+  {
+    value: true,
+    title: __('They make their catalogues'),
+    text: __('With their brand and their margins: PDF, Excel, CSV, Shopify, links and feeds.'),
+  },
+  { value: false, title: __('No catalogue'), text: __('They see their prices and order.') },
+]
+
 function scopeText(row) {
   const shops = (row.shops ?? []).join(', ')
   if (row.scope === 'group') return shops ? __('this group, in {0}', [shops]) : __('this group')
@@ -105,6 +119,7 @@ const summary = computed(() => [
   [__('Payments'), paymentCount.value === 1 ? __('1 method') : __('{0} methods', [paymentCount.value])],
   [__('Deliveries'), String(detail.value.deliveries.length)],
   [__('1st order'), detail.value.first_order === 'transfer_first' ? __('bank transfer first') : __('on an invoice')],
+  [__('Catalogues'), detail.value.catalogues ? __('yes') : __('no')],
 ])
 
 function goTo(tab) {
@@ -223,6 +238,24 @@ async function remove() {
           </span>
         </label>
       </div>
+
+      <p id="group-catalogues" class="neo-eyebrow neo-section"><span class="neo-num">5</span>{{ __('Catalogues') }}</p>
+      <div class="neo-choices" role="radiogroup" aria-labelledby="group-catalogues">
+        <label v-for="choice in CATALOGUES" :key="choice.title" class="neo-choice">
+          <input
+            type="radio"
+            name="group-catalogues"
+            v-model="catalogues"
+            :value="choice.value"
+            @change="save({ catalogues: choice.value ? 1 : 0 })"
+          />
+          <span class="min-w-0">
+            <span class="neo-line__name block">{{ choice.title }}</span>
+            <span class="neo-line__meta block">{{ choice.text }}</span>
+          </span>
+        </label>
+      </div>
+      <p class="neo-help mt-2">{{ __('One customer is cut off on their own page.') }}</p>
     </template>
 
     <template v-if="detail" #foot>

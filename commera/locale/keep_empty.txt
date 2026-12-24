@@ -1149,3 +1149,31 @@ Already paid
 Invoice not found
 Overdue since
 The invoice {0} is paid.
+1 page
+Brand Name
+Change the name
+Condition
+Cover
+Create the link
+Cut
+Download
+Excel
+File Size
+Format
+JSON
+Layout
+PDF
+Progress
+Stopped
+VAT included
+VAT number
+Website
+Working
+both
+full
+just now
+light
+list
+picture
+print
+{0} pages

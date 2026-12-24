@@ -1,0 +1,123 @@
+{# //// Neoffice — added file (no upstream equivalent): what a reseller adds to what they pay, and what it makes of a few products. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/form.html" import select %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/transitions.html" import overlay, scrim, dialog %}
+{% from "components/macros/catalogues.html" import catalogue_tabs, foot_bar, percent_box, picture, product_search, segments, tab_page %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/reseller_catalogues.js') }}"></script>{% endblock %}
+{% set page = catalogue_page %}
+
+{% macro how_prices_are_made() %}
+<div class="md:flex md:flex-wrap md:items-start md:gap-x-6.5 md:gap-y-4">
+	<div class="flex items-center justify-between gap-4 md:block md:w-52">
+		<div class="min-w-0">
+			<p class="field-label max-md:text-lg">{{ _("I add to what I pay") }}</p>
+			<button type="button" @click="details = !details" :aria-expanded="details" aria-controls="how-prices-are-made" class="mt-0.5 inline-flex min-h-8 items-center gap-1 text-start text-sm text-ink-gray-6 md:hidden"><span x-text="said({{ page.rounding_lines | tojson | forceescape }}, {{ [page.vat_label, _('without VAT')] | tojson | forceescape }})"></span><span :class="details && 'rotate-180'" class="shrink-0 transition-transform">{{ icon("down", "size-4") }}</span></button>
+		</div>
+		{{ percent_box("percent", (_("I add to what I pay") | tojson | forceescape), "md:mt-1.5 max-md:w-26 max-md:shrink-0", large=True) }}
+	</div>
+	<div id="how-prices-are-made" :class="details || 'max-md:hidden'" class="flex flex-wrap gap-x-6.5 gap-y-4 max-md:mt-4">
+		<div class="min-w-0"><p class="field-label mb-1.5">{{ _("I round") }}</p>{{ segments("rounding", "rounding", page.roundings, _("I round"), tall=True) }}</div>
+		{% if page.vat_label %}
+		<div class="min-w-0"><p class="field-label mb-1.5">{{ _("My prices are") }}</p>{{ segments("with_vat", "with_vat", [(True, page.vat_label), (False, _("Without VAT"))], _("My prices are"), tall=True, boolean=True) }}</div>
+		{% endif %}
+	</div>
+</div>
+{% endmacro %}
+
+{% macro margins_of_their_own() %}
+<div class="mt-7.5">
+	<div class="mb-2.5 flex items-center justify-between gap-4">
+		<div class="min-w-0"><h2 class="text-xl font-medium text-ink-gray-9">{{ _("Margins of their own") }}</h2><p class="text-md text-ink-gray-6 max-md:hidden">{{ _("The product comes before its category, and the category before the brand.") }}</p></div>
+		<button type="button" @click="open_adding()" :disabled="rules.length >= {{ page.max_rules }}" class="button-secondary button-small shrink-0">{{ icon("plus", "size-4") }}{{ _("Add") }}</button>
+	</div>
+	<p x-show="!rules.length" class="border-t border-outline-gray-2 py-4 text-md text-ink-gray-6">{{ _("None: the same margin for every product.") }}</p>
+	<ul x-cloak x-show="rules.length">
+		<template x-for="(rule, index) in rules" :key="`${rule.kind}:${rule.target}`">
+			<li class="flex items-center gap-3.5 border-t border-outline-gray-2 py-2.5">
+				<template x-if="rule.kind === 'Style Attribute Variant'">{{ picture("rule.image") }}</template>
+				<template x-if="rule.kind !== 'Style Attribute Variant'"><span class="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-gray-2 text-ink-gray-6 max-sm:hidden"><span x-show="rule.kind === 'Item Group'">{{ icon("grid", "size-4.5") }}</span><span x-show="rule.kind === 'Brand'">{{ icon("tag", "size-4.5") }}</span></span></template>
+				<div class="min-w-0 flex-1"><p dir="auto" class="page-aligned truncate text-md font-medium text-ink-gray-9" x-text="rule.label"></p><p class="text-sm text-ink-gray-6" x-text="{{ {'Item Group': _('Category'), 'Brand': _('Brand'), 'Style Attribute Variant': _('Product')} | tojson | forceescape }}[rule.kind]"></p></div>
+				{{ percent_box("rule.percent", "rule.label", "!h-10 !w-23 shrink-0") }}
+				<button type="button" @click="remove(index)" class="icon-button -me-2 text-ink-gray-6" :aria-label="{{ _('Remove') | tojson | forceescape }} + ' ' + rule.label">{{ icon("close", "size-4.5") }}</button>
+			</li>
+		</template>
+	</ul>
+</div>
+{% endmacro %}
+
+{% macro what_it_makes() %}
+<div class="mt-7.5">
+	<h2 class="text-xl font-medium text-ink-gray-9">{{ _("What it makes") }}</h2>
+	<p class="mb-3 text-md text-ink-gray-6">{{ _("In francs.") if page.currency == "CHF" else _("In {0}.").format(page.currency) }} {{ _("« I pay » and « I keep » are without VAT.") }} {{ _("Only you see these two columns.") }}</p>
+	<p x-cloak x-show="!loading && !examples.length" class="border-t border-outline-gray-2 py-4 text-md text-ink-gray-6">{{ _("No product with a price for you yet.") }}</p>
+	<div x-show="loading || examples.length" class="overflow-hidden rounded-xl border border-outline-gray-2 max-md:rounded-none max-md:border-x-0 max-md:border-b-0" :aria-busy="loading">
+		<table class="w-full text-md">
+			<thead class="bg-surface-gray-1 text-base text-ink-gray-6 max-md:sr-only">
+				<tr>{% for head in (_("Product"), _("I pay"), _("My margin"), _("My price"), _("I keep")) %}<th scope="col" class="px-3 py-2.5 text-start font-normal first:ps-5 last:pe-5">{{ head }}</th>{% endfor %}</tr>
+			</thead>
+			<tbody>
+				<template x-for="row in examples" :key="row.title + row.cost">
+					<tr class="border-t border-outline-gray-2 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:py-2.5 max-md:first:border-t-0">
+						<td class="px-3 py-2.5 ps-5 max-md:order-1 max-md:w-full max-md:min-w-0 max-md:flex-1 max-md:p-0"><span class="flex items-center gap-3">{{ picture("row.image") }}<span class="min-w-0"><span class="block text-ink-gray-9 max-md:font-medium" x-text="row.title"></span><span class="tabular block text-sm text-ink-gray-6 md:hidden" x-text="{{ _('I pay') | tojson | forceescape }} + ` ${row.cost} · + ${row.percent} %`"></span></span></span></td>
+						<td class="tabular px-3 py-2.5 max-md:hidden" x-text="row.cost"></td>
+						<td class="px-3 py-2.5 max-md:hidden"><span class="tabular whitespace-nowrap" x-text="`+ ${row.percent} %`"></span> <span class="text-sm text-ink-gray-6" x-text="row.source"></span></td>
+						<td class="tabular px-3 py-2.5 text-lg font-medium text-ink-gray-9 max-md:order-2 max-md:p-0 max-md:text-end"><span x-text="row.price"></span><span class="block text-sm font-normal text-ink-green-7 md:hidden" data-text="{{ _('keep {0}', context='What a reseller earns') | e }}" x-text="$el.dataset.text.replace('{0}', row.gain)"></span></td>
+						<td class="tabular px-3 py-2.5 pe-5 text-ink-green-7 max-md:hidden" x-text="row.gain"></td>
+					</tr>
+				</template>
+				<template x-if="loading && !examples.length"><tr><td colspan="5" class="px-5 py-8 text-ink-gray-6">{{ _("Reading the prices…") }}</td></tr></template>
+			</tbody>
+		</table>
+	</div>
+</div>
+{% endmacro %}
+
+{% macro adding() %}
+<div x-cloak x-show="adding" {{ overlay() }} @keydown.escape.window="adding = false" class="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="add-margin-title">
+	<div x-show="adding" {{ scrim() }} @click="adding = false" class="absolute inset-0 bg-surface-alpha-gray-6"></div>
+	<div x-show="adding" x-trap.noscroll="adding" {{ dialog() }} class="relative w-full max-w-lg rounded-2xl bg-surface-elevation-1 p-6 shadow-xl">
+		<div class="mb-4 flex items-center justify-between"><h2 id="add-margin-title" class="text-3xl font-medium text-ink-gray-9">{{ _("A margin of its own") }}</h2><button type="button" @click="adding = false" class="icon-button -me-2.5" aria-label="{{ _('Close') }}">{{ icon("close", "size-[21px]") }}</button></div>
+		<div class="flex flex-wrap items-center justify-between gap-4">
+			{{ segments("kind", "kind", [("category", _("Category")), ("brand", _("Brand")), ("product", _("Product"))], _("For")) }}
+			{{ percent_box("own_percent", (_("Margin") | tojson | forceescape), "!w-26 shrink-0") }}
+		</div>
+		<div class="mt-4 min-h-12">
+			<div x-show="kind === 'category'">
+				{% call select('x-model="target" aria-label="' ~ _("Category") ~ '"') %}
+				<option value="">{{ _("Choose a category") }}</option>
+				{% for row in page.offer.categories %}<option value="{{ row.name | e }}" :disabled="has_own('category', $el.value)">{{ ("  " * row.depth) }}{{ row.label | e }}</option>{% endfor %}
+				{% endcall %}
+			</div>
+			<div x-show="kind === 'brand'">
+				{% call select('x-model="target" aria-label="' ~ _("Brand") ~ '"') %}
+				<option value="">{{ _("Choose a brand") }}</option>
+				{% for row in page.offer.brands %}<option value="{{ row.name | e }}" :disabled="has_own('brand', $el.value)">{{ row.label | e }}</option>{% endfor %}
+				{% endcall %}
+			</div>
+			<div x-show="kind === 'product'">{{ product_search("add(product.name, product.title, product.image)", "has_own('product', product.name)", _("Name or reference of a product")) }}</div>
+		</div>
+		<div class="mt-5 flex justify-end gap-2.5"><button type="button" @click="adding = false" class="button-secondary button-small">{{ _("Cancel") }}</button><button x-show="kind !== 'product'" type="button" @click="add_chosen()" :disabled="!target" class="button-primary button-small">{{ _("Add") }}</button></div>
+	</div>
+</div>
+{% endmacro %}
+
+{% block body %}
+<div class="{{ tab_page }}">
+{% call account_shell("catalogues", _("Catalogues")) %}
+{{ catalogue_tabs(page) }}
+<div x-data='catalogue_margins({{ page.form | tojson }})'>
+	{{ how_prices_are_made() }}
+	{{ margins_of_their_own() }}
+	{{ what_it_makes() }}
+	{% call foot_bar(pinned=False) %}
+	<button type="button" @click="save()" :disabled="busy" :aria-busy="busy" class="button-primary relative max-md:order-2 max-md:w-full">{{ _("Save") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
+	<p x-cloak x-show="error" x-text="error" class="min-w-0 text-base text-ink-red-7 max-md:w-full" role="alert"></p>
+	<p x-cloak x-show="saved" class="flex items-center gap-2 text-base text-ink-green-7" role="status">{{ icon("check", "size-4") }}{{ _("Saved.") }}</p>
+	{% endcall %}
+	{{ adding() }}
+</div>
+{% endcall %}
+</div>
+{% endblock %}

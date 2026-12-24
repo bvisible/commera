@@ -7855,3 +7855,452 @@ Closed,منتهٍ,State of a quote that nobody can accept any more
 This quote is closed,عرض السعر هذا منتهٍ
 A payment with the number {0} is already under way. Please enter another one.,يوجد دفع جارٍ بالفعل برقم {0}. يُرجى إدخال رقم آخر.
 The prices of this quote no longer hold. Ask the store for a revised quote.,لم تعد أسعار عرض السعر هذا سارية. يُرجى طلب عرض سعر معدّل من المتجر.
+0.05,0.05
+0.10,0.10
+1 brand,علامة تجارية واحدة
+1 catalogue,كتالوج واحد
+1 category,فئة واحدة
+1 feed,موجز واحد
+1 feed read,قراءة واحدة للموجز
+1 franc,فرنك واحد
+1 link,رابط واحد
+1 page,صفحة واحدة
+1 taken out,منتج واحد مُزال
+1.00,1.00
+10 ct.,10 سنتيمات
+5 ct.,5 سنتيمات
+"A PDF wears your brand, and it is not saved yet.",ملف PDF يحمل علامتك التجارية، ولم يُحفظ بعد.
+"A PNG rebuilt from the pixels of the file sent, as base64.",صورة PNG أُعيد بناؤها من بكسلات الملف المرسل، بترميز base64.
+A catalogue is still being made. Wait for it to finish.,ما زال الكتالوج قيد الإنشاء. انتظر حتى ينتهي.
+"A catalogue stays here {0} days. « Make it again », in the menu « … », takes the prices of the day.",يبقى الكتالوج هنا {0} يومًا. « أعِد إنشاءه »، في القائمة « … »، يأخذ أسعار اليوم.
+A few seconds.,بضع ثوانٍ.
+A first catalogue,أول كتالوج
+A margin is a number between 0 and 300.,الهامش رقم بين 0 و300.
+A margin of its own,هامش خاص بك
+A message to {0},رسالة إلى {0}
+A page to fill in by hand,صفحة تملؤها يدويًا
+A picture,صورة
+A product taken out of the categories and brands chosen.,منتج أُخرج من الفئات والعلامات المختارة.
+"A question, an order?",سؤال أو طلب؟
+A table to open and to sort,جدول للفتح والترتيب
+About a minute. You can leave the page.,نحو دقيقة. يمكنك مغادرة الصفحة.
+About this file,عن هذا الملف
+Access cut,قُطع الوصول
+Access given back,أُعيد الوصول
+Add a product: name or reference,أضف منتجًا: الاسم أو المرجع
+Address Given On,تاريخ تسليم العنوان
+Address Hash,تجزئة العنوان
+Address given on {0},العنوان استُلم في {0}
+Address of the feed,عنوان الموجز
+All brands,كل العلامات التجارية
+All the rest,كل الباقي
+And 1 other.,وواحد آخر.
+And {0} others.,و{0} آخرون.
+Ask whoever gave it to you for a new one.,اطلب من الجهة التي أرسلته إليك واحدًا جديدًا.
+Ask why,اسأل عن السبب
+At the foot of each page,في أسفل كل صفحة
+At your selling price,بسعر بيعك
+Being Refreshed,قيد التحديث
+Both,كلاهما,Prices in a file
+Brand Name,اسم العلامة التجارية
+Brand Saved,تم حفظ العلامة التجارية
+Can be shared by a link,يمكن مشاركته عبر رابط
+Catalogue {0},الكتالوج {0},Catalogue December 2026
+Catalogues,الكتالوجات
+Catalogues of {0},كتالوجات {0}
+Category or brand,الفئة أو العلامة التجارية
+Change the choice,غيّر الاختيار
+Change the link,غيّر الرابط
+Change the name,غيّر الاسم
+"Check the preview, then import.",تحقق من المعاينة، ثم استورد.
+Choose a brand,اختر علامة تجارية
+Choose a category,اختر فئة
+Choose a logo,اختر شعارًا
+"Choose at least one category, one brand or one product.",اختر فئة واحدة على الأقل، أو علامة تجارية، أو منتجًا.
+Choose how long the link stays open from the list.,اختر من القائمة مدة بقاء الرابط مفتوحًا.
+Choose the rounding from the list.,اختر التقريب من القائمة.
+Choose what goes in it,اختر ما يدخل فيه
+Close the link,أغلق الرابط
+Close the link of « {0} »?,هل تغلق رابط « {0} »؟
+Column « Cost per item ». Stays with you.,عمود « التكلفة للقطعة ». يبقى عندك.
+Commera Catalogue Access,Commera Catalogue Access
+Commera Catalogue Choice,Commera Catalogue Choice
+Commera Reseller Catalogue,Commera Reseller Catalogue
+Commera Reseller Feed,Commera Reseller Feed
+Commera Reseller Markup,Commera Reseller Markup
+Commera Reseller Profile,Commera Reseller Profile
+Condition,الشرط
+Continue with {0},المتابعة مع {0}
+Copy this address now,انسخ هذا العنوان الآن
+Cover,الغلاف
+Cover,الغلاف,The first page of a catalogue
+Cover Picture,صورة الغلاف
+Create the feed,أنشئ الموجز
+Create the link,أنشئ الرابط
+Cut,مقطوع
+Cut,مقطوع,Access to the catalogues
+Cut by,قُطع بواسطة
+Cut off alone,قُطع وحده
+Cut off the catalogues of {0}?,هل تقطع الكتالوجات الخاصة بـ {0}؟
+Cut the access,اقطع الوصول
+Download,تنزيل
+Download the file.,نزّل الملف.
+Excel,Excel
+Feed stopped,توقّف الموجز
+Feeds,الموجزات
+File Size,حجم الملف
+Finished On,تاريخ الانتهاء
+Foot of Each Page,تذييل كل صفحة
+For,لـ
+For a developer,للمطوّر
+For a price comparison site or Google,لمقارنة الأسعار أو Google
+For another program,لبرنامج آخر
+For the printer,للطابعة
+"For your customers: a cover, pages, an order form",لزبائنك: غلاف وصفحات ونموذج طلب
+For your online shop,لمتجرك الإلكتروني
+Full colour,ملوّن بالكامل
+Give a new address,أعطِ عنوانًا جديدًا
+Give it a name.,أعطه اسمًا.
+Give the access back,أعِد الوصول
+Give to this customer alone,أعطِه لهذا الزبون وحده
+Given to one customer alone,أُعطيت لزبون واحد وحده
+Given to them alone,أُعطيت لهم وحدهم
+Group {0},المجموعة {0}
+Holds what you pay: no link,يحتفظ بما تدفعه: لا رابط
+I add to what I pay,أضيف إلى ما أدفعه
+I keep,أحتفظ بـ
+I pay,أدفع
+I pay {0},أدفع {0}
+I round,أُقرّب
+Imports into your Shopify shop,يُستورد إلى متجرك على Shopify
+"In Shopify: Products, then Import.",في Shopify: Products، ثم Import.
+In a list,في قائمة
+In a moment.,بعد لحظة.
+In francs.,بالفرنك.
+In {0}.,في {0}.
+"It could not be made. Try again, and write to the shop if it stops once more.",تعذّر إنشاؤه. حاول مجددًا، واكتب إلى المتجر إن توقّف مرة أخرى.
+It took too long and was stopped. Try again with fewer products.,استغرق وقتًا طويلًا فأُوقف. حاول مجددًا بمنتجات أقل.
+It will not be shown again. Whoever holds it reads this feed.,لن يُعرض مرة أخرى. من يملكه يقرأ هذا الموجز.
+Its address no longer answers. Their owner can give it a new one.,عنوانه لم يعد يجيب. مالكه يستطيع إعطاءه عنوانًا جديدًا.
+"Its address stops at once, and its file goes.",يتوقف عنوانه فورًا، ويزول ملفه.
+"Its file goes, and its link stops at once.",يزول ملفه، ويتوقف رابطه فورًا.
+JSON,JSON
+Kept,محفوظ,Catalogues and feeds of a customer whose access is cut
+"Kept encrypted while the link lives, so that its owner can copy it again.",يبقى مشفّرًا طالما الرابط حيًّا، حتى يستطيع مالكه نسخه مجددًا.
+Kind,النوع
+Language of the texts,لغة النصوص
+Last Opened On,آخر فتح في
+Last Read On,آخر قراءة في
+Last opened {0}.,آخر فتح {0}.
+Laying out the pages.,جارٍ ترتيب الصفحات.
+Layout,التخطيط
+Layout,التخطيط,"Three products a row, a list, a page a product"
+Light,فاتح,Pictures of a catalogue
+"Light, standard or for the printer",فاتح، عادي أو للطابعة
+Link Hash,تجزئة الرابط
+Link Secret,سرّ الرابط
+Link closed,تم إغلاق الرابط
+Link open until {0},الرابط مفتوح حتى {0}
+Link open until {0}.,الرابط مفتوح حتى {0}.
+Made for,صُنع لـ
+Made on,صُنع في
+Main Colour,اللون الرئيسي
+Main colour,اللون الرئيسي
+"Make a catalogue in your name with our products: a PDF for your customers, a file for your shop.",اصنع كتالوجًا باسمك بمنتجاتنا: ملف PDF لزبائنك، وملف لمتجرك.
+Make it again,أعِد إنشاءه
+Make the catalogue,أنشئ الكتالوج,A PDF
+Make the file,أنشئ الملف
+Making It,الإنشاء
+Manufacturer's reference,مرجع الشركة المصنِّعة
+Margin,الهامش
+Margin (%),الهامش (%)
+Margins,الهوامش
+Margins Saved,تم حفظ الهوامش
+Margins of Their Own,هوامش خاصة بهم
+Margins of their own,هوامش خاصة بهم
+Model,الطراز
+More pictures,المزيد من الصور
+My brand,علامتي التجارية
+My catalogues,كتالوجاتي
+My margin,هامشي
+My margins,هوامشي
+My online shop,متجري الإلكتروني
+My price,سعري
+"My price, and what I pay",سعري، وما أدفعه
+My prices,أسعاري
+My prices are,أسعاري هي
+My selling price,سعر بيعي
+My selling prices,أسعار بيعي
+Name of the catalogue,اسم الكتالوج
+Name of the feed,اسم الموجز
+Name of your brand,اسم علامتك التجارية
+Name or reference of a product,اسم منتج أو مرجعه
+New catalogue,كتالوج جديد
+New feed,موجز جديد
+Next update,التحديث التالي
+No,لا تقريب,No rounding
+No catalogue,لا يوجد كتالوج
+No catalogue at the moment.,لا يوجد كتالوج حاليًا.
+No catalogue here for the moment.,لا يوجد كتالوج هنا في الوقت الحالي.
+No catalogue made,لا يوجد كتالوج منشأ
+No feed at the moment.,لا يوجد موجز حاليًا.
+No feed yet.,لا يوجد موجز بعد.
+No group has them yet.,لا توجد مجموعة لديها هذه الكتالوجات بعد.
+No link,بلا رابط
+No logo: your name is written instead.,بلا شعار: يُكتب اسمك بدلًا منه.
+No prices,بلا أسعار
+No product has this name or this reference.,لا يوجد منتج بهذا الاسم أو بهذا المرجع.
+No product with a price for you yet.,لا يوجد منتج له سعر لك بعد.
+None: the same margin for every product.,لا شيء: الهامش نفسه لكل منتج.
+Not opened yet.,لم يُفتح بعد.
+Not rounded,غير مقرّب
+Number of the Reason,رقم السبب
+Offer the product sheet as a PDF,اعرض ورقة المنتج كملف PDF
+One customer is cut off on their own page.,قُطع وصول زبون واحد في صفحته الخاصة.
+"One exception a customer: without one, the box of their group decides.",استثناء واحد لزبون: من دونه، يقرر صندوق مجموعته.
+"One line per variant. Also: barcode, description, weight, other pictures.",سطر لكل تنويعة. وأيضًا: الباركود، والوصف، والوزن، وصور أخرى.
+One of the margins is for something the shop no longer sells. Remove it.,أحد الهوامش لشيء لم يعد المتجر يبيعه. أزِله.
+One page a product,صفحة لكل منتج
+"One page anybody can open: the picture, the description, the price of the shop and a code to scan.",صفحة يفتحها أي شخص: الصورة، والوصف، وسعر المتجر، ورمز للمسح.
+Only you see these two columns.,لا يرى إلا أنت هذين العمودين.
+Open,مفتوح,Access to the catalogues
+Open For (Days),مدة الفتح (بالأيام)
+Open Until,مفتوح حتى
+Open for,مفتوح لمدة
+Open links,فتح الروابط
+Open the catalogue,افتح الكتالوج
+Open the group,افتح المجموعة
+Open to,مفتوح لـ,The groups that make catalogues
+Open to nobody,مفتوح لا لأحد
+Order Form at the End,نموذج الطلب في النهاية
+Order form,نموذج الطلب
+Order form at the end,نموذج الطلب في النهاية
+Other products,منتجات أخرى
+"Our products, your brand, your prices",منتجاتنا، علامتك التجارية، أسعارك
+Over 30 days,أكثر من 30 يومًا
+PDF,PDF
+"PDF, with the price of the shop",ملف PDF، مع سعر المتجر
+"PDF, without prices",ملف PDF، بدون أسعار
+"PNG or JPEG, 2 MB at most",PNG أو JPEG، بحجم 2 ميغابايت كحد أقصى
+Picture,صورة
+Pictures,الصور
+Pictures,الصور,Pictures of a catalogue
+Plain,عادي,The cover of a catalogue
+Preview with your products,معاينة بمنتجاتك
+"Price, {0}",السعر، {0}
+Prices Include VAT,الأسعار تشمل ضريبة القيمة المضافة
+Prices without VAT,الأسعار بدون ضريبة
+Product feeds,موجزات المنتجات
+Product sheet,ورقة المنتج
+Products Chosen,المنتجات المختارة
+Products: {0},المنتجات: {0}
+Progress,التقدم
+Put back what I took out,أعِد ما أخرجته
+Read,آخر قراءة,"A feed, by a shop"
+Reading the prices…,جارٍ قراءة الأسعار…
+Reading the products and their prices.,قراءة المنتجات وأسعارها.
+Refresh Asked On,طُلب التحديث في
+Refreshed On,آخر تحديث في
+Reload the page: one of the choices is no longer offered.,أعِد تحميل الصفحة: أحد الاختيارات لم يعد مُتاحًا.
+Resellers make their catalogues,الموزِّعون ينشئون كتالوجاتهم
+Resellers' catalogues,كتالوجات الموزِّعين
+Right,يمين,Access to the catalogues
+Rounded to 1,التقريب إلى فرنك واحد
+Rounded to 10 centimes,التقريب إلى 10 سنتيمات
+Rounded to 5 centimes,التقريب إلى 5 سنتيمات
+Rounded to the franc,التقريب إلى الفرنك
+SHA-256 of the secret of the address. The secret is shown once to its owner and kept nowhere.,SHA-256 لسرّ العنوان. يُعرض السرّ مرة واحدة لمالكه ولا يُحفظ في أي مكان.
+Save your brand first.,احفظ علامتك التجارية أولًا.
+Save your margins first.,احفظ هوامشك أولًا.
+Second Colour,اللون الثانوي
+Second colour,اللون الثانوي
+See the list,اعرض القائمة
+Sent to {0}.,أُرسل إلى {0}.
+Set by the server and never taken from a request.,يحدده الخادم ولا يُؤخذ أبدًا من الطلب.
+Share,مشاركة,A catalogue
+Shared until {0},مشارك حتى {0}
+Sheet in my brand,ورقة بعلامتي التجارية
+Shopify,Shopify
+Stage,المرحلة
+Standard,عادي,Pictures of a catalogue
+Stays with you: never a link,يبقى عندك: لا رابط أبدًا
+Stop,إيقاف,A product feed
+Stop the feed « {0} »?,هل توقف الموجز « {0} »؟
+Stopped,موقوف
+Stopped,موقوف,A catalogue
+Stopped,موقوف,A product feed
+Stopped: {0},موقوف: {0}
+"Style Attribute Variant (a product of the shop), Item Group (a category) or Brand.",منتج من المتجر (تنويعة)، أو فئة، أو علامة تجارية.
+Take out,أزِل,"A product, of a catalogue"
+Take the logo off,أزِل الشعار
+Taken Out,مُخرَج
+"The address you gave stops at once, and another one takes its place.",العنوان الذي أعطيته يتوقف فورًا، ويحل محله عنوان آخر.
+The address you gave stops at once: whoever reads it needs the new one.,العنوان الذي أعطيته يتوقف فورًا: من يقرؤه يحتاج إلى الجديد.
+"The catalogues are closed for the whole shop: Settings, Wholesale.",الكتالوجات مغلقة للمتجر كله: الإعدادات، والبيع بالجملة.
+The catalogues you already made do not change.,الكتالوجات التي أنشأتها من قبل لا تتغير.
+The columns,الأعمدة
+"The cover as a small JPEG, as base64.",الغلاف كصورة JPEG صغيرة، بترميز base64.
+The email could not be sent. Copy the link and send it yourself.,تعذّر إرسال البريد. انسخ الرابط وأرسله بنفسك.
+"The file, with the columns of Shopify",الملف، بأعمدة Shopify
+The files you downloaded stay yours.,الملفات التي نزّلتها تبقى لك.
+The first lines of the file,أول أسطر الملف
+The format,الصيغة
+The link is open until {0}.,الرابط مفتوح حتى {0}.
+The logo must be a PNG or a JPEG.,يجب أن يكون الشعار PNG أو JPEG.
+The look,المظهر,The second step of a catalogue
+The message wears your brand. The answer comes to you.,الرسالة تحمل علامتك التجارية. الرد يصلك.
+The name cannot hold the signs less than and greater than.,لا يمكن أن يحتوي الاسم على إشارتي أصغر من وأكبر من.
+The prices,الأسعار
+"The product comes before its category, and the category before the brand.",المنتج يأتي قبل فئته، والفئة قبل العلامة التجارية.
+The products,المنتجات
+"The sheet up to date,",الورقة محدّثة،
+The shop closed your access to catalogues.,أغلق المتجر وصولك إلى الكتالوجات.
+The shop stopped this address.,أوقف المتجر هذا العنوان.
+"The shop the reseller made it in. Empty: the main shop. It holds what that shop sells, at their price there.",المتجر الذي صنع فيه الموزِّع الكتالوج. فارغ: المتجر الرئيسي. يحمل ما يبيعه ذلك المتجر، بسعره هناك.
+The stock is not in this file.,المخزون ليس في هذا الملف.
+Their catalogues are kept. The files already downloaded stay with them. Their account and their orders do not change.,كتالوجاته محفوظة. الملفات التي نزّلها سابقًا تبقى معه. حسابه وطلباته لا تتغير.
+Their feed,موجزه
+"Their group, {0}, does not have the catalogues.",مجموعته، {0}، لا تملك الكتالوجات.
+Their links and their feeds have not answered since {0}.,روابطه وموجزاته لم تعد تجيب منذ {0}.
+Their open link,رابطه المفتوح
+Their page,صفحته
+Their {0} feeds,موجزاته {0}
+Their {0} open links,روابطه المفتوحة {0}
+There is nothing here,لا شيء هنا
+They cannot make any more.,لم يعد بإمكانهم إنشاء المزيد.
+They make their catalogues,يُنشئون كتالوجاتهم
+They see their prices and order.,يرون أسعارهم ويطلبون.
+This catalogue has no open link.,هذا الكتالوج ليس له رابط مفتوح.
+This catalogue is not finished yet.,هذا الكتالوج لم ينتهِ بعد.
+"This catalogue would be too heavy. Take lighter pictures, or fewer products.",هذا الكتالوج ثقيل جدًا. استعمل صورًا أخف، أو منتجات أقل.
+This catalogue would run to more than {0} pages. Make your choice smaller.,هذا الكتالوج سيتجاوز {0} صفحة. اجعل اختيارك أصغر.
+This choice holds more than {0} products. Make it smaller.,هذا الاختيار يحتوي على أكثر من {0} منتجًا. اجعله أصغر.
+This choice no longer holds any product.,هذا الاختيار لم يعد يحتوي على أي منتج.
+This could not be done.,تعذّر تنفيذ هذا.
+This customer has no group.,هذا الزبون ليس له مجموعة.
+This feed is being refreshed. Wait a moment.,هذا الموجز يُحدَّث. انتظر لحظة.
+This feed was refreshed {0} times in 24 hours. Try again later.,حُدِّث هذا الموجز {0} مرات في 24 ساعة. حاول لاحقًا.
+This file cannot be read as a picture. Send a PNG or a JPEG.,تعذّر قراءة هذا الملف كصورة. أرسل PNG أو JPEG.
+This file holds what you pay: it never gets a link.,هذا الملف يحمل ما تدفعه: لا يحصل على رابط أبدًا.
+This file would hold more than {0} lines. Make your choice smaller.,هذا الملف سيحتوي على أكثر من {0} سطرًا. اجعل اختيارك أصغر.
+This link is no longer open,هذا الرابط لم يعد مفتوحًا
+This logo is too large: 2 MB at most.,هذا الشعار كبير جدًا: 2 ميغابايت كحد أقصى.
+This picture is too big. Send a smaller one.,هذه الصورة كبيرة جدًا. أرسل صورة أصغر.
+This product,هذا المنتج
+This shop cannot make PDF files at the moment.,هذا المتجر لا يستطيع إنشاء ملفات PDF حاليًا.
+Three a row,ثلاثة في صف
+"Tick a category or a brand, or look for a product by its name.",اختر فئة أو علامة تجارية، أو ابحث عن منتج باسمه.
+To,إلى,An email
+"Two margins are for the same product, category or brand.",هامشان لنفس المنتج أو الفئة أو العلامة التجارية.
+Until {0},حتى {0}
+Updated each night.,يُحدَّث كل ليلة.
+VAT Number,الرقم الضريبي
+VAT included,ضريبة القيمة المضافة مشمولة
+VAT number,الرقم الضريبي
+"VAT, %",ضريبة القيمة المضافة، %
+"Wait a moment, then try again.",انتظر لحظة ثم حاول مجددًا.
+Website,الموقع الإلكتروني
+What I pay,ما أدفعه
+"What I pay, without VAT",ما أدفعه، بدون ضريبة القيمة المضافة
+What It Holds,ما يحتويه
+What is under {0},ما تحت {0}
+What it makes,ما يُنتجه
+What you add to our prices,ما ترفعه فوق أسعارنا
+Which price in the feed?,أي سعر في الموجز؟
+Which price in the file?,أي سعر في الملف؟
+Whoever has this link will no longer open the catalogue.,من يملك هذا الرابط لن يفتح الكتالوج بعد الآن.
+Whoever opens it reads that the catalogue is no longer shared. Their owner can open another one.,من يفتحه يقرأ أن الكتالوج لم يعد مشاركًا. مالكه يستطيع فتح آخر.
+Why It Stopped,سبب التوقف
+Why the Last Refresh Stopped,سبب توقف آخر تحديث
+With the prices of today,بأسعار اليوم
+"With their brand and their margins: PDF, Excel, CSV, Shopify, links and feeds.",بعلامتهم التجارية وهوامشهم: PDF وExcel وCSV وShopify، وروابط وموجزات.
+With their brand and their selling prices. The right is given in the window of a group.,بعلامتهم التجارية وأسعار بيعهم. الحق يُمنح من نافذة المجموعة.
+Without VAT. Keep this file for yourself.,بدون ضريبة القيمة المضافة. احتفظ بهذا الملف لنفسك.
+Working,قيد العمل
+Write one email address.,اكتب عنوان بريد واحدًا.
+Writing the file.,جارٍ كتابة الملف.
+You already wrote to this address {0} times in 24 hours.,لقد كتبت إلى هذا العنوان {0} مرات في 24 ساعة.
+"You can leave this page, it will be here.",يمكنك مغادرة هذه الصفحة، ستبقى هنا.
+You have too many margins of their own: {0} at most.,لديك هوامش خاصة كثيرة جدًا: {0} كحد أقصى.
+"You have {0} feeds, the most there can be. Stop one to make another.",لديك {0} موجزًا، وهذا أقصى عدد. أوقف واحدًا لتنشئ آخر.
+"You made {0} catalogues in 24 hours, the most there can be. Try again later.",أنشأت {0} كتالوجات في 24 ساعة، وهذا أقصى عدد. حاول لاحقًا.
+You see neither their selling prices nor their margins.,لا ترى لا أسعار بيعهم ولا هوامشهم.
+"You sent {0} emails in 24 hours, the most there can be. Try again later.",أرسلت {0} رسائل بريد في 24 ساعة، وهذا أقصى عدد. حاول لاحقًا.
+Your catalogues are closed,كتالوجاتك مغلقة
+Your choice could not be read. Reload the page.,تعذّرت قراءة اختيارك. أعِد تحميل الصفحة.
+Your choice has too many entries. Take categories rather than products one by one.,اختيارك يحتوي على عناصر كثيرة جدًا. اختر فئات بدلًا من المنتجات واحدًا واحدًا.
+Your feed is being made: it answers in a moment.,موجزك قيد الإنشاء: سيجيب خلال لحظة.
+Your links and your feeds no longer answer.,روابطك وموجزاتك لم تعد تجيب.
+Your links and your feeds stopped answering on {0}.,روابطك وموجزاتك توقفت عن الإجابة في {0}.
+"Your logo, your colours, your contact details",شعارك، وألوانك، وبيانات الاتصال
+Your message cannot hold a web address: the button opens your catalogue.,رسالتك لا تحمل عنوان ويب: الزر يفتح كتالوجك.
+Your message is too long: {0} characters at most.,رسالتك طويلة جدًا: {0} حرفًا كحد أقصى.
+"Your products, then how it looks",منتجاتك، ثم شكل الكتالوج
+"Your shop or a price comparison site reads an address, and finds our products there each morning at your price.",متجرك أو موقع مقارنة الأسعار يقرأ عنوانًا، ويجد فيه منتجاتنا كل صباح بسعرك.
+at your prices,بأسعارك
+both,كلاهما
+cost,التكلفة
+from {0},ابتداءً من {0},A price
+full,كامل
+grid,شبكة
+in progress,قيد التنفيذ
+in stock on {0},متوفر في {0}
+just now,الآن
+keep {0},أحتفظ بـ {0},What a reseller earns
+light,فاتح
+list,قائمة
+no,لا
+not opened yet,لم يُفتح بعد,A link
+not read yet,لم يُقرأ بعد
+not yet,ليس بعد
+opened {0},فُتح {0}
+picture,صورة
+print,للطباعة
+read {0},قُرئ {0}
+selling,بيع
+sober,بسيط
+standard,عادي
+the last one on {0},آخر مرة في {0}
+they open again with the access,تفتح من جديد بالوصول
+today at {0},اليوم في {0}
+tonight,الليلة
+units,وحدات
+when it is read again,عند قراءته مجددًا
+with today's price.,بسعر اليوم.
+with your prices,بأسعارك
+without VAT,بدون ضريبة القيمة المضافة
+without prices,بدون أسعار
+yes,نعم
+yesterday at {0},أمس في {0}
+{0} % VAT included,{0} % ضريبة القيمة المضافة مشمولة
+{0} and their feed stop at once.,{0} وموجزه يتوقفان فورًا.
+{0} and their {1} feeds stop at once.,{0} و{1} من موجزاته يتوقفان فورًا.
+{0} at {1},{0} في {1},"A day, a time"
+{0} brands,{0} علامات تجارية
+{0} catalogues,{0} كتالوجات
+{0} categories,{0} فئات
+{0} feeds,{0} موجزات
+"{0} feeds at most. A feed nobody reads for {1} days is no longer updated, until it is read again.",{0} موجزات كحد أقصى. الموجز الذي لا يقرؤه أحد لمدة {1} يومًا لا يُحدَّث بعد ذلك، حتى يُقرأ من جديد.
+{0} feeds read,{0} موجزات مقروءة
+{0} links,{0} روابط
+{0} of 2,{0} من 2,The step of a form
+{0} pages,{0} صفحات
+{0} stop at once.,{0} يتوقف فورًا.
+{0} stops at once.,{0} يتوقف فورًا.
+{0} taken out,{0} مُخرَج
+"{0}, about {1} pages",{0}، نحو {1} صفحات
+"{0}, on {1}",{0}، في {1}
+"{0}, without prices",{0}، بدون أسعار
+{0}: some characters cannot be printed.,{0}: بعض الأحرف لا يمكن طباعتها.
+{0}: this box is empty.,{0}: هذا الحقل فارغ.
+{0}: too long.,{0}: طويل جدًا.
+{0}: write it like #1F4A3A.,{0}: اكتبه هكذا #1F4A3A.
+{0}: write it like www.example.com.,{0}: اكتبه هكذا www.example.com.
+"{0}: write one address, like name@example.com.",{0}: اكتب عنوانًا واحدًا، مثل name@example.com.
+{0}: {1},{0}: {1},"42 products: Table, Kitchen"
+{0}: {1},{0}: {1},"Subject: the reseller's brand, their catalogue"
+« I pay » and « I keep » are without VAT.,« أدفع » و« أحتفظ بـ » بدون ضريبة القيمة المضافة.
+"“{0}” is now on sale in the shop, on the page of the item merged into it: {1}.",«{0}» معروض الآن في المتجر، في صفحة المنتج التي دُمج فيها: {1}.
+"“{0}” stays off sale: the page “{1}” has left the shop, and its address now leads to its category.",«{0}» يبقى غير معروض: الصفحة «{1}» غادرت المتجر، وعنوانها يقود الآن إلى فئته.
+"“{0}” stays off sale: the page “{1}” has left the shop, and its address now leads to the list of products.",«{0}» يبقى غير معروض: الصفحة «{1}» غادرت المتجر، وعنوانها يقود الآن إلى قائمة المنتجات.
+Refresh,تحديث,A product feed

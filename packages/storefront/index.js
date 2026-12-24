@@ -23,6 +23,8 @@ export * as products from './products.js';
 export * as questions from './questions.js';
 //// Neoffice — the reviews of a product.
 export * as quotes from './quotes.js'; //// Neoffice — the quote of any buyer
+//// Neoffice — the catalogues a reseller makes of the shop's products.
+export * as reseller_catalogues from './reseller_catalogues.js';
 export * as reviews from './reviews.js';
 export { StorefrontError } from './request.js';
 export * as search from './search.js';
