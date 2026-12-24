@@ -54,7 +54,7 @@ def remove_code_discounts(doc, method=None):
 	# Clamped at zero: other code may already have reset these fields.
 	if doc.get("is_return"):
 		return
-	neo_pricing.take_shop_coupon(doc)  # //// Neoffice — before the ERP reads its own coupon field
+	neo_pricing.before_the_codes(doc)  # //// Neoffice — before the ERP reads its own coupon field
 	keep_lines = not is_repriced(doc)
 	if not keep_lines:
 		remove_gift_card(doc)  # //// Neoffice — the card is taken again after the codes (commera_loyalty)
@@ -349,13 +349,7 @@ def apply_recorded_discounts(doc):
 	doc.calculate_taxes_and_totals()
 
 	order_rows = [row for row in recorded if row["discount_class"] == ORDER]
-	source = get_discount_source(doc) if order_rows else None
-	shares = get_order_discount_shares(doc, order_rows, source)
-	if order_rows:
-		neo_pricing.set_discount(doc, get_other_order_discount(doc, source) + sum(shares))  # //// Neoffice
-		doc.additional_discount_percentage = 0
-		doc.custom_code_order_discount = sum(shares)
-		doc.calculate_taxes_and_totals()
+	shares = neo_pricing.put_on_the_total(doc, order_rows)  # //// Neoffice — was here, for one order
 	allocations += [{**row, "amount": share} for row, share in zip(order_rows, shares, strict=True)]
 	allocations += [row for row in recorded if row["discount_class"] == SHIPPING]
 	set_allocations(doc, allocations)

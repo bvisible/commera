@@ -5,8 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils.data import flt, fmt_money
 
+from commera.discounts import document_shares, records
 from commera.discounts import pricing as upstream
-from commera.discounts import records
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import get_code_discount, normalize_code
@@ -46,6 +46,14 @@ def is_typed_at_the_desk(doc) -> bool:
 	return not any(item.get(source) for item in doc.items for source in sources)
 
 
+def before_the_codes(doc):
+	"""Before a document loses its codes, to be given them again."""
+	take_shop_coupon(doc)
+	document_shares.share_copied_discount(doc)
+	if document_shares.is_on_lines(doc):
+		doc.custom_code_order_discount = 0  # not in the total: nothing to take off it
+
+
 # A shop code typed in the ERP's "Coupon Code" field joins the shop's codes.
 def take_shop_coupon(doc):
 	coupon = doc.get("coupon_code")
@@ -79,15 +87,44 @@ def report_typed_code(doc, allocations: list[dict]):
 	frappe.msgprint(reason or _("{0} takes nothing off this document.").format(code), indicator="orange")
 
 
-# A credit note whose lines are chosen is counted before it is saved (delivery_note.py).
+# neoffice_theme counts the payment fee in before_validate, where the codes are off or not typed yet: which of the two
+# apps comes first depends on the order they were installed in.
+def count_the_fee_again(doc, method=None):
+	"""doc_event, once the codes are back on the document, or gone from it."""
+	from commera.commera_b2b.method_rules import fee_engine
+
+	count_again = getattr(fee_engine(), "count_again", None)
+	if count_again and count_again(doc):
+		upstream.set_amounts_from_grand_total(doc)
+
+
+def put_on_the_total(doc, order_rows: list[dict]) -> list[float]:
+	"""The order's codes, back on a document that bears a part of them: what each row of them takes. Upstream's own lines
+	did it for a document made from one order."""
+	if not order_rows:
+		return []
+	source = document_shares.get_source(doc)
+	on_lines = document_shares.count_on_lines(doc, order_rows, source)
+	if on_lines:
+		return on_lines
+	shares = document_shares.get_shares(doc, order_rows, source)
+	by_codes = document_shares.count_as(doc, source, sum(shares))
+	set_discount(doc, upstream.get_other_order_discount(doc, source) + by_codes)
+	doc.additional_discount_percentage = 0
+	doc.custom_code_order_discount = by_codes
+	doc.calculate_taxes_and_totals()
+	return shares
+
+
 def set_discount(doc, amount: float):
 	"""To the cent: 7.98 and 31.92 are 39.900000000000006 for a computer, and ERPNext refuses that on goods worth 39.90."""
 	doc.discount_amount = flt(amount, doc.precision("discount_amount"))
 
 
+# A credit note whose lines are chosen is counted before it is saved (delivery_note.py).
 def get_code_part(credit_note) -> float:
 	"""What the codes will take of this credit note once it is saved."""
 	rows = [row for row in get_allocations(credit_note) if row["discount_class"] == ORDER]
-	return abs(
-		sum(upstream.get_order_discount_shares(credit_note, rows, upstream.get_discount_source(credit_note)))
-	)
+	source = document_shares.get_source(credit_note)
+	shares = upstream.get_order_discount_shares(credit_note, rows, source)
+	return abs(document_shares.count_as(credit_note, source, sum(shares)))

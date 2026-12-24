@@ -6,6 +6,7 @@ could not be returned. Under them, it gave the whole back for one article. An am
 import frappe
 from frappe.utils import flt
 
+from commera.discounts import document_shares
 from commera.discounts.allocations import get_allocations
 from commera.discounts.neo_pricing import get_code_part
 from commera.discounts.pricing import apply_recorded_discounts
@@ -29,6 +30,8 @@ def share_the_copied_discount(doc, method=None):
 		return
 	if not any(flt(row.qty) for row in doc.items) or not is_of_the_shop(doc):
 		return
+	if is_of_several_orders(doc):
+		return
 	before = doc.get_doc_before_save()
 	original = frappe.get_doc(doc.doctype, doc.return_against)
 	if not typed_percentage and is_to_share(doc, original, before):
@@ -47,6 +50,8 @@ def count_the_code_inside(doc):
 def share(doc, original):
 	"""Every return of the shop is counted here: the desk's, the returns window's (desk_returns.py) and the note the shop
 	writes itself (doc_events/neo_delivery_note.py)."""
+	if is_of_several_orders(doc, by_the_shop=True):
+		return apply_recorded_discounts(doc)
 	share_by_the_goods(doc, original)
 	hold_to_what_is_left(doc, original)
 	doc.flags.commera_share = flt(doc.discount_amount)
@@ -139,10 +144,15 @@ def get_delivery(doc) -> float:
 	return sum(abs(flt(tax.tax_amount)) for tax in doc.taxes if tax.charge_type == "Actual")
 
 
-def is_copied(doc, original) -> bool:
+def is_of_several_orders(doc, by_the_shop: bool = False) -> bool:
+	"""ERPNext gives each line back with the part of its own order: nothing is left to share."""
+	return document_shares.is_on_lines(doc) or document_shares.leave_the_others_discount(doc, by_the_shop)
+
+
+def is_copied(doc, original, within: float = CENT) -> bool:
 	"""The whole discount of the sale, or what its earlier returns left."""
 	copies = (flt(original.discount_amount), get_what_is_left(original, read_earlier_returns(doc, original)))
-	return any(abs(abs(flt(doc.discount_amount)) - copy) < CENT for copy in copies)
+	return any(abs(abs(flt(doc.discount_amount)) - copy) < within for copy in copies)
 
 
 def is_of_the_shop(doc) -> bool:

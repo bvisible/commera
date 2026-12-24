@@ -434,6 +434,7 @@ def detach_shipping_rule_if_needed(dn) -> None:
 
 def allocate_order_fixed_charges(order, dn, ratio: float, *, adding: bool = False) -> None:
 	"""Allocate remaining fixed (`Actual`) taxes and manual order discount onto a new or growing package."""
+	dn.flags.commera_own_discount = True  # //// Neoffice — see discounts/document_shares.py
 	actual_rows = [tax for tax in dn.get("taxes") or [] if tax.charge_type == "Actual"]
 	order_manual_disc = (
 		flt(order.discount_amount) - flt(order.get("custom_code_order_discount"))
@@ -493,6 +494,7 @@ def scale_dn_fixed_charges(dn, kept_ratio: float) -> None:
 
 def allocate_split_fixed_charges(source_dn, new_dn, moved_ratio: float) -> None:
 	"""Clone source taxes onto the split Delivery Note and divide fixed charges so combined totals match."""
+	new_dn.flags.commera_own_discount = True  # //// Neoffice — see discounts/document_shares.py
 	cloned_taxes = []
 	for tax in source_dn.get("taxes") or []:
 		tax_dict = tax.as_dict()
@@ -606,8 +608,7 @@ def validate_package_dn(sales_order: str, delivery_note: str):
 
 
 def get_linked_shipment_doc(delivery_note: str):
-	# //// Neoffice — read as committed. Upstream reads it as it was when the request began: a gesture that waited for the
-	# order did not see the label made meanwhile, and changed, deleted or shipped its package without it.
+	# //// Neoffice — read as committed: a gesture that waited for the order did not see the label made meanwhile.
 	linked = read_package_shipments([delivery_note], for_update=True).get(delivery_note)
 	if not linked:
 		return None
@@ -638,8 +639,7 @@ def refuse_unanswered_stamp(delivery_note: str) -> None:
 
 
 def leave_with_label(delivery_note: str) -> None:
-	"""//// Neoffice — the parcel leaves with the label made before, from Commera or from the ERP's own form: its number goes to
-	the buyer (doc_events/shipment.py), and the shipment is of the day it left, not of the day of its label."""
+	"""//// Neoffice — the parcel leaves with the label made before: the shipment is of the day it left, not of its label."""
 	label = read_package_shipments([delivery_note], for_update=True).get(delivery_note)
 	if label and is_waiting_label(label):
 		shipment = get_linked_shipment_doc(delivery_note)

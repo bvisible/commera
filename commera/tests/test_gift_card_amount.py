@@ -14,7 +14,9 @@ from commera.commera_loyalty.product import (
 	get_gift_card_offer,
 	get_unsold_cards,
 )
+from commera.discounts.codes import add_code
 from commera.localization.market_prices import MarketPrices
+from commera.tests import shop_discounts
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_card_sales import CARD_ITEM
 
@@ -103,9 +105,10 @@ class TestChoosingTheAmount(IntegrationTestCase):
 	def test_a_code_on_the_cart_lowers_the_worth_shown_with_the_price(self):
 		cart = self.cart(100)
 		self.assertEqual(cart.get_priced_cart()["lines"][0]["gift_card_worth"], 100)
-		off = [{"discount_class": "Order", "amount": 10}]
-		with patch("commera.commera_loyalty.sales.get_allocations", return_value=off):
-			self.assertEqual(cart.get_priced_cart()["lines"][0]["gift_card_worth"], 90)
+		values = {"title": "ZZ ten", "discount_type": "Amount Off Order", "applies_to": "All Products"}
+		discount = shop_discounts.create({**values, "value_type": "Percentage", "value": 10})
+		cart.add_discount_code(add_code(discount, f"zz{frappe.generate_hash(length=8)}"))
+		self.assertEqual(cart.get_priced_cart()["lines"][0]["gift_card_worth"], 90)
 
 	def test_a_market_in_another_currency_does_not_sell_the_card(self):
 		cart = self.cart(100)

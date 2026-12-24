@@ -25,12 +25,13 @@ OF_LINE = "distributed_discount_amount"  # ERPNext: the part of the document's d
 ON_LINE = (
 	"mapped_additional_discount_amount"  # ERPNext: the discount of its own order, on each unit of a line
 )
+NOTE_AMOUNTS = ("grand_total", "rounded_total", "discount_amount", CODES)
 A_FEW_CENTS = 0.05  # what the rounding of the lines leaves of a whole discount
 
 
 def before_submit(note, method=None):
-	"""Sales Invoice before_submit: ERPNext writes the points first, a checkout writes on the card first. Each would
-	wait for the other."""
+	"""Sales Invoice before_submit, and before neoffice_theme locks the points of a return (`neoffice_locks_before_points`):
+	ERPNext writes the points first, a checkout writes on the card first. Each would wait for the other."""
 	if is_followed(note):
 		lock_as_a_checkout(note)
 
@@ -57,7 +58,7 @@ def on_submit(note, method=None):
 		):  # amended: a copy of what the first one gave
 			note.db_set({"loyalty_points": 0, "loyalty_amount": 0}, update_modified=False)
 		give_back(note, invoice)
-		write_redemption(invoice)
+		write_redemption(invoice, note)
 
 
 def before_cancel(note, method=None):
@@ -137,13 +138,7 @@ class PointsPart(Part):
 
 
 def give_back(note, invoice):
-	notes = get_notes(invoice.name)
-	names = [row.name for row in notes]
-	back = get_goods_back(invoice, names)
-	by_points = get_points_part(invoice, notes, back)
-	by_card = get_card_parts(invoice, names, back)
-	credited = sum(abs(get_total(row)) for row in notes)
-	share_out(by_points, by_card, abs(get_total(note)), credited, get_total(invoice))
+	notes, back, by_points, by_card = count_parts(note, invoice)
 
 	credits = []
 	if by_points and by_points.now:
@@ -164,6 +159,21 @@ def give_back(note, invoice):
 		ledger.give_back(order.get(CARD), order.name, amount, credit_note=note.name)
 
 
+def count_parts(note, invoice, for_update: bool = True) -> tuple:
+	"""(credit notes, goods back, the points, the cards), each part with what `note` gives back of it `now`. A note still
+	in memory counts too: the desk's returns window says its amounts before it is written (`tell_the_window`)."""
+	notes = get_notes(invoice.name, for_update)
+	names = [row.name for row in notes]
+	unsaved = [] if note.name in names else [note]
+	notes += [frappe._dict({name: row.get(name) for name in NOTE_AMOUNTS}) for row in unsaved]
+	back = get_goods_back(invoice, names, unsaved, for_update)
+	by_points = get_points_part(invoice, notes, back)
+	by_card = get_card_parts(invoice, names, back, for_update)
+	credited = sum(abs(get_total(row)) for row in notes)
+	share_out(by_points, by_card, abs(get_total(note)), credited, get_total(invoice))
+	return notes, back, by_points, by_card
+
+
 def share_out(by_points, by_card: list, worth: float, credited: float, total: float):
 	"""`now` of each part, the points first: never above what this credit note is worth, and never so little that the
 	credit notes together owe more money than money paid."""
@@ -180,22 +190,16 @@ def share_out(by_points, by_card: list, worth: float, credited: float, total: fl
 		missing, room = flt(missing - more, 2), flt(room - more, 2)
 
 
-def get_notes(invoice_name: str) -> list:
+def get_notes(invoice_name: str, for_update: bool = True) -> list:
 	"""The submitted credit notes of an invoice, the one being submitted included."""
 	filters = {"return_against": invoice_name, "is_return": 1, "docstatus": 1}
-	fields = [
-		"name",
-		"grand_total",
-		"rounded_total",
-		"discount_amount",
-		CODES,
-		"loyalty_points",
-		"loyalty_amount",
-	]
-	return frappe.db.get_values(INVOICE, filters, fields, as_dict=True, for_update=True)
+	fields = ["name", *NOTE_AMOUNTS, "loyalty_points", "loyalty_amount"]
+	return list(frappe.db.get_values(INVOICE, filters, fields, as_dict=True, for_update=for_update))
 
 
-def get_goods_back(invoice, notes: list[str]) -> dict[str, tuple[float, float]]:
+def get_goods_back(
+	invoice, notes: list[str], unsaved: list = (), for_update: bool = True
+) -> dict[str, tuple[float, float]]:
 	"""{order: (what its lines were sold for, what of it came back)}."""
 	sold = {row.name: row for row in invoice.items}
 	goods = {}
@@ -204,7 +208,8 @@ def get_goods_back(invoice, notes: list[str]) -> dict[str, tuple[float, float]]:
 		goods[row.sales_order] = (total + flt(row.qty) * flt(row.rate), back)
 	filters = {"parent": ["in", notes or [""]], "parenttype": INVOICE}
 	fields = ["sales_invoice_item", "qty", "rate"]
-	for row in frappe.db.get_values(f"{INVOICE} Item", filters, fields, as_dict=True, for_update=True):
+	rows = frappe.db.get_values(f"{INVOICE} Item", filters, fields, as_dict=True, for_update=for_update)
+	for row in [*rows, *(line for note in unsaved for line in note.items)]:
 		line = sold.get(row.sales_invoice_item)
 		if not line or abs(flt(row.rate) - flt(line.rate)) > 0.005:
 			continue
@@ -226,7 +231,7 @@ def get_points_part(invoice, notes: list, goods: dict) -> PointsPart | None:
 	return PointsPart(invoice, notes, get_share(goods, orders)) if orders else None
 
 
-def get_card_parts(invoice, notes: list[str], goods: dict) -> list[Part]:
+def get_card_parts(invoice, notes: list[str], goods: dict, for_update: bool = True) -> list[Part]:
 	"""One for each order whose card paid this invoice by its journal."""
 	parts = []
 	for order in get_orders(invoice, JOURNAL):
@@ -234,7 +239,7 @@ def get_card_parts(invoice, notes: list[str], goods: dict) -> list[Part]:
 		paid = sum(flt(row.allocated_amount) for row in rows)
 		if paid <= 0:
 			continue
-		given = ledger.get_given_back(order.get(CARD), order.name, for_update=True)
+		given = ledger.get_given_back(order.get(CARD), order.name, for_update=for_update)
 		here = sum(row.amount for row in given if row.credit_note in notes)
 		part = Part(paid, here, get_share(goods, [order.name]), order)
 		part.now = max(min(part.now, flt(order.get(TAKEN)) - sum(row.amount for row in given)), 0)
@@ -350,6 +355,35 @@ def get_orders(invoice, field: str) -> list:
 	return [row for row in rows if row.get(field)]
 
 
+# What the returns window of the desk says
+
+
+def tell_the_window(note) -> list[dict]:
+	"""Hook `neo_return_given_otherwise` of neoffice_theme: what of this credit note, written or in memory, goes back as
+	points or on a gift card. A card that lowered the invoice already lowers its credit note."""
+	if not is_followed(note):
+		return []
+	invoice = frappe.get_doc(INVOICE, note.return_against)
+	if note.docstatus:
+		points_back, by_points = -cint(note.loyalty_points), -flt(note.loyalty_amount)
+		by_card = [
+			(order.get(CARD), row.amount)
+			for order in get_orders(invoice, JOURNAL)
+			for row in ledger.get_given_back(order.get(CARD), order.name)
+			if row.credit_note == note.name
+		]
+	else:
+		_notes, _back, part, cards = count_parts(note, invoice, for_update=False)
+		points_back, by_points = (part.count, part.now) if part else (0, 0)
+		by_card = [(card.order.get(CARD), card.now) for card in cards]
+	said = [{"amount": flt(by_points, 2), "said": points.say_points(points_back)}] if by_points > 0 else []
+	for name, amount in by_card:
+		if amount > 0:
+			code = ledger.masked(frappe.db.get_value("Coupon Code", name, "coupon_code"))
+			said.append({"amount": flt(amount, 2), "said": f"{_('Gift Card')} {code}"})
+	return said
+
+
 # The books
 
 
@@ -393,12 +427,14 @@ def book(note, invoice, credits: list[tuple]):
 	note.outstanding_amount = frappe.db.get_value(INVOICE, note.name, "outstanding_amount")
 
 
-def write_redemption(invoice) -> bool:
+def write_redemption(invoice, note) -> bool:
 	"""The points the invoice still uses. ERPNext deletes them all with each credit note, made or cancelled, and
 	writes back those the invoice earned alone. False when the customer no longer has them."""
 	used = cint(invoice.loyalty_points)
 	if used <= 0 or not get_points_orders(invoice):
 		return True
+	# Read by neoffice_theme, which comes before or after: with every point given back no line says it was done.
+	note.flags.points_used_are_written = True
 	frappe.db.get_value(
 		"Customer", invoice.customer, "name", for_update=True
 	)  # one order or return at a time
@@ -453,7 +489,7 @@ def take_points_again(note):
 	invoice = frappe.get_doc(INVOICE, note.return_against)
 	account = (invoice.customer, invoice.loyalty_program, invoice.company)
 	before = read_points_left(*account)
-	has_them = write_redemption(invoice)
+	has_them = write_redemption(invoice, note)
 	if not cint(note.loyalty_points):
 		return
 	# An order not invoiced yet holds its points without saying where they come from: the balance alone tells. One that

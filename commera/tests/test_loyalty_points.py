@@ -2,6 +2,8 @@
 """The points are the ones ERPNext holds: the shop takes them off the cart as a way to pay, holds them on the order,
 and ERPNext books their use on the invoice. What a purchase earns: test_loyalty_earning.py."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.utils.data import add_days, flt, today
 
@@ -11,7 +13,7 @@ from commera.checkout.payments import (  # //// Neoffice — moved by upstream
 	get_checkout_payment_methods,
 	place_order,
 )
-from commera.commera_loyalty import points
+from commera.commera_loyalty import earning, points
 from commera.core import COD_PAYMENT_MODE, clear_user_party_cache
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_cards import GiftCardCartCase
@@ -125,6 +127,10 @@ class TestPointsBalance(PointsCase):
 	def test_a_customer_without_a_program_has_no_points(self):
 		frappe.db.set_value("Customer", self.customer, "loyalty_program", None)
 		self.assertIsNone(points.get_balance(self.customer, hooks.COMPANY))
+
+	def test_a_customer_the_program_leaves_out_is_offered_none(self):
+		with patch.object(earning, "is_banned", return_value=True):
+			self.assertIsNone(points.get_balance(self.customer, hooks.COMPANY))
 
 
 class TestPointsOnTheCart(PointsCase):

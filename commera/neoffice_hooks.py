@@ -123,6 +123,17 @@ webshop_sold_changed = ["commera.webshop_catalog.follow.on_sold_change"]
 # The webshop refuses to merge two items that each have a Website Item: here the two become one.
 merge_website_items = ["commera.merged_products.merge_website_items"]
 
+# neoffice_theme sets the points of a sale aside while ERPNext books its return: a checkout holds the gift card before
+# the points, so a return does too.
+neoffice_locks_before_points = ["commera.commera_loyalty.returns.before_submit"]
+
+# neoffice_theme takes back the points a sale earned in the proportion of what comes back.
+neoffice_count_for_points = ["commera.commera_loyalty.earning.count_for_points"]
+
+# neoffice_theme counts the surcharges and the payment fee of a document before our own before_validate: the document
+# needs its share of its order's discount by then, not the whole of it.
+neoffice_share_copied_discount = ["commera.discounts.document_shares.share_copied_discount"]
+
 doc_events = {
 	# A method's surcharge needs a percentage that makes sense and an account (method_rules).
 	(
@@ -730,6 +741,9 @@ account_request_page = ["commera.commera_b2b.account_requests.get_request_page"]
 # on a parcel of a web order: the invoice of the order, its credit note, the money its provider gives back.
 neo_shop_return = ["commera.orders.desk_returns.get_shop_return"]
 
+# What a return gives back as points or on a gift card, which the window does not announce as money.
+neo_return_given_otherwise = ["commera.commera_loyalty.returns.tell_the_window"]
+
 # What the test shop needs here, beside upstream's own seeds.
 before_tests = ["commera.install_neoffice_test_shop.before_tests"]
 
@@ -786,6 +800,11 @@ RUN_FIRST = {
 	},
 }
 
+# The payment fee is a part of the total: counted again right after `apply_code_discounts`
+FEE_AFTER_THE_CODES = {
+	"commera.paid_checkout.restore_accepted_addresses": "commera.discounts.neo_pricing.count_the_fee_again",
+}
+
 # Ours that run between two of upstream's: just before the one that is the key.
 RUN_BEFORE = {
 	"before_request": {
@@ -827,7 +846,9 @@ RUN_BEFORE = {
 		"Sales Order": {
 			"on_submit": {"commera.storefront_cache.bump_stock": "commera.indexnow.on_sales_order"},
 			"on_cancel": {"commera.storefront_cache.bump_stock": "commera.indexnow.on_sales_order"},
+			"validate": FEE_AFTER_THE_CODES,
 		},
+		"Quotation": {"validate": FEE_AFTER_THE_CODES},
 		"Stock Ledger Entry": {
 			"after_insert": {"commera.storefront_cache.bump_stock": "commera.indexnow.on_stock_ledger_entry"},
 		},
@@ -845,6 +866,7 @@ RUN_BEFORE = {
 					"commera.commera_loyalty.orders.take_card_advance",  # then the gift card's journal
 				],
 			},
+			"validate": FEE_AFTER_THE_CODES,
 		},
 	},
 	"update_website_context": {

@@ -2,7 +2,6 @@
 """Selling the gift card item of the shop: one card per unit once the invoice is paid, never before, never twice.
 The sale's cancel or credit note takes the unspent cards back, and refuses once one was spent."""
 
-import json
 from unittest.mock import patch
 
 import frappe
@@ -13,7 +12,9 @@ from frappe.utils.data import add_months, flt, getdate, today
 
 from commera.commera_loyalty import ledger, sales
 from commera.commera_loyalty.product import get_gift_card_offer
+from commera.discounts.codes import add_code
 from commera.refunds import settle
+from commera.tests import shop_discounts
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_offline_payments import make_staff
 from commera.tests.test_swiss_payments import ensure_bank_account
@@ -29,6 +30,11 @@ def offer_cards():
 	settings = frappe.get_single("Commera Gift Card Settings")
 	settings.update({"gift_card_item": CARD_ITEM, "amounts": "50,100", "valid_months": 24})
 	settings.save(ignore_permissions=True)
+
+
+def get_discount_account() -> str:
+	filters = {"company": hooks.COMPANY, "root_type": "Expense", "is_group": 0, "disabled": 0}
+	return frappe.db.get_value("Account", filters)
 
 
 def make_other_item() -> str:
@@ -60,7 +66,7 @@ class GiftCardSaleCase(IntegrationTestCase):
 		frappe.get_doc("User", staff).add_roles("Accounts Manager")  # cancelling a sale takes it
 		frappe.set_user(staff)
 
-	def sell(self, rate=100, qty=1, item=CARD_ITEM, other=None, more=()):
+	def sell(self, rate=100, qty=1, item=CARD_ITEM, other=None, more=(), **values):
 		invoice = frappe.get_doc(
 			{
 				"doctype": "Sales Invoice",
@@ -68,6 +74,7 @@ class GiftCardSaleCase(IntegrationTestCase):
 				"customer": self.customer,
 				"items": [{"item_code": code, "qty": qty, "rate": rate} for code in (item, other) if code]
 				+ [{"item_code": item, "qty": 1, "rate": value} for value in more],
+				**values,
 			}
 		)
 		invoice.insert()
@@ -155,10 +162,97 @@ class TestSellingAGiftCard(GiftCardSaleCase):
 		self.assertEqual(len(self.cards(invoice)), 1)
 
 	def test_a_code_on_the_whole_sale_lowers_the_card(self):
-		invoice = self.sell()
-		allocations = [{"discount_class": "Order", "amount": 20}]
-		invoice.custom_discount_allocations = json.dumps(allocations)
-		self.assertEqual(sales.get_value(invoice, invoice.items[0]), 80)
+		values = {"title": "ZZ twenty", "discount_type": "Amount Off Order", "applies_to": "All Products"}
+		discount = shop_discounts.create({**values, "value_type": "Percentage", "value": 20})
+		code = add_code(discount, f"zz{frappe.generate_hash(length=8)}")
+		invoice = self.sell(custom_discount_codes=code)
+		self.pay(invoice)
+		self.assertEqual((flt(invoice.grand_total), self.balances(invoice)), (80, [80]))
+
+	def test_any_discount_on_the_whole_sale_lowers_the_card(self):
+		"""Typed at the desk or given by a rule of ERPNext, it is in no code: the card held 100 and was paid 90."""
+		vat = {"charge_type": "On Net Total", "account_head": get_discount_account(), "description": "ZZ"}
+		held = [{**vat, "rate": 8.1, "included_in_print_rate": 1}]
+		for values in (
+			{"apply_discount_on": "Net Total", "discount_amount": 10},
+			{"apply_discount_on": "Grand Total", "discount_amount": 10},
+			{"apply_discount_on": "Grand Total", "additional_discount_percentage": 10},
+			{"apply_discount_on": "Grand Total", "discount_amount": 10, "is_cash_or_non_trade_discount": 1},
+			{"apply_discount_on": "Grand Total", "discount_amount": 10, "taxes": held},
+			{"apply_discount_on": "Net Total", "additional_discount_percentage": 10, "taxes": held},
+		):
+			with self.subTest(**values):
+				if values.get("is_cash_or_non_trade_discount"):
+					values["additional_discount_account"] = get_discount_account()
+				invoice = self.sell(**values)
+				self.pay(invoice)
+				self.assertEqual((flt(invoice.grand_total), self.balances(invoice)), (90, [90]))
+
+	def test_the_worth_of_a_card_sold_with_vat_is_what_was_paid_to_the_cent(self):
+		vat = {"charge_type": "On Net Total", "account_head": get_discount_account(), "description": "ZZ"}
+		held = {"taxes": [{**vat, "rate": 8.1, "included_in_print_rate": 1}]}
+		invoice = self.sell(rate=50, apply_discount_on="Grand Total", discount_amount=5, **held)
+		self.pay(invoice)
+		self.assertEqual((flt(invoice.grand_total), self.balances(invoice)), (45, [45]))
+		on_top = {"taxes": [{**vat, "rate": 8.1}]}
+		invoice = self.sell(apply_discount_on="Net Total", discount_amount=10, **on_top)
+		self.pay(invoice)
+		self.assertEqual((flt(invoice.net_total), self.balances(invoice)), (90, [90]))
+
+	def test_a_discount_is_shared_between_the_card_and_the_other_goods(self):
+		invoice = self.sell(other=make_other_item(), apply_discount_on="Net Total", discount_amount=20)
+		self.pay(invoice)
+		self.assertEqual(self.balances(invoice), [90])
+
+	def test_a_card_billed_with_another_order_is_worth_what_its_own_order_paid(self):
+		"""ERPNext leaves each order its discount, on its lines: spread on both, 20 off the other goods lowered the card."""
+		other = make_other_item()
+		for on_the_card, on_the_goods in ((0, 20), (20, 0), (20, 20)):
+			with self.subTest(on_the_card=on_the_card, on_the_goods=on_the_goods):
+				borne = zip((CARD_ITEM, other), (on_the_card, on_the_goods), strict=True)
+				lines = [
+					{"item_code": code, "qty": 1, "rate": 100, "mapped_additional_discount_amount": off}
+					for code, off in borne
+				]
+				invoice = self.sell(items=lines)
+				self.pay(invoice)
+				self.assertEqual(self.balances(invoice), [100 - on_the_card])
+
+	def test_a_gift_card_that_paid_the_other_order_lowers_nothing_here(self):
+		for on_the_card, on_the_goods, by_card, worth in (
+			(20, 50, {"B": 50}, 80),
+			(50, 20, {"A": 50}, 100),
+			(20, 20, {"B": 20}, 80),
+		):
+			with self.subTest(on_the_card=on_the_card, on_the_goods=on_the_goods, by_card=by_card):
+				lines = [
+					{
+						"sales_order": order,
+						"base_rate": 100,
+						"net_amount": 100 - off,
+						"distributed_discount_amount": off,
+						"mapped_additional_discount_amount": off,
+					}
+					for order, off in (("A", on_the_card), ("B", on_the_goods))
+				]
+				off = on_the_card + on_the_goods
+				values = {"apply_discount_on": "Net Total", "discount_amount": off, "net_total": 200 - off}
+				invoice = frappe.get_doc({"doctype": "Sales Invoice", "items": lines, **values})
+
+				def paid(discount, orders, by_card=by_card):
+					return min(sum(by_card.get(order, 0) for order in orders), discount)
+
+				with patch.object(sales, "get_card_part_of", side_effect=paid):
+					self.assertEqual(sales.get_value(invoice, invoice.items[0]), worth)
+
+	def test_a_line_typed_by_hand_takes_back_the_card_of_a_sale_with_a_discount(self):
+		for rate in (50, 40):  # the price of the line, and one near it
+			with self.subTest(rate=rate):
+				invoice = self.sell(more=(50,), apply_discount_on="Net Total", discount_amount=15)
+				self.pay(invoice)
+				self.assertEqual(sorted(self.balances(invoice)), [45, 90])
+				self.give_back(invoice, line=1, by_hand=True, matched=False, rate=rate)
+				self.assertEqual(sorted(self.balances(invoice)), [0, 90])
 
 	def test_a_card_already_paid_is_made_when_the_rest_of_its_sale_is_given_back(self):
 		"""The buyer sent the other article back and paid for the card alone, before the shop wrote the return."""

@@ -2,32 +2,39 @@
 """The points are taken off first, the card then pays all or part of what is left. What comes back, comes back each on
 its side: the points to the balance, the card's part to the card, the rest in money."""
 
+from importlib.util import find_spec
 from itertools import product
 from unittest.mock import patch
 
 import frappe
+from erpnext.controllers.sales_and_purchase_return import make_return_doc
 from frappe import _
 from frappe.utils.data import add_days, flt, today
 
 from commera.checkout.payments import get_checkout_payment_methods, place_order
-from commera.commera_loyalty import points, points_orders, returns
+from commera.commera_loyalty import earning, points, points_orders, returns
 from commera.compat import make_sales_invoice, make_sales_return
 from commera.core import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
 from commera.doc_events.delivery_note import save_credit_note
+from commera.doc_events.neo_delivery_note import get_credit_notes_written
 from commera.orders.desk_returns import ShopReturn
 from commera.orders.invoicing import get_order_due
 from commera.orders.neo_payments import read_credited_whole
+from commera.orders.store_returns import DESK_WINDOW
 from commera.print_views import get_invoice_view
 from commera.shop_themes.papers_view import get_invoice_state
-from commera.tests import shop_discounts
+from commera.tests import application_order, shop_discounts
 from commera.tests import test_gift_card_orders as cards
+from commera.tests.test_account_papers import ship
 from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_gift_cards import balance_of, make_card
 from commera.tests.test_loyalty_points import FACTOR, GATEWAY, PROGRAM, PointsOrderCase, give_points
 from commera.tests.test_loyalty_points import balance_of as points_of
 from commera.tests.test_offline_payments import make_staff
+from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_order_refunds import credit_part_of
+from commera.tests.test_return_requests import keep_in_stock
 
 SOLD = "sold without VAT"  # it pays as money, by a journal; any other card is a discount
 
@@ -148,6 +155,10 @@ class TogetherCase(PointsOrderCase):
 		filters = {"party_type": "Customer", "party": self.customer, "is_cancelled": 0}
 		rows = frappe.get_all("GL Entry", filters=filters, fields=["debit", "credit"])
 		return flt(sum(flt(row.credit) - flt(row.debit) for row in rows), 2)
+
+	def cancel_the_note(self, note):
+		with acting_as("head_accountant"):
+			frappe.get_doc("Sales Invoice", note.name).cancel()
 
 	def assert_owed(self, amount: float):
 		self.assertEqual((self.owed_to_customer(), self.on_the_customer()), (flt(amount, 2),) * 2)
@@ -359,6 +370,20 @@ class TestAReturn(TogetherCase):
 		order, _note = self.assert_half_back(200)
 		self.assert_the_rest_back(order, 200)
 
+	def test_the_points_come_back_with_our_hooks_first(self):
+		self.assert_back_after_a_cancelled_note("commera")
+
+	def test_the_points_come_back_with_the_hooks_of_neoffice_theme_first(self):
+		self.assert_back_after_a_cancelled_note("neoffice_theme")
+
+	def assert_back_after_a_cancelled_note(self, app):
+		"""After the shop, the theme put back the points a last credit note had just given back."""
+		with application_order.runs_first(app):
+			order, note = self.assert_half_back(200)
+			self.cancel_the_note(note)
+			self.assertEqual(self.used_on(order), 200)
+			self.assert_the_rest_back(order, 200)
+
 	def test_half_a_discount_card_comes_back_then_the_rest(self):
 		card = self.card(50)
 		order, _note = self.assert_half_back(0, card)
@@ -476,10 +501,6 @@ class TestAReturn(TogetherCase):
 		self.assertEqual(get_order_due(order), (self.price - 60) / 2)
 		self.take_back(order)
 		self.assertEqual(get_order_due(order), 0)
-
-	def cancel_the_note(self, note):
-		with acting_as("head_accountant"):
-			frappe.get_doc("Sales Invoice", note.name).cancel()
 
 	def test_a_credit_note_cancelled_takes_again_what_it_gave(self):
 		for kind in (None, SOLD):
@@ -728,7 +749,7 @@ class TestAReturn(TogetherCase):
 					self.assertEqual([balance_of(card) for card in held], [50, 30])
 
 	def test_the_goods_come_back_when_both_paid_the_delivery_too(self):
-		"""The delivery is not given back: the card, which pays last, keeps it."""
+		"""The delivery is not given back: the card, which pays last, keeps it. 12 francs of a sold card earn one point."""
 		for kind in (None, SOLD):
 			with self.subTest(kind=kind):
 				card = self.card(1000, kind)
@@ -738,7 +759,8 @@ class TestAReturn(TogetherCase):
 					(self.used_on(order), balance_of(card)), (100, self.left_after(card, order, 0.5))
 				)
 				self.take_back(order)
-				self.assertEqual((points_of(self.customer), balance_of(card)), (500, 988))
+				kept = 501 if kind == SOLD else 500
+				self.assertEqual((points_of(self.customer), balance_of(card)), (kept, 988))
 				self.assert_owed(0)
 
 	def test_the_delivery_given_back_goes_where_it_was_paid_from(self):
@@ -924,3 +946,188 @@ class TestAReturn(TogetherCase):
 		)
 		self.assertLess(card, buyer)
 		self.assertLess(buyer, entries)
+
+
+class TestWhatTheReturnsWindowSays(TogetherCase):
+	"""neoffice_theme's window announces the money of a return before it is written: skipped where it is not installed."""
+
+	def setUp(self):
+		super().setUp()
+		if "neoffice_theme" not in frappe.get_installed_apps() or not find_spec(DESK_WINDOW):
+			self.skipTest("needs neoffice_theme")
+		self.window = frappe.get_module(DESK_WINDOW)
+		self.enterContext(patch.object(self.window, "_commit", lambda: None))
+		self.clerk = make_staff_user("Stock User")
+		frappe.get_doc("User", self.clerk).add_roles("Accounts Manager")
+
+	def bring_one_back(self, note, delivery=0) -> tuple[dict, dict]:
+		"""(what the window announces, what it wrote)."""
+		lines = [{"row": note.items[0].name, "qty": 1, "reason": "Did not suit"}]
+		frappe.set_user(self.clerk)
+		said = self.window.preview_return(delivery_note=note.name, lines=lines, delivery=delivery)
+		values = {"basis": "Counted", "client_op_id": frappe.generate_hash(length=10), "money": "later"}
+		values["delivery"] = delivery
+		done = self.window.record_return(delivery_note=note.name, lines=lines, **values)
+		frappe.set_user("Administrator")
+		return said, done
+
+	def test_it_announces_the_money_it_leaves_to_give_and_what_goes_back_otherwise(self):
+		"""An article of two comes back, then the other: half of the points, half of the card, the rest in money."""
+		self.basket()
+		for kind, by_card, money in (
+			(SOLD, 30, self.price - 40),
+			(SOLD, 1000, 0),
+			(None, 30, self.price - 40),
+		):
+			with self.subTest(kind=kind, by_card=by_card):
+				self.item_code = (
+					self.create_item()
+				)  # the one before is kept in stock, without a warehouse of its own
+				order = self.order(200, self.card(by_card, kind))
+				keep_in_stock(order)
+				note = ship(order)
+				for _article in range(2):
+					said, done = self.bring_one_back(note)
+					self.assertAlmostEqual(said["give"], money / 2, delta=0.01)
+					self.assertEqual(flt(said["give"], 2), flt(done["left_to_give"], 2))
+					back = sum(part["amount"] for part in said["otherwise"])
+					self.assertAlmostEqual(said["credit"], said["give"] + back, delta=0.001)
+					self.assertEqual(said["otherwise"][0], {"amount": 5, "said": "100 points"})
+					self.assertEqual(len(said["otherwise"]), 2 if kind == SOLD else 1)
+					written = frappe.get_doc("Sales Invoice", done["credit_note"])
+					self.assertEqual(returns.tell_the_window(written), said["otherwise"])
+
+	def test_the_delivery_given_back_too_is_announced_as_it_is_written(self):
+		"""The box ticked with the last article: with the two credit notes, all that was paid went back."""
+		for kind, by_card in product((SOLD, None), (30, 1000)):
+			with self.subTest(kind=kind, by_card=by_card):
+				self.item_code = (
+					self.create_item()
+				)  # the one before is kept in stock, without a warehouse of its own
+				card = self.card(by_card, kind)
+				left = balance_of(card)
+				order = self.order(200, card, delivery=12)
+				invoice = self.invoice_of(order)
+				fee = {"parent": invoice.name, "charge_type": "Actual"}
+				frappe.db.set_value("Sales Taxes and Charges", fee, "commera_cart_charge", "delivery")
+				paid = flt(invoice.grand_total) - 10 - (left - balance_of(card) if kind == SOLD else 0)
+				keep_in_stock(order)
+				note, money = ship(order), 0
+				for delivery in (0, 1):
+					said, done = self.bring_one_back(note, delivery)
+					self.assertEqual(flt(said["give"], 2), flt(done["left_to_give"], 2))
+					written = frappe.get_doc("Sales Invoice", done["credit_note"])
+					self.assertEqual(returns.tell_the_window(written), said["otherwise"])
+					money += said["give"]
+				self.assertAlmostEqual(money, paid, delta=0.02)
+				self.assertEqual(flt(balance_of(card), 2), flt(left, 2))
+
+	def test_the_discount_of_a_return_is_counted_once_whichever_app_comes_first(self):
+		"""The window shares it itself, then the shop shares what ERPNext copied whole: never the share of a share."""
+		for first, by_the_window in product(application_order.EITHER, (True, False)):
+			with self.subTest(first=first, by_the_window=by_the_window), application_order.runs_first(first):
+				self.item_code = self.create_item()
+				order = self.order(0, self.card(30), custom_discount_codes=self.code_worth(10))
+				keep_in_stock(order)
+				sold, given_back = (ship(order), self.invoice_of(order)), []
+				for _article in range(2):
+					if by_the_window:
+						_said, done = self.bring_one_back(sold[0])
+						names = (done["return"], done["credit_note"])
+					else:
+						goods = make_return_doc("Delivery Note", sold[0].name)
+						goods.items[0].qty = -1
+						goods.insert(ignore_permissions=True)
+						goods.submit()
+						names = (goods.name, *get_credit_notes_written(goods))
+					given_back.append(
+						[frappe.get_doc(sale.doctype, name) for sale, name in zip(sold, names, strict=True)]
+					)
+				for sale, backs in zip(sold, zip(*given_back, strict=True), strict=True):
+					self.assertGreater(sale.discount_amount, 30)
+					for back in backs:
+						self.assertAlmostEqual(back.discount_amount, -sale.discount_amount / 2, delta=0.011)
+					self.assertEqual(
+						flt(sum(back.discount_amount for back in backs), 2), -flt(sale.discount_amount, 2)
+					)
+
+	def test_a_sale_the_buyer_still_owes_a_part_of_is_lowered_by_the_money_alone(self):
+		order = self.order(200, self.card(30, SOLD), mode=COD_PAYMENT_MODE)
+		keep_in_stock(order)
+		note = ship(order)
+		if not self.invoice_of(order):
+			with acting_as("accountant"):
+				invoice = make_sales_invoice(order.name)
+				invoice.insert()
+				invoice.submit()
+		said, done = self.bring_one_back(note)
+		self.assertEqual((said["case"], done["left_to_give"]), ("reduce", 0))
+		self.assertEqual(said["due_after"], flt(self.invoice_of(order).outstanding_amount, 2))
+
+
+class TestACustomerTheProgramLeavesOut(TogetherCase):
+	"""neoffice_theme's list of a program: skipped where it is not installed."""
+
+	def setUp(self):
+		super().setUp()
+		if not frappe.db.exists("DocType", earning.BANNED):
+			self.skipTest("needs neoffice_theme")
+
+	def leave_out(self):
+		row = {
+			"parent": PROGRAM,
+			"parenttype": "Loyalty Program",
+			"parentfield": "banned_customers",
+			"idx": 1,
+		}
+		frappe.get_doc({"doctype": earning.BANNED, "customer": self.customer, **row}).db_insert()
+		frappe.clear_document_cache("Loyalty Program", PROGRAM)
+
+	def lines_of(self, invoice) -> list:
+		filters = {"invoice": invoice.name}
+		return frappe.get_all("Loyalty Point Entry", filters=filters, pluck="loyalty_points")
+
+	def test_his_paid_order_is_billed_without_points_and_comes_back(self):
+		self.leave_out()
+		order = self.order()
+		invoice = self.invoice_of(order)
+		self.assertTrue(invoice, "paid, the order has its invoice")
+		self.assertEqual((self.lines_of(invoice), points_of(self.customer)), ([], 0))
+		self.take_back(order)
+		self.assertEqual(self.lines_of(invoice), [])
+
+	def test_the_points_he_ordered_with_before_pay_his_invoice(self):
+		order = self.order(200, mode=COD_PAYMENT_MODE)
+		self.leave_out()
+		if not self.invoice_of(order):
+			with acting_as("accountant"):
+				invoice = make_sales_invoice(order.name)
+				invoice.insert()
+				invoice.submit()
+		self.assertEqual(self.lines_of(self.invoice_of(order)), [-200])
+
+
+class TestAReturnAfterThePointsServed(TogetherCase):
+	def test_the_credit_note_is_written_and_the_balance_never_goes_below_zero(self):
+		"""The points this order earned paid the next one: its goods still come back. They were refused."""
+		if "neoffice_theme" not in frappe.get_installed_apps():
+			self.skipTest("needs neoffice_theme")
+		first = self.order()
+		earned = points_of(self.customer) - 500
+		self.assertGreater(earned, 0)
+		second = self.order(500 + earned)
+		whole = points_of(self.customer)
+		first_note = self.take_back(first, qty=2)
+		left = frappe.get_all(
+			"Loyalty Point Entry", filters={"customer": self.customer}, pluck="loyalty_points"
+		)
+		self.assertGreaterEqual(sum(left), 0)
+		note = self.take_back(second, qty=2)
+		self.assertEqual(points_of(self.customer), 500, "everything came back: neither gained nor lost")
+		frappe.db.savepoint("before_the_refusal")
+		with self.assertRaisesRegex(frappe.ValidationError, "points"):
+			self.cancel_the_note(note)
+		frappe.db.rollback(save_point="before_the_refusal")
+		self.cancel_the_note(first_note)
+		self.cancel_the_note(note)
+		self.assertEqual(points_of(self.customer), whole, "as before both returns")

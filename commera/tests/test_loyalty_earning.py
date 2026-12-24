@@ -10,6 +10,7 @@ from frappe.utils.data import add_days, flt, today
 
 from commera.commera_loyalty import buyer, earning, points
 from commera.core import COD_PAYMENT_MODE
+from commera.doc_events.delivery_note import save_credit_note
 from commera.tests import test_gift_card_orders as card_orders
 from commera.tests import test_gift_card_sales as card_sales
 from commera.tests import test_loyalty_points as loyalty
@@ -303,6 +304,57 @@ class TestAGiftCardEarnsOnce(EarningCase):
 		self.give_back_one(invoice)
 		self.assertEqual(self.credited(invoice), 50)
 
+	def test_everything_given_back_leaves_no_point_whatever_the_card_paid(self):
+		"""neoffice_theme left the part of the card: 30 of 100."""
+		for amount in (30, 150):
+			with self.subTest(amount=amount):
+				self.quotation = self.create_cart_quotation()
+				self.fill(card=self.sold_card(amount))
+				invoice = self.buy()
+				for left in (50, 0):
+					save_credit_note(invoice.name, {row.so_detail: 1 for row in invoice.items})
+					self.assertEqual(self.credited(invoice), left)
+
+	def test_gift_cards_given_back_one_by_one_earn_nothing(self):
+		"""neoffice_theme gave the last one points its sale never had."""
+		invoice = self.bill(*[(card_sales.CARD_ITEM, 50)] * 3)
+		for row in invoice.items[:2]:
+			frappe.set_user(make_staff())
+			note = make_sales_return(invoice.name)
+			note.items = [line for line in note.items if line.sales_invoice_item == row.name]
+			note.insert()
+			note.submit()
+			frappe.set_user("Administrator")
+			self.assertEqual(self.credited(invoice), 0)
+
+	def test_what_neoffice_theme_asks_for(self):
+		"""(what counts in the sale, what came back of it): the card that paid is in both, the card sold in none."""
+		self.assertIn(
+			"commera.commera_loyalty.earning.count_for_points", frappe.get_hooks("neoffice_count_for_points")
+		)
+		self.fill(card=self.sold_card(30))
+		invoice = self.buy()
+		self.assertEqual(earning.count_for_points(invoice, []), (100, 0))
+		note = save_credit_note(invoice.name, {row.so_detail: 1 for row in invoice.items})
+		self.assertEqual(flt(note.grand_total), -35)
+		self.assertEqual(earning.count_for_points(invoice, [note.name]), (100, 50))
+		sells_one = self.bill((card_sales.CARD_ITEM, 100), (self.item_code, 100))
+		self.assertEqual(earning.count_for_points(sells_one, []), (100, 0))
+
+	def test_a_card_whose_sale_was_partly_given_back_earned_with_it(self):
+		"""The return lowers the money of the line: what the sale counted is kept beside."""
+		sale = self.bill((card_sales.CARD_ITEM, 50))
+		counted = {"purchase_amount": 0, earning.AT_SALE: 50}
+		if not frappe.get_meta("Loyalty Point Entry").has_field(earning.AT_SALE):
+			self.skipTest("neoffice_theme keeps it")
+		frappe.db.set_value("Loyalty Point Entry", {"invoice": sale.name}, counted)
+		self.assertTrue(earning.has_earned(sale.name))
+
+	def test_a_card_that_comes_back_with_the_delivery(self):
+		card = {"item_code": card_sales.CARD_ITEM, "amount": -50, "net_amount": -50}
+		note = frappe.get_doc({"doctype": "Sales Invoice", "is_return": 1, "items": [card]})
+		self.assertEqual(earning.count_sale(note, total=60, by_card=0), 10)
+
 
 class TestWhoEarns(EarningCase):
 	def leave_the_program(self):
@@ -320,7 +372,7 @@ class TestWhoEarns(EarningCase):
 		self.assert_earns(0)
 
 	def test_a_buyer_the_program_leaves_out_is_promised_nothing_and_stays_out(self):
-		"""His entry would be refused, and the invoice of an order already paid with it."""
+		"""His invoice credits him nothing."""
 		self.leave_the_program()
 		self.set_program(auto_opt_in=1)
 		with patch.object(earning, "is_banned", return_value=True, create=True):

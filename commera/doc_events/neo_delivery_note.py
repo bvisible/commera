@@ -5,6 +5,7 @@ the invoice is read first. Everything here runs beside upstream's delivery_note.
 import frappe
 from frappe.utils import cint, flt
 
+from commera.discounts import document_shares
 from commera.discounts.neo_pricing import get_code_part
 from commera.doc_events import delivery_note as upstream
 from commera.orders import picking, return_requests
@@ -145,6 +146,9 @@ def count_the_goods_alone(credit_note, invoice, delivery=()):
 		tax.idx = index
 
 	credit_note.calculate_taxes_and_totals()
+	# An invoice of several orders, and the goods of one without a discount: nothing is left to share.
+	if document_shares.leave_the_others_discount(credit_note, by_the_shop=True):
+		return
 	if (
 		flt(invoice.discount_amount)
 		and flt(invoice.total) > 0
