@@ -1,0 +1,1 @@
+function e(){let e=0;return{next:()=>++e,current:()=>e,isLatest:t=>t===e,cancel:()=>{e+=1}}}function t(e){let t=null;return()=>(t??=Promise.resolve(e()).finally(()=>{t=null}),t)}function n(){let e=Promise.resolve();return t=>{let n=e.then(t);return e=n.catch(()=>{}),n}}export{n,t as r,e as t};
