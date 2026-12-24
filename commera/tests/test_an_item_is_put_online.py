@@ -291,6 +291,24 @@ class TestMakeWebsiteItem(PutOnlineCase):
 		rows = frappe.get_doc("Website Slideshow", first).slideshow_items
 		self.assertEqual([row.image for row in rows], images)
 
+	def test_who_publishes_without_a_right_on_slideshows_gets_one(self):
+		item = frappe.get_doc("Item", self.plain)
+		images = ["/files/zz-one.png", "/files/zz-two.png"]
+		frappe.set_user(make_user("Item Manager", "Stock User"))
+		self.assertFalse(frappe.has_permission("Website Slideshow", "create"))
+
+		with patch.object(put_online, "get_item_images", return_value=images):
+			self.assertTrue(put_online.make_slideshow(item, self.plain))
+
+	def test_a_slideshow_that_fails_says_nothing_on_the_screen(self):
+		def refuse(*_args):
+			frappe.throw("No slideshow")
+
+		frappe.clear_messages()
+		with patch.object(put_online, "get_item_images", side_effect=refuse), patch.object(frappe, "log_error"):
+			self.assertIsNone(put_online.make_slideshow(frappe.get_doc("Item", self.plain), self.plain))
+		self.assertEqual(frappe.get_message_log(), [])
+
 	def test_a_single_image_makes_no_slideshow(self):
 		with patch.object(put_online, "get_item_images", return_value=["/files/zz-one.png"]):
 			self.assertIsNone(put_online.make_slideshow(frappe.get_doc("Item", self.plain), self.plain))

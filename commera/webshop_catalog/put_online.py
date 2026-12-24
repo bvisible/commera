@@ -83,6 +83,7 @@ def get_item_images(doc, item_code: str) -> list[str]:
 
 def make_slideshow(doc, item_code: str) -> str | None:
 	"""The slideshow of an item with several images, made again when it is there. A failure never stops the publication."""
+	said_before = list(frappe.local.message_log)
 	try:
 		images = get_item_images(doc, item_code)
 		if len(images) < 2:
@@ -98,9 +99,12 @@ def make_slideshow(doc, item_code: str) -> str | None:
 			"slideshow_items",
 			[{"image": image, **(words if position == 0 else {})} for position, image in enumerate(images)],
 		)
-		slideshow.save()
+		# Whoever puts an item online holds the right on Website Items, asked by the caller, and often none on slideshows.
+		slideshow.save(ignore_permissions=True)
 		return slideshow.name
 	except Exception:
+		# The item goes online all the same: a refusal on the screen would say the contrary.
+		frappe.local.message_log = said_before
 		frappe.log_error("Website Item: its slideshow was not made", f"{item_code}\n{frappe.get_traceback()}")
 		return None
 

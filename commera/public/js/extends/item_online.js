@@ -24,6 +24,9 @@ frappe.ui.form.on('Item', {
 			return;
 		}
 
+		// For who may publish: the server refuses the others.
+		if (!frappe.model.can_create('Website Item')) return;
+
 		// Frozen while the server answers: a second click would open or publish twice.
 		const call_frozen = async (method, args) => {
 			const { message } = await frappe.call({
