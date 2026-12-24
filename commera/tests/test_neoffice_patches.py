@@ -25,7 +25,7 @@ class TestNeofficePatches(UnitTestCase):
 		self.assertEqual(patch_handler.get_patches_from_app("commera").count(OURS), 1)
 		self.assertIn(OURS, patch_handler.get_all_patches())
 
-	def test_a_patch_whose_file_we_do_not_have_is_not_run(self):
+	def test_a_patch_left_out_is_not_run(self):
 		listed = (APP / "patches.txt").read_text(encoding="utf-8")
 		run = {patch.split()[0] for patch in patch_handler.get_patches_from_app("commera")}
 		for patch in NOT_RUN_HERE:

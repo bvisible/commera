@@ -11,6 +11,7 @@ from frappe import _
 from frappe.utils import cint
 
 from commera import telemetry
+from commera.localization.language_names import get_choice  # //// Neoffice
 from commera.localization.languages import StorefrontLanguages
 from commera.localization.market_setup import market_field
 from commera.localization.markets import (
@@ -213,8 +214,7 @@ def get_language_choices() -> list[dict]:
 	languages = StorefrontLanguages.load()
 	published = set(languages.published)
 	return [
-		# //// Neoffice — named in the merchant's language
-		{"code": language.code, "name": language.label, "published": language in published}
+		{**get_choice(language), "published": language in published}  # //// Neoffice — in his words
 		for language in languages.configured
 	]
 

@@ -285,7 +285,7 @@ class TestPageHtml(PageCase):
 	def test_the_count_is_not_said_twice_and_a_reference_keeps_its_letters(self):
 		html = self.render(show_reference=1)
 
-		self.assertIn("at_stock_limit && !stock?.counted", html)
+		self.assertIn("at_stock_limit && (quantity_left === 0 || !stock?.counted)", html)
 		# The font joins "2x4" into a multiplication sign: a reference is copied as it is written.
 		self.assertRegex(html, r"""x-show="get_reference\('code'\)" class="[^"]*no-contextual""")
 

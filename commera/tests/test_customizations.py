@@ -8,6 +8,7 @@ from commera.customizations import (
 	delete_customizations,
 	get_fields_by_doctype,
 )
+from commera.webshop_catalog.item_fields import ITEM, leave_item_alone  # //// Neoffice
 
 
 def get_present_fields() -> set[tuple[str, str]]:
@@ -17,6 +18,7 @@ def get_present_fields() -> set[tuple[str, str]]:
 		for doctype, fields in get_fields_by_doctype(module.CUSTOM_FIELDS).items()
 		for field in fields
 		if frappe.db.exists("Custom Field", {"dt": doctype, "fieldname": field["fieldname"]})
+		and doctype != ITEM  # //// Neoffice — none of ours is there: one that is belongs to another app
 	}
 
 
@@ -54,7 +56,8 @@ class TestCustomizations(IntegrationTestCase):
 			{
 				(doctype, field["fieldname"])
 				for m in MODULES
-				for doctype, fields in get_fields_by_doctype(m.CUSTOM_FIELDS).items()
+				# //// Neoffice — what is declared for the Item never reaches a site
+				for doctype, fields in get_fields_by_doctype(leave_item_alone(m.CUSTOM_FIELDS)).items()
 				for field in fields
 			},
 		)
