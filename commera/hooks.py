@@ -657,6 +657,8 @@ doc_events = {
 			"commera.base_prices.clear_sales_uom_cache",
 			"commera.discounts.preview.clear_item_tax_cache",
 			"commera.storefront_cache.bump_catalog",
+			# //// Neoffice — its Website Item takes its name, its group… once the webshop is gone
+			"commera.webshop_catalog.item_sync.on_item_update",
 		],
 		"on_change": [
 			# //// Neoffice — an item filed in another group takes its pages with it
@@ -674,6 +676,8 @@ doc_events = {
 		],
 		# //// Neoffice — see follow_merged_item
 		"before_rename": "commera.merged_products.note_pages_before_merge",
+		# //// Neoffice — an item deleted by force goes off sale once the webshop is gone
+		"after_delete": "commera.webshop_catalog.item_sync.on_item_deleted",
 	},
 	# ERPNext sets the Item's default manufacturer part number with db.set_value, which skips Item hooks.
 	"Item Manufacturer": {
