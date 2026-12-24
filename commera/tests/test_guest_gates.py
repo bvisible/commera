@@ -5,6 +5,7 @@ quote mode, maintenance — proved on the pages and the API, as a visitor, a por
 import ast
 import re
 import sys
+import types
 from importlib.util import find_spec
 from pathlib import Path
 from unittest import skipUnless
@@ -720,6 +721,33 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 		call_api(VISITOR, SIGN_IN)
 		call_api(CUSTOMER, LISTING)
 		call_api(STAFF, LISTING)
+
+	def test_a_method_meets_its_door_under_every_name_frappe_runs_it_by(self):
+		set_gate(custom_login_required=1)
+		other = types.ModuleType("commera.zz_other_module")
+		other.get_products = frappe.get_attr(LISTING)
+		addresses = (
+			f"/api/method/{LISTING}",
+			f"/api/method/{LISTING}/zz",
+			f"/api/v1/method/{LISTING}/zz/",
+			f"/api/v2/method/{LISTING}",
+			"/api/method/commera.zz_other_module.get_products",
+			"/api/v2/method/Zz Doctype/get_products",
+		)
+		frappe.set_user(VISITOR)
+		with (
+			patch.dict(sys.modules, {"commera.zz_other_module": other}),
+			patch("frappe.modules.utils.load_doctype_module", return_value=other),
+			patch.dict(frappe.local.form_dict, {"cmd": None}),
+		):
+			for address in addresses:
+				with self.subTest(address=address):
+					set_request(method="GET", path=address)
+					self.assertRaises(frappe.PermissionError, guard_api_request)
+			for address in ("/api/method/ping", "/api/method/zz.not.there", "/api/v2/method/login"):
+				with self.subTest(address=address):
+					set_request(method="GET", path=address)
+					guard_api_request()
 
 	def test_an_unpublished_shop_answers_a_visitor_with_its_open_methods_only(self):
 		frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
