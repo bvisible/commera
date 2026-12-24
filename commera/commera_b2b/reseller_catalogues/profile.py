@@ -59,8 +59,8 @@ def save_brand(customer: str, values: dict, new_logo: str | None = None, remove_
 
 def save_margins(customer: str, percent, rounding, with_vat: bool, rules) -> None:
 	clean = clean_margins(percent, rounding, with_vat, rules)
-	if choice.find_unknown(clean.margins):
-		raise Refused("unknown_target")
+	if gone := choice.find_unknown(clean.margins):
+		raise Refused("unknown_target", field=choice.name_target(gone))
 	doc = open_for_change(customer)
 	doc.update({key: clean[key] for key in DEFAULTS})
 	doc.set("margins", clean.margins)

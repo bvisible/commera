@@ -8059,7 +8059,7 @@ Offer the product sheet as a PDF,اعرض ورقة المنتج كملف PDF
 One customer is cut off on their own page.,قُطع وصول زبون واحد في صفحته الخاصة.
 "One exception a customer: without one, the box of their group decides.",استثناء واحد لزبون: من دونه، يقرر صندوق مجموعته.
 "One line per variant. Also: barcode, description, weight, other pictures.",سطر لكل تنويعة. وأيضًا: الباركود، والوصف، والوزن، وصور أخرى.
-One of the margins is for something the shop no longer sells. Remove it.,أحد الهوامش لشيء لم يعد المتجر يبيعه. أزِله.
+{0}: the shop no longer sells it. Remove this margin.,{0}: لم يعد المتجر يبيعه. أزِلْ هذا الهامش.
 One page a product,صفحة لكل منتج
 "One page anybody can open: the picture, the description, the price of the shop and a code to scan.",صفحة يفتحها أي شخص: الصورة، والوصف، وسعر المتجر، ورمز للمسح.
 Only you see these two columns.,لا يرى إلا أنت هذين العمودين.

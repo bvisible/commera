@@ -41049,8 +41049,9 @@ msgid "One line per variant. Also: barcode, description, weight, other pictures.
 msgstr "Una riga per variante. Anche: codice a barre, descrizione, peso, altre immagini."
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
-msgid "One of the margins is for something the shop no longer sells. Remove it."
-msgstr "Uno dei margini riguarda qualcosa che il negozio non vende più. Lo rimuova."
+#, python-brace-format
+msgid "{0}: the shop no longer sells it. Remove this margin."
+msgstr "{0}: il negozio non lo vende più. Rimuova questo margine."
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "One page a product"

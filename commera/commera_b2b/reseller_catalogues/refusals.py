@@ -46,7 +46,7 @@ def say(code: str, number: int | None = None, field: str | None = None) -> str:
 		"bad_rounding": _("Choose the rounding from the list."),
 		"too_many_margins": _("You have too many margins of their own: {0} at most."),
 		"twice": _("Two margins are for the same product, category or brand."),
-		"unknown_target": _("One of the margins is for something the shop no longer sells. Remove it."),
+		"unknown_target": _("{0}: the shop no longer sells it. Remove this margin."),
 		# what a catalogue holds
 		"nothing_chosen": _("Choose at least one category, one brand or one product."),
 		"too_many_choices": _(

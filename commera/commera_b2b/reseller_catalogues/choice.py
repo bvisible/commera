@@ -340,6 +340,14 @@ def find_unknown(rules: list[dict]) -> dict | None:
 	return None
 
 
+def name_target(rule: dict) -> str:
+	"""A margin's product, category or brand, as the row of the page names it."""
+	if rule["kind"] == PRODUCT:
+		product = frappe.db.get_value(PRODUCT, rule["target"], ["display_name", "item_style"], as_dict=True)
+		return (product and (product.display_name or product.item_style)) or rule["target"]
+	return rule["target"]
+
+
 def get_lineage_reader():
 	"""category -> itself and those above it, the nearest first."""
 	parents = {

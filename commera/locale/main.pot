@@ -43522,7 +43522,8 @@ msgid "One line per variant. Also: barcode, description, weight, other pictures.
 msgstr ""
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
-msgid "One of the margins is for something the shop no longer sells. Remove it."
+#, python-brace-format
+msgid "{0}: the shop no longer sells it. Remove this margin."
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html

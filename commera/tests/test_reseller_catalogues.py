@@ -283,6 +283,15 @@ class TestBrandAndMargins(ResellerCase):
 				10, "none", 0, [{"kind": margins.BRAND, "target": "ZZ None", "percent": 1}]
 			)
 
+	def test_a_margin_for_a_product_taken_offline_says_which_one(self):
+		rules = [{"kind": margins.PRODUCT, "target": self.variant.name, "percent": 20}]
+		self.set_up_brand_and_margins(rules=rules)
+		taken_off = {"is_published": 0, "display_name": "Chemise Rust"}
+		frappe.db.set_value("Style Attribute Variant", self.variant.name, taken_off)
+		with self.as_user(self.buyer):
+			self.refuses("Chemise Rust", api.save_catalogue_margins, 70, "none", 0, rules)
+			api.save_catalogue_margins(70, "none", 0, [])
+
 
 class TestWhatACatalogueHolds(ResellerCase):
 	def names(self, **lists):
