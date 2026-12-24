@@ -36,9 +36,9 @@ export function buildHomeTasks(home, domain, siteHost, readiness = null) {
     {
       key: 'brand',
       title: __('Make it look like your brand'),
-      description: __('Add your logo, a hero image and the menu customers will browse.'),
-      action: __('Customize theme'),
-      route: '/storefront/theme',
+      description: __('Your logo, your colours and your fonts, chosen once for the site and the shop.') /* //// Neoffice — the brand lives in the site editor */,
+      action: __('Choose my brand'),
+      route: '/storefront/site/appearance',
       done: home.tasks.brand,
     },
   ]

@@ -21,6 +21,7 @@ from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	get_theme_context,
 	resolve_active_theme,
 )
+from commera.shop_themes.site_brand import get_site_config  # //// Neoffice
 from commera.storefront_access import SETTINGS_DOCTYPE, get_store_name
 from commera.taxes.regional import india
 from commera.utils import get_store_company
@@ -144,7 +145,8 @@ def get_home():
 			"products": has_published_product(),
 			"payments": has_online_payments(),
 			"shipping": has_shipping(settings),
-			"brand": bool(frappe.get_cached_doc("Website Settings").banner_image),
+			# //// Neoffice — the brand is the site's (Builder, Appearance)
+			"brand": bool(get_configured_brand_assets()["logo"] or get_site_config()),
 		},
 	}
 

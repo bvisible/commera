@@ -4218,6 +4218,14 @@ msgstr "I clienti con due o più ordini pagati compaiono qui."
 msgid "Customize theme"
 msgstr "Personalizza tema"
 
+#: dashboard/src/data/home.js
+msgid "Your logo, your colours and your fonts, chosen once for the site and the shop."
+msgstr "Scelga una volta sola il suo logo, i suoi colori e i suoi caratteri, per il sito e il negozio."
+
+#: dashboard/src/data/home.js
+msgid "Choose my brand"
+msgstr "Scegliere la mia marca"
+
 #: dashboard/src/components/storefront/ThemeRow.vue:62
 #, python-brace-format
 msgid "Customize {0}"

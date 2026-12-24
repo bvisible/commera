@@ -6,6 +6,7 @@ import frappe
 from frappe.model import no_value_fields
 from markupsafe import Markup
 
+from commera.shop_themes import site_brand  # //// Neoffice — see format_shop_theme_css
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	STYLE_TAB,
 	get_render_theme_context,
@@ -100,6 +101,9 @@ def get_shop_theme_settings():
 
 
 def format_shop_theme_css():
+	# //// Neoffice — the brand is chosen once, in the Builder's Appearance screen: it comes before the theme's.
+	if site_css := site_brand.get_css():
+		return site_css
 	settings_doctype = get_render_theme_context().get("settings_doctype")
 	if not settings_doctype:
 		return ""
@@ -114,7 +118,10 @@ def format_shop_theme_css():
 
 	if not declarations:
 		return ""
-	return Markup(f'<style id="shop-theme-settings">:root{{{" ".join(declarations)}}}</style>')
+	# //// Neoffice — the theme's fonts come from the site's own copy, no longer from Google in base.html
+	return site_brand.get_font_links(settings) + Markup(
+		f'<style id="shop-theme-settings">:root{{{" ".join(declarations)}}}</style>'
+	)
 
 
 def get_style_fieldnames(settings_doctype):
