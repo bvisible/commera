@@ -10,6 +10,8 @@ const props = defineProps({
   //// Neoffice — what stands there when no picture of the shop's page exists: its own logo and name.
   name: { type: String, default: '' },
   logo: { type: String, default: null },
+  //// Neoffice — the word of a shop that is published but not reachable; without it, a closed one reads « Private ».
+  closedWord: { type: String, default: '' },
 })
 
 const loaded = ref(false)
@@ -94,7 +96,7 @@ watch(
                   <span v-if="live" class="size-2 rounded-full bg-surface-green-7" />
                   <span v-else class="lucide-lock size-3 text-ink-gray-6" aria-hidden="true" />
                   <!-- //// Neoffice — the context: alone, the word is another app's. -->
-                  {{ live ? __('Live', null, 'Shown in the shop') : __('Private') }}
+                  {{ live ? __('Live', null, 'Shown in the shop') : closedWord || __('Private') }}
                 </span>
               </Transition>
             </div>

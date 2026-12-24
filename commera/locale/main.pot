@@ -36439,6 +36439,22 @@ msgstr ""
 msgid "Your store is ready"
 msgstr ""
 
+#: dashboard/src/data/home.js
+msgid "Your shop is offline"
+msgstr ""
+
+#: dashboard/src/data/home.js
+msgid "Your store is published, but its address leads visitors to a sign-in page. Put the shop online to open it."
+msgstr ""
+
+#: dashboard/src/data/home.js
+msgid "Your shop is closed for maintenance"
+msgstr ""
+
+#: dashboard/src/data/home.js
+msgid "Visitors see the closed page of your shop and cannot place orders. Open it again in Settings, Shops."
+msgstr ""
+
 #: commera/public/js/extends/ecommerce_tab.js:406
 #, python-brace-format
 msgid "ZIP structure: {0} / colour / images."

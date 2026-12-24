@@ -119,7 +119,26 @@ export function storeSlug(storeName) {
   return (storeName ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourstore'
 }
 
-export function describeStoreStatus(isLive, blockerCount) {
+//// Neoffice — a published store on a website that is offline or closed is not live: visitors do not reach it.
+const describeClosedSite = (siteState) => {
+  if (siteState === 'offline') {
+    return {
+      dot: null,
+      label: null,
+      headline: __('Your shop is offline'),
+      subline: __('Your store is published, but its address leads visitors to a sign-in page. Put the shop online to open it.'),
+    }
+  }
+  return {
+    dot: null,
+    label: null,
+    headline: __('Your shop is closed for maintenance'),
+    subline: __('Visitors see the closed page of your shop and cannot place orders. Open it again in Settings, Shops.'),
+  }
+}
+
+export function describeStoreStatus(isLive, blockerCount, siteState = 'online') { //// Neoffice — siteState
+  if (isLive && siteState !== 'online') return describeClosedSite(siteState) //// Neoffice
   if (isLive) {
     return {
       dot: null,

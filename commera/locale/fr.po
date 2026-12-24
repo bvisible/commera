@@ -31791,6 +31791,22 @@ msgstr "Votre boutique est en ligne"
 msgid "Your store is ready"
 msgstr "Votre boutique est prête"
 
+#: dashboard/src/data/home.js
+msgid "Your shop is offline"
+msgstr "Votre boutique est hors ligne"
+
+#: dashboard/src/data/home.js
+msgid "Your store is published, but its address leads visitors to a sign-in page. Put the shop online to open it."
+msgstr "Votre boutique est publiée, mais son adresse mène les visiteurs à une page de connexion. Mettez la boutique en ligne pour l'ouvrir."
+
+#: dashboard/src/data/home.js
+msgid "Your shop is closed for maintenance"
+msgstr "Votre boutique est fermée pour maintenance"
+
+#: dashboard/src/data/home.js
+msgid "Visitors see the closed page of your shop and cannot place orders. Open it again in Settings, Shops."
+msgstr "Les visiteurs voient la page de fermeture de votre boutique et ne peuvent pas passer de commande. Rouvrez-la dans Paramètres, Boutiques."
+
 #: commera/shop_themes/orders_view.py:113
 #, python-brace-format
 msgid "{0} by {1}"

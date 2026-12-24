@@ -113,3 +113,11 @@ test('the hero copy follows the store from blocked, to ready, to live', () => {
   assert.equal(describeStoreStatus(true, 2).headline, 'Your store is live')
   assert.equal(describeStoreStatus(true, 2).label, null)
 })
+
+// //// Neoffice — published on a website visitors do not reach
+test('a published store on an offline or closed website is not said to be live', () => {
+  assert.equal(describeStoreStatus(true, 0, 'online').headline, 'Your store is live')
+  assert.equal(describeStoreStatus(true, 0, 'offline').headline, 'Your shop is offline')
+  assert.equal(describeStoreStatus(true, 0, 'maintenance').headline, 'Your shop is closed for maintenance')
+  assert.equal(describeStoreStatus(false, 0, 'offline').headline, 'Your store is ready')
+})
