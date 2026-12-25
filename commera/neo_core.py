@@ -60,7 +60,7 @@ def get_or_create_user_contact(email: str | None, customer: str | None = None) -
 		return None
 	# found first, made only for a user, then linked to the Customer the user is a portal user of.
 	user = upstream.get_user_by_email(email)
-	contact_name = frappe.db.get_value("Contact", {"email_id": email})
+	contact_name = get_contact_still_theirs(email)
 	if not contact_name:
 		if not user:
 			return None
@@ -83,6 +83,16 @@ def get_or_create_user_contact(email: str | None, customer: str | None = None) -
 			contact_doc.append("links", {"link_doctype": "Customer", "link_name": customer})
 			contact_doc.save(ignore_permissions=True)
 	return contact_name
+
+
+def get_contact_still_theirs(email: str) -> str | None:
+	"""Not the one of a customer that took them off: the checkout writes their name and their phone on it."""
+	for contact in frappe.get_all("Contact", filters={"email_id": email}, pluck="name"):
+		link = {"parenttype": "Contact", "parent": contact, "link_doctype": "Customer"}
+		customers = frappe.get_all("Dynamic Link", filters=link, pluck="link_name")
+		if not any(is_taken_off(customer, email) for customer in customers):
+			return contact
+	return None
 
 
 # Upstream returns any Customer whose Contact carries the email: a guest got its prices and
@@ -120,7 +130,15 @@ def is_guest_record(customer: str) -> bool:
 # Upstream closes a wholesale account alone (`commera_b2b_status`). Prices also follow a customer's group and their own
 # list here, so a buyer taken off any customer stays off: the theme writes who on the Customer.
 def is_taken_off(customer: str, user: str) -> bool:
-	return cstr(user).strip().lower() in get_buyers_taken_off(customer)
+	taken_off = get_buyers_taken_off(customer)
+	if not taken_off or cstr(user).strip().lower() in taken_off:
+		return bool(taken_off)
+	# Nor by another address of the same contact: the theme knows the person.
+	if "neoffice_theme" not in frappe.get_installed_apps():
+		return False
+	from neoffice_theme.users import portal_access_taken_back
+
+	return portal_access_taken_back(customer, user)
 
 
 def get_party_link(contact, user: str, found):
