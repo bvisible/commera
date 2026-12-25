@@ -9,6 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin import stock_sources
+from commera.doctype_owner import is_doctype_loadable
 from commera.roles import COMMERA_ADMIN
 
 MERCHANT = "stock-merchant@example.com"
@@ -47,9 +48,7 @@ class TestStockSourceValues(IntegrationTestCase):
 			stock_sources.read_source_values({"lead_time_days": -7})
 
 
-@unittest.skipUnless(
-	"webshop" in frappe.get_installed_apps(), "the engine of the several stocks is webshop's"
-)
+@unittest.skipUnless(is_doctype_loadable("Webshop Settings"), "this site has no settings of the shop")
 class TestStockSettings(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
