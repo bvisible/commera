@@ -2,6 +2,7 @@
 """The points are taken off first, the card then pays all or part of what is left. What comes back, comes back each on
 its side: the points to the balance, the card's part to the card, the rest in money."""
 
+import math
 from importlib.util import find_spec
 from itertools import product
 from unittest.mock import patch
@@ -13,7 +14,7 @@ from frappe.utils.data import add_days, flt, today
 
 from commera.api.admin.customers import get_customer
 from commera.checkout.payments import get_checkout_payment_methods, place_order
-from commera.commera_loyalty import earning, points, points_orders, returns
+from commera.commera_loyalty import buyer, earning, points, points_orders, returns
 from commera.compat import make_sales_invoice, make_sales_return
 from commera.core import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
@@ -38,6 +39,8 @@ from commera.tests.test_order_refunds import credit_part_of
 from commera.tests.test_return_requests import keep_in_stock
 
 SOLD = "sold without VAT"  # it pays as money, by a journal; any other card is a discount
+MOVED = "neo_points_moved_from"  # neoffice_theme: the points used that others made up for
+AT_SALE = "neo_points_at_sale"  # neoffice_theme: what a sale gave, before its returns
 
 
 class TogetherCase(PointsOrderCase):
@@ -1161,3 +1164,121 @@ class TestAReturnAfterThePointsServed(TogetherCase):
 		self.cancel_the_note(first_note)
 		self.cancel_the_note(note)
 		self.assertEqual(points_of(self.customer), whole, "as before both returns")
+
+	def test_the_next_points_make_up_for_those_that_served_and_the_buyer_reads_it(self):
+		if not frappe.get_hooks(points.MAKE_UP) or not frappe.db.has_column("Loyalty Point Entry", MOVED):
+			self.skipTest("needs neoffice_theme")
+
+		shopper = self.shopper()
+
+		def read(tell, *args):
+			frappe.set_user(shopper)
+			try:
+				return tell(*args)
+			finally:
+				frappe.set_user("Administrator")
+
+		first = self.order()
+		earned = points_of(self.customer) - 500
+		self.order(500 + earned)
+		owed = earned - points_of(self.customer)
+		self.assertGreater(owed, 0)
+		self.assertIsNone(read(buyer.get_points_page)["to_make_up"])
+		self.take_back(first, qty=2)
+		self.assertEqual(points_of(self.customer), 0)
+		self.assertIn(f"next {owed} points", read(buyer.get_points_page)["to_make_up"])
+		third = self.order()
+		self.assertEqual(points_of(self.customer), earned - owed)
+		self.assertIn(f"{owed} of them", read(buyer.get_order_points, third.name)["made_up"])
+		self.assertIsNone(read(buyer.get_points_page)["to_make_up"])
+		self.take_back(third, qty=2)
+		self.assertEqual(points_of(self.customer), 0)
+		self.assertIn(f"next {owed} points", read(buyer.get_points_page)["to_make_up"])
+
+	def assert_worth(self, given, user_of_points, kept, said):
+		"""What the sales still give, less what one still uses: below zero, it is to make up. `kept`: {order: the part kept}."""
+		worth = given - self.used_on(user_of_points)
+		for order, part in kept.items():
+			line = {"invoice": self.invoice_of(order).name, "redeem_against": ["is", "not set"]}
+			earned, at_sale = frappe.db.get_value("Loyalty Point Entry", line, ["loyalty_points", AT_SALE])
+			worth += math.floor((at_sale or earned) * part + 1e-6)
+		left = points.read_make_up(self.customer, PROGRAM, user_of_points.company)["left"]
+		self.assertEqual((points_of(self.customer), left), (max(worth, 0), max(-worth, 0)), said)
+
+	def test_the_points_of_an_order_that_made_up_for_those_it_used(self):
+		"""Half of it comes back, then somebody cancels the journal of that credit note: its own points cannot pay it, those
+		it was paid with are found again."""
+		if not frappe.get_hooks(points.MAKE_UP) or not frappe.db.has_column("Loyalty Point Entry", MOVED):
+			self.skipTest("needs neoffice_theme")
+		first = self.order(qty=4)
+		earned = points_of(self.customer) - 500
+		given = 10 + earned % 2
+		self.assertGreater(earned, given)
+		frappe.db.set_value(
+			"Loyalty Point Entry", {"customer": self.customer, "loyalty_points": 500}, "loyalty_points", given
+		)
+		second = self.order(given + earned, qty=6)
+		frappe.db.savepoint("each_order")
+		for app in application_order.EITHER:
+			with self.subTest(first=app), application_order.runs_first(app):
+				frappe.db.rollback(save_point="each_order")
+				kept = {first: 0, second: 1}
+				self.take_back(first, qty=4)
+				self.assert_worth(given, second, kept, "the first comes back")
+				note = self.take_back(second, qty=3)
+				kept[second] = 0.5
+				self.assertEqual(self.used_on(second), (given + earned) / 2)
+				self.assert_worth(given, second, kept, "half of the second")
+				gift = (given + earned) // 2
+				give_points(self.customer, gift)
+				self.assert_worth(given + gift, second, kept, "points given by the house")
+				with acting_as("accountant"):
+					frappe.get_doc("Journal Entry", {"custom_commera_credit_note": note.name}).cancel()
+				self.assertEqual(self.used_on(second), given + earned)
+				self.assert_worth(given + gift, second, kept, "the journal is cancelled")
+
+	def test_what_makes_up_is_asked_again_with_each_return(self):
+		"""In either order of the two applications, the order still open or closed since."""
+		if not frappe.get_hooks(points.MAKE_UP) or not frappe.db.has_column("Loyalty Point Entry", MOVED):
+			self.skipTest("needs neoffice_theme")
+		first = self.order()
+		earned = points_of(self.customer) - 500
+		second = self.order(500 + earned)
+		third = self.order()
+
+		def check(said):
+			self.assert_worth(500, second, kept, said)
+
+		for app, closed in product(application_order.EITHER, (False, True)):
+			with self.subTest(first=app, closed=closed), application_order.runs_first(app):
+				frappe.db.savepoint("each_order")
+				kept = {first: 1, second: 1, third: 1}
+				check("before")
+				if closed:
+					frappe.get_doc("Sales Order", second.name).update_status("Closed")
+				kept[first] = 0
+				first_note = self.take_back(first, qty=2)
+				check("the first comes back")
+				kept[second] = 0.5
+				note = self.take_back(second)
+				self.assertEqual(self.used_on(second), (500 + earned) / 2)
+				check("half of the second")
+				kept[third] = 0
+				third_note = self.take_back(third, qty=2)
+				check("the third")
+				self.cancel_the_note(third_note)
+				kept[third] = 1
+				check("the third is kept")
+				frappe.db.savepoint("the_journal")
+				with acting_as("accountant"):
+					frappe.get_doc("Journal Entry", {"custom_commera_credit_note": note.name}).cancel()
+				self.assertEqual(self.used_on(second), 500 + earned)
+				check("the points of the half are used again, by its journal")
+				frappe.db.rollback(save_point="the_journal")
+				self.cancel_the_note(note)
+				kept[second] = 1
+				check("the second is kept")
+				self.cancel_the_note(first_note)
+				kept[first] = 1
+				check("the first is kept")
+				frappe.db.rollback(save_point="each_order")

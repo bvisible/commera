@@ -105,13 +105,16 @@ class IntentGateway(PaymentGatewayBase):
 		)
 		url = self.get_payment_url(intent, reference)
 		if intent["status"] == "failed" or not url:
-			frappe.log_error(
-				title="Payment could not be started",
-				message=f"{self.label} {intent['intent_name']}: {intent['error_code']} {intent['error_message']}",
-				defer_insert=True,  # the refusal below rolls this request back
-			)
-			frappe.throw(_("The payment could not be started. Please try again or choose another method."))
+			self.refuse_to_start(f"{intent['intent_name']}: {intent['error_code']} {intent['error_message']}")
 		return CheckoutSession(session_id=intent["intent_name"], redirect_url=url)
+
+	def refuse_to_start(self, reason: str):
+		frappe.log_error(
+			title="Payment could not be started",
+			message=f"{self.label} {reason}",
+			defer_insert=True,  # the refusal below rolls this request back
+		)
+		frappe.throw(_("The payment could not be started. Please try again or choose another method."))
 
 	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
 		shop = get_shop_details().name
@@ -345,9 +348,12 @@ class TwintGateway(IntentGateway):
 		return super().has_account() and bool(find_merchant(self))
 
 	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
+		merchant = find_merchant(self)
+		if not merchant:
+			# Left unnamed, the payments app would charge the provider's default account, the very one left aside here.
+			self.refuse_to_start("no account is surely the shop's any more")
 		# Kept on the payment: it is read, captured and given back on the account it was opened on.
-		merchant = {"twint_merchant_uuid": find_merchant(self)}
-		return super().get_intent_metadata(reference, customer) | merchant
+		return super().get_intent_metadata(reference, customer) | {"twint_merchant_uuid": merchant}
 
 	def get_embedded_form(self, order_ref: str) -> dict:
 		"""What the checkout's TWINT dialog shows, for the page that draws it."""

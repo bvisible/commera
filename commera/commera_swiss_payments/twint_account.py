@@ -6,6 +6,7 @@ Money never goes to an account picked by guess: in doubt there is none, TWINT do
 """
 
 import frappe
+from frappe.utils import cstr
 
 BINDING_DOCTYPE = "Provider Channel Settings"
 WEB_DRIVER = "payments.drivers.twint.web_driver.TwintWebDriver"
@@ -25,34 +26,41 @@ def lay_shop_channel(gateway):
 
 
 def find_merchant(gateway) -> str | None:
-	"""The merchant the payments app names for the shop, else the only account that is surely the shop's."""
+	"""The only account that is surely the shop's, asked again for each payment. The one named in the payments app
+	comes first, and is held to the same: the till is paid on it too."""
 	provider = frappe.get_doc("Payment Provider", gateway.find_provider())
-	named = provider.get_credentials().get(MERCHANT_KEY)  # the till is paid on it too
-	bound = frappe.get_all(BINDING_DOCTYPE, {"channel": gateway.channel}, ["name", "provider"])
-	if binding := next((row.name for row in bound if row.provider == provider.name), None):
-		if of_the_shop := frappe.get_doc(BINDING_DOCTYPE, binding).get_config().get(MERCHANT_KEY):
-			return of_the_shop
-		if named and not is_another_companys(named):
-			return named
-		return find_shop_account(provider)
-	if bound or not is_only_provider(gateway):
+	bindings = frappe.get_all(BINDING_DOCTYPE, {"channel": gateway.channel}, ["name", "provider", "enabled"])
+	if not is_only_choice(gateway, provider, bindings):
 		return None
-	return find_shop_account(provider, named)
+	binding = next((row.name for row in bindings if row.provider == provider.name), None)
+	config = frappe.get_doc(BINDING_DOCTYPE, binding).get_config() if binding else {}
+	named = read_named(config) or read_named(provider.get_credentials())
+	return find_shop_account(provider, "" if is_another_companys(named) else named)
+
+
+def read_named(values: dict) -> str:
+	return cstr(values.get(MERCHANT_KEY)).strip()
+
+
+def is_only_choice(gateway, provider, bindings: list) -> bool:
+	"""Between several, the payments app takes the first by name."""
+	providers = frappe.get_all(
+		"Payment Provider", {"enabled": 1, "driver_class": ("like", gateway.driver_modules)}, ["name", "mode"]
+	)
+	if provider.name not in [row.provider for row in bindings]:
+		return not bindings and len(providers) == 1
+	bound = [row.provider for row in bindings if row.enabled]
+	return len([row for row in providers if row.name in bound and row.mode == provider.mode]) <= 1
 
 
 def is_another_companys(merchant: str) -> bool:
 	from commera.migrate import get_shop_company
 
-	company = frappe.db.get_value("Twint Bridge Settings", merchant, "linked_company")
+	company = merchant and frappe.db.get_value("Twint Bridge Settings", merchant, "linked_company")
 	return bool(company) and company != get_shop_company()
 
 
-def is_only_provider(gateway) -> bool:
-	providers = {"enabled": 1, "driver_class": ("like", gateway.driver_modules)}
-	return frappe.db.count("Payment Provider", providers) == 1
-
-
-def find_shop_account(provider, named: str | None = None) -> str | None:
+def find_shop_account(provider, named: str) -> str | None:
 	from commera.migrate import get_shop_company
 
 	accounts = frappe.get_all(

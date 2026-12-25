@@ -33607,6 +33607,33 @@ msgstr "1 punto da completare, {0} in ordine"
 msgid "{0} expire on {1}."
 msgstr "{0} scadono il {1}."
 
+#: commera/commera_loyalty/buyer.py
+msgid "You returned items after using the points they earned you. The next point you earn makes up for them."
+msgstr "Ha reso degli articoli dopo aver utilizzato i punti che questi le avevano fatto guadagnare. Il prossimo punto che guadagnerà compenserà questa differenza."
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "You returned items after using the points they earned you. The next {0} points you earn make up for them."
+msgstr "Ha reso degli articoli dopo aver utilizzato i punti che questi le avevano fatto guadagnare. I prossimi {0} punti che guadagnerà compenseranno questa differenza."
+
+#: commera/commera_loyalty/buyer.py
+msgid "1 of them makes up for the points of items you returned."
+msgstr "Di questi punti, 1 compensa quelli degli articoli resi."
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "{0} of them make up for the points of items you returned."
+msgstr "Di questi punti, {0} compensano quelli degli articoli resi."
+
+#: commera/commera_loyalty/buyer.py
+msgid "1 of them will make up for the points of items you returned."
+msgstr "Di questi punti, 1 compenserà quelli degli articoli resi."
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "{0} of them will make up for the points of items you returned."
+msgstr "Di questi punti, {0} compenseranno quelli degli articoli resi."
+
 #: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json
 msgid "Show the points earned"
 msgstr "Mostra i punti guadagnati"

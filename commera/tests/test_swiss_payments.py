@@ -31,6 +31,7 @@ from commera.commera_payment_gateways.connectors import get_connector_class, get
 from commera.commera_swiss_payments.bridge import get_paid_after_closing
 from commera.jobs import sweep_payment_request, sync_pending_gateway_payments
 from commera.localization.routing import localize_request
+from commera.migrate import get_shop_company
 from commera.orders.desk_returns import ShopReturn
 from commera.orders.sent_refunds import get_sent_refund, went_back_by_itself
 from commera.roles import COMMERA_ADMIN
@@ -167,9 +168,6 @@ class SwissGatewayCase(IntegrationTestCase):
 						"driver_class": driver_class,
 					}
 				).insert(ignore_permissions=True)
-			# TWINT goes on only when the account the shop is paid on is certain.
-			credentials = frappe.as_json({"default_merchant_uuid": "zz-merchant"})
-			frappe.db.set_value("Payment Provider", provider, "credentials_json", credentials)
 			if not frappe.db.exists("Provider Channel Settings", f"{provider}-{channel}"):
 				frappe.get_doc(
 					{
@@ -179,6 +177,28 @@ class SwissGatewayCase(IntegrationTestCase):
 						"enabled": 1,
 					}
 				).insert(ignore_permissions=True)
+
+		SwissGatewayCase.add_twint_account(PROVIDERS["twint_web"][0])
+
+	@staticmethod
+	def add_twint_account(provider: str):
+		"""TWINT goes on only with an account that is surely the shop's."""
+		others = {"name": ("!=", provider), "driver_class": ("like", "payments.drivers.twint.%")}
+		frappe.db.set_value("Payment Provider", others, "enabled", 0)
+		merchant = "zz-shop-merchant"
+		if not frappe.db.exists("Twint Bridge Settings", merchant):
+			account = {
+				"doctype": "Twint Bridge Settings",
+				"merchant_uuid": merchant,
+				"display_label": merchant,
+				"store_uuid": "zz-store",
+				"p12_password": "zz",
+			}
+			frappe.get_doc(account).insert(ignore_permissions=True)
+		values = {"enabled": 1, "environment": "production", "linked_company": get_shop_company()}
+		frappe.db.set_value("Twint Bridge Settings", merchant, values)
+		credentials = frappe.as_json({"default_merchant_uuid": merchant})
+		frappe.db.set_value("Payment Provider", provider, "credentials_json", credentials)
 
 	def enable_gateway(self, slug: str):
 		from commera.api.admin.payments import save_payment_integration
