@@ -51,6 +51,8 @@ def on_submit(note, method=None):
 	gave is read under a lock, a plain read would keep what this transaction saw before it waited."""
 	if not is_followed(note):
 		return
+	# neoffice_theme, before us or after, counts the customer's points again at each db_set once it wrote its own: only after ours
+	written = note.flags.pop("points_are_written", None)
 	with latest_committed_reads():
 		invoice = frappe.get_doc(INVOICE, note.return_against, for_update=True)
 		if cint(note.loyalty_points) and get_points_orders(
@@ -59,6 +61,7 @@ def on_submit(note, method=None):
 			note.db_set({"loyalty_points": 0, "loyalty_amount": 0}, update_modified=False)
 		give_back(note, invoice)
 		write_redemption(invoice, note)
+	note.flags.points_are_written = written
 
 
 def before_cancel(note, method=None):
@@ -93,7 +96,8 @@ def on_journal_cancel(journal, method=None):
 	count = cint(note.loyalty_points)
 	note.db_set({"loyalty_points": 0, "loyalty_amount": 0}, update_modified=False)
 	note.loyalty_points = count
-	take_points_again(note)
+	with points.as_first_used(note.customer, note.company):
+		take_points_again(note)
 
 
 def is_followed(note) -> bool:

@@ -26,6 +26,11 @@ from commera.tests.test_loyalty_earning import LEVELS, EarningCase
 THEME = {"show_points": 1}
 
 
+def answered(**made_up):
+	"""neoffice_theme's answer to the hook, which a site without it does not have."""
+	return patch.object(points, "read_make_up", return_value=made_up)
+
+
 def program_of(*steps):
 	rules = [
 		frappe._dict(tier_name=f"L{index}", collection_factor=1, min_spent=step)
@@ -267,6 +272,10 @@ class TestTheOrder(EarningCase):
 		loyalty_of = self.read(order)
 		self.assertFalse(loyalty_of["credited"])
 		self.assertGreater(loyalty_of["points"], 0)
+		self.assertIsNone(loyalty_of["made_up"])
+		for left, said in ((1, "1 of them will"), (9999, f"{loyalty_of['points']} of them will")):
+			with self.subTest(left=left), answered(left=left, made=0):
+				self.assertIn(said, self.read(order)["made_up"])
 
 	def test_the_order_says_what_the_points_took_off_its_total(self):
 		self.spend_before(300)
@@ -279,6 +288,14 @@ class TestTheOrder(EarningCase):
 		worth = flt(frappe.db.get_value("Sales Order", order, "custom_loyalty_amount"))
 		self.assertGreater(worth, 0)
 		self.assertEqual((row["kind"], flt(row["amount"])), ("points", worth))
+
+	def test_the_order_says_which_of_its_points_make_up_for_those_of_a_return(self):
+		order = self.ordered()
+		self.assertIsNone(self.read(order)["made_up"])
+		with answered(left=0, made=60) as asked:
+			self.assertIn("60 of them", self.read(order)["made_up"])
+		(customer, _program, company, entries) = asked.call_args.args
+		self.assertEqual((customer, company, len(entries)), (self.customer, hooks.COMPANY, 1))
 
 	def test_a_shop_without_points_says_nothing(self):
 		order = self.ordered()
@@ -312,6 +329,13 @@ class TestTheAccount(EarningCase):
 		self.give(300, 40)
 		self.give(-20, 10, redeem_against=first.name)
 		self.assertEqual(self.page()["expiring"]["text"], "80 points")
+
+	def test_the_page_says_the_points_still_to_make_up_for(self):
+		self.give(100, 10)
+		self.assertIsNone(self.page()["to_make_up"])
+		for left, said in ((30, "next 30 points"), (1, "next point")):
+			with self.subTest(left=left), answered(left=left, made=0):
+				self.assertIn(said, self.page()["to_make_up"])
 
 	def test_points_that_never_expire_are_not_announced(self):
 		self.give(100, 0, expiry_date=buyer.NEVER)

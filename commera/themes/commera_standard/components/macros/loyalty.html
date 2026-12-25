@@ -78,6 +78,9 @@
 </template>
 {% endmacro %}
 
+{# Why the balance grew less than what the order earned. #}
+{% macro made_up(loyalty) %}<p x-show="{{ loyalty }}.made_up" class="mt-0.5 text-sm text-ink-gray-6" x-text="{{ loyalty }}.made_up"></p>{% endmacro %}
+
 {# After an order: what it earned, the balance and the way that is left. #}
 {% macro order_points(loyalty) %}
 {% set s = loyalty ~ ".standing" %}
@@ -88,6 +91,7 @@
 			<p class="font-medium text-ink-gray-9"><span x-show="{{ loyalty }}.credited">{{ _("You earn {0}").format(word(loyalty ~ ".text")) }}</span><span x-show="!{{ loyalty }}.credited">{{ _("You will earn {0}").format(word(loyalty ~ ".text")) }}</span></p>
 			<p x-show="!{{ loyalty }}.credited" class="mt-0.5 text-sm text-ink-gray-6">{{ _("They join your balance when the order is invoiced.") }}</p>
 			<p x-show="{{ loyalty }}.credited && {{ loyalty }}.balance" class="mt-0.5 text-sm text-ink-gray-6"><span x-show="{{ loyalty }}.value">{{ _("Your balance: {0}, worth {1}.").format(word(loyalty ~ ".balance"), word(loyalty ~ ".value")) }}</span><span x-show="!{{ loyalty }}.value">{{ _("Your balance: {0}.").format(word(loyalty ~ ".balance")) }}</span></p>
+			{{ made_up(loyalty) }}
 		</div>
 	</div>
 	<template x-if="{{ s }}">
@@ -111,6 +115,7 @@
 <div class="loyalty-box mt-3 px-[18px] py-[15px]">
 	<div class="flex justify-between gap-3 font-medium text-ink-gray-9"><p>{{ _("You earn {0}").format(word(loyalty ~ ".text")) }}</p><p class="tabular shrink-0 whitespace-nowrap" x-text="{{ loyalty }}.balance"></p></div>
 	<div class="mt-0.5 flex justify-between gap-3 text-sm text-ink-gray-6"><span>{{ _("{0}, at {1} for {2}").format(word(loyalty ~ ".amount"), word(loyalty ~ ".rate.points"), word(loyalty ~ ".rate.spent")) }}</span><span x-show="{{ loyalty }}.value" class="shrink-0 whitespace-nowrap">{{ _("worth {0}").format(word(loyalty ~ ".value")) }}</span></div>
+	{{ made_up(loyalty) }}
 </div>
 {% endmacro %}
 
@@ -129,6 +134,7 @@
 			{% if page.value_text or page.expiring %}
 			<p class="mt-1 text-md text-ink-gray-6">{% if page.value_text %}{{ _("Worth {0} on a coming purchase.").format(page.value_text) | e }}{% endif %} {% if page.expiring %}{{ (_("1 point expires on {0}.").format(page.expiring.date) if page.expiring.points == 1 else _("{0} expire on {1}.").format(page.expiring.text, page.expiring.date)) | e }}{% endif %}</p>
 			{% endif %}
+			{% if page.to_make_up %}<p class="mt-1 max-w-prose text-md text-ink-gray-6" data-loyalty-make-up>{{ page.to_make_up | e }}</p>{% endif %}
 		</div>
 	</div>
 	{% if page.standing %}

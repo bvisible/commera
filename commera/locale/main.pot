@@ -35771,6 +35771,33 @@ msgstr ""
 msgid "{0} expire on {1}."
 msgstr ""
 
+#: commera/commera_loyalty/buyer.py
+msgid "You returned items after using the points they earned you. The next point you earn makes up for them."
+msgstr ""
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "You returned items after using the points they earned you. The next {0} points you earn make up for them."
+msgstr ""
+
+#: commera/commera_loyalty/buyer.py
+msgid "1 of them makes up for the points of items you returned."
+msgstr ""
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "{0} of them make up for the points of items you returned."
+msgstr ""
+
+#: commera/commera_loyalty/buyer.py
+msgid "1 of them will make up for the points of items you returned."
+msgstr ""
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "{0} of them will make up for the points of items you returned."
+msgstr ""
+
 #: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json
 msgid "Show the points earned"
 msgstr ""

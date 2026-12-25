@@ -2,6 +2,8 @@
 """The points ERPNext holds, taken on a cart as a charge line below zero (`commera_cart_charge = "loyalty"`): they
 pay, so the tax is unchanged. The order holds them, its invoice redeems them (points_orders.py); earning.py adds."""
 
+from contextlib import nullcontext
+
 import erpnext
 import frappe
 from frappe import _
@@ -13,6 +15,8 @@ VALUE = "custom_loyalty_amount"
 MARKER = "commera_cart_charge"
 KIND = "loyalty"
 STEP = 10  # the balance is offered by tens, as the old shop did
+MAKE_UP = "neoffice_points_to_make_up"  # neoffice_theme: hook, see read_make_up
+FIRST_USED = "neoffice_points_as_first_used"  # neoffice_theme: hook, see as_first_used
 
 
 def get_portal_customer(user: str) -> str | None:
@@ -42,6 +46,22 @@ def get_points(customer: str, program: str, company: str) -> int:
 
 	details = get_loyalty_details(customer, program, company=company)
 	return max(cint(details.get("loyalty_points")), 0)
+
+
+def read_make_up(customer: str, program: str, company: str, entries: tuple = ()) -> dict:
+	"""The points this buyer used of what he returned since: the next ones he earns make up for them first (neoffice_theme,
+	loyalty/sales.py). `left` is still to make up, `made` what the points of `entries` already did."""
+	for path in frappe.get_hooks(MAKE_UP):
+		return frappe.get_attr(path)(customer, program, company, entries)
+	return {"left": 0, "made": 0}
+
+
+def as_first_used(customer: str, company: str):
+	"""A context: neoffice_theme moves the points that make up for a return to other lines. While the shop writes points outside
+	of a return, they are where they were first taken."""
+	for path in frappe.get_hooks(FIRST_USED):
+		return frappe.get_attr(path)(customer, company)
+	return nullcontext()
 
 
 def money(amount: float) -> float:

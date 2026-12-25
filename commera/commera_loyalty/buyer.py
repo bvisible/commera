@@ -165,6 +165,9 @@ def get_order_points(name: str) -> dict | None:
 		earned, amount, level = credit.points, credit.amount, credit.level
 		standing = get_gauge(program, spent, amount)
 	balance = points.get_balance(order.customer, order.company)
+	make_up = points.read_make_up(
+		order.customer, program.name, order.company, tuple(entry.name for entry in entries)
+	)
 	return {
 		"points": earned,
 		"text": say_points(earned),
@@ -173,8 +176,29 @@ def get_order_points(name: str) -> dict | None:
 		"rate": get_rate(level),
 		"balance": say_points(balance["points"]) if balance else None,
 		"value": say_money(balance["value"]) if balance and balance["value"] else None,
+		"made_up": say_made_up(make_up["made"])
+		if entries
+		else say_will_make_up(min(make_up["left"], earned)),
 		"standing": standing,
 	}
+
+
+def say_made_up(count: int) -> str | None:
+	"""Why the balance grew less than what the order earned."""
+	if count <= 0:
+		return None
+	if count == 1:
+		return _("1 of them makes up for the points of items you returned.")
+	return _("{0} of them make up for the points of items you returned.").format(say_number(count))
+
+
+def say_will_make_up(count: int) -> str | None:
+	"""The order is not billed yet: its points will not all be added to the balance."""
+	if count <= 0:
+		return None
+	if count == 1:
+		return _("1 of them will make up for the points of items you returned.")
+	return _("{0} of them will make up for the points of items you returned.").format(say_number(count))
 
 
 def get_order_invoices(name: str) -> list[str]:
@@ -223,15 +247,29 @@ def get_points_page(show_all: bool = False) -> dict | None:
 	customer = points.get_portal_customer(frappe.session.user)
 	program = frappe.get_cached_doc("Loyalty Program", balance["program"])
 	moves = get_moves(customer, program)
+	left = points.read_make_up(customer, program.name, company)["left"]
 	return {
 		**balance,
 		"text": say_points(balance["points"]),
 		"value_text": say_money(balance["value"]) if balance["value"] else None,
 		"expiring": get_next_expiry(customer, program.name, company),
+		"to_make_up": say_to_make_up(left),
 		"standing": get_gauge(program, get_spent(customer, program.name, company)),
 		"moves": moves if show_all else moves[:MOVES],
 		"has_more": not show_all and len(moves) > MOVES,
 	}
+
+
+def say_to_make_up(count: int) -> str | None:
+	if count <= 0:
+		return None
+	if count == 1:
+		return _(
+			"You returned items after using the points they earned you. The next point you earn makes up for them."
+		)
+	return _(
+		"You returned items after using the points they earned you. The next {0} points you earn make up for them."
+	).format(say_number(count))
 
 
 def get_next_expiry(customer: str, program: str, company: str) -> dict | None:
