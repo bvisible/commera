@@ -404,8 +404,7 @@ def get_checkout_state(quotation) -> CheckoutState:
 	addresses = {}
 	if address_names:
 		addresses = {
-			# //// Neoffice — the house number too, so a Swiss address is read back with its street (key `swiss_address`).
-			address.name: street.add_street_keys(address)
+			address.name: street.add_street_keys(address)  # //// Neoffice — its `house_number` too
 			for address in frappe.get_all(
 				"Address",
 				filters={"name": ("in", address_names)},
@@ -419,11 +418,10 @@ def get_checkout_state(quotation) -> CheckoutState:
 		"items": get_checkout_lines(quotation.items),
 		"email": quotation.contact_email,
 		"billing_address": addresses.get(quotation.customer_address),
-		"shipping_address": addresses.get(quotation.shipping_address_name),
+		"shipping_address": street.get_delivery(quotation, addresses),  # //// Neoffice — to whom
 		"is_store_pickup": bool(quotation.custom_is_store_pickup),
 		"store": quotation.custom_store or None,
-		# //// Neoffice — who comes for it
-		"collector": {
+		"collector": {  # //// Neoffice — who comes for it
 			"name": quotation.get("commera_pickup_person"),
 			"phone": quotation.get("commera_pickup_phone") or None,
 		}
