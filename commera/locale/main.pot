@@ -47662,6 +47662,7 @@ msgstr ""
 
 #: commera/guest_gates.py
 msgid "Your order was not placed."
+msgstr ""
 
 msgid "Website Item"
 msgstr ""
@@ -49259,4 +49260,13 @@ msgstr ""
 
 #: dashboard/src/components/neo/RefusedRequestsDrawer.vue
 msgid "A refused request opens no account. You can still accept it."
+msgstr ""
+
+#: dashboard/src/components/neo/NeoCartList.vue
+#, python-brace-format
+msgid "No cart matches \"{0}\""
+msgstr ""
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "No request matches that search"
 msgstr ""
