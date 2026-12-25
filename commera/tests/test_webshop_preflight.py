@@ -255,7 +255,9 @@ class TestPreflightBlockers(StandInTestCase):
 		conditions = {"Second-hand": None, "Refurbished": None, "New": None, "Damaged": None}
 		for condition in conditions:
 			conditions[condition] = self.make_priced_plain_item()
-			self.make_website_item(conditions[condition], published=1, item_condition=condition)
+			website_item = self.make_website_item(conditions[condition], published=1)
+			# Written straight: the type refuses a condition its list no longer offers, an old row can hold one.
+			website_item.db_set("item_condition", condition)
 			# A site whose Website Item takes the condition from the Item has it from there.
 			if frappe.get_meta("Item").has_field("item_condition"):
 				frappe.db.set_value("Item", conditions[condition], "item_condition", condition)

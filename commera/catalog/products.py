@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt
 
+from commera import stock_receipt  # //// Neoffice
 from commera.amount_limit import AMOUNT_LIMIT  # //// Neoffice — see save_product
 from commera.catalog.collections import (
 	add_to_category_collection,
@@ -58,7 +59,6 @@ from commera.webshop_catalog import (  # //// Neoffice — every product has its
 	website_items,
 )
 from commera.webshop_catalog.category_groups import get_page_group  # //// Neoffice — see update_product_doc
-from commera.webshop_catalog.stock import get_receiving_warehouse  # //// Neoffice
 
 # Every doctype that makes a product historical, in the order a merchant would recognise. Storefront
 # Analytics Event is a plain Link to Item that hooks.py deliberately does not ignore on delete.
@@ -206,16 +206,15 @@ def save_product(
 		if item.meta.has_field("buying_standard_rate"):
 			item.buying_standard_rate = flt(buying_price)
 		if opening_stock > 0:
-			item.opening_stock = opening_stock
-			# //// Neoffice — the stock is valued at the purchase price typed here: Item.set_opening_stock takes the
-			# //// selling price (standard_rate) when nothing else is set, which would overstate it.
+			# //// Neoffice — Item.opening_stock stays empty: ERPNext 16 may count it in by a Stock Reconciliation, which the
+			# //// merchant may not create. It is received below, by a Stock Entry.
 			item.valuation_rate = flt(buying_price)
-			# //// Neoffice — read by Item.set_opening_stock: the warehouse sent, else the store's.
-			item.default_warehouse = cstr(warehouse).strip() or get_receiving_warehouse()
 	# //// Neoffice — upstream sets these on the template it makes; the item made here is the product's own item.
 	set_new_product_tax(item)
 	set_new_product_hsn(item)
 	item.insert()
+	if not options and opening_stock > 0:  # //// Neoffice — see above
+		stock_receipt.open_stock(item.name, opening_stock, flt(buying_price), cstr(warehouse).strip())
 
 	if options:
 		configurator = frappe.new_doc("Style Attribute Configurator")

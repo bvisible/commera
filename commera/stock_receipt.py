@@ -5,6 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils.data import cstr, flt
 
+from commera.webshop_catalog.stock import get_receiving_warehouse
+
 
 def receive(
 	quantities: dict, rates: dict, warehouse: str, supplier: str | None = None, serials: dict | None = None
@@ -33,6 +35,21 @@ def receive(
 	if supplier:
 		return submit_purchase_receipt(supplier, company, warehouse, rows)
 	return submit_stock_entry(company, warehouse, rows)
+
+
+def open_stock(item_code: str, quantity: float, cost: float, warehouse: str | None = None) -> str:
+	"""The stock a new product starts with, in the warehouse sent, else the store's. Entered as ERPNext 15 enters it, against
+	the company's stock adjustment account: a row left to itself takes the purchase account of the item's group."""
+	from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
+
+	frappe.has_permission("Stock Entry", ptype="create", throw=True)
+	warehouse = warehouse or get_receiving_warehouse()
+	if not warehouse:
+		frappe.throw(_("Set Ecommerce Warehouse in Commera Settings before receiving stock"))
+	company = frappe.get_cached_value("Warehouse", warehouse, "company")
+	entry = make_stock_entry(item_code=item_code, target=warehouse, qty=quantity, rate=cost, company=company)
+	entry.add_comment("Comment", _("Opening Stock"))
+	return entry.name
 
 
 def submit_purchase_receipt(supplier: str, company: str, warehouse: str, rows: list) -> str:

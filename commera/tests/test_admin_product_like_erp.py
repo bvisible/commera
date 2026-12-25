@@ -71,6 +71,10 @@ class ProductLikeErpTestCase(ProductOnboardingTestCase):
 		create_user(MERCHANT, COMMERA_ADMIN)
 		self.as_merchant()
 		self.addCleanup(frappe.set_user, "Administrator")
+		# What a job commits here (the product that follows its Website Item) would stay for every test after this one.
+		commit = patch.object(frappe.db, "commit")
+		commit.start()
+		self.addCleanup(commit.stop)
 
 	def as_merchant(self):
 		frappe.set_user(MERCHANT)
@@ -161,6 +165,8 @@ class TestTheItemIsTheErps(ProductLikeErpTestCase):
 			),
 			12,
 		)
+		if not item.meta.has_field("buying_standard_rate"):
+			return  # the field of the theme the ERP reads the purchase price from
 		buying_list = frappe.db.get_single_value("Buying Settings", "buying_price_list")
 		self.assertEqual(
 			flt(
@@ -171,7 +177,16 @@ class TestTheItemIsTheErps(ProductLikeErpTestCase):
 			5,
 		)
 
+	def have_a_temporary_account(self):
+		"""With one, ERPNext 16 counts an opening stock in by a Stock Reconciliation. The Swiss charts have none."""
+		for company in frappe.get_all("Company", pluck="name"):
+			kind = {"company": company, "account_type": "Temporary", "is_group": 0}
+			if not frappe.db.exists("Account", kind):
+				name = f"Temporary Opening {frappe.generate_hash(length=6)}"
+				frappe.get_doc({"doctype": "Account", "name": name, "account_name": name, **kind}).db_insert()
+
 	def test_a_stock_item_starts_with_its_opening_stock(self):
+		self.have_a_temporary_account()
 		item_code = self.add(
 			is_stock_item=1, opening_stock=4, warehouse=self.warehouse, price=12, buying_price=5
 		)
@@ -180,6 +195,37 @@ class TestTheItemIsTheErps(ProductLikeErpTestCase):
 		# The stock is worth what it cost (5), not what it sells for (12).
 		rates = frappe.get_all("Stock Ledger Entry", filters={"item_code": item_code}, pluck="incoming_rate")
 		self.assertEqual([flt(rate) for rate in rates], [5.0])
+		# Received by the document the merchant may create, whatever the chart of accounts of the company.
+		vouchers = frappe.get_all(
+			"Stock Ledger Entry", filters={"item_code": item_code}, pluck="voucher_type"
+		)
+		self.assertEqual(vouchers, ["Stock Entry"])
+
+	def test_opening_stock_is_booked_against_the_stock_adjustment_account(self):
+		"""Not against the purchase account the item's group carries."""
+		company = frappe.db.get_value("Warehouse", self.warehouse, "company")
+		adjustment = frappe.get_cached_value("Company", company, "stock_adjustment_account")
+		purchases = frappe.db.get_value(
+			"Account",
+			{"company": company, "root_type": "Expense", "is_group": 0, "name": ["!=", adjustment]},
+		)
+		frappe.get_doc(
+			{
+				"doctype": "Item Default",
+				"parent": self.item_group,
+				"parenttype": "Item Group",
+				"parentfield": "item_group_defaults",
+				"company": company,
+				"expense_account": purchases,
+			}
+		).db_insert()
+		frappe.clear_document_cache("Item Group", self.item_group)
+
+		item_code = self.add(opening_stock=2, warehouse=self.warehouse, price=12, buying_price=5)
+
+		accounts = frappe.get_all("Stock Entry Detail", {"item_code": item_code}, pluck="expense_account")
+		self.assertTrue(adjustment and purchases)
+		self.assertEqual(accounts, [adjustment])
 
 	def test_opening_stock_is_asked_what_it_cost_and_never_valued_at_the_price(self):
 		title = f"Like Erp {frappe.generate_hash(length=6).upper()}"
@@ -260,6 +306,8 @@ class TestEveryProductHasItsWebsiteItem(ProductLikeErpTestCase):
 			self.assertEqual(self.published(variant), 0, variant)
 
 	def test_a_shop_cart_accepts_the_product(self):
+		if "webshop" not in frappe.get_installed_apps():
+			self.skipTest("The check is the webshop's own")
 		from webshop.webshop.crud_events.quotation import validate_shopping_cart_items
 
 		simple = self.add(price=12)
@@ -487,7 +535,10 @@ class TestNoWriteBesideTheErp(ProductLikeErpTestCase):
 			yield saved
 
 	def price_of(self, item_code) -> str:
-		return frappe.db.get_value("Item Price", {"item_code": item_code}, "name")
+		# The shop's list: the ERP keeps its own price of the item, on the list of its Selling Settings.
+		return frappe.db.get_value(
+			"Item Price", {"item_code": item_code, "price_list": self.default_price_list}, "name"
+		)
 
 	def test_a_price_for_all_variants_is_saved_on_the_price_document(self):
 		item_template, codes = self.add_two_shades()
@@ -593,13 +644,20 @@ class TestWhatTheScreenTestFound(ProductLikeErpTestCase):
 	def shop_warehouse(self) -> str:
 		return frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
 
+	def make_default_of_the_erp(self, company, warehouse):
+		"""ERPNext 15 keeps its default warehouse in the Stock Settings, ERPNext 16 on the company."""
+		place = ("Company", company)
+		if frappe.get_meta("Stock Settings").has_field("default_warehouse"):
+			place = ("Stock Settings", "Stock Settings")
+		before = frappe.db.get_value(*place, "default_warehouse")
+		frappe.db.set_value(*place, "default_warehouse", warehouse)
+		self.addCleanup(frappe.db.set_value, *place, "default_warehouse", before)
+
 	def test_a_new_product_starts_in_the_warehouse_the_store_sells_from(self):
 		shop = self.shop_warehouse()
 		company = frappe.db.get_value("Warehouse", shop, "company")
 		other = frappe.db.get_value("Warehouse", {"is_group": 0, "company": company, "name": ["!=", shop]})
-		before = frappe.db.get_single_value("Stock Settings", "default_warehouse")
-		frappe.db.set_single_value("Stock Settings", "default_warehouse", other)
-		self.addCleanup(frappe.db.set_single_value, "Stock Settings", "default_warehouse", before)
+		self.make_default_of_the_erp(company, other)
 
 		offered = get_new_product_defaults()["warehouse"]
 		item_code = self.add(price=10, opening_stock=3, buying_price=4)
@@ -786,17 +844,22 @@ class TestAGroupOfWarehousesAsTheStores(ProductLikeErpTestCase):
 
 	def test_a_movement_under_the_group_is_the_stores(self):
 		entry = SimpleNamespace(
-			warehouse=self.back, item_code="X", voucher_type="Stock Entry", voucher_no="X"
+			warehouse=self.back,
+			item_code="X",
+			voucher_type="Stock Entry",
+			voucher_no="X",
+			actual_qty=1,
+			is_cancelled=0,
 		)
 
 		with patch.object(plugin_events, "add_changed_items") as announced:
 			plugin_events.on_stock_ledger_entry_insert(entry)
-		with patch.object(jobs.frappe, "enqueue") as queued:
+		restocked = set()
+		with patch.object(jobs, "get_transaction_batch", return_value=restocked):
 			jobs.send_product_back_in_stock_email(entry, None)
 
 		announced.assert_called_once_with(["X"])
-		queued.assert_called_once()
-		self.assertEqual(queued.call_args.kwargs["warehouse"], self.back)
+		self.assertEqual(restocked, {"X"})
 
 	def test_goods_held_under_the_group_for_another_stocks_line_are_counted(self):
 		item_code = self.add(price=10)

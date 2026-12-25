@@ -15,7 +15,7 @@ from commera.api.admin.product_sheet import (
 from commera.catalog.recommendations import get_recommended_products
 from commera.sdk import catalog
 from commera.sdk.cart import validate_items_for_sale
-from commera.tests.shop_sheet_support import read
+from commera.tests.shop_sheet_support import read, use_condition_fields
 from commera.tests.test_admin_product_like_erp import ProductLikeErpTestCase
 from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.fields import install_fields
@@ -28,6 +28,7 @@ class ProductSheetCase(ProductLikeErpTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
+		use_condition_fields(cls)
 		install_fields()
 		frappe.db.commit()
 
