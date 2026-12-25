@@ -167,6 +167,9 @@ class SwissGatewayCase(IntegrationTestCase):
 						"driver_class": driver_class,
 					}
 				).insert(ignore_permissions=True)
+			# TWINT goes on only when the account the shop is paid on is certain.
+			credentials = frappe.as_json({"default_merchant_uuid": "zz-merchant"})
+			frappe.db.set_value("Payment Provider", provider, "credentials_json", credentials)
 			if not frappe.db.exists("Provider Channel Settings", f"{provider}-{channel}"):
 				frappe.get_doc(
 					{

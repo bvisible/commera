@@ -526,6 +526,17 @@ class TestWhatTheRowsSay(PaymentMigrationCase):
 
 		self.assertEqual(report["not_carried"]["payrexx:payment_terms_template"], ["no_equivalent"])
 
+	def test_twint_comes_over_off_where_the_account_it_pays_is_not_certain(self):
+		self.need_swiss()
+		self.old_way("Twint ZZ", "Twint Bridge Settings", only_customer_group=self.group)
+
+		with patch("commera.commera_swiss_payments.gateway.find_merchant", return_value=None):
+			report = self.run_step()
+
+		self.assertFalse(self.is_on("twint"))
+		self.assertEqual(report["to_enter"]["twint"], ["provider_account"])
+		self.assertEqual(method_rules.read_method_rules(METHODS["twint"][0])["customer_groups"], [self.group])
+
 	def test_each_swiss_provider_is_found_by_its_gateway(self):
 		self.need_swiss()
 		self.old_way("Wallee ZZ", "Wallee Settings")

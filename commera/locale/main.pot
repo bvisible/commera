@@ -15241,6 +15241,10 @@ msgstr ""
 msgid "No {0} account is set up yet: set it up in the Payments app first."
 msgstr ""
 
+#: commera/commera_swiss_payments/doctype/twint_gateway_settings/twint_gateway_settings.py:32
+msgid "The shop has no TWINT account that is surely its own. In the Payments app, keep one provider on and link the shop's account to it, with its company."
+msgstr ""
+
 #: commera/localization/exchange.py:208
 #, python-brace-format
 msgid "No {0} with identification {1} has a translatable field {2}."
