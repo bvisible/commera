@@ -255,8 +255,13 @@ def update_website_context(context):
 
 	if context.get("sidebar_items") or context.get("show_sidebar"):
 		# "Profile" is left to Frappe's own "My account" link, which closes its sidebar.
+		# An invoice still opens on the portal's page: the frame marks the entry there by `documents_route`.
 		context["sidebar_items"] = [
-			frappe._dict(title=entry.title, route=entry.route)
+			frappe._dict(
+				title=entry.title,
+				route=entry.route,
+				documents_route=PAPER_PAGES[entry.key][0] if entry.key in PAPER_PAGES else None,
+			)
 			for entry in get_account_menu()
 			if entry.key != "profile"
 		]

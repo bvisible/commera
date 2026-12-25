@@ -211,6 +211,19 @@ class TestThePortalPagesKeepTheMenu(AccountCase):
 		# Frappe's own "My account" link closes the sidebar already.
 		self.assertNotIn(url("/account/profile"), routes)
 
+	def test_the_page_of_one_invoice_can_mark_the_entry_of_the_list(self):
+		# The list is the shop's, an invoice opens on the portal's page: the menu there marked nothing.
+		frappe.set_user(self.shopper)
+		self.enterContext(patch.object(account_menu, "theme_draws", return_value=True))
+		context = frappe._dict(show_sidebar=1, sidebar_items=portal_rows())
+
+		account_menu.update_website_context(context)
+
+		documents = {item.route: item.documents_route for item in context.sidebar_items}
+		self.assertEqual(documents[url("/account/invoices")], "/invoices")
+		self.assertEqual(documents[url("/account/shipments")], "/shipments")
+		self.assertIsNone(documents["/quotations"])
+
 	def test_a_page_without_a_menu_gets_none(self):
 		frappe.set_user(self.shopper)
 		use_request(self, "/about")
