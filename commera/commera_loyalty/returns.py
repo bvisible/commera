@@ -107,6 +107,14 @@ def is_followed(note) -> bool:
 	return frappe.get_meta("Journal Entry").has_field(GIVES_BACK)
 
 
+def gives_the_points_back(note) -> bool:
+	"""Hook `neoffice_points_given_back_elsewhere` of neoffice_theme, which gives back the points of any other sale, on the
+	credit note itself: those an order was paid with come back here, by the journal."""
+	if not is_followed(note):
+		return False
+	return bool(get_points_orders(frappe.get_doc(INVOICE, note.return_against)))
+
+
 # The parts
 
 
@@ -369,7 +377,9 @@ def tell_the_window(note) -> list[dict]:
 		return []
 	invoice = frappe.get_doc(INVOICE, note.return_against)
 	if note.docstatus:
-		points_back, by_points = -cint(note.loyalty_points), -flt(note.loyalty_amount)
+		points_back, by_points = 0, 0
+		if gives_the_points_back(note):  # the theme says those of a sale made at the desk
+			points_back, by_points = -cint(note.loyalty_points), -flt(note.loyalty_amount)
 		by_card = [
 			(order.get(CARD), row.amount)
 			for order in get_orders(invoice, JOURNAL)
