@@ -114,7 +114,8 @@ def get_website_item(product: str) -> str | None:
 
 def withdraw(product: str) -> int:
 	"""The pages this tool made leave the shop; they stay, for the day the product comes back."""
-	made = migration.get_journal().get("products", {}).get("created", {}).get(migration.PAGE, [])
+	journal = migration.get_journal()
+	made = journal.get("products", {}).get("created", {}).get(migration.PAGE, [])
 	live = (
 		frappe.get_all(
 			migration.PAGE,
@@ -126,4 +127,7 @@ def withdraw(product: str) -> int:
 	)
 	if live:
 		publish_variants(0, names=live)
+		# Not the merchant's choice: once the product can be sold again, a run of the whole shop puts it back.
+		journal["publication"] = [page for page in journal.get("publication", []) if page not in live]
+		migration.save_journal(journal)
 	return len(live)

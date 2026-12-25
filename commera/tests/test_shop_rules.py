@@ -329,6 +329,7 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 			with self.subTest(old=old):
 				self.forget(guest_gates.PRICES_SHOWN)
 				self.set_old(**old)
+				migration.save_journal({})
 
 				self.run_migration("settings")
 

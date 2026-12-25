@@ -274,6 +274,14 @@ def keep_catalogue_only(webshop):
 
 def run_settings(journal, included, left_out) -> dict:
 	webshop = get_webshop_settings()
+	# The old shop's choices come over once: a field Commera had at the end of that run is the merchant's since, even
+	# empty. A run of before this list left "settings" alone: held to have seen them all, unless it never ended.
+	settings_fields = [field.fieldname for field in frappe.get_meta("Commera Settings").fields]
+	is_unfinished = takeover.get_progress() == takeover.RUNNING
+	if "settings" in journal and "settings_seen" not in journal and not is_unfinished:
+		journal["settings_seen"] = settings_fields
+	seen = journal.setdefault("settings_seen", [])
+	is_first = not seen
 	wanted = {
 		"company": webshop.get("company") or frappe.defaults.get_global_default("company"),
 		"sale_price_list": webshop.get("price_list"),
@@ -292,7 +300,8 @@ def run_settings(journal, included, left_out) -> dict:
 	wanted["return_period"] = cint(
 		webshop.get("return_days")
 	)  # //// Neoffice — the period a request is held to
-	keep_catalogue_only(webshop)  # //// Neoffice
+	if is_first:
+		keep_catalogue_only(webshop)  # //// Neoffice
 	wanted["custom_promise_note"] = webshop.get("promise_note")
 	wanted["custom_checkout_terms"] = webshop.get("checkout_cgv")  # //// Neoffice
 	wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
@@ -303,36 +312,41 @@ def run_settings(journal, included, left_out) -> dict:
 	saved = journal.setdefault("settings", {})
 	done = {}
 	for fieldname, value in wanted.items():
-		if not value or not frappe.get_meta("Commera Settings").has_field(fieldname):
+		if not value or fieldname in seen or fieldname not in settings_fields:
 			continue
 		if frappe.db.get_single_value("Commera Settings", fieldname):
 			continue
 		saved.setdefault(fieldname, None)
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
-	done.update(copy_choices_that_start_on(journal, webshop))  # //// Neoffice
-	if size := copy_page_size(journal, webshop):
-		done["products_per_page"] = size
-	add_return_reasons(journal)  # //// Neoffice — the old shop promised a delay and kept no reason
-	if count := copy_trust_items(journal):
-		done["custom_trust_items"] = count
-	if card := copy_gift_card_settings(journal, webshop):
-		done.update({key: card[key] for key in ("gift_card_item", "gift_card_price") if key in card})
-	if points := copy_loyalty_settings(journal, webshop):
-		done.update(points)
-	if shown := stock_display.copy_stock_display(journal, webshop):
-		clear_theme_cache()
-	# //// Neoffice — the Google feed keeps its state, its token and its address
-	done.update(copy_google_feed_settings(journal))
-	done.update(copy_indexnow_settings(journal))  # //// Neoffice
+	# A card taken over at 0.00 gets its price at any run.
+	card = copy_gift_card_settings(journal, webshop) if is_first or "gift_card_settings" in journal else {}
+	done.update({key: card[key] for key in ("gift_card_item", "gift_card_price") if key in card})
+	shown = theme = analytics = {}
+	if is_first:
+		done.update(copy_choices_that_start_on(journal, webshop))  # //// Neoffice
+		if size := copy_page_size(journal, webshop):
+			done["products_per_page"] = size
+		add_return_reasons(journal)  # //// Neoffice — the old shop promised a delay and kept no reason
+		if count := copy_trust_items(journal):
+			done["custom_trust_items"] = count
+		done.update(copy_loyalty_settings(journal, webshop))
+		if shown := stock_display.copy_stock_display(journal, webshop):
+			clear_theme_cache()
+		# //// Neoffice — the Google feed keeps its state, its token and its address
+		done.update(copy_google_feed_settings(journal))
+		done.update(copy_indexnow_settings(journal))  # //// Neoffice
+		theme = set_picture_settings(journal, webshop)
+		analytics = copy_analytics(journal)  # //// Neoffice — the audience measure of the site's own settings
+	# Both are read from the products: with none taken over yet, they wait for the next run.
+	waiting = set() if included else {"ecommerce_warehouse", "storefront_published"} - set(seen)
+	journal["settings_seen"] = sorted({*seen, *settings_fields} - waiting)
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	terms.forget_the_pages()  # //// Neoffice — the menus of the kept pages link the terms, or not
 	return {
 		"set": done,
-		"theme": set_picture_settings(journal, webshop),
-		"analytics": copy_analytics(
-			journal
-		),  # //// Neoffice — the audience measure of the site's own settings
+		"theme": theme,
+		"analytics": analytics,
 		"not_carried": get_settings_not_carried(webshop),  # //// Neoffice
 		"product_page": shown,  # //// Neoffice — see stock_display.py
 	}
@@ -1558,10 +1572,15 @@ def get_first_page(item_code: str | None) -> str | None:
 
 
 def run_publication(journal, included, left_out) -> dict:
-	made = journal.get("products", {}).get("created", {}).get(PAGE, [])
+	made = set(journal.get("products", {}).get("created", {}).get(PAGE, []))
+	if not frappe.flags.get(FOLLOW_FLAG):
+		# Put online by an earlier run and offline now: the merchant took it off.
+		made -= set(journal.get("publication", []))
+	# Only the products asked for: a saved Website Item puts no other product back online.
+	products = [group["product"] for group in included]
 	drafts = frappe.get_all(
 		PAGE,
-		filters={"name": ["in", made], "is_published": 0},
+		filters={"name": ["in", list(made)], "item_style": ["in", products], "is_published": 0},
 		fields=["name", "item_style", "attribute_value"],
 	)
 	result = publish_drafts(drafts) if drafts else {"published": 0, "not_published": []}
@@ -1931,6 +1950,7 @@ def rollback(steps=None) -> dict:
 
 
 def undo_settings(journal: dict) -> dict:
+	journal.pop("settings_seen", None)
 	for fieldname, old in journal.get("settings", {}).items():
 		frappe.db.set_single_value("Commera Settings", fieldname, old)
 	if picture_settings := journal.pop("theme_settings", {}):
@@ -1979,6 +1999,9 @@ def undo_settings(journal: dict) -> dict:
 def undo_products(journal: dict) -> dict:
 	created = journal.get("products", {}).get("created", {})
 	remove_documents(created, ("Collection Product", "Commera Collection"))
+	# Made again, a page takes the same name: it is no page the merchant took off.
+	removed = set(created.get(PAGE, []))
+	journal["publication"] = [page for page in journal.get("publication", []) if page not in removed]
 	pages = remove_documents(created, (PAGE,))
 	remove_documents(created, (CONFIGURATOR,))
 	return {"removed_pages": pages}

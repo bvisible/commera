@@ -701,6 +701,14 @@ class TestRerunAndRollback(PaymentMigrationCase):
 		self.assertFalse(self.is_on("stripe"))
 		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
 
+	def test_stripe_turned_off_for_its_bare_keys_stays_off_at_the_next_runs(self):
+		self.old_stripe("pk_live_", "sk_live_", name="ZZ Bare")
+
+		for _run in range(3):
+			report = self.run_step()
+			self.assertFalse(self.is_on("stripe"))
+			self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
+
 	def test_keys_the_merchant_typed_over_bare_ones_are_never_turned_off(self):
 		self.old_stripe("pk_live_", "sk_live_", name="ZZ Bare")
 		with patch.object(payment_methods, "is_whole", return_value=True):

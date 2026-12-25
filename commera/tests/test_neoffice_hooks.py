@@ -42,6 +42,8 @@ class TestNeofficeHooks(unittest.TestCase):
 		self.assertFalse(hasattr(hooks, "builder_agent_tools"))
 		self.assertNotIn("Razorpay Gateway Settings", hooks.commera_hooks["payment_connectors"])
 		self.assertNotIn("Commera Discount", hooks.doc_events)
+		names = [path for path in hooks.jinja["methods"] if path.endswith(".get_shop_details")]
+		self.assertEqual(names, ["commera.shop_name.get_shop_details"])
 
 	def test_no_hook_is_declared_twice(self):
 		"""The second one replaces the first, and what the first named no longer runs."""

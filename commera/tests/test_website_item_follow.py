@@ -259,6 +259,41 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 
 		self.assertEqual([(row.name, row.is_published) for row in self.get_pages(self.plain)], [(page, 1)])
 
+	def test_a_product_taken_off_stays_off_when_another_one_is_saved(self):
+		self.publish(self.plain, self.template, *self.variants)
+		self.sync(self.plain)
+		self.sync(self.template)
+		self.take_off(self.plain)
+		self.sync(self.plain)
+
+		self.sync(self.template)
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [0])
+		self.assertFalse(frappe.db.get_value("Website Item", {"item_code": self.plain}, "published"))
+
+	def test_a_product_blocked_for_a_while_comes_back_with_a_run_of_the_whole_shop(self):
+		self.publish(self.plain)
+		self.sync(self.plain)
+		frappe.db.set_value("Item", self.plain, "is_sales_item", 0)
+		self.sync(self.plain)
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [0])
+		frappe.db.set_value("Item", self.plain, "is_sales_item", 1)
+
+		self.run_migration("products", "publication")
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
+
+	def test_a_page_the_merchant_took_off_stays_off_when_the_whole_shop_runs_again(self):
+		self.publish(self.plain)
+		self.run_migration("products", "publication")
+		page = self.get_pages(self.plain)[0]
+		self.assertTrue(page.is_published)
+		frappe.db.set_value(migration.PAGE, page.name, "is_published", 0)
+
+		self.run_migration("products", "publication")
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [0])
+
 	def test_a_deleted_website_item_withdraws_its_product(self):
 		website_item = self.make_website_item(self.plain, published=1)
 		self.sync(self.plain)
