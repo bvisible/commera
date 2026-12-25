@@ -42,8 +42,7 @@ def validate_page(theme_context, page):
 		frappe.throw(_("{0} has no layout for page {1}.").format(theme_context["theme_name"], page))
 
 
-# //// Neoffice — the editor says the names, categories, labels and help written in the section schemas in the reader's
-# //// language. The check of missing translations reads the same words (gettext_extractors.theme_schema_labels).
+# //// Neoffice — the editor says the words of the schemas in the reader's language (gettext_extractors reads them too).
 def translate_schema(schema):
 	said = dict(schema)
 	for key in ("name", "category", "label", "info"):
@@ -251,8 +250,7 @@ def save_thumbnail(theme: str, image: str, scheme: str = "light"):
 		pluck="name",
 	)
 
-	# //// Neoffice — upstream inserts under the caller's own rights: a Commera Admin, let into this editor above, only reads
-	# //// `Shop Theme`, so its picture was refused (403) each time they published. The roles are already checked.
+	# //// Neoffice — the roles are checked above: a Commera Admin only reads `Shop Theme`, so its picture was refused (403).
 	thumbnail = frappe.get_doc(
 		doctype="File",
 		file_name=f"{frappe.scrub(theme)}-{fieldname}-{frappe.generate_hash(length=8)}.{extension}",

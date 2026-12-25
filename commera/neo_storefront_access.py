@@ -25,6 +25,7 @@ from commera.localization.routing import get_api_method, is_page_path
 from commera.roles import has_app_permission
 from commera.shop_contact import get_contact
 from commera.shop_name import get_unnamed_shop_name
+from commera.shop_themes import shop_picture
 from commera.webshop_catalog import takeover
 
 # The pages a visitor signs in on, which a shop for signed-in customers keeps open.
@@ -53,6 +54,8 @@ def get_closure() -> str | None:
 def get_standing_closure() -> str | None:
 	"""Why a page that stays open in a shop closed for now would not open: "unpublished" (never opened, all upstream knows),
 	"login" (signed-in customers only) or None."""
+	if shop_picture.is_drawn():
+		return None
 	if not upstream.is_storefront_published() and (
 		frappe.session.user == "Guest" or not has_app_permission()
 	):

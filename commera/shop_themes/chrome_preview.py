@@ -9,7 +9,7 @@ import frappe
 
 from commera.localization import Localization, StorefrontLanguages, pin_localization, resolve
 from commera.shop_data import get_header_data
-from commera.shop_themes import template_overlay  # //// Neoffice — our own templates
+from commera.shop_themes import shop_picture, template_overlay  # //// Neoffice — our templates, the picture
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	get_theme_context,
 	render_theme_context,
@@ -79,7 +79,7 @@ def render_page_preview(page_template, blanked_blocks, theme_name=None, head_htm
 	if not theme_context["dirs"] or not find_theme_file(theme_context["dirs"], page_template):
 		return None
 
-	with render_theme_context(theme_context):
+	with shop_picture.as_visitor() as visitor_html, render_theme_context(theme_context):  # //// Neoffice
 		# The same two steps ThemePageRenderer.render() takes for a real request, so the page gets
 		# the website settings and the controller data it is written against.
 		context = build_base_context(None)
@@ -87,7 +87,7 @@ def render_page_preview(page_template, blanked_blocks, theme_name=None, head_htm
 
 		# Nothing here is unsaved, so the head slot has no colours to append - but jinja is configured
 		# with DebugUndefined, which would print the placeholder into the page rather than drop it.
-		context.preview_theme_css = head_html
+		context.preview_theme_css = head_html or visitor_html  # //// Neoffice
 
 		return render_themed_template(
 			get_preview_template(f"theme://{page_template}", blanked_blocks),

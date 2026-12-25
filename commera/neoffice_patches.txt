@@ -83,3 +83,5 @@ commera.patches.move_the_condition_to_the_website_item
 commera.patches.repair_the_tree_of_item_groups
 # The filters by size and colour, off from the start in the former shop, are on in a shop taken over before this
 commera.patches.show_the_attribute_filters_of_a_shop_taken_over
+# The picture of a shop named the person who took it, in a public file: it goes, and is taken again as a visitor reads the shop
+commera.patches.take_the_pictures_of_the_shop_again
