@@ -34535,12 +34535,12 @@ msgid "View the order"
 msgstr "Voir la commande"
 
 #: commera/themes/commera_standard/pages/account/invoices.html
-msgid "before {0}"
-msgstr "avant le {0}"
+msgid "due by {0}"
+msgstr "jusqu'au {0}"
 
 #: commera/themes/commera_standard/pages/account/invoices.html
 msgid "to pay by {0}"
-msgstr "à payer avant le {0}"
+msgstr "payable jusqu'au {0}"
 
 #: commera/shop_themes/papers_view.py
 msgid "{0} and {1} more"

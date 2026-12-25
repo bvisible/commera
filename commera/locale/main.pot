@@ -39155,7 +39155,7 @@ msgid "View the order"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/invoices.html
-msgid "before {0}"
+msgid "due by {0}"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/invoices.html

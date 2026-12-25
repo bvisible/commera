@@ -94,7 +94,7 @@
 		<div class="mt-2 flex min-h-11 items-center justify-between gap-3">
 			<p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-ink-gray-7">
 				{{ state_pill(invoice.state) }}
-				<span>{% if invoice.is_overdue %}{{ _("due on {0}").format(invoice.due_by) | e }}{% elif invoice.due_by %}{{ _("before {0}").format(invoice.due_by) | e }}{% else %}{{ invoice.short_date | e }}{% endif %}</span>
+				<span>{% if invoice.is_overdue %}{{ _("due on {0}").format(invoice.due_by) | e }}{% elif invoice.due_by %}{{ _("due by {0}").format(invoice.due_by) | e }}{% else %}{{ invoice.short_date | e }}{% endif %}</span>
 			</p>
 			<span class="flex shrink-0 items-center gap-1">
 				{{ pay_button(invoice) }}
