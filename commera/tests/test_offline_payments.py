@@ -11,6 +11,7 @@ from frappe.model.base_document import get_controller
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 from frappe.utils.data import flt
+from frappe.utils.nestedset import get_root_of
 
 from commera import refunds  # //// Neoffice
 from commera.api.admin.fulfilment import record_payment
@@ -834,8 +835,10 @@ def payment_request_of(sales_order: str):
 	return frappe.get_doc("Payment Request", name) if name else None
 
 
-def make_customer_group(name: str, *, parent: str = "All Customer Groups", is_group: int = 0) -> str:
+def make_customer_group(name: str, *, parent: str | None = None, is_group: int = 0) -> str:
 	if not frappe.db.exists("Customer Group", name):
+		# A site set up in another language names its root otherwise.
+		parent = parent or get_root_of("Customer Group")
 		frappe.get_doc(
 			{
 				"doctype": "Customer Group",

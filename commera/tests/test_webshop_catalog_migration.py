@@ -147,6 +147,10 @@ class TestSettings(MigrationCase):
 		)
 		self.leaf = frappe.db.get_value("Warehouse", {"is_group": 0}, "name")
 		webshop = frappe.get_doc("Webshop Settings")
+		# The old shop saves its settings only with an exchange rate for its lists: they are in the company's currency.
+		currency = frappe.get_cached_value("Company", webshop.company, "default_currency")
+		for price_list in filter(None, (self.sale_price_list, self.default_price_list)):
+			frappe.db.set_value("Price List", price_list, "currency", currency)
 		webshop.price_list = self.sale_price_list
 		webshop.compare_at_price_list = self.default_price_list
 		# What else the settings step copies, emptied: each test sets what it reads.
