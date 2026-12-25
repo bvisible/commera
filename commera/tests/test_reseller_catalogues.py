@@ -701,7 +701,7 @@ class TestTheFeed(ResellerCase):
 
 	def test_a_shop_for_signed_in_customers_still_gives_links_and_feeds(self):
 		_name, path = self.make_feed()
-		with mock.patch("commera.neo_storefront_access.get_closure", return_value="login"):
+		with mock.patch("commera.neo_storefront_access.get_standing_closure", return_value="login"):
 			for address, closed in (
 				(path, False),
 				(f"{share.ADDRESS}/{'x' * 32}", False),

@@ -32,6 +32,10 @@ class DeskCase(BuyerCase):
 		self.reseller_list = self.priced_list("Reseller", RESELLER_RATE)
 		self.desk_list = self.priced_list("Desk", STANDARD_AT_THE_DESK)
 		self.company = frappe.get_cached_doc("Commera Settings").company
+		# The warehouse of the shop's tests may be another company's, and an order refuses it.
+		self.warehouse_of_the_desk = frappe.db.get_value(
+			"Warehouse", {"company": self.company, "is_group": 0, "disabled": 0}
+		)
 
 	def given_in_commera(self, *args, **kwargs) -> dict:
 		frappe.set_user("Administrator")
@@ -58,7 +62,7 @@ class DeskCase(BuyerCase):
 				posting_date=nowdate(),
 				price_list=self.desk_list,
 			)
-			line = {"item_code": self.code, "qty": 1, "warehouse": self.warehouse}
+			line = {"item_code": self.code, "qty": 1, "warehouse": self.warehouse_of_the_desk}
 			order = {"doctype": "Sales Order", "customer": self.customer, "company": self.company}
 			order |= {"currency": MarketPrices.of(None).currency, "delivery_date": add_days(nowdate(), 7)}
 			order |= {"selling_price_list": details.selling_price_list, "items": [line]}

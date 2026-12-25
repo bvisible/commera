@@ -27,6 +27,10 @@ class PackagesCase(codes.DiscountCodeTestCase):
 		frappe.db.set_value("Item", self.shirt, "valuation_rate", 1)
 
 
+# Who writes each document: without the theme, ERPNext lets no sales role make an invoice or a delivery note.
+WRITERS = {"Sales Invoice": "accountant", "Delivery Note": "warehouse"}
+
+
 class TestAnOrderInParts(PackagesCase):
 	def test_what_staff_give_on_top_of_a_code_is_billed_with_the_goods(self):
 		"""The second invoice took off the codes' part whole, and the merchant's own discount with it."""
@@ -105,7 +109,7 @@ class TestAnOrderInParts(PackagesCase):
 				case = {"first": app, "doctype": doctype, "already": already, "quantities": quantities}
 				with self.subTest(**case), application_order.runs_first(app):
 					sales_order = self.order_with_a_gesture(4)
-					with as_role("sales_manager"):
+					with as_role(WRITERS[doctype]):
 						if already:
 							self.save_with(makers[doctype](sales_order.name), already).submit()
 						draft = makers[doctype](sales_order.name)
@@ -121,7 +125,7 @@ class TestAnOrderInParts(PackagesCase):
 		for app, doctype in product(application_order.EITHER, makers):
 			with self.subTest(first=app, doctype=doctype), application_order.runs_first(app):
 				sales_order = self.order_with_a_gesture(4)
-				with as_role("sales_manager"):
+				with as_role(WRITERS[doctype]):
 					draft = self.save_with(makers[doctype](sales_order.name), 4)
 					others = [self.save_with(makers[doctype](sales_order.name), 1) for _time in range(2)]
 					for other, left in zip(others, (3, 2), strict=True):
@@ -131,7 +135,7 @@ class TestAnOrderInParts(PackagesCase):
 
 	def test_a_discount_typed_on_a_draft_stays_when_its_goods_change(self):
 		sales_order = self.order_with_a_gesture(4)
-		with as_role("sales_manager"):
+		with as_role("accountant"):
 			draft = self.save_with(make_sales_invoice(sales_order.name), 1)
 			draft.discount_amount = 10  # 2.50 of the code, 7.50 by hand
 			draft.save()
@@ -420,7 +424,7 @@ class TestSeveralOnOneInvoice(PackagesCase):
 				({"apply_discount_on": "Grand Total"}, None, 9197),
 			):
 				with self.subTest(first=app, doctype=doctype, typed=typed, lines=lines and len(lines)):
-					with application_order.runs_first(app), as_role("sales_manager"):
+					with application_order.runs_first(app), as_role(WRITERS[doctype]):
 						back = returns[doctype](document.name)
 						back.items = [row for row in back.items if not lines or row.so_detail in lines]
 						for item in back.items:

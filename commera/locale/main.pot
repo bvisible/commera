@@ -9245,6 +9245,10 @@ msgstr ""
 msgid "Every sales item in ERPNext is already a product."
 msgstr ""
 
+#: commera/webshop_catalog/fields.py
+msgid "Every Shop Is Closed"
+msgstr ""
+
 #: dashboard/src/ia/productActions.js:59
 msgid "Every size of this product reads as Low stock on the Stock screen at or below this number. Nobody is notified."
 msgstr ""
@@ -15763,6 +15767,10 @@ msgstr ""
 msgid "OOS Notify Subscription"
 msgstr ""
 
+#: commera/webshop_catalog/fields.py
+msgid "Opens Again On"
+msgstr ""
+
 #: commera/templates/macros/auth_script.html:209
 msgid "OTP sent successfully, please check your email."
 msgstr ""
@@ -21873,6 +21881,10 @@ msgstr ""
 #. Order'
 #: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:40
 msgid "SHA-256 of what was asked: the same key with other content is refused."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Shop Closed"
 msgstr ""
 
 #: commera/markdown_pages/pages.py:186 commera/templates/print/macros.html:61
@@ -30341,6 +30353,18 @@ msgstr ""
 msgid "Visitors now"
 msgstr ""
 
+#: commera/webshop_catalog/fields.py
+msgid ""
+"Visitors of this site read the message in place of the products and the "
+"cart. The rest of the site stays open."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid ""
+"Visitors read the message in place of the products and the cart. The "
+"website, the accounts, the payments begun and the quotes sent stay open."
+msgstr ""
+
 #. Description of the 'Storefront Published' (Check) field in DocType 'Commera
 #. Settings'
 #: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:193
@@ -30958,6 +30982,10 @@ msgstr ""
 #. Description of the 'Link Type' (Select) field in DocType 'Commera Menu'
 #: commera/commera_ecommerce/doctype/commera_menu/commera_menu.json:81
 msgid "What this entry points at. Leave blank for a heading with no link."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "What Visitors Read"
 msgstr ""
 
 #: dashboard/src/components/neo/ShopDrawer.vue:404
