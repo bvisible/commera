@@ -66,8 +66,8 @@ PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD
 HOSTILE = '<p onclick="go()">Oiled <strong>oak</strong>.</p><script>go()</script>'
 
 
-def as_said(values: dict) -> dict:
-	"""The Item as the ERP reads it, its rows included, without what every save moves."""
+def as_said(values: dict, former_name: str = "") -> dict:
+	"""The Item as the ERP reads it, its rows included, without what every save moves. `former_name`: before a gesture."""
 	said = {
 		field: [as_said(row) for row in value] if isinstance(value, list) else value
 		for field, value in values.items()
@@ -75,9 +75,9 @@ def as_said(values: dict) -> dict:
 	}
 	if "description" in said:
 		# A save of the ERP sets the text out its own way (clean_description_html): its words are compared. One that only
-		# repeats the name says nothing: ERPNext 15 writes it, and the till gives it the new name of a renamed article.
+		# repeats the name says nothing: ERPNext 15 writes it, and a renamed article keeps the former one without the till.
 		words = strip_html(cstr(said["description"])).strip()
-		said["description"] = "" if words == said.get("item_name") else words
+		said["description"] = "" if words in (said.get("item_name"), former_name) else words
 	return said
 
 
@@ -113,15 +113,16 @@ class ItemOfTheErpCase(ProductLikeErpTestCase):
 			frappe.db.set_value("Item", code, "description", f"<p>Invoice of {code}</p>")
 		return product
 
-	def read_items(self, product):
+	def read_items(self, product, before=None):
+		names = {code: said["item_name"] for code, said in (before or {}).items()}
 		codes = [product, *self.variants_of(product)]
-		return {code: as_said(frappe.get_doc("Item", code).as_dict()) for code in codes}
+		return {code: as_said(frappe.get_doc("Item", code).as_dict(), names.get(code, "")) for code in codes}
 
 	def get_moved(self, product, gesture) -> dict[str, tuple]:
 		"""Each field moved, with what it said before and after."""
 		before = self.read_items(product)
 		gesture()
-		after = self.read_items(product)
+		after = self.read_items(product, before)
 		return {
 			field: (before[code].get(field), said.get(field))
 			for code, said in after.items()
