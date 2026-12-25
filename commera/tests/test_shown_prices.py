@@ -30,43 +30,48 @@ from commera.storefront_cache import clear_all_storefront_caches, is_retail_cach
 from commera.tests import test_cart_checkout
 from commera.tests.guest_gate_support import VISITOR
 from commera.tests.test_promotion import PRODUCT, PromotionCase
+from commera.utils import get_store_company
 from commera.webshop_catalog.shown_prices import Effect, make_cart
 
 ENGINE = "erpnext.accounts.doctype.pricing_rule.pricing_rule.get_pricing_rule_for_item"
 AMOUNT = {"rate_or_discount": "Discount Amount", "discount_percentage": 0}
 FIXED = {"rate_or_discount": "Rate", "discount_percentage": 0}
-# {what the rule says: (its fields, what one piece at 49.90 costs then)}
-RULES = {
-	"a share": ({"discount_percentage": 20}, 39.92),
-	"an amount": ({**AMOUNT, "discount_amount": 4.9}, 45.0),
-	"a price": ({**FIXED, "rate": 30}, 30.0),
-	"a price above the list's": ({**FIXED, "rate": 60}, 60.0),
-	"a margin": (
-		{"discount_percentage": 0, "margin_type": "Amount", "margin_rate_or_amount": 5},
-		54.9,
-	),
-	"a margin, then a share": (
-		{"discount_percentage": 50, "margin_type": "Percentage", "margin_rate_or_amount": 20},
-		29.94,
-	),
-	"one piece is enough": ({"min_qty": 1}, 44.91),
-	"from three pieces": ({"min_qty": 3}, 49.9),
-	"from an amount one piece reaches": ({"min_amt": 49.9}, 44.91),
-	"from an amount it does not reach": ({"min_amt": 50}, 49.9),
-	"up to an amount it passes": ({"max_amt": 49}, 49.9),
-	"any of several articles": ({"mixed_conditions": 1}, 44.91),
-	"two of several articles": ({"mixed_conditions": 1, "min_qty": 2}, 49.9),
-	"what was bought before counts": (
-		{"is_cumulative": 1, "min_qty": 2, "valid_from": today(), "valid_upto": today()},
-		49.9,
-	),
-	"not yet": ({"valid_from": add_days(today(), 1)}, 49.9),
-	"no longer": ({"valid_from": add_days(today(), -9), "valid_upto": add_days(today(), -1)}, 49.9),
-	"a condition the cart meets": ({"condition": "order_type == 'Shopping Cart'"}, 44.91),
-	"a condition it does not": ({"condition": "order_type == 'Maintenance'"}, 49.9),
-	"a code to type": ({"coupon_code_based": 1}, 49.9),
-	"a check at the till": ({"validate_applied_rule": 1}, 49.9),
-}
+
+
+def get_rules() -> dict[str, tuple[dict, float]]:
+	"""{what the rule says: (its fields, what one piece at 49.90 costs then)}. The whole suite runs past midnight: the days are read
+	when a test starts, not when this file is loaded."""
+	return {
+		"a share": ({"discount_percentage": 20}, 39.92),
+		"an amount": ({**AMOUNT, "discount_amount": 4.9}, 45.0),
+		"a price": ({**FIXED, "rate": 30}, 30.0),
+		"a price above the list's": ({**FIXED, "rate": 60}, 60.0),
+		"a margin": (
+			{"discount_percentage": 0, "margin_type": "Amount", "margin_rate_or_amount": 5},
+			54.9,
+		),
+		"a margin, then a share": (
+			{"discount_percentage": 50, "margin_type": "Percentage", "margin_rate_or_amount": 20},
+			29.94,
+		),
+		"one piece is enough": ({"min_qty": 1}, 44.91),
+		"from three pieces": ({"min_qty": 3}, 49.9),
+		"from an amount one piece reaches": ({"min_amt": 49.9}, 44.91),
+		"from an amount it does not reach": ({"min_amt": 50}, 49.9),
+		"up to an amount it passes": ({"max_amt": 49}, 49.9),
+		"any of several articles": ({"mixed_conditions": 1}, 44.91),
+		"two of several articles": ({"mixed_conditions": 1, "min_qty": 2}, 49.9),
+		"what was bought before counts": (
+			{"is_cumulative": 1, "min_qty": 2, "valid_from": today(), "valid_upto": today()},
+			49.9,
+		),
+		"not yet": ({"valid_from": add_days(today(), 1)}, 49.9),
+		"no longer": ({"valid_from": add_days(today(), -9), "valid_upto": add_days(today(), -1)}, 49.9),
+		"a condition the cart meets": ({"condition": "order_type == 'Shopping Cart'"}, 44.91),
+		"a condition it does not": ({"condition": "order_type == 'Maintenance'"}, 49.9),
+		"a code to type": ({"coupon_code_based": 1}, 49.9),
+		"a check at the till": ({"validate_applied_rule": 1}, 49.9),
+	}
 
 
 def choose_the_better(args, doc=None) -> list:
@@ -96,7 +101,23 @@ class ShownPriceCase(PromotionCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 		# The rules a site already has would say who reads what.
 		frappe.db.set_value("Pricing Rule", {"disable": 0}, "disable", 1)
+		self.sell_from_the_company()
 		self.refresh()
+
+	def sell_from_the_company(self):
+		"""The base takes the last warehouse written on the site, whosever it is: the order of a cart is refused from another
+		company's."""
+		settings = ("Commera Settings", "Commera Settings")
+		own = {
+			"company": get_store_company(),
+			"is_group": 0,
+			"disabled": 0,
+			"warehouse_type": ["is", "not set"],
+		}
+		self.warehouse = frappe.db.get_value("Warehouse", own)
+		self.addCleanup(frappe.clear_document_cache, *settings)
+		frappe.db.set_single_value(settings[0], "ecommerce_warehouse", self.warehouse)
+		frappe.clear_document_cache(*settings)
 
 	@contextmanager
 	def rule_on(self, item_codes=(), **values):
@@ -207,7 +228,7 @@ class TestShownPrices(ShownPriceCase):
 
 	def test_every_kind_of_rule_shows_what_the_cart_charges(self):
 		self.set_list_price(self.second_size, 49.9)
-		for says, (values, paid) in RULES.items():
+		for says, (values, paid) in get_rules().items():
 			with self.subTest(says), self.rule_on([self.second_size], **values):
 				self.assertEqual(self.pay(), paid)
 				self.assert_shown(paid, 49.9 if paid < 49.9 else None)
@@ -216,7 +237,7 @@ class TestShownPrices(ShownPriceCase):
 		# ERPNext finds a sale price after it has weighed the rules: an amount was compared with 0
 		self.sell_at(49.9, on_sale=True)
 		buyer = self.create_shopper()
-		for says, (values, paid) in RULES.items():
+		for says, (values, paid) in get_rules().items():
 			with self.subTest(says), self.rule_on([self.second_size], **values):
 				self.assertEqual(self.pay(), paid)
 				self.assert_shown(paid, 100)
