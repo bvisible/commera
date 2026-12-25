@@ -49278,3 +49278,17 @@ msgstr ""
 #: dashboard/src/components/neo/CloseShopDialog.vue:96
 msgid "The reminders of the carts and the “back in stock” alerts wait until the shop opens again."
 msgstr ""
+
+#: commera/commera_b2b/partner_api/merged_customers.py:21
+#, python-brace-format
+msgid "The key of {0} for the partner API is in use, and after the merge it would read the prices and the orders of {1}. Warn the person who uses it, suspend the access of {0}, then merge again."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/merged_customers.py:24
+msgid "A partner API key is in use"
+msgstr ""
+
+#: commera/commera_b2b/partner_api/merged_customers.py:32
+#, python-brace-format
+msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
+msgstr ""

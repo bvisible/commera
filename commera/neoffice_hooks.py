@@ -150,7 +150,10 @@ doc_events = {
 	): {"validate": "commera.commera_b2b.method_rules.validate_method_rules"},
 	# Its page is the shop's last contact (shop_contact.py): switched off, no kept page links it any more.
 	"Contact Us Settings": {"on_update": "commera.storefront_cache.bump_shop"},
-	"User": {"on_trash": "commera.analytics.carts.forget_user"},  # see ignore_links_on_delete
+	"User": {
+		"on_trash": "commera.analytics.carts.forget_user",  # see ignore_links_on_delete
+		"after_delete": "commera.commera_b2b.partner_api.merged_customers.forget_buyer",
+	},
 	# The Website Item is the source of the catalogue: its product follows it, and `published` ticked there puts the
 	# pages of its product online (follow.py).
 	"Website Item": {
@@ -210,7 +213,11 @@ doc_events = {
 	},
 	# What a reseller made goes with them, and two records merged keep one brand (reseller_catalogues/access.py)
 	"Customer": {
-		"before_rename": "commera.commera_b2b.reseller_catalogues.access.keep_one_of_each",
+		"before_rename": [
+			"commera.commera_b2b.partner_api.merged_customers.set_access_aside",  # first: it may refuse the merge
+			"commera.commera_b2b.reseller_catalogues.access.keep_one_of_each",
+		],
+		"after_rename": "commera.commera_b2b.partner_api.merged_customers.join_accesses",
 		"on_trash": "commera.commera_b2b.reseller_catalogues.access.forget_customer",
 	},
 	# A selling rule is a delivery option of the shop (shipping/rule_services.py).

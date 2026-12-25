@@ -44637,3 +44637,17 @@ msgstr "{0} : {1} demandées, {2} gardées ({3} disponibles)"
 #: dashboard/src/components/neo/NeoRequestList.vue
 msgid "No request matches that search"
 msgstr "Aucune demande ne correspond à cette recherche"
+
+#: commera/commera_b2b/partner_api/merged_customers.py:24
+msgid "A partner API key is in use"
+msgstr "Une clé d'API partenaires est en service"
+
+#: commera/commera_b2b/partner_api/merged_customers.py:21
+#, python-brace-format
+msgid "The key of {0} for the partner API is in use, and after the merge it would read the prices and the orders of {1}. Warn the person who uses it, suspend the access of {0}, then merge again."
+msgstr "La clé de {0} pour l'API partenaires est en service, et après la fusion elle lirait les prix et les commandes de {1}. Prévenez la personne qui l'utilise, suspendez l'accès de {0}, puis fusionnez à nouveau."
+
+#: commera/commera_b2b/partner_api/merged_customers.py:32
+#, python-brace-format
+msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
+msgstr "{0} et {1} avaient chacun un accès à l'API partenaires : l'accès de {1} reste tel quel."
