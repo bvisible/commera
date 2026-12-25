@@ -239,7 +239,7 @@
 		"commera/shop_themes/doctype/theme_layout/theme_layout.py": 2,
 		"commera/shop_themes/jinja_helpers.py": 8,
 		"commera/shop_themes/listing.py": 15,
-		"commera/shop_themes/orders_view.py": 216,
+		"commera/shop_themes/orders_view.py": 27,
 		"commera/shop_themes/sections.py": 35,
 		"commera/shop_themes/storefront_header.py": 7,
 		"commera/shop_themes/theme_css.py": 2,
