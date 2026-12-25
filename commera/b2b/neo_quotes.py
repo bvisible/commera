@@ -173,6 +173,12 @@ def set_request_values(quotation):
 		row.update(dict.fromkeys(("price_list_rate", "rate", "discount_percentage", "discount_amount"), 0))
 
 
+def lost_its_price(item) -> bool:
+	"""ERPNext left no rate on the line. Not one whose whole price a rule takes off: there is nothing to pay."""
+	taken_off = flt(item.discount_percentage) or flt(item.discount_amount)
+	return flt(item.price_list_rate) > 0 and flt(item.rate) <= 0 and not taken_off
+
+
 # A visitor's cart is known by their browser's key, which the request itself does not keep.
 def clear_requested_cart(lines, user: str, quotation=None):
 	browser = get_guest_cart_key() if is_guest() else None
