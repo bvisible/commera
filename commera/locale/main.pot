@@ -2106,6 +2106,10 @@ msgstr ""
 msgid "All categories"
 msgstr ""
 
+#: dashboard/src/components/CategoryPicker.vue:115
+msgid "all categories"
+msgstr ""
+
 #: dashboard/src/components/settings/markets/MarketList.vue:17
 msgid "All countries"
 msgstr ""

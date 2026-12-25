@@ -22163,6 +22163,10 @@ msgstr "Categorie"
 msgid "All categories"
 msgstr "Tutte le categorie"
 
+#: dashboard/src/components/CategoryPicker.vue:115
+msgid "all categories"
+msgstr "tutte le categorie"
+
 #: commera/webshop_catalog/migration.py
 msgid "{0} (collection)"
 msgstr "{0} (collezione)"
