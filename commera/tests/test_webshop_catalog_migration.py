@@ -24,7 +24,7 @@ from commera.tests import webshop_stand_ins
 from commera.tests.shop_sheet_support import read
 from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
 from commera.tests.test_webshop_preflight import PreflightTestCase
-from commera.webshop_catalog import migration, payment_methods, shop_sheet
+from commera.webshop_catalog import migration, payment_methods, shop_sheet, takeover
 from commera.webshop_catalog.fields import install_fields
 
 EMPTY_EDITOR = '<div class="ql-editor read-mode"><p><br></p></div>'
@@ -238,6 +238,7 @@ class TestSettings(MigrationCase):
 				frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
 				frappe.db.set_single_value("Commera Settings", rule, 0)
 				frappe.db.set_single_value("Webshop Settings", closed, 1)
+				migration.save_journal({})
 
 				self.run_migration("settings")
 
@@ -465,6 +466,7 @@ class TestSettings(MigrationCase):
 		webshop = frappe.get_doc("Webshop Settings")
 		webshop.search_supplier_references = 1
 		webshop.save()
+		migration.save_journal({})
 		self.run_migration("settings")
 
 		self.assertTrue(self.get_setting("search_supplier_references"))
@@ -476,6 +478,128 @@ class TestSettings(MigrationCase):
 
 		self.assertEqual(self.get_setting("sale_price_list"), self.default_price_list)
 		self.assertNotIn("sale_price_list", report["settings"]["set"])
+
+	def get_choices(self):
+		"""What the shop's settings say, without the journal of the takeover and the date of the last save."""
+		kept = (migration.JOURNAL_FIELD, "modified", "modified_by")
+		settings = frappe.db.get_singles_dict("Commera Settings")
+		return {name: value for name, value in settings.items() if value and name not in kept}
+
+	def test_a_second_run_keeps_every_choice_the_merchant_made_since(self):
+		frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
+		webshop = frappe.get_doc("Webshop Settings")
+		old = {
+			"login_required_to_view_products": 1,
+			"maintenance_webshop": 1,
+			"promise_note": "ZZ old promise",
+			"search_supplier_references": 1,
+			"enable_infinite_scroll": 1,
+			"products_per_page": 48,
+			"enable_guest_cart": 0,
+		}
+		webshop.update({name: value for name, value in old.items() if webshop.meta.has_field(name)})
+		webshop.append("trust_items", {"label": "ZZ old trust", "icon": "Check"})
+		webshop.save()
+		self.run_migration("settings")
+		journal = migration.get_journal()
+		copied = [name for name in journal["settings"] if name != "allow_guest_checkout"]
+		self.assertIn("storefront_published", copied)
+		self.assertIn("custom_promise_note", copied)
+
+		# Since, the merchant closed the shop, ended the maintenance and emptied the rest.
+		for fieldname in copied:
+			frappe.db.set_single_value("Commera Settings", fieldname, None)
+		frappe.db.set_single_value("Commera Settings", "products_per_page", "24")
+		frappe.db.set_single_value("Commera Settings", "allow_guest_checkout", 1)
+		frappe.db.delete("Commera Trust Item", {"parent": "Commera Settings"})
+		before = self.get_choices()
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(report["settings"]["set"], {})
+		self.assertEqual(self.get_choices(), before)
+		self.assertFalse(self.count("Commera Trust Item", parent="Commera Settings"))
+
+	def test_a_card_price_the_merchant_changed_is_the_one_the_next_run_leaves(self):
+		card = self.give_the_old_shop_a_gift_card()
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 0)
+		self.run_migration("settings")
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 50)
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 80)
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 80)
+		self.assertNotIn("gift_card_price", report["settings"]["set"])
+
+	def test_after_a_run_that_left_no_trace_only_the_price_of_the_card_is_mended(self):
+		"""Taken over by the code of before: what is empty may be the merchant's wish, a card at zero never is."""
+		card = self.give_the_old_shop_a_gift_card()
+		self.run_migration("settings")
+		journal = migration.get_journal()
+		del journal["settings_seen"]
+		journal["settings"].pop("custom_promise_note", None)
+		migration.save_journal(journal)
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.promise_note = "ZZ old promise"
+		webshop.append("trust_items", {"label": "ZZ old trust", "icon": "Check"})
+		webshop.save()
+		frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 0)
+		before = self.get_choices()
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(report["settings"]["set"], {"gift_card_price": 50})
+		self.assertEqual(self.get_choices(), before)
+		self.assertFalse(self.count("Commera Trust Item", parent="Commera Settings"))
+		# And the run after it does no more.
+		self.assertNotIn("custom_promise_note", self.run_migration("settings")["settings"]["set"])
+
+	def test_what_the_old_shop_does_after_the_takeover_no_longer_reaches_commera(self):
+		self.addCleanup(frappe.db.set_default, guest_gates.PURCHASE_OFF, None)
+		frappe.db.set_single_value("Webshop Settings", "enabled", 1)
+		self.run_migration("settings")
+		before = self.get_choices()
+		webshop = frappe.get_doc("Webshop Settings")
+		for fieldname in ("maintenance_webshop", "login_required_to_view_products", "hide_price_for_guest"):
+			if webshop.meta.has_field(fieldname):
+				frappe.db.set_single_value("Webshop Settings", fieldname, 1)
+		frappe.db.set_single_value("Webshop Settings", "enabled", 0)
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(report["settings"]["set"], {})
+		self.assertEqual(self.get_choices(), before)
+		self.assertFalse(guest_gates.is_catalogue_everywhere())
+
+	def test_a_run_the_code_of_before_left_half_way_is_finished(self):
+		self.addCleanup(frappe.db.set_global, takeover.PROGRESS, takeover.get_progress())
+		frappe.db.set_global(takeover.PROGRESS, takeover.RUNNING)
+		migration.save_journal({"settings": {}})
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(report["settings"]["set"]["sale_price_list"], self.sale_price_list)
+
+	def test_the_products_undone_and_made_again_come_back_online(self):
+		self.run_migration("settings", "products", "publication")
+		migration.rollback(["products"])
+
+		self.run_migration("products", "publication")
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
+
+	def test_a_run_stopped_half_way_is_finished_by_the_next_one(self):
+		with patch.object(migration, "copy_page_size", side_effect=ValueError):
+			self.assertRaises(ValueError, self.run_migration, "settings")
+		frappe.db.set_single_value("Commera Settings", "sale_price_list", None)
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(report["settings"]["set"]["sale_price_list"], self.sale_price_list)
 
 	def test_rolling_back_restores_what_was_there(self):
 		frappe.db.set_single_value("Commera Settings", "ecommerce_warehouse", self.leaf)
