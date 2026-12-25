@@ -41279,7 +41279,7 @@ msgstr "Bild"
 
 #: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
 msgid "Pictures"
-msgstr ""
+msgstr "Bilder"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgctxt "Pictures of a catalogue"
@@ -44997,3 +44997,152 @@ msgstr "{0} hat noch keine Preisliste. Legen Sie ihr unter Einstellungen › Gro
 #: dashboard/src/components/neo/RefusedRequestsDrawer.vue
 msgid "A refused request opens no account. You can still accept it."
 msgstr "Eine abgelehnte Anfrage eröffnet kein Konto. Sie können sie trotzdem noch annehmen."
+
+#: commera/quick_order.py
+msgid "All to zero"
+msgstr "Alle auf null"
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "At most {0} lines per submission."
+msgstr "Höchstens {0} Zeilen pro Übermittlung."
+
+#: commera/webshop_catalog/fields.py
+msgid "Enable the Google Shopping Feed"
+msgstr "Google-Shopping-Feed aktivieren"
+
+#: commera/webshop_catalog/fields.py
+#: commera/webshop_catalog/fields.py
+msgid "Exclude from Google Shopping"
+msgstr "Von Google Shopping ausschliessen"
+
+#: commera/webshop_catalog/fields.py
+msgid "Feed Token"
+msgstr "Feed-Token"
+
+#: commera/quick_order.py
+msgid "Full screen"
+msgstr "Vollbild"
+
+#: commera/quick_order.py
+msgid "Gift cards do not go through the quick order."
+msgstr "Geschenkkarten werden nicht über die Schnellbestellung abgewickelt."
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Indicative total"
+msgstr "Richtsumme"
+
+#: dashboard/src/pages/Inventory.vue
+msgid "Low stock"
+msgstr "Geringer Lagerbestand"
+
+#: commera/multi_warehouse/procurement.py
+#, python-brace-format
+msgid "Material Request prepared: {0}"
+msgstr "Materialanforderung vorbereitet: {0}"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Minimum age"
+msgstr "Mindestalter"
+
+#: commera/quick_order.py
+msgid "No price for this item on your price list (price on request)."
+msgstr "Für diesen Artikel gibt es auf Ihrer Preisliste keinen Preis (Preis auf Anfrage)."
+
+#: commera/quick_order.py
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Not added:"
+msgstr "Nicht hinzugefügt:"
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "Out of stock: nothing available for {0}."
+msgstr "Nicht auf Lager: Für {0} ist nichts verfügbar."
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "Out of stock: {0} already in the cart, nothing more available."
+msgstr "Nicht auf Lager: {0} bereits im Warenkorb, nichts weiter verfügbar."
+
+#: commera/account_menu.py
+msgid "Quick order"
+msgstr "Schnellbestellung"
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Reference, name or barcode…"
+msgstr "Referenz, Name oder Barcode …"
+
+#: commera/webshop_catalog/fields.py
+msgid "Send Second-hand Units"
+msgstr "Occasionsexemplare senden"
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Send everything to the cart"
+msgstr "Alles in den Warenkorb legen"
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Sign in to use the quick order."
+msgstr "Melden Sie sich an, um die Schnellbestellung zu nutzen."
+
+#: commera/public/js/extends/item_online.js
+msgid "Sites"
+msgstr "Standorte"
+
+#: commera/multi_warehouse/procurement.py
+#, python-brace-format
+msgid "Supplier goods received ({0}): {1}"
+msgstr "Lieferantenware eingegangen ({0}): {1}"
+
+#: commera/multi_warehouse/procurement.py
+#, python-brace-format
+msgid "Supplier order prepared: {0} for {1}"
+msgstr "Lieferantenbestellung vorbereitet: {0} für {1}"
+
+#: commera/quick_order.py
+msgid "The lines are invalid."
+msgstr "Die Zeilen sind ungültig."
+
+#: commera/quick_order.py
+msgid "This item is not available in this shop."
+msgstr "Dieser Artikel ist in diesem Shop nicht erhältlich."
+
+#: commera/quick_order.py
+#: commera/quick_order.py
+msgid "This model is not available in this shop."
+msgstr "Dieses Modell ist in diesem Shop nicht erhältlich."
+
+#: dashboard/src/pages/Automations.vue
+msgid "Trigger"
+msgstr "Auslöser"
+
+#: commera/quick_order.py
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "View the cart"
+msgstr "Warenkorb anzeigen"
+
+#: dashboard/sharedWords.js
+msgid "Where"
+msgstr "Wo"
+
+#: commera/quick_order.py
+msgid "lines"
+msgstr "Zeilen"
+
+#: commera/quick_order.py
+msgid "pieces"
+msgstr "Stück"
+
+#: commera/multi_warehouse/sources.py
+#, python-brace-format
+msgid "{0} is not a configured warehouse source"
+msgstr "{0} ist keine konfigurierte Lagerquelle"
+
+#: dashboard/src/pages/QuoteDetail.vue
+#, python-brace-format
+msgid "{0} items"
+msgstr "{0} Artikel"
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "{0}: {1} asked, {2} kept ({3} available)"
+msgstr "{0}: {1} angefragt, {2} übernommen ({3} verfügbar)"

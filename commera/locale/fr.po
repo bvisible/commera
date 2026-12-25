@@ -38839,7 +38839,7 @@ msgstr "Image"
 
 #: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
 msgid "Pictures"
-msgstr ""
+msgstr "Photos"
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgctxt "Pictures of a catalogue"
@@ -42528,3 +42528,194 @@ msgstr "{0} n'a pas encore de liste de prix. Créez-en une dans Réglages › Gr
 #: dashboard/src/components/neo/RefusedRequestsDrawer.vue
 msgid "A refused request opens no account. You can still accept it."
 msgstr "Une demande refusée n'ouvre aucun compte. Vous pouvez toujours l'accepter."
+
+#: commera/quick_order.py
+msgid "All to zero"
+msgstr "Tout à zéro"
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "At most {0} lines per submission."
+msgstr "Au plus {0} lignes par envoi."
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "Calls Per Minute"
+msgstr "Appels par minute"
+
+#: commera/webshop_catalog/fields.py
+msgid "Enable the Google Shopping Feed"
+msgstr "Activer le flux Google Shopping"
+
+#: commera/webshop_catalog/fields.py
+#: commera/webshop_catalog/fields.py
+msgid "Exclude from Google Shopping"
+msgstr "Exclure de Google Shopping"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "Expected Volume"
+msgstr "Volume attendu"
+
+#: commera/webshop_catalog/fields.py
+msgid "Feed Token"
+msgstr "Jeton du flux"
+
+#: commera/quick_order.py
+msgid "Gift cards do not go through the quick order."
+msgstr "Les cartes cadeaux ne passent pas par la commande rapide."
+
+#: commera/webshop_catalog/fields.py
+msgid "Google Product Category"
+msgstr "Catégorie de produit Google"
+
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json
+msgid "Idempotency Key"
+msgstr "Clé d'idempotence"
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Indicative total"
+msgstr "Total indicatif"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+#: commera/commera_b2b/doctype/commera_partner_call/commera_partner_call.json
+msgid "Key Id"
+msgstr "Identifiant de la clé"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "Key Made On"
+msgstr "Clé créée le"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "Last Used On"
+msgstr "Dernière utilisation le"
+
+#: dashboard/src/pages/Inventory.vue
+msgid "Low stock"
+msgstr "Stock faible"
+
+#: commera/multi_warehouse/procurement.py
+#, python-brace-format
+msgid "Material Request prepared: {0}"
+msgstr "Demande de matériel préparée : {0}"
+
+#: commera/quick_order.py
+msgid "No price for this item on your price list (price on request)."
+msgstr "Pas de tarif pour cet article sur votre liste de prix (prix sur demande)."
+
+#: commera/quick_order.py
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Not added:"
+msgstr "Non ajoutées :"
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "Out of stock: nothing available for {0}."
+msgstr "Épuisé : rien de disponible pour {0}."
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "Out of stock: {0} already in the cart, nothing more available."
+msgstr "Épuisé : {0} déjà au panier, rien de plus disponible."
+
+#: commera/account_menu.py
+msgid "Quick order"
+msgstr "Commande rapide"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "Read The Catalogue"
+msgstr "Consulter le catalogue"
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Reference, name or barcode…"
+msgstr "Référence, nom ou code-barres…"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Revoke the key"
+msgstr "Révoquer la clé"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "Secret Hash"
+msgstr "Empreinte du secret"
+
+#: commera/webshop_catalog/fields.py
+msgid "Send Second-hand Units"
+msgstr "Envoyer les occasions"
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Send everything to the cart"
+msgstr "Tout envoyer au panier"
+
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "Sign in to use the quick order."
+msgstr "Connectez-vous pour utiliser la commande rapide."
+
+#: commera/multi_warehouse/procurement.py
+#, python-brace-format
+msgid "Supplier goods received ({0}): {1}"
+msgstr "Marchandise fournisseur reçue ({0}) : {1}"
+
+#: commera/multi_warehouse/procurement.py
+#, python-brace-format
+msgid "Supplier order prepared: {0} for {1}"
+msgstr "Commande fournisseur préparée : {0} pour {1}"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Suspend"
+msgstr "Suspendre"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "The Decision"
+msgstr "La décision"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "The Key"
+msgstr "La clé"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "The Request"
+msgstr "La demande"
+
+#: commera/quick_order.py
+msgid "The lines are invalid."
+msgstr "Les lignes sont invalides."
+
+#: commera/quick_order.py
+msgid "This item is not available in this shop."
+msgstr "Cet article n'est pas disponible sur cette boutique."
+
+#: commera/quick_order.py
+#: commera/quick_order.py
+msgid "This model is not available in this shop."
+msgstr "Ce modèle n'est pas disponible sur cette boutique."
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "To the hour."
+msgstr "À l'heure près."
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "Use Case"
+msgstr "Usage prévu"
+
+#: commera/quick_order.py
+#: commera/themes/commera_standard/pages/quick_order.html
+msgid "View the cart"
+msgstr "Voir le panier"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json
+msgid "What The Key May Do"
+msgstr "Ce que la clé peut faire"
+
+#: commera/quick_order.py
+msgid "pieces"
+msgstr "pièces"
+
+#: commera/multi_warehouse/sources.py
+#, python-brace-format
+msgid "{0} is not a configured warehouse source"
+msgstr "{0} n'est pas une source d'entrepôt configurée"
+
+#: commera/quick_order.py
+#, python-brace-format
+msgid "{0}: {1} asked, {2} kept ({3} available)"
+msgstr "{0} : {1} demandées, {2} gardées ({3} disponibles)"
