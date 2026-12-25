@@ -374,6 +374,15 @@ class TestAReturn(TogetherCase):
 		order, _note = self.assert_half_back(200)
 		self.assert_the_rest_back(order, 200)
 
+	def test_only_the_points_of_an_order_are_the_shops_to_give_back(self):
+		"""neoffice_theme gives back those of any other sale: the returns window would announce them twice."""
+		note = self.take_back(self.order(200))
+		self.assertTrue(returns.gives_the_points_back(note))
+		self.assertEqual([row["said"] for row in returns.tell_the_window(note)], ["100 points"])
+		frappe.db.set_value("Sales Invoice Item", {"parent": note.return_against}, "sales_order", None)
+		self.assertFalse(returns.gives_the_points_back(note))
+		self.assertEqual(returns.tell_the_window(note), [])
+
 	def test_the_points_come_back_with_our_hooks_first(self):
 		self.assert_back_after_a_cancelled_note("commera")
 

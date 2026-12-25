@@ -132,6 +132,9 @@ neoffice_locks_before_points = ["commera.commera_loyalty.returns.before_submit"]
 # neoffice_theme takes back the points a sale earned in the proportion of what comes back.
 neoffice_count_for_points = ["commera.commera_loyalty.earning.count_for_points"]
 
+# neoffice_theme gives back the points that paid any sale, but those of our orders, which their credit note gives back here.
+neoffice_points_given_back_elsewhere = ["commera.commera_loyalty.returns.gives_the_points_back"]
+
 # neoffice_theme counts the surcharges and the payment fee of a document before our own before_validate: the document
 # needs its share of its order's discount by then, not the whole of it.
 neoffice_share_copied_discount = ["commera.discounts.document_shares.share_copied_discount"]
