@@ -45321,10 +45321,7 @@ msgctxt "Unit of measure"
 msgid "pieces"
 msgstr "pezzi"
 
-# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
-# sigle
 #: commera/webshop_catalog/quantities.py
-#, fuzzy
 msgctxt "Unit of measure"
 msgid "set"
 msgstr "set"
@@ -45334,10 +45331,7 @@ msgctxt "Unit of measure"
 msgid "sets"
 msgstr "set"
 
-# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
-# sigle
 #: commera/webshop_catalog/quantities.py
-#, fuzzy
 msgctxt "Unit of measure"
 msgid "pack"
 msgstr "pack"

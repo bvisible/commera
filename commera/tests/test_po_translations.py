@@ -48,12 +48,16 @@ class TestPoCatalogs(IntegrationTestCase):
 
 	def test_no_translation_repeats_its_source(self):
 		# Frappe merges every app's dictionary: a word that repeats its source would erase another app's translation.
+		# Under a context of ours it erases none, and is needed: without it « 2 packs » takes the « pack » of another app.
 		for lang in PO_LANGUAGES:
 			with self.subTest(lang=lang):
 				repeated = [
 					key
 					for key, message in read_po_messages(lang).items()
-					if message.string and not message.fuzzy and message.string.strip() == message.id.strip()
+					if message.string
+					and not message.fuzzy
+					and not message.context
+					and message.string.strip() == message.id.strip()
 				]
 				self.assertEqual(repeated, [])
 
