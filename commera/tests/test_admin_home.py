@@ -11,8 +11,9 @@ from frappe.utils import getdate
 from commera.api.admin.home import get_home, get_store_preview
 from commera.api.admin.neo_orders import write_short_day
 from commera.api.admin.orders import get_overview
+from commera.api.admin.theme import build_editor_data
 from commera.builder_themes.pages import BUILDER_PLACEHOLDER_PREVIEW, is_builder_installed
-from commera.tests.shop_support import leave_shop, use_shop
+from commera.tests.shop_support import leave_shop, put_public_files, use_shop
 
 THEME = "Commera Standard"
 NOTHING = {"image": None, "image_dark": None}
@@ -34,10 +35,40 @@ class TestHomePreview(IntegrationTestCase):
 		self.assertEqual(get_store_preview(THEME), NOTHING | {"capture": THEME})
 
 	def test_a_theme_already_photographed_shows_its_picture(self):
+		put_public_files(self, "/files/light.webp", "/files/dark.webp")
 		self.set_captured("/files/light.webp", "/files/dark.webp")
 		self.assertEqual(
 			get_store_preview(THEME), {"image": "/files/light.webp", "image_dark": "/files/dark.webp"}
 		)
+
+	def test_a_picture_whose_file_is_gone_is_taken_again(self):
+		self.set_captured("/files/zz-gone.webp", "/files/zz-gone.webp")
+		self.assertEqual(get_store_preview(THEME), NOTHING | {"capture": THEME})
+
+	def test_a_dark_picture_whose_file_is_gone_leaves_the_light_one_in_its_place(self):
+		put_public_files(self, "/files/zz-light.webp")
+		self.set_captured("/files/zz-light.webp", "/files/zz-gone.webp")
+		self.assertEqual(
+			get_store_preview(THEME), {"image": "/files/zz-light.webp", "image_dark": "/files/zz-light.webp"}
+		)
+
+	def test_a_picture_that_is_no_file_of_the_site_is_not_looked_for(self):
+		for address in ("https://cdn.example.com/light.webp", "/assets/zz_app/light.webp"):
+			self.set_captured(address, None)
+			self.assertEqual(get_store_preview(THEME), {"image": address, "image_dark": address})
+
+	def test_the_list_of_the_themes_shows_what_a_theme_ships_when_its_own_picture_is_gone(self):
+		def listed():
+			themes = build_editor_data()["themes"]
+			return next((row.thumbnail, row.thumbnail_dark) for row in themes if row.name == THEME)
+
+		never_photographed = listed()
+		self.assertTrue(never_photographed[0])
+		self.set_captured("/files/zz-gone.webp", "/files/zz-gone.webp")
+		self.assertEqual(listed(), never_photographed)
+		put_public_files(self, "/files/zz-light.webp")
+		self.set_captured("/files/zz-light.webp", "/files/zz-gone.webp")
+		self.assertEqual(listed(), ("/files/zz-light.webp", None))
 
 	def test_without_a_theme_there_is_no_picture(self):
 		self.assertEqual(get_store_preview(None), NOTHING)

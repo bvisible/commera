@@ -1,6 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The request of one shop among several, as the Neoffice theme answers it from the domain (shop.py)."""
+"""The request of one shop among several, as the Neoffice theme answers it from the domain (shop.py), and the public files
+a screen looks for before it shows them."""
 
+import os
 from unittest.mock import patch
 
 import frappe
@@ -36,3 +38,13 @@ def leave_shop(test) -> None:
 	for attribute in ("website_profile", "website_profile_doc"):
 		test.addCleanup(setattr, frappe.local, attribute, getattr(frappe.local, attribute, None))
 		setattr(frappe.local, attribute, None)
+
+
+def put_public_files(test, *addresses: str | None) -> None:
+	"""A file behind each `/files/…` address until the test ends; one the site has already is left as it is."""
+	for address in filter(None, addresses):
+		path = frappe.get_site_path("public", address.lstrip("/"))
+		if not os.path.exists(path):
+			with open(path, "wb") as file:
+				file.write(b"RIFF")
+			test.addCleanup(os.remove, path)
