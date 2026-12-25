@@ -7,7 +7,7 @@ from commera import seo
 from commera.merchant_feed import GOOGLE_NAMESPACE, merchant_id
 from commera.merchant_feed_shop import ShopFeed as MerchantFeed
 from commera.sdk import catalog
-from commera.tests.shop_sheet_support import use_condition_fields
+from commera.tests.shop_sheet_support import mark, use_sheets
 from commera.tests.test_market_card_prices import CardPriceTestCase
 from commera.tests.test_webshop_storefront_pages import render_section
 
@@ -21,11 +21,11 @@ class TestCondition(CardPriceTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		use_condition_fields(cls)
+		use_sheets(cls)
 
 	def unit(self, label, condition):
 		name, item_codes = self.make_product(label, {"M": (80, 100), "L": (80, 100)})
-		frappe.db.set_value("Item", item_codes["M"], "item_condition", condition)
+		mark(item_codes["M"], condition)
 		return name, item_codes
 
 	def feed_conditions(self, item_codes):

@@ -78,3 +78,5 @@ commera.patches.fill_the_options_of_the_shops_pages
 commera.patches.close_a_shop_by_one_switch
 # What the former shop offered beside a product is among the ones its page proposes: a shop taken over before it was read
 commera.patches.propose_the_cross_offers_of_the_old_shop
+# New or used, the state of a unit and the new item it is a copy of: read on the Website Item, no longer on the Item
+commera.patches.move_the_condition_to_the_website_item

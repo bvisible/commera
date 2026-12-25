@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """What a test needs to say something of an item in the shop: its Website Item (webshop_catalog/shop_sheet.py), whose type
-stands in on a bench without the webshop; and the condition of a used unit, which the ERP keeps on the Item."""
+stands in on a bench without the webshop."""
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
@@ -29,7 +29,7 @@ def use_sheets(case) -> None:
 
 
 def use_condition_fields(case) -> None:
-	"""The fields of a used unit, on a bench whose ERP has none yet."""
+	"""The fields the webshop put on the Item, as a site that had it keeps them: Commera makes none and reads none."""
 	meta = frappe.get_meta("Item")
 	missing = [
 		{
@@ -53,6 +53,11 @@ def drop_condition_fields(made: list) -> None:
 	delete_custom_fields({"Item": made})
 	frappe.clear_cache(doctype="Item")
 	frappe.db.commit()
+
+
+def mark(item_code: str, condition: str | None, **state) -> None:
+	"""The state of this unit alone, as its Website Item says it."""
+	shop_sheet.write_item(item_code, {shop_sheet.CONDITION: condition, **state})
 
 
 def say(product: str, **said) -> None:

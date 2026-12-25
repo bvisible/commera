@@ -33,7 +33,6 @@ WRITTEN = {
 	"gst_hsn_code": "the tax code its invoices print",
 	"barcodes": "read at the till and in the warehouse",
 	"lead_time_days": "the time the ERP plans with",
-	"item_condition": "new or used is the object itself",
 	"safety_stock": "the level the stock is watched at",
 	"weight_per_unit": "read by the Shipping Rules",
 	"weight_uom": "read by the Shipping Rules",

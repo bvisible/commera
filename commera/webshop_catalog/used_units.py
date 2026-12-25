@@ -1,20 +1,20 @@
 # //// Neoffice — added file (no upstream equivalent)
 """What a product page says of a used unit: its state, its guarantee, the other units and the new one.
-A used unit is its own Item, tied to the new one by `condition_of_item`: the fields are the former webshop's."""
+A used unit is its own Item, whose Website Item names the new one in `condition_of_item`."""
 
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr, flt
+from frappe.utils import cint, create_batch, cstr, flt
 
+from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import shop_sheet
-from commera.webshop_catalog.condition import FEED_VALUES, FIELD
+from commera.webshop_catalog.condition import FIELD, select_used
 from commera.webshop_catalog.linked_items import get_codes_to_sell, read_linked_items
 from commera.webshop_catalog.sold_units import get_sold_items
 
 CHECKED, DEFECT = "Check Done", "Defect"
 # From the best to the worst, as the page lines them up.
 GRADES = ("Like New", "Very Good", "Good", "Fair")
-UNIT_FIELDS = ("condition_grade", "condition_of_item", "condition_details", "warranty_period")
 MOST_OTHERS = 6
 
 
@@ -50,11 +50,10 @@ def is_unique(variant: dict, settings) -> bool:
 
 
 def read_units(item_codes: list[str]) -> dict[str, frappe._dict]:
-	known = [name for name in UNIT_FIELDS if frappe.get_meta("Item").has_field(name)]
-	return {
-		row.name: row
-		for row in frappe.get_all("Item", filters={"name": ("in", item_codes)}, fields=["name", *known])
-	}
+	"""What its sheet says of each, and the guarantee the ERP keeps on the Item."""
+	said = shop_sheet.read_sizes(item_codes, shop_sheet.CONDITION_FIELDS)
+	rows = frappe.get_all("Item", filters={"name": ("in", item_codes)}, fields=["name", "warranty_period"])
+	return {row.name: frappe._dict(said.get(row.name, {}), **row) for row in rows}
 
 
 def read_points(item_codes: list[str]) -> dict[str, list]:
@@ -130,18 +129,14 @@ def get_units_by_model() -> dict[str, list[str]]:
 
 
 def read_units_by_model() -> dict[str, list[str]]:
-	meta = frappe.get_meta("Item")
-	if not (meta.has_field(FIELD) and meta.has_field("condition_of_item")):
+	if not (shop_sheet.has_field(FIELD) and shop_sheet.has_field("condition_of_item")):
 		return {}
+	models = {code: model for code, model in select_used("condition_of_item").run() if model}
 	units = {}
-	for row in frappe.get_all(
-		"Item",
-		filters={FIELD: ("in", list(FEED_VALUES)), "condition_of_item": ("is", "set"), "disabled": 0},
-		fields=["name", "condition_of_item"],
-		order_by="name asc",
-	):
-		units.setdefault(row.condition_of_item, []).append(row.name)
-	return units
+	for chunk in create_batch(list(models), IN_CLAUSE_CHUNK_SIZE):
+		for code in frappe.get_all("Item", filters={"name": ("in", chunk), "disabled": 0}, pluck="name"):
+			units.setdefault(models[code], []).append(code)
+	return {model: sorted(codes) for model, codes in units.items()}
 
 
 def get_other_units(item_code: str, units: list[str], prices_hidden: bool) -> list[dict]:

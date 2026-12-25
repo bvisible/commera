@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The shop's second-hand products: the "Second-hand" filter of the list and the /occasions page.
-A unit is second-hand when its Item says Second-hand or Refurbished (see condition.py)."""
+A unit is second-hand when its Website Item says Second-hand or Refurbished (see condition.py)."""
 
 import frappe
 from frappe.query_builder import DocType
@@ -20,14 +20,13 @@ def is_asked(filters) -> bool:
 
 def variant_is_used(variant):
 	"""The criterion on `Style Attribute Variant`: one of its sizes, or its Item, is second-hand.
-	A site whose Item has no condition field holds no second-hand unit."""
+	A site without Website Items holds no second-hand unit."""
 	# condition.py imports commera.utils, which imports this module: read it when needed.
-	from commera.webshop_catalog.condition import FEED_VALUES, FIELD
+	from commera.webshop_catalog import condition, shop_sheet
 
-	if not frappe.get_meta("Item").has_field(FIELD):
+	if not shop_sheet.has_field(condition.FIELD):
 		return variant.name.isin([""])
-	item, size = DocType("Item"), DocType("Color Size Item")
-	used_items = frappe.qb.from_(item).select(item.name).where(item[FIELD].isin(list(FEED_VALUES)))
+	size, used_items = DocType("Color Size Item"), condition.select_used()
 	of_sizes = (
 		frappe.qb.from_(size)
 		.select(size.parent)
