@@ -96,7 +96,8 @@ class TestAnAppInstalledBeforeTheTheme(PageCase):
 		self.addCleanup(self.forget_the_request)
 		conf = frappe.local.conf
 		self.addCleanup(setattr, frappe.local, "conf", conf)
-		self.conf = frappe._dict(conf, host_name=f"https://{self.MAIN}")
+		# A site that is served, as a client's: without this Frappe adds the port of its development server to every link.
+		self.conf = frappe._dict(conf, host_name=f"https://{self.MAIN}", restart_supervisor_on_update=1)
 		flags = frappe.flags.get("enable_storefront_cache_in_test")
 		self.addCleanup(setattr, frappe.flags, "enable_storefront_cache_in_test", flags)
 		frappe.flags.enable_storefront_cache_in_test = True
