@@ -216,6 +216,8 @@ def get_credited_entries(invoices: list[str]) -> list:
 			"invoice": ["in", invoices],
 			"redeem_against": ["is", "not set"],
 			"loyalty_points": [">", 0],
+			# At zero everything came back, and only points already used are left
+			"purchase_amount": [">", 0],
 		},
 		fields=["name", "loyalty_points", "purchase_amount", "creation"],
 		order_by="creation desc",
@@ -320,20 +322,29 @@ def get_moves(customer: str, program) -> list[dict]:
 			"posting_date": ["<=", today()],
 			"loyalty_points": ["!=", 0],  # a gift card earns none, and ERPNext writes its entry all the same
 		},
-		fields=["posting_date", "loyalty_points", "invoice_type", "invoice", "expiry_date", "redeem_against"],
+		fields=[
+			"posting_date",
+			"loyalty_points",
+			"purchase_amount",
+			"invoice_type",
+			"invoice",
+			"expiry_date",
+			"redeem_against",
+		],
 		order_by="creation desc, name desc",
 		limit=MOST_MOVES,
 	)
 	orders = get_orders_of(
 		{entry.invoice for entry in entries if entry.invoice and entry.invoice_type == "Sales Invoice"}
 	)
+	returned = get_returned(entries)
 	moves, spent_on = [], {}
 	for entry in entries:
 		if entry.redeem_against and entry.invoice in spent_on:
 			spent_on[entry.invoice]["points"] += entry.loyalty_points
 			continue
 		move = {
-			"label": get_move_label(entry, orders.get(entry.invoice)),
+			"label": get_move_label(entry, orders.get(entry.invoice), entry.invoice in returned),
 			"date": date(entry.posting_date),
 			"points": entry.loyalty_points,
 			"expired": entry.loyalty_points > 0 and getdate(entry.expiry_date) < getdate(today()),
@@ -349,14 +360,29 @@ def get_moves(customer: str, program) -> list[dict]:
 	return moves
 
 
-def get_move_label(entry, order: str | None) -> str:
+def get_returned(entries: list) -> set[str]:
+	"""The purchases that came back whole, their points already used: those stay among the moves, fewer each time the next ones
+	make up for them (neoffice_theme, loyalty/sales.py)."""
+	emptied = [
+		entry.invoice
+		for entry in entries
+		if entry.invoice and entry.loyalty_points > 0 and flt(entry.purchase_amount) <= 0
+	]
+	if not emptied:
+		return set()
+	filters = {"return_against": ["in", emptied], "is_return": 1, "docstatus": 1}
+	return set(frappe.get_all("Sales Invoice", filters=filters, pluck="return_against"))
+
+
+def get_move_label(entry, order: str | None, returned: bool = False) -> str:
 	if entry.invoice_type == HOLD_TYPE:
 		return _("Held for order {0}").format(entry.invoice)
 	if not entry.invoice or entry.invoice_type not in INVOICES:
 		return _("Adjustment")
 	if entry.redeem_against:
 		return _("Used on {0}").format(order or entry.invoice)
-	return _("Order {0}").format(order) if order else _("Purchase {0}").format(entry.invoice)
+	label = _("Order {0}").format(order) if order else _("Purchase {0}").format(entry.invoice)
+	return _("{0}: items returned, points already used").format(label) if returned else label
 
 
 def get_orders_of(invoices: set[str]) -> dict[str, str]:

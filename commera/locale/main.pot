@@ -49513,3 +49513,8 @@ msgstr ""
 #, python-brace-format
 msgid "{0} may already have given it back: reconcile it in ERPNext."
 msgstr ""
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "{0}: items returned, points already used"
+msgstr ""
