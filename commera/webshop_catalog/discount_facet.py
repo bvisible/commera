@@ -10,6 +10,7 @@ from frappe.utils import cint, flt
 from commera import guest_gates, shop
 from commera.storefront_cache import get_epoch_cached, get_or_compute
 from commera.webshop_catalog.facet_cache import cached_facet
+from commera.webshop_catalog.shown_prices import get_cache_part
 
 KEY = "min_discount"
 # The shares a shopper can ask for; any other number written in an address is no tranche.
@@ -23,6 +24,18 @@ def asked_percent(filters) -> int:
 	"""The tranche the list is narrowed to, 0 when it is not."""
 	value = cint((filters or {}).get(KEY))
 	return value if value in TRANCHES else 0
+
+
+def narrow(query, card, filters):
+	"""The pages of the tranche asked: the price cut their card shows, or a Pricing Rule that takes off as much for one
+	piece."""
+	from commera.card_prices import card_discount_percent
+	from commera.webshop_catalog import promotion
+
+	if not (tranche := asked_percent(filters)):
+		return query
+	promoted = promotion.variant_is_promoted(DocType("Style Attribute Variant"), at_least=tranche)
+	return query.where((card_discount_percent(card) >= tranche) | promoted)
 
 
 def get_label(percent) -> str:
@@ -57,7 +70,12 @@ def read_card_prices(sale_price_list: str | None, compare_at_price_list: str | N
 
 	return get_epoch_cached(
 		"card_price_summary",
-		(sale_price_list or "", compare_at_price_list or "", shop.get_cache_suffix()),
+		(
+			sale_price_list or "",
+			compare_at_price_list or "",
+			shop.get_cache_suffix(),
+			get_cache_part(),
+		),
 		("catalog", "prices"),
 		compute,
 		ttl=CACHE_SECONDS,

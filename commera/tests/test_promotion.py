@@ -12,6 +12,7 @@ from frappe.utils import add_days, today
 
 from commera import sdk, utils
 from commera.builder_themes.cards import get_card as get_builder_card
+from commera.localization.market_prices import MarketPrices
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.storefront_cache import bump_epochs
@@ -129,16 +130,23 @@ class TestPromotionRules(PromotionCase):
 
 		self.assertEqual(self.get_marks()[self.second.name], {"min_qty": 0})
 
+	def make_rank(self, tree) -> str:
+		"""A group or a territory a visitor is not in: they get the rules of the one a new customer joins."""
+		field = f"{frappe.scrub(tree)}_name"
+		return (
+			frappe.get_doc({"doctype": tree, field: f"ZZ {self.suffix}"}).insert(ignore_permissions=True).name
+		)
+
 	def test_a_rule_that_waits_for_a_customer_or_a_cart_does_not_count(self):
 		# ERPNext empties a customer field on save unless `applicable_for` names it.
 		conditions = {
 			"customer group": {
 				"applicable_for": "Customer Group",
-				"customer_group": frappe.db.get_value("Customer Group", {}, "name"),
+				"customer_group": self.make_rank("Customer Group"),
 			},
 			"territory": {
 				"applicable_for": "Territory",
-				"territory": frappe.db.get_value("Territory", {}, "name"),
+				"territory": self.make_rank("Territory"),
 			},
 			"cart amount": {"min_amt": 100},
 			"price list": {"for_price_list": self.default_price_list},
@@ -153,11 +161,15 @@ class TestPromotionRules(PromotionCase):
 				self.assertIsNone(self.get_marks()[self.second.name])
 				self.drop_rule(rule)
 
-	def test_a_rule_for_another_currency_or_a_warehouse_does_not_count(self):
-		other_currency = frappe.db.get_value("Currency", {"name": ("!=", erpnext.get_default_currency())})
+	def get_other(self, doctype, name, **filters):
+		return frappe.db.get_value(doctype, {"name": ("!=", name or ""), **filters})
+
+	def test_a_price_in_another_currency_or_a_rule_for_another_warehouse_does_not_count(self):
+		own = frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
+		currency = self.get_other("Currency", erpnext.get_default_currency())
 		conditions = {
-			"currency": {"currency": other_currency},
-			"warehouse": {"warehouse": frappe.db.get_value("Warehouse", {"is_group": 0})},
+			"currency": {"currency": currency, "rate_or_discount": "Rate", "rate": 5},
+			"warehouse": {"warehouse": self.get_other("Warehouse", own, is_group=0)},
 		}
 		for name, values in conditions.items():
 			with self.subTest(name):
@@ -166,6 +178,16 @@ class TestPromotionRules(PromotionCase):
 
 				self.assertEqual(self.get_on_sale(), set())
 				self.drop_rule(rule)
+
+	def test_a_share_counts_whatever_the_currency_of_its_rule_as_in_the_cart(self):
+		# ERPNext compares the currency of a rule for a price or an amount added, never for a share taken off.
+		self.make_rule(
+			[self.second_size], currency=self.get_other("Currency", erpnext.get_default_currency())
+		)
+
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+		rates, _compare_at = MarketPrices.current().get_shown_rates([self.second_size])
+		self.assertEqual(rates, {self.second_size: 9})
 
 	def test_a_rule_for_another_company_does_not_count_and_one_for_the_shop_company_does(self):
 		company = utils.get_store_company()
@@ -215,22 +237,27 @@ class TestPromotionRules(PromotionCase):
 
 		self.assertEqual({card["id"] for card in page["products"]}, {self.second.name})
 
-	def test_a_list_read_asks_for_the_pricing_rules_once_whatever_the_number_of_cards(self):
-		self.make_rule([self.second_size])
+	def test_a_list_read_asks_for_the_pricing_rules_as_often_whatever_the_number_of_cards(self):
 		read = frappe.db.sql
-		rule_queries = []
 
-		def spy(query, *args, **kwargs):
-			if "`tabPricing Rule`" in str(query):
-				rule_queries.append(query)
-			return read(query, *args, **kwargs)
+		def count(item_codes):
+			rule, rule_queries = self.make_rule(item_codes), []
 
-		with patch.object(frappe.db, "sql", spy):
-			cards = self.get_marks()
+			def spy(query, *args, **kwargs):
+				if "`tabPricing Rule`" in str(query):
+					rule_queries.append(query)
+				return read(query, *args, **kwargs)
 
-		# In a whole run the list also holds what other tests published: more cards, still one read.
-		self.assertLessEqual({self.variant.name, self.second.name}, set(cards))
-		self.assertEqual(len(rule_queries), 1)
+			with patch.object(frappe.db, "sql", spy):
+				cards = self.get_marks()
+
+			# In a whole run the list also holds what other tests published: more cards, still as many reads.
+			self.assertLessEqual({self.variant.name, self.second.name}, set(cards))
+			self.drop_rule(rule)
+			return len(rule_queries)
+
+		# ERPNext is asked once what a rule gives to the items it finds the same way (shown_prices.py).
+		self.assertEqual(count([self.second_size]), count([self.second_size, *self.size_item_codes]))
 
 	def test_a_rule_switched_off_in_the_same_request_is_gone_at_the_next_read(self):
 		rule = self.make_rule([self.second_size])
@@ -256,12 +283,12 @@ class TestPromotionBadge(PromotionCase):
 		cards = catalog.list_products(page_size=48)["products"]
 		return next(card for card in cards if card["id"] == page.name)
 
-	def test_the_card_of_a_promoted_product_says_it_is_on_sale(self):
+	def test_the_card_of_a_promoted_product_says_what_it_saves(self):
 		self.make_rule([self.second_size])
 
 		html = render_card(self.get_card(self.second))
 
-		self.assertIn("On sale", html)
+		self.assertIn("\u221210%", html)
 		self.assertNotIn("pieces", html)
 
 	def test_the_card_of_a_quantity_break_says_from_how_many_pieces(self):
@@ -272,7 +299,10 @@ class TestPromotionBadge(PromotionCase):
 	def test_the_card_of_a_product_with_no_rule_says_nothing(self):
 		self.make_rule([self.second_size])
 
-		self.assertNotIn("On sale", render_card(self.get_card(self.variant)))
+		html = render_card(self.get_card(self.variant))
+
+		self.assertNotIn("On sale", html)
+		self.assertNotIn("\u221210%", html)
 
 
 class TestPromotionPillTranslation(unittest.TestCase):

@@ -91,7 +91,7 @@ class Pricing:
 
 	def read(self, codes: list[str]) -> dict[str, tuple[Decimal | None, float]]:
 		"""{item: (what the reseller pays without VAT, its VAT)}; None for one no list of theirs prices."""
-		sale, compare_at = self.lists.get_base_rates(codes)
+		sale, compare_at = self.lists.get_shown_rates(codes)
 		rates = get_vat_rates(codes, self.company)
 		found = {}
 		for code in codes:

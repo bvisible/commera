@@ -903,7 +903,7 @@ def get_pickup_place(sales_order) -> dict | None:
 
 def get_back_in_stock_context(item_code: str, style_attribute_variant) -> dict:
 	prices = MarketPrices.of(None)
-	sale, compare_at = prices.get_base_rates([item_code])
+	sale, compare_at = prices.get_shown_rates([item_code])  # //// Neoffice — see shown_prices.py
 	price = prices.price(sale.get(item_code), compare_at.get(item_code))
 	image = get_item_images([item_code]).get(item_code)
 	return {

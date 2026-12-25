@@ -215,7 +215,7 @@ class ProductBatch:
 		self.prices = prices
 		self.sizes = sizes_for_variants(names)
 		item_codes = [size["item_code"] for sizes in self.sizes.values() for size in sizes]
-		self.sale_rates, self.compare_at_rates = prices.get_base_rates(item_codes)
+		self.sale_rates, self.compare_at_rates = prices.get_shown_rates(item_codes)  # //// Neoffice
 		self.stock = get_available_stocks(item_codes, warehouse)
 		self.gtins = get_gtins(item_codes)
 		self.items = get_item_rows({product.item_style for product in products} | set(item_codes))

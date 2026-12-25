@@ -400,9 +400,11 @@ def submit_quote_request(
 		# //// Neoffice — every other line is priced here (validate_quotable_lines above).
 		neo_quotes.price_request_lines(quotation, prices, on_request)
 		quotation.flags.ignore_permissions = True
-		quotation.run_method("set_missing_values")
+		neo_quotes.set_request_values(quotation)  # //// Neoffice — at the prices of the page
 		for item in quotation.items:
-			if flt(item.price_list_rate) > 0 and flt(item.rate) <= 0:
+			# //// Neoffice — a rule of the ERP may leave nothing to pay
+			taken_off = flt(item.discount_percentage) or flt(item.discount_amount)
+			if flt(item.price_list_rate) > 0 and flt(item.rate) <= 0 and not taken_off:
 				item.rate = flt(item.price_list_rate)
 		validate_store_gst_address(quotation)
 		apply_quote_taxes(quotation)

@@ -2,10 +2,17 @@
 """The index holds the whole catalogue at each market's public prices. It knows neither the shops that sell a part of it, nor
 a buyer's own prices, nor the codes, nor the stock, the tags, the condition, the Pricing Rules and the merchant's own filters."""
 
-from commera import shop
+from commera import guest_gates, neo_utils, shop
 from commera.localization.market_prices import MarketPrices
 from commera.search.references import referenced_products
-from commera.webshop_catalog import custom_facets, occasions, promotion, stock_filter, tag_facet
+from commera.webshop_catalog import (
+	custom_facets,
+	occasions,
+	promotion,
+	shown_prices,
+	stock_filter,
+	tag_facet,
+)
 
 FILTERS_OF_THE_LIST = (stock_filter, tag_facet, occasions, promotion, custom_facets)
 
@@ -22,7 +29,7 @@ def index_can_list(term: str) -> bool:
 
 def suggest(names: list[str]) -> list[dict]:
 	"""The cards of the suggested products `names`, in that order, at the prices of the buyer who types."""
-	if MarketPrices.current().personal:
+	if MarketPrices.current().personal or shown_prices.are_changed():
 		from commera.loyalty.recommendations import get_cards_in_order
 
 		return get_cards_in_order(names) if names else []
@@ -33,4 +40,21 @@ def suggest(names: list[str]) -> list[dict]:
 
 def asks_for_the_list(filters: dict | None) -> bool:
 	"""Whether one of `filters` can only be read in the database."""
-	return any(asked.is_asked(filters) for asked in FILTERS_OF_THE_LIST)
+	return neo_utils.FOUND in (filters or {}) or any(asked.is_asked(filters) for asked in FILTERS_OF_THE_LIST)
+
+
+def match_first(filters: dict | None, sort: str) -> tuple[dict | None, str]:
+	"""(`filters` with the pages the index finds for the text, `sort`). A list sorted or bounded by price comes from the database where
+	a rule of the ERP changes a price, and the words typed must still match as the index reads them, mistyped ones too."""
+	from commera.search import query
+
+	if not (filters and filters.get("search")) or asks_for_the_list(filters):
+		return filters, sort
+	priced = sort in guest_gates.PRICE_SORTS or any(filters.get(key) for key in guest_gates.PRICE_FILTERS)
+	if not (priced and shown_prices.are_changed()):
+		return filters, sort
+	found = query.get_matched_products({"search": filters["search"]})
+	# As many as the index gives: there may be more, so the words are looked for in the database.
+	if found is None or len(found) >= query.MAX_MATCHED_PRODUCTS:
+		return filters, sort
+	return {**filters, neo_utils.FOUND: found}, sort

@@ -52,7 +52,7 @@ class PublicPricing:
 		self.with_vat = are_prices_tax_inclusive(get_store_company())
 
 	def read(self, codes):
-		sale, compare_at = self.lists.get_base_rates(codes)
+		sale, compare_at = self.lists.get_shown_rates(codes)
 		found = {code: self.lists.price(sale.get(code), compare_at.get(code)) for code in codes}
 		return {code: (Decimal(str(price)) if price else None, 0) for code, price in found.items()}
 

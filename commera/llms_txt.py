@@ -12,6 +12,7 @@ from commera.base_prices import memoize_public_rates
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import translate_pages
 from commera.localization.formatter import get_fraction_precision
 from commera.localization.languages import Language
+from commera.localization.market_prices import MarketPrices  # //// Neoffice — see cache_key
 from commera.localization.markets import Market, StorefrontMarkets
 from commera.localization.urls import url as localized_url
 from commera.markdown_pages.pages import inline_text
@@ -165,7 +166,7 @@ class LlmsTxt:
 
 def cache_key() -> tuple[str]:
 	"""Every link is absolute, so a site served on two hosts caches a file per host."""
-	return (get_url().rstrip("/"),)
+	return get_url().rstrip("/"), MarketPrices.current().cache_key  # //// Neoffice — a buyer's own prices
 
 
 def join_sections(*sections: str) -> str:

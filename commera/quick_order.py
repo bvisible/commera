@@ -326,7 +326,7 @@ PAGE_CONFIGURATOR = "Style Attribute Configurator"
 
 def get_rates(item_codes: list, prices: MarketPrices) -> dict:
 	"""{item code: (price, struck price)} as the cart charges this buyer: None where no list prices the item."""
-	sale, compare_at = prices.get_base_rates(item_codes)
+	sale, compare_at = prices.get_shown_rates(item_codes)
 	rates = {}
 	for code in item_codes:
 		price = prices.price(sale.get(code), compare_at.get(code))
