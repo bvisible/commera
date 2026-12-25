@@ -90,6 +90,13 @@ class WebCart(PaidOrder):
 		for item, answer in answers:
 			super().apply_pricing_rule_on_items(item, answer)
 
+	def flag_zero_rates_entered(self):
+		"""ERPNext keeps a rate of 0 typed with no discount. Nobody types one in a cart: 0 is a line not weighed yet."""
+		super().flag_zero_rates_entered()
+		if self.get(MARKET_FIELD) and self.is_weighed():
+			for item in self.items:
+				item.flags.keep_zero_rate = False
+
 	def apply_pricing_rule_on_items(self, item, answer):
 		if not self.get(MARKET_FIELD):
 			return super().apply_pricing_rule_on_items(item, answer)
