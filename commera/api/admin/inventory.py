@@ -21,6 +21,8 @@ from commera.list_query import (
 	get_condition_values,
 	parse_list_conditions,
 )
+from commera.search.spellings import says  # //// Neoffice — names in every spelling
+from commera.stock_receipt import get_receive_costs, search_suppliers  # //// Neoffice — asked at this address
 from commera.utils import get_first_option_photos
 from commera.webshop_catalog.stock import (  # //// Neoffice — the store's warehouses
 	get_receiving_warehouse,
@@ -112,7 +114,7 @@ class InventoryQuery:
 		self.filters = [self.build_condition(*row) for row in conditions]
 		if search:
 			needle = f"%{cstr(search).casefold()}%"
-			self.filters.append(Lower(self.product).like(needle) | Lower(self.csi.item_code).like(needle))
+			self.filters.append(says(needle, Lower(self.product), Lower(self.csi.item_code)))  # //// Neoffice
 
 	def joins_items(self, availability: str | None) -> bool:
 		# //// Neoffice — restock reads the level
@@ -324,33 +326,7 @@ def book_stock_receipts(
 	return {"stock_entries": stock_entries}
 
 
-@frappe.whitelist()
-@frappe.read_only()
-def get_receive_costs(item_codes: list | str, supplier: str | None = None) -> dict:
-	"""//// Neoffice — added: what each item costs, for the Add stock window to start from."""
-	frappe.has_permission("Stock Entry", ptype="create", throw=True)
-	item_codes = [cstr(code) for code in frappe.parse_json(item_codes)]
-	warehouse = get_receiving_warehouse()
-	if not item_codes:
-		return {}
-	return stock_receipt.get_costs(item_codes, warehouse, from_supplier=bool(cstr(supplier).strip()))
-
-
-@frappe.whitelist()
-@frappe.read_only()
-def search_suppliers(search: str | None = None) -> list:
-	"""//// Neoffice — added: the ERP's suppliers, for a delivery received in the store."""
-	needle = f"%{cstr(search).strip()}%"
-	return frappe.get_list(
-		"Supplier",
-		filters={"disabled": 0},
-		or_filters={"name": ["like", needle], "supplier_name": ["like", needle]},
-		fields=["name as value", "supplier_name as label"],
-		order_by="supplier_name asc",
-		limit=20,
-	)
-
-
+# //// Neoffice — what a delivery costs and whose it is, asked at this address too, are in stock_receipt.py
 @frappe.whitelist(methods=["POST"])
 @retry_on_deadlock
 def set_stock(counts: list | str):
@@ -511,7 +487,7 @@ class MovementQuery:
 		self.filters = [self.build_condition(*row) for row in conditions]
 		if search:
 			needle = f"%{cstr(search).casefold()}%"
-			self.filters.append(Lower(self.sle.item_code).like(needle) | Lower(self.product).like(needle))
+			self.filters.append(says(needle, Lower(self.sle.item_code), Lower(self.product)))  # //// Neoffice
 
 	def base(self, tab: str = "all"):
 		sle, stock_entry = self.sle, self.stock_entry

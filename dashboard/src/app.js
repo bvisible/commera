@@ -4,7 +4,7 @@ import { router } from './router'
 import { chartFigure, symbolFor } from './data/format' //// Neoffice
 import { applyDocumentDirection } from './data/boot'
 import { __, translation } from './data/translation'
-import { loadNeofficeAccent } from './utils/neofficeChrome' //// Neoffice
+import { loadNeofficeTheme } from './utils/neofficeChrome' //// Neoffice
 import './data/dateLocale' //// Neoffice — relative and long dates in the user's language
 import { scrollFade } from './utils/scrollFade'
 import { installTelemetry } from './telemetry'
@@ -20,7 +20,7 @@ useColorScheme()
 document.documentElement.toggleAttribute('data-wide-currency', symbolFor().length > 2)
 
 //// Neoffice — neoffice_theme repaints frappe-ui's blue scale with the Neoffice signal, where it is installed.
-loadNeofficeAccent()
+loadNeofficeTheme()
 
 // The session's language/direction rides the boot payload (see data/boot.js)
 // rather than being guessed from the browser, same as the rest of the shell.

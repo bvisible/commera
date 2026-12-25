@@ -9,6 +9,7 @@ from frappe.utils.data import cint, cstr
 from commera import closure
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE, OPEN_STATUSES
 from commera.analytics import carts
+from commera.search.spellings import finder
 
 TAB = "carts"
 ALREADY_WRITTEN = ("Sent", "Scheduled")
@@ -18,8 +19,8 @@ def list_carts(search=None, start=0, page_length=20, website_profile: str | None
 	"""The answer of orders.get_orders on this tab, its counts aside."""
 	frappe.has_permission(carts.RECORD, ptype="read", throw=True)
 	rows = read_rows(carts.get_waiting(website_profile))
-	if words := cstr(search).strip().casefold():
-		rows = [row for row in rows if words in f"{row.buyer} {row.email}".casefold()]
+	found = finder(search)
+	rows = [row for row in rows if found(row.buyer, row.email)]
 	first = cint(start)
 	return {
 		"orders": [],

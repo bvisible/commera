@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt
 
+from commera.search.spellings import anywhere
 from commera.webshop_catalog.stock import get_receiving_warehouse
 
 
@@ -128,3 +129,30 @@ def get_costs(item_codes: list, warehouse: str, from_supplier: bool = False) -> 
 			if flt(row.rate) > 0:
 				costs.setdefault(row.item_code, flt(row.rate))
 	return costs
+
+
+# Both are asked at the address of the stock's screen (api/admin/inventory.py)
+@frappe.whitelist()
+@frappe.read_only()
+def get_receive_costs(item_codes: list | str, supplier: str | None = None) -> dict:
+	"""What each item costs, for the Add stock window to start from."""
+	frappe.has_permission("Stock Entry", ptype="create", throw=True)
+	item_codes = [cstr(code) for code in frappe.parse_json(item_codes)]
+	warehouse = get_receiving_warehouse()
+	if not item_codes:
+		return {}
+	return get_costs(item_codes, warehouse, from_supplier=bool(cstr(supplier).strip()))
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def search_suppliers(search: str | None = None) -> list:
+	"""The ERP's suppliers, for a delivery received in the store."""
+	return frappe.get_list(
+		"Supplier",
+		filters={"disabled": 0},
+		or_filters=anywhere("Supplier", cstr(search).strip(), ("name", "supplier_name")),
+		fields=["name as value", "supplier_name as label"],
+		order_by="supplier_name asc",
+		limit=20,
+	)

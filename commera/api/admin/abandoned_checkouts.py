@@ -15,6 +15,7 @@ from commera.automation.reference_flows import (
 	update_abandoned_checkout_flow_config,
 )
 from commera.notifications import seed_customer_emails, send_abandoned_checkout_email
+from commera.search.spellings import anywhere  # //// Neoffice — names in every spelling
 
 SETTINGS_DOCTYPE = "Commera Settings"
 
@@ -66,11 +67,8 @@ def get_abandoned_checkouts(
 		filters["status"] = cstr(status)
 	or_filters = None
 	if cleaned := cstr(search).strip():
-		or_filters = [
-			["email", "like", f"%{cleaned}%"],
-			["customer_name", "like", f"%{cleaned}%"],
-			["name", "like", f"%{cleaned}%"],
-		]
+		fields = ("email", "customer_name", "name")  # //// Neoffice — each in every spelling
+		or_filters = anywhere(ABANDONED_CHECKOUT_DOCTYPE, cleaned, fields)
 	rows = frappe.get_list(
 		ABANDONED_CHECKOUT_DOCTYPE,
 		filters=filters,

@@ -934,16 +934,7 @@ def list_admin_quotes(
 	tab_counts = {"requested": 0, "quoted": 0, "accepted": 0, "closed": 0}
 	rows = hydrate_quote_rows(docs)
 	if needle:
-		rows = [
-			row
-			for row in rows
-			if needle in row["name"].lower()
-			or needle in row["display_id"].lower()
-			or needle in row["customer_name"].lower()
-			or needle in row["company_name"].lower()
-			or needle in cstr(row.get("po_no")).lower()
-			or needle in cstr(row.get("contact")).lower()  # //// Neoffice
-		]
+		rows = neo_quotes.narrow(rows, needle)  # //// Neoffice — by the contact too, and in every spelling
 	rows = [row for row in rows if matches_quote_conditions(row, conditions)]
 	active = cstr(status).lower() or "all"
 	filtered = []

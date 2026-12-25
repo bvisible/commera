@@ -95,11 +95,7 @@ def search_choices(index: ItemGroupIndex, search_text: str) -> list[dict]:
 	terms = [key for key in (get_search_key(word) for word in search_text.split()) if key]
 	if not terms:
 		return []
-	matches = sorted(
-		(get_match_rank(get_search_key(group.label), query_key), len(group.label), group.key, group)
-		for group in index.groups_by_path.values()
-		if not group.hidden and all(term in get_search_key(group.path) for term in terms)
-	)
+	matches = own_categories.rank(index.groups_by_path, search_text, terms, query_key)  # //// Neoffice
 	choices = {group.key: get_group_choice(index, group) for *_rank, group in matches[:CHOICE_LIMIT]}
 	taxonomy = get_taxonomy()
 	for summary in search_categories(search_text, CHOICE_LIMIT):

@@ -15,6 +15,7 @@ from frappe.utils import cint, cstr, escape_html, strip_html
 from commera.catalog import product_google, product_media
 from commera.catalog.pricing import get_size_prices
 from commera.loyalty.recommendations import ONLY_PICKED_FIELD, get_picked_pages
+from commera.search.spellings import holds
 from commera.webshop_catalog import content, ranking, shop_sheet, website_items
 from commera.webshop_catalog.condition import is_kept_on_the_item_too
 from commera.webshop_catalog.stock import sells_everything_out_of_stock
@@ -424,7 +425,7 @@ def search_products(
 		.limit(MAX_FOUND)
 	)
 	for word in cstr(search_text).split():
-		query = query.where(item.name.like(f"%{word}%") | item.item_name.like(f"%{word}%"))
+		query = query.where(holds(item.name, word) | holds(item.item_name, word))
 	if left_out:
 		query = query.where(item.name != left_out)
 	if with_specifications:

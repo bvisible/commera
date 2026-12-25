@@ -13,6 +13,7 @@ from commera.commera_b2b.reseller_catalogues.margins import BRAND, CATEGORY, PRO
 from commera.commera_b2b.reseller_catalogues.refusals import Refused
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import theme_content
+from commera.search.spellings import holds
 from commera.webshop_catalog.category_pages import get_hidden_groups, get_holders
 
 TABLE = "Commera Catalogue Choice"
@@ -270,12 +271,12 @@ def search(text) -> list[frappe._dict]:
 		return []
 	query, page, item, category = shown_pages()
 	for word in words:
-		like = "%{}%".format(word.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_"))
+		typed = word.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
 		query = query.where(
-			page.display_name.like(like)
-			| item.item_name.like(like)
-			| item.name.like(like)
-			| item.brand.like(like)
+			holds(page.display_name, typed)
+			| holds(item.item_name, typed)
+			| holds(item.name, typed)
+			| holds(item.brand, typed)
 		)
 	return (
 		query.select(

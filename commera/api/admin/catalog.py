@@ -35,12 +35,12 @@ from commera.catalog.detail import build_product_detail
 from commera.catalog.listing import (
 	PAGE_LENGTH,
 	TOP_PRODUCTS_LIMIT,
-	count_to_complete,  # //// Neoffice
 	read_pricing_rows,
 	read_product_list,
 	read_top_products,
 )
 from commera.catalog.media import parse_image_urls
+from commera.catalog.neo_listing import count_to_complete  # //// Neoffice
 from commera.catalog.options import save_product_options_for_template
 from commera.catalog.pricing import get_size_item_codes
 from commera.catalog.products import (

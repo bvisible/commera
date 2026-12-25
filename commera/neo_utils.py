@@ -10,6 +10,7 @@ from pypika.terms import Field
 
 from commera import guest_gates
 from commera import utils as upstream
+from commera.search.spellings import holds, says
 from commera.store_config import IN_CLAUSE_CHUNK_SIZE
 
 
@@ -46,16 +47,17 @@ def read_list_filters(filters: dict | None, sort_by: str = "default") -> tuple[d
 
 
 def word_condition(word):
-	"""The pages one word of a search finds: in the fields the search index reads, or in a title translated."""
+	"""The pages one word of a search finds, however it is written: in the fields the search index reads, or in a title translated."""
 	style_attribute_variant = DocType("Style Attribute Variant")
 	item = DocType("Item")
-	condition = (
-		(style_attribute_variant.display_name.like(f"%{word}%"))
-		| (style_attribute_variant.attribute_value.like(f"%{word}%"))
-		| (style_attribute_variant.name.like(f"%{word}%"))
-		| (item.brand.like(f"%{word}%"))
-		| (style_attribute_variant.item_group.like(f"%{word}%"))
-		| (item.name.like(f"%{word}%"))
+	condition = says(
+		word,
+		style_attribute_variant.display_name,
+		style_attribute_variant.attribute_value,
+		style_attribute_variant.name,
+		item.brand,
+		style_attribute_variant.item_group,
+		item.name,
 	)
 	# and the text fields the merchant added to what the search reads (Commera Settings).
 	for extra in content_field_conditions(word):
@@ -83,14 +85,14 @@ def content_field_conditions(word):
 		if (doctype, field) in DEFAULT_CONTENT_FIELDS:
 			continue
 		if doctype == "Style Attribute Variant":
-			conditions.append(Field(field, table=style_attribute_variant).like(f"%{word}%"))
+			conditions.append(holds(Field(field, table=style_attribute_variant), word))
 		elif doctype == "Item":
-			conditions.append(Field(field, table=item).like(f"%{word}%"))
+			conditions.append(holds(Field(field, table=item), word))
 		elif doctype == "Style Attribute Configurator":
 			found = (
 				frappe.qb.from_(configurator)
 				.select(configurator.name)
-				.where(Field(field, table=configurator).like(f"%{word}%"))
+				.where(holds(Field(field, table=configurator), word))
 			)
 			conditions.append(style_attribute_variant.configurator.isin(found))
 	return conditions

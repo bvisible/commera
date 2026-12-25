@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import cint, cstr
 
 from commera.roles import COMMERA_ADMIN
+from commera.search.spellings import anywhere
 from commera.webshop_catalog import sources
 from commera.webshop_catalog.follow import get_website_item
 
@@ -143,9 +144,7 @@ def get_stock_link_options(doctype: str, search_text: str = "") -> list[dict]:
 	rows = frappe.get_all(
 		doctype,
 		filters=LINK_OPTIONS[doctype],
-		or_filters={"name": ["like", f"%{search_text}%"], title: ["like", f"%{search_text}%"]}
-		if search_text
-		else None,
+		or_filters=anywhere(doctype, search_text, ("name", title)) if search_text else None,
 		fields=["name", title],
 		order_by=f"{title} asc",
 		limit=20,

@@ -26,6 +26,7 @@ from commera.search.engine import (
 	empty_typeahead,
 	is_query_too_short,
 )
+from commera.search.index_spellings import EverySpelling, add_other_ways  # //// Neoffice — see there
 from commera.search.price_markets import (
 	PRICE_COLUMNS,
 	all_card_prices,
@@ -99,7 +100,7 @@ def clear_sqlite_meta_cache(*_args, **_kwargs) -> None:
 	_SQLITE_META_CACHE.clear()
 
 
-class SqliteProductSearch(SQLiteSearch, SearchEngineBase):
+class SqliteProductSearch(EverySpelling, SQLiteSearch, SearchEngineBase):  # //// Neoffice — every spelling
 	INDEX_NAME = "commera_product_search.db"
 
 	INDEX_SCHEMA: ClassVar = {
@@ -1072,7 +1073,7 @@ class SqliteProductSearch(SQLiteSearch, SearchEngineBase):
 	def is_known_word(self, word):
 		"""In the vocabulary. An Arabic word also counts when one of its forms starts a vocabulary word."""
 		if not is_arabic_query(word):
-			return self.word_in_vocabulary(word)
+			return self.word_in_vocabulary(word) or self.finds(word)  # //// Neoffice — found, so no mistake
 		# Typeahead sends partial words: "الورد" must stay, not become a correction of "الوردة".
 		return any(self.word_in_vocabulary(form, prefix=True) for form in arabic_word_forms(word))
 
@@ -1178,7 +1179,7 @@ def market_rows(document: dict) -> list[dict]:
 def searchable_content(title: str | None, content: str) -> str:
 	# The tokenizer has no Arabic rules: also index each Arabic word as a query normalises it.
 	forms = arabic_search_forms(f"{title or ''} {content}")
-	return f"{content} {forms}".strip()
+	return add_other_ways(f"{content} {forms}", title, content)  # //// Neoffice — « Rösti » as « roesti » too
 
 
 def fts_phrase(word):
