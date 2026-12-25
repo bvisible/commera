@@ -8,7 +8,7 @@ from frappe.installer import update_site_config
 from frappe.utils import get_url  # //// Neoffice
 from frappe.utils.password import update_password
 
-from commera import install_store_demo
+from commera import install_neoffice_test_shop, install_store_demo  # //// Neoffice
 from commera.api.admin import integrations  # //// Neoffice
 from commera.api.admin.integrations import save_integration
 from commera.api.admin.payments import CHECKOUT_PATH, CONFIRMATION_PATH, get_payment_integration
@@ -28,6 +28,7 @@ MERCHANT_PASSWORD = os.environ.get("COMMERA_MERCHANT_PASSWORD", "admin")
 def seed():
 	validate_allow_tests()
 	before_tests()
+	install_neoffice_test_shop.before_tests()  # //// Neoffice — sign-ups open, the VAT of the shop's fees
 	with (
 		# //// Neoffice — no site_config key: the seeded site only has to keep no real books (can_install_demo).
 		patch.object(install_store_demo, "can_install_demo", return_value=True),
