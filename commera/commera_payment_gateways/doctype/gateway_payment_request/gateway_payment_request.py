@@ -4,22 +4,18 @@
 from contextlib import nullcontext
 
 import frappe
-from bwh_payments_core.engine.payment_request import (
-	CLOSED_STATUSES,  # //// Neoffice — see take_late_payment
-	GatewayPaymentRequestMixin,
-)
+from bwh_payments_core.engine.payment_request import CLOSED_STATUSES  # //// Neoffice — see take_late_payment
 from frappe.model.document import Document
 from frappe.utils import flt
 
 from commera.commera_payment_gateways import lost_refunds  # //// Neoffice — see update_pending_refunds
-from commera.commera_swiss_payments.twint_account import paid_to  # //// Neoffice — see create_session
+from commera.commera_payment_gateways.neo_request import NeoPaymentRequestMixin  # //// Neoffice
 from commera.core import latest_committed_reads
-from commera.localization.street import get_street_line  # //// Neoffice — see get_customer_details
 
 RETURN_ENDPOINT = "/api/method/commera.commera_payment_gateways.api.return_from_gateway"
 
 
-class GatewayPaymentRequest(Document, GatewayPaymentRequestMixin):
+class GatewayPaymentRequest(Document, NeoPaymentRequestMixin):  # //// Neoffice
 	return_endpoint = RETURN_ENDPOINT
 
 	# begin: auto-generated types
@@ -96,20 +92,6 @@ class GatewayPaymentRequest(Document, GatewayPaymentRequestMixin):
 			refund.flags.named_by_the_provider = refund_id  # the engine tells it the status next
 			return refund
 		return super().record_external_refund(refund_id, amount)
-
-	# //// Neoffice — the vendored engine does not say which company is paid: TWINT has an account for each.
-	def create_session(self):
-		with paid_to(self.company):
-			super().create_session()
-
-	# //// Neoffice — the vendored engine leaves out the postcode, which PayPal's card form then asks for again, and the
-	# //// house number where the site keeps it apart from the street (erpnextswiss).
-	def get_customer_details(self) -> dict:
-		details = super().get_customer_details()
-		if details["address"]:
-			address = frappe.get_cached_doc("Address", self.customer_address)
-			details["address"] |= {"line1": get_street_line(address), "pincode": address.pincode}
-		return details
 
 	# //// Neoffice — a refund never answered keeps the engine from reading the provider's own list: it is settled first.
 	def update_pending_refunds(self):
