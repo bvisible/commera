@@ -45192,3 +45192,7 @@ msgstr "{0} articoli"
 #, python-brace-format
 msgid "{0}: {1} asked, {2} kept ({3} available)"
 msgstr "{0}: {1} richiesti, {2} mantenuti ({3} disponibili)"
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "No request matches that search"
+msgstr "Nessuna richiesta corrisponde a questa ricerca"

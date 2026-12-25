@@ -88,6 +88,13 @@ class TestACustomerWhoAsks(RequestCase):
 		self.assertEqual(self.keys_of_the_tab(search="zz cafe"), [key])
 		self.assertEqual(self.keys_of_the_tab(search="zz cafe nobody"), [])
 
+	def test_a_name_is_found_with_or_without_its_accents(self):
+		key = f"customer:{self.a_customer_asks(commera_b2b_company_name='ZZ Épicerie Sàrl')}"
+
+		for words in ("zz epicerie sarl", "ZZ ÉPICERIE", "sàrl zz"):
+			with self.subTest(words=words):
+				self.assertEqual(self.keys_of_the_tab(search=words), [key])
+
 	def test_accepting_gives_the_prices_of_the_group_and_tells_them(self):
 		wholesale.add_wholesale_group(HOTELS)  # a site that already has groups on that page offers those alone
 		customer = self.a_customer_asks(customer_group=OTHERS)
@@ -158,12 +165,39 @@ class TestACustomerWhoAsks(RequestCase):
 		self.assertIsNone(api.refuse_account_request(key, notify=0)["told"])
 		self.mail.assert_not_called()
 
-		api.accept_account_request(key, customer_group=HOTELS)
+		api.accept_account_request(key, customer_group=HOTELS, shown="refused")
 
 		self.assertEqual(self.status(customer), "Approved")
 		self.assertEqual(
 			frappe.db.get_value("Customer", customer, [REFUSED_ON, REFUSAL_REASON]), (None, None)
 		)
+
+	def test_a_window_left_open_does_not_undo_what_a_colleague_answered(self):
+		"""The second window still says « To answer »: accepting from it would open the account just refused, and the
+		person would get both e-mails. Who sees that it was refused may still accept it."""
+		customer = self.a_customer_asks()
+		key = f"customer:{customer}"
+		api.refuse_account_request(key, shown="waiting")
+		self.mail.reset_mock()
+
+		for shown in ("waiting", None, "", "anything"):
+			with self.subTest(shown=shown):
+				self.assertRaisesRegex(
+					frappe.ValidationError,
+					"just answered",
+					api.accept_account_request,
+					key,
+					customer_group=HOTELS,
+					shown=shown,
+				)
+		self.assertRaisesRegex(
+			frappe.ValidationError, "just answered", api.accept_account_request, key, customer_group=HOTELS
+		)
+		self.assertEqual(self.status(customer), "Rejected")
+		self.mail.assert_not_called()
+
+		api.accept_account_request(key, customer_group=HOTELS, shown="refused")
+		self.assertEqual(self.status(customer), "Approved")
 
 	def test_an_access_taken_back_is_no_refused_request(self):
 		customer = self.a_customer_asks()
@@ -515,7 +549,7 @@ class TestAVisitorWhoAsks(RequestCase):
 		tab = self.in_the_tab()
 		self.assertGreaterEqual(tab["refused"]["count"], 1)
 		self.assertNotIn(key, [row["key"] for row in tab["requests"]])
-		self.assertTrue(api.accept_account_request(key, customer_group=HOTELS)["created"])
+		self.assertTrue(api.accept_account_request(key, customer_group=HOTELS, shown="refused")["created"])
 
 	def test_the_bell_opens_the_request_for_who_runs_the_shop(self):
 		page = account_requests.get_request_page("DEM-PRO-1", user=MERCHANT)
