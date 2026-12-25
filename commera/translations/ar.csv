@@ -9151,3 +9151,6 @@ They are still at the checkout.,ما زال هذا المتسوق في صفحة 
 Open,مفتوح,A shop
 Closed,مغلق,A shop
 See the products,عرض المنتجات,
+"{0} has no price list yet. Give it one in Settings › Wholesale, or choose another group.","لا تملك {0} قائمة أسعار بعد. أضف واحدة في الإعدادات › البيع بالجملة، أو اختر مجموعة أخرى.",
+"No request matches that search","لا يطابق أي طلب هذا البحث",
+"A refused request opens no account. You can still accept it.","الطلب المرفوض لا يفتح أي حساب. ما زال بإمكانك قبوله.",
