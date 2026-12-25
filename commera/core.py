@@ -494,11 +494,9 @@ def new_cart_quotation(party, email: str, contact_person: str | None = None):
 	quotation_doc.quotation_to = party.doctype
 	quotation_doc.company = company
 	quotation_doc.order_type = "Shopping Cart"
-	# //// Neoffice — a cart alone has the shop's series: an abandoned one leaves no hole in the site's quotations
-	quotation_doc.naming_series = TRANSACTION_SERIES["Quotation"]
+	quotation_doc.naming_series = TRANSACTION_SERIES["Quotation"]  # //// Neoffice — no hole in the quotations
 	quotation_doc.party_name = party.name
-	# //// Neoffice — not the contact of a customer that took them off: the address step writes their phone on it
-	quotation_doc.contact_person = contact_person or neo_core.get_contact_still_theirs(email)
+	quotation_doc.contact_person = contact_person or neo_core.get_contact_still_theirs(email)  # //// Neoffice
 	quotation_doc.contact_email = email
 	quotation_doc.flags.ignore_permissions = True
 	from commera.taxes.regional import india
