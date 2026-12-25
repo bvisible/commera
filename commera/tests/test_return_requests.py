@@ -495,7 +495,7 @@ class TestTheOrderPage(ReturnCase):
 
 
 class TestBuyAgain(ReturnCase):
-	def lines(self, listed, stocks=None, unavailable=()):
+	def lines(self, listed, stocks=None, unavailable=(), unticked=()):
 		stock = {"stock_qty": 1} if stocks is None else stocks
 		frappe.set_user(self.shopper)
 		with (
@@ -506,6 +506,7 @@ class TestBuyAgain(ReturnCase):
 				side_effect=lambda codes, _w: {c: stock for c in codes},
 			),
 			patch("commera.buy_again.get_item_sources", return_value=[]),
+			patch("commera.buy_again.get_variants_off_sale", return_value=set(unticked)),
 		):
 			prices.current.return_value.get_unavailable.return_value = set(unavailable)
 			return build_order_detail_view(self.order.name)["buy_again"]
@@ -521,6 +522,7 @@ class TestBuyAgain(ReturnCase):
 			{"listed": []},
 			{"listed": [self.item_code], "stocks": {"stock_qty": 0}},
 			{"listed": [self.item_code], "unavailable": [self.item_code]},
+			{"listed": [self.item_code], "unticked": [self.item_code]},
 		):
 			with self.subTest(**asked):
 				result = self.lines(**asked)

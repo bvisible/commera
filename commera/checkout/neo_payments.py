@@ -2,18 +2,36 @@
 """A payment with several methods: who settles it, when the provider is asked again."""
 
 import frappe
+from frappe import _
 from frappe.utils import getdate
-from frappe.utils.data import flt
+from frappe.utils.data import cstr, flt
 
 from commera.cart_charges import get_charge_amount
+from commera.cart_prices import describe_items
 from commera.commera_b2b.customizations import VIA_API_FIELD
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY
 from commera.commera_loyalty.cart import is_paid_by_gift_card
 from commera.commera_loyalty.orders import get_amount_paid_by_card
 from commera.commera_loyalty.points import is_paid_by_points
 from commera.core import system_user_session
+from commera.plugin_events import get_listed_items
+from commera.webshop_catalog.website_items import get_variants_off_sale
 
 CLOSED_PAYMENT_READ_SECONDS = 5  # see may_ask_again
+
+
+def refuse_withdrawn(item_codes) -> None:
+	"""Refuse to sell what the shop took off sale while it waited in a cart: a product unpublished, a size of it unticked.
+	Upstream judges a line when it is added, and a visitor's cart: the cart of an account kept the product, and sold it. An item
+	no page carries (a line the seller wrote on the buyer's quotation) was never withdrawn; one whose page is a draft is refused
+	with the rest, and one whose page was deleted goes through."""
+	codes = [cstr(item_code) for item_code in item_codes if item_code]
+	filters = {"parenttype": "Style Attribute Variant", "item_code": ("in", codes)}
+	carried = {cstr(code) for code in frappe.get_all("Color Size Item", filters, pluck="item_code")}
+	for_sale = get_listed_items(codes, sellable_only=True) - get_variants_off_sale(codes)
+	if withdrawn := carried - for_sale:
+		message = _("{0} is no longer for sale. Remove it from your cart to check out.")
+		frappe.throw(message.format(describe_items(withdrawn)), title=_("Not Available"))
 
 
 # What a gift card or the shopper's points paid in full has no gateway to choose (commera_loyalty).

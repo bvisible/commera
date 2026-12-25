@@ -29200,6 +29200,11 @@ msgstr "{0} wird in diesem Shop nicht verkauft."
 msgid "{0} is not sold in this shop. Remove it from your cart to check out."
 msgstr "{0} wird in diesem Shop nicht verkauft. Entfernen Sie es aus Ihrem Warenkorb, um zur Kasse zu gehen."
 
+#: commera/checkout/neo_payments.py
+#, python-brace-format
+msgid "{0} is no longer for sale. Remove it from your cart to check out."
+msgstr "{0} wird nicht mehr verkauft. Entfernen Sie es aus Ihrem Warenkorb, um zur Kasse zu gehen."
+
 #: commera/webshop_catalog/fields.py:54
 msgid "Empty: the product is sold in every shop."
 msgstr "Leer: Das Produkt wird in jedem Shop verkauft."
@@ -43928,6 +43933,16 @@ msgstr "Aktion"
 #: commera/order_notice.py
 msgid "New order {0}: {1}, {2}"
 msgstr "Neue Bestellung {0}: {1}, {2}"
+
+#: commera/order_notice.py
+#, python-brace-format
+msgid "{0} cancelled order {1}: {2} to give back"
+msgstr "{0} hat Bestellung {1} storniert: {2} zurückzugeben"
+
+#: commera/order_notice.py
+#, python-brace-format
+msgid "{0} cancelled order {1}"
+msgstr "{0} hat Bestellung {1} storniert"
 
 #: dashboard/src/components/product/ProductBasics.vue:21
 msgid "This is the text of the item, the one its documents print. What you write here is for the shop alone."

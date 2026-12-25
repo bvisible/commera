@@ -10,6 +10,7 @@ import frappe
 from frappe.utils import get_url, set_request, today
 from frappe.website.serve import get_response
 
+from commera import shop
 from commera.api.admin.orders import get_orders
 from commera.api.cart import update_variant
 from commera.cart_stock import get_cart_price
@@ -175,6 +176,24 @@ class TestEachShopItsOwnCatalogue(ShopCase):
 		available = patch("commera.checkout.payments.validate_available")
 		with priced, available, self.assertRaisesRegex(frappe.ValidationError, "not sold in this shop"):
 			validate_cart_market(SimpleNamespace(items=[line]))
+
+	def test_the_page_another_shop_keeps_online_does_not_sell_what_this_one_withdrew(self):
+		code = self.size_item_codes[0]
+		own = {
+			"doctype": "Color Size Item",
+			"parent": self.other.name,
+			"parenttype": PAGE,
+			"parentfield": "sizes",
+		}
+		frappe.get_doc({**own, "item_code": code, "size": SIZES[0]}).db_insert()
+		list_for(self.variant.name, ELSEWHERE)
+		list_for(self.other.name, HERE)
+		use_shop(self, HERE)
+		self.assertEqual(shop.get_unsold_items([code]), set())
+
+		frappe.db.set_value(PAGE, self.other.name, "is_published", 0)
+
+		self.assertEqual(shop.get_unsold_items([code]), {code})
 
 
 class TestEachShopItsOwnCartAndPrices(ShopCase):

@@ -48,6 +48,7 @@ from commera.orders.invoicing import create_sales_invoice
 from commera.sdk.cart import validate_items_for_sale
 from commera.store_config import get_store_company
 from commera.webshop_catalog import sources
+from commera.webshop_catalog.website_items import get_variants_off_sale
 
 LEDGER = "Commera Partner Order"
 LOCK_WAIT = 45
@@ -464,7 +465,7 @@ def sells(code: str) -> bool:
 	except (frappe.ValidationError, frappe.DoesNotExistError):
 		frappe.clear_messages()
 		return False
-	return True
+	return not get_variants_off_sale([code])  # a size unticked: the checkout refuses it
 
 
 def refuse_what_is_not_sold(codes: list[str]) -> None:

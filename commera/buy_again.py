@@ -7,6 +7,7 @@ from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import get_listed_items
 from commera.utils import get_available_stocks, get_quantity_available
 from commera.webshop_catalog.sources import get_item_sources, get_shop_warehouse
+from commera.webshop_catalog.website_items import get_variants_off_sale
 
 
 def get_lines_to_buy_again(order: dict) -> dict:
@@ -23,6 +24,7 @@ def get_lines_to_buy_again(order: dict) -> dict:
 		return {"lines": [], "left_out": []}
 	sold = {cstr(code) for code in get_listed_items(codes, sellable_only=True)}
 	sold -= {cstr(code) for code in MarketPrices.current().get_unavailable(codes)}
+	sold -= get_variants_off_sale(codes)
 	stocks = get_available_stocks(list(sold), get_shop_warehouse()) if sold else {}
 	lines = []
 	for code in codes:

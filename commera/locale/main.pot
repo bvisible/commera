@@ -34351,6 +34351,11 @@ msgstr ""
 msgid "{0} is not sold in this shop. Remove it from your cart to check out."
 msgstr ""
 
+#: commera/checkout/neo_payments.py
+#, python-brace-format
+msgid "{0} is no longer for sale. Remove it from your cart to check out."
+msgstr ""
+
 #: commera/automation/actions.py:301 commera/automation/actions.py:527
 #, python-brace-format
 msgid "{0} is not supported on {1}."
@@ -46710,6 +46715,16 @@ msgstr ""
 
 #: commera/order_notice.py
 msgid "New order {0}: {1}, {2}"
+msgstr ""
+
+#: commera/order_notice.py
+#, python-brace-format
+msgid "{0} cancelled order {1}: {2} to give back"
+msgstr ""
+
+#: commera/order_notice.py
+#, python-brace-format
+msgid "{0} cancelled order {1}"
 msgstr ""
 
 #: commera/public/js/commera-builder.js:86

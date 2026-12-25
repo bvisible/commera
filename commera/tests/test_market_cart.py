@@ -23,6 +23,7 @@ from commera.sdk import cart as cart_sdk
 from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests.test_market_prices import MarketPriceTestCase, make_price_list
 from commera.tests.test_markets import make_market
+from commera.webshop_catalog import website_items  # //// Neoffice
 
 
 class MarketCartTestCase(MarketPriceTestCase):
@@ -237,6 +238,40 @@ class TestMarketCheckout(MarketCartTestCase):
 				open_checkout(quotation, COD_PAYMENT_MODE)
 			cart_sdk.remove_lines([get_session_cart().lines[1].name])
 			validate_cart_market(generate_quotation_for_cart({}))
+
+	# //// Neoffice — a product taken off sale while it waited in the cart of an account was still sold.
+	def test_checkout_refuses_what_was_withdrawn_since_it_went_into_the_cart(self):
+		kept, *others = (
+			self.item(label) for label in ("CHECKOUTKEPT", "CHECKOUTOFFLINE", "CHECKOUTUNTICKED")
+		)
+		self.sign_in_shopper()
+		for withdrawn, withdraw in zip(others, (self.unpublish, self.untick_the_size), strict=True):
+			with self.subTest(withdraw.__name__):
+				self.add(kept, withdrawn)
+				withdraw(withdrawn)
+
+				with self.assertRaisesRegex(frappe.ValidationError, "is no longer for sale"):
+					open_checkout(generate_quotation_for_cart({}), COD_PAYMENT_MODE)
+
+				gone = next(row.name for row in get_session_cart().lines if row.item_code == withdrawn)
+				cart_sdk.remove_lines([gone])
+				validate_cart_market(generate_quotation_for_cart({}))
+
+	def unpublish(self, item_code):
+		page = frappe.db.get_value("Color Size Item", {"item_code": item_code}, "parent")
+		frappe.db.set_value("Style Attribute Variant", page, "is_published", 0)
+
+	def untick_the_size(self, item_code):
+		"""The merchant unticks one size: the page stays online for the others."""
+		if not website_items.has_website_items():
+			self.skipTest("no webshop Website Item on this site")
+		product = f"ZZ-TICK-{frappe.generate_hash(length=8)}"
+		frappe.db.set_value("Item", item_code, "variant_of", product)
+		for code, published in ((product, 1), (item_code, 0)):
+			frappe.db.delete("Website Item", {"item_code": code})
+			row = frappe.get_doc({"doctype": "Website Item", "item_code": code, "published": published})
+			row.name = f"ZZ-{frappe.generate_hash(length=10)}"
+			row.db_insert()
 
 	def test_a_regular_only_line_keeps_its_rate_and_adds_no_sale_price(self):
 		regular_only = self.get_item_code(self.make_priced_variant("CHECKOUTREGULAR", default_rate=100))

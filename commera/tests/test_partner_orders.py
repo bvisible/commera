@@ -918,6 +918,13 @@ class TestWhatTheShopRefuses(OrderCase):
 		self.assertEqual(error["details"]["items"], ["ZZ-NO-SUCH-ITEM"])
 		self.nothing_was_made()
 
+	def test_a_size_the_shop_unticked_is_not_for_sale_here(self):
+		"""The checkout refuses it: the partner is told which code, before."""
+		with mock.patch("commera.commera_b2b.partner_api.orders.get_variants_off_sale", side_effect=set):
+			error = self.refused(self.order(), code="item_not_for_sale")
+		self.assertEqual(error["details"]["items"], [self.code])
+		self.nothing_was_made()
+
 	def test_a_gift_card_has_no_amount_through_the_api_so_it_is_not_for_sale_here(self):
 		offer = {"item_code": self.code, "allow_custom": True, "amounts": []}
 		with mock.patch("commera.commera_loyalty.product.get_gift_card_offer", return_value=offer):

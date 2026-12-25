@@ -246,11 +246,14 @@ def get_unsold_items(item_codes) -> set:
 		filters={"item_code": ["in", codes], "parenttype": PAGE},
 		fields=["item_code", "parent"],
 	)
-	sold = set(sold_pages([row.parent for row in rows]))
+	names = [row.parent for row in rows]
+	sold = set(sold_pages(names))
+	# A page this shop withdrew sells nothing here because another shop's is online.
+	online = set(frappe.get_all(PAGE, filters={"name": ["in", names], "is_published": 1}, pluck="name"))
 	pages = {}
 	for row in rows:
 		pages.setdefault(row.item_code, set()).add(row.parent)
-	return {code for code, named in pages.items() if not named & sold}
+	return {code for code, named in pages.items() if not (named & online or named) & sold}
 
 
 def refuse_unsold(item_codes, message: str | None = None) -> None:
