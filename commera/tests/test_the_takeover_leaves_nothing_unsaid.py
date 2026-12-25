@@ -82,6 +82,42 @@ class TestWhatTheTakeoverLeaves(IntegrationTestCase):
 	def test_home_names_the_ways_to_pay_left_to_complete(self):
 		self.assertIsInstance(get_home()["old_payments"], list)
 
+	def test_a_group_of_erpnext_in_use_is_offered(self):
+		"""A shop taken over sold products filed under "Produits", a group ERPNext seeds: no picker offered it."""
+
+		def get_offered(search=""):
+			return [choice["value"] for choice in get_choices(search)["choices"]]
+
+		root = frappe.db.get_value("Item Group", {"parent_item_group": ["is", "not set"]})
+		seeded = ("Raw Material", "Consumable")
+		for name in seeded:
+			if not frappe.db.exists("Item Group", name):
+				frappe.get_doc(
+					{
+						"doctype": "Item Group",
+						"item_group_name": name,
+						"parent_item_group": root,
+						"is_group": 1,
+					}
+				).insert()
+			for item in frappe.get_all("Item", filters={"item_group": name}, pluck="name"):
+				frappe.db.set_value("Item", item, "item_group", root)
+			for child in frappe.get_all("Item Group", filters={"parent_item_group": name}, pluck="name"):
+				frappe.db.set_value("Item Group", child, "parent_item_group", root)
+		self.assertFalse(
+			set(seeded) & {*get_offered(), *get_offered("Raw Material"), *get_offered("Consumable")}
+		)
+
+		item = frappe.get_all("Item", filters={"item_group": ["not in", seeded]}, limit=1, pluck="name")[0]
+		frappe.db.set_value("Item", item, "item_group", "Raw Material")
+		frappe.get_doc(
+			{"doctype": "Item Group", "item_group_name": "ZZ Bags", "parent_item_group": root}
+		).insert()
+		frappe.db.set_value("Item Group", "ZZ Bags", "parent_item_group", "Consumable")
+		self.assertLessEqual(set(seeded), set(get_offered()))
+		self.assertIn("Raw Material", get_offered("Raw Material"))
+		self.assertEqual([c["value"] for c in get_choices(parent="Consumable")["choices"]], ["ZZ Bags"])
+
 	def test_a_damaged_tree_still_shows_the_merchants_categories_and_the_takeover_repairs_it(self):
 		root = frappe.db.get_value("Item Group", {"parent_item_group": ["is", "not set"]})
 		group = frappe.get_doc(

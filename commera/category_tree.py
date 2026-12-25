@@ -40,7 +40,7 @@ def get_item_group_index() -> ItemGroupIndex:
 	)
 	rows_by_name = {row.name: row for row in rows}
 	tree_tops = {*own_categories.get_tops(rows), STORE_COLLECTIONS}  # //// Neoffice — upstream: get_root_of()
-	hidden = set(get_seeded_item_groups())
+	hidden = own_categories.get_unused(get_seeded_item_groups())  # //// Neoffice — upstream: even in use
 
 	def get_path(row) -> str:
 		if row.path is None:
@@ -173,9 +173,7 @@ def add_taxonomy_item_groups(category_id: str) -> str:
 		is_leaf = level is lineage[-1]
 		group = index.groups_by_path.get(level.path.casefold())
 		if group and not is_leaf and not group.is_group:
-			own_categories.open_item_group(
-				group.name
-			)  # //// Neoffice — upstream wrote the flag beside the document
+			own_categories.open_item_group(group.name)  # //// Neoffice — upstream: set_value
 		parent = (
 			group.name
 			if group
