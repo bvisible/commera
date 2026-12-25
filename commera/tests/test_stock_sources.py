@@ -385,10 +385,9 @@ class TestStockSources(IntegrationTestCase):
 		self.assertNotIn("sources", variant)
 
 
-@unittest.skipUnless("webshop" in frappe.get_installed_apps(), "the webshop is not installed")
-class TestTheWebshopEngine(IntegrationTestCase):
+class TestTheEngine(IntegrationTestCase):
 	def test_the_engine_has_what_commera_reads(self):
-		engine = frappe.get_module(sources.ENGINE)
+		engine = sources.engine_module
 
 		for name in (
 			"is_enabled",

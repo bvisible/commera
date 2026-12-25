@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The shop's stocks (store, supplier) as the dashboard sets them: webshop's engine and data.
+"""The shop's stocks (store, supplier) as the dashboard sets them: the engine of `commera.multi_warehouse`, its settings.
 `Webshop Settings` is written by System Manager only, so these methods check the Commera role themselves."""
 
 import frappe
@@ -32,8 +32,8 @@ def check_access():
 
 
 def is_available() -> bool:
-	"""False on a site without webshop: the shop then sells from its one warehouse."""
-	return "webshop" in frappe.get_installed_apps() and bool(frappe.db.exists("DocType", SOURCE_DOCTYPE))
+	"""False on a site without the engine's settings: the shop then sells from its one warehouse."""
+	return sources.has_engine_settings()
 
 
 def get_settings_to_write():
