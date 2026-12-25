@@ -187,7 +187,7 @@ def find_missing(method: str, rows: list[dict]) -> str | None:
 	if not settings:
 		return None
 	if method in CHANNELS:
-		return None if has_payments() and settings.find_provider() else "provider_account"
+		return None if has_payments() and settings.has_account() else "provider_account"
 	modes = get_company_qr_modes()
 	chosen = (settings.get("mode_of_payment"), get_row_rules(rows)[1].get("mode_of_payment"))
 	return "mode_of_payment" if len(modes) > 1 and not set(chosen) & set(modes) else None

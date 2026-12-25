@@ -49313,3 +49313,7 @@ msgstr ""
 #. //// Neoffice
 msgid "Open payments"
 msgstr ""
+
+#: commera/commera_swiss_payments/doctype/twint_gateway_settings/twint_gateway_settings.py:32
+msgid "The shop has no TWINT account that is surely its own. In the Payments app, keep one provider on and link the shop's account to it, with its company."
+msgstr ""

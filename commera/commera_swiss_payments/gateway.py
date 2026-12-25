@@ -17,6 +17,7 @@ from frappe.utils.data import flt
 from commera.checkout_state import get_opening_page
 from commera.commera_payment_gateways.lost_refunds import REFUND, UNANSWERED
 from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
+from commera.commera_swiss_payments.twint_account import find_merchant
 from commera.shop_name import get_shop_details
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
@@ -71,6 +72,10 @@ class IntentGateway(PaymentGatewayBase):
 		from payments.drivers.registry import pick_provider
 
 		return pick_provider(self.driver_modules, self.channel)
+
+	def has_account(self) -> bool:
+		"""Whether a payment can be taken: what the merchant is told to enter when it cannot."""
+		return bool(self.find_provider())
 
 	def create_session(
 		self,
@@ -335,6 +340,14 @@ class TwintGateway(IntentGateway):
 
 	def supported_currencies(self) -> tuple[str, ...]:
 		return ("CHF",)
+
+	def has_account(self) -> bool:
+		return super().has_account() and bool(find_merchant(self))
+
+	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
+		# Kept on the payment: it is read, captured and given back on the account it was opened on.
+		merchant = {"twint_merchant_uuid": find_merchant(self)}
+		return super().get_intent_metadata(reference, customer) | merchant
 
 	def get_embedded_form(self, order_ref: str) -> dict:
 		"""What the checkout's TWINT dialog shows, for the page that draws it."""
