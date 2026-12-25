@@ -185,18 +185,36 @@ def take_the_rules_off(cart):
 	for field in ("additional_discount_percentage", "discount_amount"):
 		# Never empty: ERPNext 16 gives a new cart, unasked, what a rule only checks (apply_pricing_rule_on_transaction).
 		cart.set(field, 0 if taken_off else flt(cart.get(field)))
-	ruled = {row.idx: row.price_list_rate for row in lines if on_a_line.get(row.idx, set()) - no_price}
+	ruled = [row for row in lines if on_a_line.get(row.idx, set()) - no_price]
 	if not ruled:
 		return
-	cart.items = [row for row in lines if row.idx in ruled]
+	given = [{field: row.get(field) for field in PRICE_FIELDS} for row in ruled]
+	cart.items = ruled
 	try:
-		for row in cart.items:
+		for row in ruled:
 			row.update(dict.fromkeys(PRICE_FIELDS))
-		price_regular_lines(cart, get_document_prices(cart))
-		for row in cart.items:
-			row.price_list_rate = row.price_list_rate or ruled[row.idx]
+		price_from_its_list(cart)
 	finally:
 		cart.items = lines
+	for row, had in zip(ruled, given, strict=True):
+		if row.price_list_rate:
+			continue
+		row.price_list_rate = had["price_list_rate"]
+		# No list knows it: it costs what a colleague typed, and names no rule, or ERPNext 16 writes 0 once that one ends.
+		if not flt(had["price_list_rate"]):
+			row.update({**had, "pricing_rules": None})
+
+
+def price_from_its_list(cart):
+	"""From the lists of its market, or the one a colleague put it on, in the currency it is in."""
+	prices = get_document_prices(cart)
+	if prices.sale_price_list and cart.selling_price_list != prices.sale_price_list:
+		prices = prices.with_list(cart.selling_price_list)
+	price_regular_lines(cart, prices)
+	at = flt(cart.plc_conversion_rate), flt(cart.conversion_rate)
+	if cart.price_list_currency != cart.currency and all(at):
+		for row in cart.items:
+			row.price_list_rate = flt(row.price_list_rate) * at[0] / at[1]
 
 
 def get_rules_without_a_price(cart, names: set) -> set:

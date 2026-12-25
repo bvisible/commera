@@ -5,7 +5,7 @@ import json
 from functools import partial
 
 import frappe
-from frappe.utils import add_days, today
+from frappe.utils import add_days, flt, today
 
 from commera.cart_prices import MARKET_FIELD
 from commera.checkout_state import get_quotation_for_cart, save_cart_quotation
@@ -348,6 +348,76 @@ class TestOnePriceToTheInvoice(ShownPriceCase):
 				self.read_saves(cart)
 				self.assertTrue(cart.reload().items[0].pricing_rules)
 				self.assert_typed(cart, 80, **typed)
+
+	def open_cart(self):
+		"""The cart of a buyer, saved by them and opened by a colleague."""
+		cart = self.fill(a=1)
+		self.read_saves(cart)
+		return cart.reload()
+
+	def assert_saved_at(self, cart, *rates):
+		"""A colleague saves it, then saves it again: each time at these rates."""
+		for time in range(3):
+			cart.save()
+			self.assertEqual([flt(row.rate, 2) for row in cart.items], list(rates), f"save {time + 1}")
+			cart = frappe.get_doc("Quotation", cart.name)
+
+	def test_a_price_typed_for_an_article_no_list_knows_stays(self):
+		self.sell_at(100, on_sale=True)
+		frappe.db.delete("Item Price", {"item_code": self.other})
+		with self.rule_on(**self.named["group"]) as rule:
+			cart = self.open_cart()
+			cart.append("items", {"item_code": self.other, "qty": 1, "rate": 70})
+			self.assert_saved_at(cart, 90, 70)
+			rule.db_set("disable", 1)
+			# ERPNext 15 keeps the rules a draft names, ERPNext 16 weighs it again.
+			self.assert_saved_at(cart.reload(), 90 if FRAPPE_15 else 100, 70)
+
+	def test_an_article_only_the_first_list_knows_has_its_price(self):
+		"""The desk reads the list of the cart alone, and puts the article at 0."""
+		self.sell_at(100, on_sale=True)
+		frappe.db.delete("Item Price", {"item_code": self.other})
+		self.set_list_price(self.other, 50)
+		with self.rule_on(**self.named["group"]) as rule:
+			cart = self.open_cart()
+			at_zero = {"price_list_rate": 0, "rate": 0, "pricing_rules": json.dumps([rule.name])}
+			cart.append("items", {"item_code": self.other, "qty": 1, **at_zero})
+			self.assert_saved_at(cart, 90, 45)
+
+	def test_a_cart_a_colleague_puts_on_another_list_follows_it(self):
+		self.sell_at(120, on_sale=False)
+		self.set_list_price(self.second_size, 100, self.sale_price_list)
+		currency = frappe.get_cached_value("Price List", self.default_price_list, "currency")
+		other = {"doctype": "Price List", "price_list_name": f"ZZ Other {self.suffix}", "selling": 1}
+		other = frappe.get_doc({**other, "currency": currency}).insert().name
+		self.set_list_price(self.second_size, 80, other)
+		for price_list, price in ((other, 80), (self.default_price_list, 120)):
+			for says, values, rate in (("a share", {}, price * 0.9), ("a price", {**FIXED, "rate": 60}, 60)):
+				with self.subTest(says, price=price), self.rule_on([self.second_size], **values) as rule:
+					cart = self.open_cart()
+					cart.selling_price_list = price_list
+					# What the screen writes: the price of a rule takes the place of the list's.
+					listed = {
+						"price_list_rate": rate if values else price,
+						"discount_amount": 0 if values else price - rate,
+					}
+					cart.items[0].update({**listed, "rate": rate})
+					self.assert_saved_at(cart, rate)
+					rule.db_set(
+						{"rate_or_discount": "Discount Percentage", "discount_percentage": 20, "rate": 0}
+					)
+					frappe.clear_document_cache("Pricing Rule", rule.name)
+					self.assert_saved_at(cart.reload(), price * 0.8)
+
+	def test_a_cart_a_colleague_puts_in_another_currency_is_converted(self):
+		self.sell_at(100, on_sale=True)
+		self.make_rule([self.second_size])
+		cart = self.open_cart()
+		known = {cart.currency, frappe.get_cached_value("Company", cart.company, "default_currency")}
+		currency = next(name for name in ("EUR", "USD", "GBP") if name not in known)
+		cart.update({"currency": currency, "conversion_rate": flt(cart.plc_conversion_rate) / 2})
+		cart.items[0].update({"price_list_rate": 200, "discount_amount": 20, "rate": 180})
+		self.assert_saved_at(cart, 180)
 
 	def test_a_discount_larger_than_what_is_left_does_not_refuse_the_cart(self):
 		self.sell_at(100, on_sale=True)
