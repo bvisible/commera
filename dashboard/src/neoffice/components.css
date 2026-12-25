@@ -623,8 +623,9 @@ button.neo-pick:focus-visible {
     padding: 20px 16px 0;
   }
 
-  /* The cross is fixed over the end of this line. */
-  .neo-drawer__main > .neo-eyebrow {
+  /* The cross is fixed over the end of these lines. */
+  .neo-drawer__main > .neo-eyebrow,
+  .neo-drawer__name {
     padding-inline-end: 40px;
   }
 
