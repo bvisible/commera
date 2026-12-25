@@ -30723,6 +30723,39 @@ msgid "Orders Are Quote Requests"
 msgstr "Gli ordini sono richieste di preventivo"
 
 #: commera/webshop_catalog/fields.py
+msgid "Every Shop Is Closed"
+msgstr "Tutti i negozi sono chiusi"
+
+#: commera/webshop_catalog/fields.py
+msgid "Shop Closed"
+msgstr "Negozio chiuso"
+
+#: commera/webshop_catalog/fields.py
+msgid "What Visitors Read"
+msgstr "Cosa leggono i visitatori"
+
+#: commera/webshop_catalog/fields.py
+msgid "Opens Again On"
+msgstr "Riapre il"
+
+#: commera/webshop_catalog/fields.py
+msgid ""
+"Visitors of this site read the message in place of the products and the "
+"cart. The rest of the site stays open."
+msgstr ""
+"I visitatori di questo sito leggono il messaggio al posto dei prodotti e del "
+"carrello. Il resto del sito resta aperto."
+
+#: commera/webshop_catalog/fields.py
+msgid ""
+"Visitors read the message in place of the products and the cart. The "
+"website, the accounts, the payments begun and the quotes sent stay open."
+msgstr ""
+"I visitatori leggono il messaggio al posto dei prodotti e del carrello. Il "
+"sito web, gli account, i pagamenti avviati e i preventivi inviati restano "
+"aperti."
+
+#: commera/webshop_catalog/fields.py
 msgid "The cart and the checkout give way to a request that the shop answers with a price."
 msgstr "Il carrello e il checkout lasciano il posto a una richiesta, alla quale il negozio risponde con un prezzo."
 

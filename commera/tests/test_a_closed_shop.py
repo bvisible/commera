@@ -623,6 +623,8 @@ class TestAPaymentBegunBeforeTheClosing(IntegrationTestCase):
 			self.assertIn("Your order was not placed.", str(refusal.exception))
 
 	def test_the_cart_of_a_closed_shop_is_not_ordered_at_the_address_of_another(self):
+		if not frappe.get_meta("Quotation").has_field(shop.STAMP_FIELD):
+			self.skipTest("a cart says its shop with the theme's field")
 		beside = frappe._dict(name="ZZ Beside", custom_shop_closed=1, custom_shop_closed_message=WORDS)
 		read = frappe.get_cached_doc
 		frappe.db.set_value("Quotation", self.quotation.name, shop.STAMP_FIELD, beside.name)

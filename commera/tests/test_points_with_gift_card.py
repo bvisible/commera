@@ -778,7 +778,8 @@ class TestAReturn(TogetherCase):
 					self.assertEqual([balance_of(card) for card in held], [50, 30])
 
 	def test_the_goods_come_back_when_both_paid_the_delivery_too(self):
-		"""The delivery is not given back: the card, which pays last, keeps it. 12 francs of a sold card earn one point."""
+		"""The delivery is not given back: the card, which pays last, keeps it. 12 francs of a sold card earn one point,
+		where neoffice_theme counts the points of a sale again at its return: ERPNext still takes the used ones off it."""
 		for kind in (None, SOLD):
 			with self.subTest(kind=kind):
 				card = self.card(1000, kind)
@@ -788,7 +789,7 @@ class TestAReturn(TogetherCase):
 					(self.used_on(order), balance_of(card)), (100, self.left_after(card, order, 0.5))
 				)
 				self.take_back(order)
-				kept = 501 if kind == SOLD else 500
+				kept = 501 if kind == SOLD and "neoffice_theme" in frappe.get_installed_apps() else 500
 				self.assertEqual((points_of(self.customer), balance_of(card)), (kept, 988))
 				self.assert_owed(0)
 

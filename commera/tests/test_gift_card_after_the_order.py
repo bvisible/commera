@@ -548,7 +548,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 
 	def test_a_shop_for_signed_in_customers_opens_the_sheet_and_nothing_else_of_an_order(self):
 		with (
-			patch.object(neo_storefront_access, "get_closure", return_value="login"),
+			patch.object(neo_storefront_access, "get_standing_closure", return_value="login"),
 			patch.object(storefront_access, "is_storefront_hidden", return_value=True),
 			patch.object(neo_storefront_access, "get_request_path", return_value=None),
 		):

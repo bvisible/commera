@@ -126,7 +126,8 @@ class PluginAccountWatch:
 
 		def note_a_refusal(doctype, ptype="read", *args, **kwargs):
 			allowed = check(doctype, ptype, *args, **kwargs)
-			if not allowed and frappe.session.user == PLUGINS_USER:
+			# The bell of an order asks each of the shop's people's own right: no right of the account is missing there.
+			if not allowed and (kwargs.get("user") or frappe.session.user) == PLUGINS_USER:
 				self.refused.append((doctype, ptype))
 			return allowed
 
