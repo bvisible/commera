@@ -28,6 +28,7 @@ from commera.commera_ecommerce.doctype.product_review.product_review import writ
 from commera.core import (
 	COD_PAYMENT_MODE,  # //// Neoffice — upstream's commera.api.payments no longer re-exports it
 )
+from commera.doctype_owner import is_doctype_loadable
 from commera.erpnext_import import check_import_settings, import_items, plan_products
 from commera.localization.languages import (
 	StorefrontLanguages,  # //// Neoffice — the feeds of the other languages
@@ -403,7 +404,7 @@ def keeps_the_old_doors(webshop: dict) -> bool:
 
 def get_shown_filters(webshop: dict) -> list[str]:
 	"""The filters the old shop's switches left on, by Commera's names; nothing when every one was on, which is what
-	Commera shows when its merchant chose none."""
+	Commera shows when its merchant chose none. Its switch of the attributes, off from the start, hides nothing."""
 	# //// Neoffice — added function: the switches that the old shop's lists had, one filter each.
 	off = {
 		"price": "enable_price_filter",
@@ -416,10 +417,6 @@ def get_shown_filters(webshop: dict) -> list[str]:
 		for name, switch in off.items()
 		if webshop.get(switch) is not None and not cint(webshop.get(switch))
 	}
-	if webshop.get("enable_attribute_filters") is not None and not cint(
-		webshop.get("enable_attribute_filters")
-	):
-		hidden |= {"sizes", "colors"}
 	return [name for name in filter_layout.ALL_FILTERS if name not in hidden] if hidden else []
 
 
@@ -451,9 +448,9 @@ def get_settings_not_carried(webshop: dict) -> dict:
 		left["default_product_sort"] = webshop["default_product_sort"]
 	for switch, doctype, field, key in (
 		("enable_field_filters", "Website Filter Field", "fieldname", "filter_fields"),
-		("enable_attribute_filters", "Website Attribute", "attribute", "filter_attributes"),
+		(None, "Website Attribute", "attribute", "filter_attributes"),
 	):
-		if cint(webshop.get(switch)) and frappe.db.exists("DocType", doctype):
+		if (not switch or cint(webshop.get(switch))) and frappe.db.exists("DocType", doctype):
 			names = frappe.get_all(
 				doctype, filters={"parent": "Webshop Settings"}, pluck=field, order_by="idx"
 			)
@@ -735,15 +732,45 @@ def copy_loyalty_settings(journal: dict, webshop: dict) -> dict:
 
 def get_old_filter_words() -> list[str]:
 	"""The fields of the products and the attributes the old shop filtered on, as it listed them."""
-	if not frappe.db.exists("DocType", "Webshop Settings"):
+	if not is_doctype_loadable("Webshop Settings"):
 		return []
 	settings = frappe.get_single("Webshop Settings")
 	words = []
 	if cint(settings.get("enable_field_filters")):
 		words += [row.fieldname for row in settings.get("filter_fields") or [] if row.fieldname]
-	if cint(settings.get("enable_attribute_filters")):
-		words += [row.attribute for row in settings.get("filter_attributes") or [] if row.attribute]
+	# Attributes chosen there are kept as listed, whatever their switch said.
+	words += [row.attribute for row in get_old_attributes() if row.attribute]
 	return words
+
+
+ATTRIBUTE_FILTERS = {"sizes", "colors"}
+
+
+def show_attribute_filters() -> bool:
+	"""A shop taken over while the old switch still hid them gets its attribute filters, unless its merchant chose since."""
+	field = filter_layout.FILTERS_FIELD
+	webshop = get_webshop_settings()
+	# Hidden by that run only where the switch was saved off.
+	was_off = webshop.get("enable_attribute_filters") is not None and not cint(
+		webshop["enable_attribute_filters"]
+	)
+	if not was_off or field not in get_journal().get("settings", {}):
+		return False
+	wanted = get_old_filters_text(webshop)
+	attributes = {row.attribute for row in get_old_attributes()}
+	names = wanted.split("\n") if wanted else filter_layout.ALL_FILTERS
+	written = [name for name in names if name not in ATTRIBUTE_FILTERS | attributes]
+	if cstr(frappe.db.get_single_value("Commera Settings", field)).split("\n") != written:
+		return False
+	frappe.db.set_single_value("Commera Settings", field, wanted)
+	frappe.clear_document_cache("Commera Settings", "Commera Settings")
+	return True
+
+
+def get_old_attributes() -> list:
+	if not is_doctype_loadable("Webshop Settings"):
+		return []
+	return frappe.get_single("Webshop Settings").get("filter_attributes") or []
 
 
 def get_old_filters_text(webshop: dict) -> str:
@@ -753,7 +780,11 @@ def get_old_filters_text(webshop: dict) -> str:
 	named = [word for word in get_old_filter_words() if custom_facets.resolve(word)]
 	if not shown and not named:
 		return ""
-	return "\n".join([*(shown or filter_layout.ALL_FILTERS), *dict.fromkeys(named)])
+	standard = shown or filter_layout.ALL_FILTERS
+	if {row.attribute for row in get_old_attributes()}.intersection(named):
+		# The attributes it chose are the ones shown: these two would bring the others.
+		standard = [name for name in standard if name not in ATTRIBUTE_FILTERS]
+	return "\n".join([*standard, *dict.fromkeys(named)])
 
 
 OLD_FEED_FIELDS = ("enable_google_feed", "google_feed_token", "google_feed_include_second_hand")
@@ -853,12 +884,17 @@ def get_shop_warehouse(included: list[dict]) -> str | None:
 def run_products(journal, included, left_out) -> dict:
 	codes = [group["product"] for group in included]
 	check_import_settings()
+	earlier = set(journal.get("products", {}).get("created", {}).get(PAGE, []))
 	with Tracker(journal, "products", PRODUCT_TRACKED):
 		if codes:
 			import_items(codes, create_configurator_log().name)
 		if frappe.flags.get(FOLLOW_FLAG):
 			add_missing_sizes(journal, included)
-	pruned = prune_sizes(journal, included)
+		elif earlier:
+			# A whole run too: a size back on sale returns to the page an earlier run made.
+			known = set(frappe.get_all(PAGE, filters={"name": ["in", list(earlier)]}, pluck="item_style"))
+			add_missing_sizes(journal, [group for group in included if group["product"] in known])
+	pruned = prune_sizes(journal, included, earlier)
 	flagged = flag_price_on_request(journal, included)
 	return {
 		"imported": count_new(journal, "products", CONFIGURATOR),
@@ -944,10 +980,11 @@ def note_option_rows(journal: dict, page: str):
 		journal.setdefault("pages", {}).setdefault("option_values", []).extend(names)
 
 
-def prune_sizes(journal: dict, included: list[dict]) -> int:
-	"""A template's pages hold every enabled variant; only the published ones are sold."""
+def prune_sizes(journal: dict, included: list[dict], earlier: set[str]) -> int:
+	"""A template's pages hold every enabled variant; only the published ones are sold. Left without a size, a page of
+	an `earlier` run goes offline with its words and photos, until a size comes back; one made just now is not kept."""
 	created = set(journal["products"]["created"].get(PAGE, []))
-	removed = 0
+	removed, emptied = 0, []
 	for group in included:
 		if group["kind"] != "template":
 			continue
@@ -962,8 +999,16 @@ def prune_sizes(journal: dict, included: list[dict]) -> int:
 			frappe.db.delete(
 				VARIANT_OPTION_VALUE, {"parent": page, "item_code": ["not in", group["item_codes"]]}
 			)
-			if not frappe.db.count("Color Size Item", {"parent": page}):
+			if frappe.db.count("Color Size Item", {"parent": page}):
+				continue
+			if page in earlier:
+				emptied.append(page)
+			else:
 				frappe.delete_doc(PAGE, page, force=True, ignore_permissions=True)
+	if emptied:
+		journal["publication"] = [page for page in journal.get("publication", []) if page not in emptied]
+		if live := frappe.get_all(PAGE, filters={"name": ["in", emptied], "is_published": 1}, pluck="name"):
+			publish_variants(0, names=live)
 	return removed
 
 
@@ -1568,7 +1613,9 @@ def get_first_page(item_code: str | None) -> str | None:
 	if not item_code:
 		return None
 	product = frappe.db.get_value("Item", item_code, "variant_of") or item_code
-	return frappe.db.get_value(PAGE, {"item_style": product}, "name", order_by="creation asc, name asc")
+	return frappe.db.get_value(
+		PAGE, {"item_style": product}, "name", order_by="is_published desc, creation asc, name asc"
+	)
 
 
 def run_publication(journal, included, left_out) -> dict:
@@ -1583,6 +1630,10 @@ def run_publication(journal, included, left_out) -> dict:
 		filters={"name": ["in", list(made)], "item_style": ["in", products], "is_published": 0},
 		fields=["name", "item_style", "attribute_value"],
 	)
+	# The page of a colour taken off sale has no size left (prune_sizes): it stays offline.
+	templates = {group["product"] for group in included if group["kind"] == "template"}
+	filled = website_items.get_pages_with_sizes([page.name for page in drafts])
+	drafts = [page for page in drafts if page.item_style not in templates or page.name in filled]
 	result = publish_drafts(drafts) if drafts else {"published": 0, "not_published": []}
 	live = frappe.get_all(
 		PAGE, filters={"name": ["in", [draft.name for draft in drafts]], "is_published": 1}, pluck="name"
@@ -2053,8 +2104,13 @@ def undo_pages(journal: dict) -> dict:
 		"sizes": "Color Size Item",
 		"option_values": VARIANT_OPTION_VALUE,
 	}
+	added = {"name": ["in", pages.get("sizes", [])]}
+	refilled = frappe.get_all("Color Size Item", filters=added, pluck="parent", distinct=True)
 	for bucket, doctype in rows.items():
 		frappe.db.delete(doctype, {"name": ["in", pages.get(bucket, [])]})
+	# A page sold by those sizes alone has nothing left to sell.
+	if emptied := set(refilled) - set(website_items.get_pages_with_sizes(refilled)):
+		publish_variants(0, names=list(emptied))
 	return {
 		"restored": len(pages.get("fields", {})) + len(pages.get("items", {})),
 		"removed_rows": sum(len(pages.get(bucket, [])) for bucket in rows),

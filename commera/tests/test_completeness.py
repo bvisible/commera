@@ -118,7 +118,7 @@ class TestWhatAProductLacks(ProductsCase):
 			self.assertNotIn("barcode", self.points(self.ready))
 
 	def test_a_price_on_request_is_not_a_missing_price(self):
-		with patch("commera.catalog.publish.get_on_request_item_codes", lambda codes: set(codes)):
+		with patch("commera.webshop_catalog.storefront.get_on_request_item_codes", lambda codes: set(codes)):
 			self.assertNotIn("price", self.points(self.unpriced))
 
 	def test_a_product_that_only_lacks_advice_is_not_to_complete(self):

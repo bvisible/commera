@@ -6,7 +6,7 @@ from frappe import _
 from frappe.utils import cint, create_batch
 from frappe.utils.data import cstr
 
-from commera.catalog.pricing import get_buyable_rates
+# //// Neoffice — get_buyable_rates is read by find_unpriced_sizes, in our storefront.py.
 from commera.indexnow import note_withdrawn  # //// Neoffice
 from commera.plugin_events import add_changed_products, get_handlers
 from commera.product_collections import variant_in_collections
@@ -14,7 +14,8 @@ from commera.product_options import DEFAULT_OPTION_VALUE
 from commera.search.sync import enqueue_upsert_many
 from commera.storefront_cache import bump_catalog
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
-from commera.webshop_catalog.storefront import get_on_request_item_codes  # //// Neoffice
+from commera.webshop_catalog.storefront import find_unpriced_sizes  # //// Neoffice
+from commera.webshop_catalog.website_items import get_off_sale  # //// Neoffice
 
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 
@@ -46,14 +47,6 @@ def get_publish_blockers(variant_names: list) -> dict[str, list[str]]:
 	return blockers
 
 
-def find_unpriced_sizes(item_codes: list) -> set[str]:
-	"""//// Neoffice — added: the sizes nobody can buy for want of a price; one "on request" needs none (the rule was
-	in api/admin/catalog.py before upstream's 08316a32). The « To complete » tab asks it too."""
-	rates = get_buyable_rates(item_codes)
-	on_request = get_on_request_item_codes(item_codes)
-	return {code for code in item_codes if rates.get(code, 0) <= 0 and code not in on_request}
-
-
 def get_unpublishable_options(limit: int = 5) -> list[dict]:
 	"""Draft variants that cannot go live yet with their reasons; limit=0 returns all."""
 	variants = frappe.get_all(
@@ -62,6 +55,8 @@ def get_unpublishable_options(limit: int = 5) -> list[dict]:
 		fields=["name", "configurator", "attribute_value", "display_name"],
 		order_by="modified desc",
 	)
+	off_sale = get_off_sale([row.name for row in variants])  # //// Neoffice — it lacks nothing
+	variants = [row for row in variants if row.name not in off_sale]  # //// Neoffice
 	if not variants:
 		return []
 

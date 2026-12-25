@@ -12,7 +12,7 @@ from frappe.utils.nestedset import get_root_of
 from commera import core, guest_gates, hooks, neo_storefront_access
 from commera.closure import OF_ALL
 from commera.commera_ecommerce.doctype.commera_settings import commera_settings
-from commera.patches import drop_free_delivery_amount
+from commera.patches import drop_free_delivery_amount, show_the_attribute_filters_of_a_shop_taken_over
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
 	EVERYONE,
@@ -403,6 +403,60 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		self.run_migration("settings")
 		self.assertFalse(self.get_rule(filter_layout.FILTERS_FIELD))
 		self.assertFalse(self.get_rule(filter_layout.FIELD))
+
+	@patch.object(migration, "get_old_filter_words", new=list)
+	def test_the_attribute_switch_off_from_the_start_hides_no_filter(self):
+		self.set_old(enable_attribute_filters=0)
+		self.run_migration("settings")
+		self.assertFalse(self.get_rule(filter_layout.FILTERS_FIELD))
+
+		migration.rollback(["settings"])
+		self.set_old(enable_price_filter=0)
+		self.run_migration("settings")
+		shown = self.get_rule(filter_layout.FILTERS_FIELD).split("\n")
+		self.assertEqual(shown, [name for name in filter_layout.ALL_FILTERS if name != "price"])
+
+	def test_the_attributes_the_old_shop_chose_are_kept_as_listed(self):
+		self.set_old(enable_attribute_filters=0, enable_field_filters=0)
+		attribute = self.make_attribute("ZZ Width")
+		with patch.object(migration, "get_old_attributes", return_value=[frappe._dict(attribute=attribute)]):
+			self.run_migration("settings")
+		shown = self.get_rule(filter_layout.FILTERS_FIELD).split("\n")
+		self.assertEqual(shown[-1], attribute)
+		self.assertFalse({"sizes", "colors"}.intersection(shown))
+
+	@patch.object(migration, "get_old_filter_words", new=list)
+	def test_a_shop_taken_over_without_them_gets_its_attribute_filters_once(self):
+		field = filter_layout.FILTERS_FIELD
+		self.set_old(enable_attribute_filters=0)
+		self.run_migration("settings")
+		journal = migration.get_journal()
+		journal["settings"][field] = None
+		migration.save_journal(journal)
+		hidden = [name for name in filter_layout.ALL_FILTERS if name not in ("sizes", "colors")]
+		cases = (
+			("\n".join(hidden), ""),  # what that run wrote: every filter is back
+			("price\nbrands", "price\nbrands"),  # a list the merchant made
+			("", ""),
+		)
+		for said, expected in cases:
+			with self.subTest(said=said):
+				frappe.db.set_single_value("Commera Settings", field, said)
+				show_the_attribute_filters_of_a_shop_taken_over.execute()
+				self.assertEqual(self.get_rule(field) or "", expected)
+
+	@patch.object(migration, "get_old_filter_words", new=list)
+	def test_attribute_filters_the_merchant_took_off_himself_stay_off(self):
+		"""The old shop showed them, so its takeover did too: their absence is the merchant's."""
+		field = filter_layout.FILTERS_FIELD
+		self.set_old(enable_attribute_filters=1, enable_stock_filter=0)
+		self.run_migration("settings")
+		names = [name for name in self.get_rule(field).split("\n") if name not in ("sizes", "colors")]
+		frappe.db.set_single_value("Commera Settings", field, "\n".join(names))
+
+		show_the_attribute_filters_of_a_shop_taken_over.execute()
+
+		self.assertEqual(self.get_rule(field), "\n".join(names))
 
 	def test_what_commera_cannot_hold_is_said_in_the_report(self):
 		self.set_old(
