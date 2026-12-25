@@ -14,6 +14,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, getdate, nowdate
 from frappe.www import printview
 from pypdf import PdfWriter
+from pypdf.actions import JavaScript
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
@@ -66,7 +67,7 @@ def make_pdf(script: str | None = None) -> bytes:
 	writer = PdfWriter()
 	writer.add_blank_page(width=72, height=72)
 	if script:
-		writer.add_js(script)
+		writer.add_open_action(JavaScript(script))  # pypdf 7 took add_js away
 	content = BytesIO()
 	writer.write(content)
 	return content.getvalue()

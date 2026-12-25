@@ -359,7 +359,7 @@ def bind(parts: list[bytes], title: str, author: str | None, bookmarks: list[tup
 		writer.append(PdfReader(io.BytesIO(part)), import_outline=False)
 	for label, number in bookmarks:
 		if number <= len(writer.pages):
-			writer.add_outline_item(label, number - 1)
+			writer.add_outline_item(title=label, page_number=number - 1)
 	writer.add_metadata({"/Title": title, "/Author": author or ""})
 	if len(parts) > 1 and hasattr(writer, "compress_identical_objects"):
 		writer.compress_identical_objects()  # each part brings the same fonts
