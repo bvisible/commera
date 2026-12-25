@@ -7,6 +7,7 @@ from unittest.mock import patch
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests import IntegrationTestCase
+from frappe.utils.nestedset import get_root_of
 
 from commera import shop
 from commera.api.admin.delivery_options import (
@@ -38,7 +39,9 @@ def get_company() -> str:
 	return frappe.defaults.get_global_default("company")
 
 
-def make_group(name: str, parent: str = "All Customer Groups") -> str:
+def make_group(name: str, parent: str | None = None) -> str:
+	# A site set up in another language names its root otherwise.
+	parent = parent or get_root_of("Customer Group")
 	if not frappe.db.exists("Customer Group", name):
 		frappe.get_doc(
 			{"doctype": "Customer Group", "customer_group_name": name, "parent_customer_group": parent}
