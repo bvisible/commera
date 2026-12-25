@@ -26,8 +26,14 @@ def get_api_method() -> str:
 
 
 def get_page_language(localized) -> str:
-	"""Without what the theme read, Commera would put its default language back: a German page with French words."""
-	return getattr(frappe.local, "content_language", None) or localized.localization.language.code
+	"""Without what the theme read, Commera would put its default language back: a German page with French words, and a
+	shop whose site speaks English in the words of the main one. An address that names a language still decides."""
+	from commera import shop
+
+	if read := getattr(frappe.local, "content_language", None):
+		return read
+	own = not localized.canonical_prefix and (shop.get_profile() or {}).get("language")
+	return own or localized.localization.language.code
 
 
 def keep_read_prefix(location: str) -> str:

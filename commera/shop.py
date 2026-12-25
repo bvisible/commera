@@ -21,6 +21,24 @@ BUYING_OPTIONS = {"Online": ONLINE, "Quote requests": QUOTE, "Catalogue only": C
 STAMP_FIELD = "neo_website_profile"
 
 
+def get_address_reader():
+	"""The theme's reader of an address: its shop, then the language of its page. It reads a request once."""
+	if "neoffice_theme" not in frappe.get_installed_apps():
+		return None
+	try:
+		from neoffice_theme.website_profiles import read_the_address
+	except ImportError:
+		return None
+	return read_the_address
+
+
+def read_the_address() -> None:
+	"""before_request, before ours ask which shop this is: the theme's own hook runs after them where it was installed
+	last, and the page kept for a visitor of the first shop answered in the others, at the first one's prices."""
+	if read := get_address_reader():
+		read()
+
+
 def get_profile() -> dict | None:
 	return getattr(frappe.local, "website_profile_doc", None)
 
