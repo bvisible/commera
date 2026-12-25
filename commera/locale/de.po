@@ -45425,3 +45425,20 @@ msgstr "Skonto"
 #, python-brace-format
 msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
 msgstr "Dieser Betrag zieht das Skonto ab, aber die Firma {0} hat kein « {1} » zum Verbuchen: Richten Sie es zuerst ein."
+
+#. //// Neoffice
+msgid "Serial numbers are switched off in the stock settings. Leave the serial number empty."
+msgstr "Seriennummern sind in den Lagereinstellungen deaktiviert. Lassen Sie die Seriennummer leer."
+
+#. //// Neoffice
+msgid "Complete your payment methods"
+msgstr "Vervollständigen Sie Ihre Zahlungsmethoden"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "Your former shop also took {0}. Buyers cannot pay this way until you complete it."
+msgstr "Ihr alter Shop akzeptierte auch {0}. Käufer können so nicht bezahlen, bis Sie sie vervollständigen."
+
+#. //// Neoffice
+msgid "Open payments"
+msgstr "Zahlungen öffnen"
