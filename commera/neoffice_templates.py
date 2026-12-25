@@ -7,7 +7,15 @@ from jinja2 import BaseLoader
 
 # Other apps import this name without saying whose it is (our `suite` does, in Frappe's sign-in e-mails), and Frappe looks
 # in the last installed app first. Commera's own e-mails say "commera/templates/emails/macros.html".
-NAMES_OF_OTHER_APPS = frozenset({"templates/emails/macros.html"})
+# The two carousels are the webshop's own, which its product page includes by that name; a page that asks for ours says
+# "commera/templates/includes/…" (`website_components` in neoffice_hooks.py).
+NAMES_OF_OTHER_APPS = frozenset(
+	{
+		"templates/emails/macros.html",
+		"templates/includes/product_carousel.html",
+		"templates/includes/brand_carousel.html",
+	}
+)
 
 # Our web servers answer 403 to every URL that holds `/vendor/`, the folder upstream serves Alpine, Embla and Chart.js from:
 # no page of the shop had its interactions. A page asks for `lib`, a link to that same folder.

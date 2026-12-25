@@ -27,11 +27,13 @@ from commera.commera_payment_gateways.connectors import get_connector_class, get
 from commera.discounts.codes import add_code
 from commera.discounts.usage import add_usage
 from commera.notifications import get_order_attachments
+from commera.orders.lifecycle import pick_stage  # //// Neoffice
 from commera.sdk import account
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
+from commera.tests.test_discount_codes import as_role  # //// Neoffice
 from commera.tests.test_order_refunds import refund_part  # //// Neoffice
 from commera.tests.test_swiss_payments import ensure_bank_account
 
@@ -321,6 +323,81 @@ class TestOfflineOrders(OfflineCase):
 		frappe.get_doc("Payment Entry", entry).cancel()
 
 		self.assertNotEqual(frappe.db.get_value("Payment Request", request, "status"), "Paid")
+
+	def said_by_erpnext(self, order) -> str:
+		return frappe.db.get_value("Sales Order", order.name, "status")
+
+	def test_a_transfer_order_paid_on_its_invoice_is_one_to_prepare(self):
+		_result, order = self.check_out(TRANSFER)
+		frappe.set_user(make_staff())
+		record_payment(order.name, flt(order.rounded_total or order.grand_total), "Bank transfer")
+		frappe.set_user("Administrator")
+
+		self.assertEqual(self.said_by_erpnext(order), "To Deliver")
+		self.assertEqual(pick_stage(frappe.get_doc("Sales Order", order.name), frappe._dict()), "to_fulfil")
+
+	def pay_the_rest_on_the_invoice(self, order) -> str:
+		"""Booked at the desk. The invoice it pays."""
+		invoice = frappe.db.get_value("Sales Invoice Item", {"sales_order": order.name}, "parent")
+		payment = get_payment_entry("Sales Invoice", invoice)
+		payment.reference_no = f"ZZ-BANK-{frappe.generate_hash(length=8)}"
+		payment.reference_date = getdate()
+		payment.insert()
+		payment.submit()
+		return invoice
+
+	def test_a_transfer_order_paid_in_two_parts_waits_for_the_second(self):
+		_result, order = self.check_out(TRANSFER)
+		total = flt(order.rounded_total or order.grand_total)
+		frappe.set_user(make_staff())
+		record_payment(order.name, total - 5, "Bank transfer")
+		self.assertEqual(self.said_by_erpnext(order), "On Hold")
+
+		self.pay_the_rest_on_the_invoice(order)
+		frappe.set_user("Administrator")
+
+		self.assertEqual(self.said_by_erpnext(order), "To Deliver")
+
+	def test_a_transfer_order_is_held_again_when_its_payment_is_cancelled(self):
+		_result, order = self.check_out(TRANSFER)
+		total = flt(order.rounded_total or order.grand_total)
+		frappe.set_user(make_staff())
+		entry = record_payment(order.name, total, "Bank transfer")
+		self.assertEqual(self.said_by_erpnext(order), "To Deliver")
+
+		frappe.get_doc("Payment Entry", entry["payment_entry"]).cancel()
+		self.assertEqual(self.said_by_erpnext(order), "On Hold")
+
+		# A part of it comes in: the rest is still owed.
+		record_payment(order.name, total - 5, "Bank transfer")
+		frappe.set_user("Administrator")
+		self.assertEqual(self.said_by_erpnext(order), "On Hold")
+
+	def test_a_transfer_order_is_held_again_when_one_of_its_two_payments_is_cancelled(self):
+		_result, order = self.check_out(TRANSFER)
+		frappe.set_user(make_staff())
+		first = record_payment(order.name, flt(order.rounded_total or order.grand_total) - 5, "Bank transfer")
+		self.pay_the_rest_on_the_invoice(order)
+		self.assertEqual(self.said_by_erpnext(order), "To Deliver")
+
+		frappe.get_doc("Payment Entry", first["payment_entry"]).cancel()
+
+		frappe.set_user("Administrator")
+		self.assertEqual(self.said_by_erpnext(order), "On Hold")
+
+	def test_a_transfer_order_is_held_again_when_its_invoice_then_its_payment_are_cancelled(self):
+		_result, order = self.check_out(TRANSFER)
+		frappe.set_user(make_staff())
+		entry = record_payment(order.name, flt(order.rounded_total or order.grand_total), "Bank transfer")
+		invoice = frappe.db.get_value("Sales Invoice Item", {"sales_order": order.name}, "parent")
+
+		frappe.set_user("Administrator")
+
+		with as_role("head_accountant"):  # cancelling a booked invoice is the head accountant's
+			frappe.get_doc("Sales Invoice", invoice).cancel()
+			frappe.get_doc("Payment Entry", entry["payment_entry"]).cancel()
+
+		self.assertEqual(self.said_by_erpnext(order), "On Hold")
 
 	# ERPNext 16 mails every request it submits, its PDF drawn while the buyer waits; 15 only with a gateway.
 	def test_erpnext_sends_no_mail_of_its_own_for_a_transfer_order(self):

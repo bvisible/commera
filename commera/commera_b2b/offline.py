@@ -420,16 +420,60 @@ def release_paid_transfer_order(sales_order_name: str):
 	)
 
 	order = frappe.get_doc("Sales Order", sales_order_name)
-	if order.docstatus != 1 or order.custom_ecommerce_payment_mode != TRANSFER or get_order_due(order) > 0:
+	if order.docstatus != 1 or order.custom_ecommerce_payment_mode != TRANSFER:
 		return
-	if order.status == "On Hold":
+	recount_requested_money(order)
+	if order.status == "On Hold" and get_order_due(order) <= 0:
 		order.update_status("Draft")
+
+
+def recount_requested_money(order):
+	"""ERPNext 16 calls an order « To Pay » while its Payment Request waits, and reads that request again only when money
+	is booked on the order itself. The shop books it on the invoice: a paid order stayed « To Pay », and out of the
+	orders to prepare. ERPNext 15 has no such state."""
+	if hasattr(order, "set_advance_payment_status"):
+		order.set_advance_payment_status()
 
 
 def release_orders_paid_by(payment_entry, method=None):
 	"""Payment Entry on_submit: money booked by hand or by a bank statement releases the order too."""
+	for order in read_paid_orders(payment_entry):
+		release_paid_transfer_order(order)
+
+
+def hold_orders_unpaid_by(payment_entry, method=None):
+	"""Payment Entry on_cancel: an order that owes its money again waits for it as on the day it was placed."""
+	from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # it imports this module
+
 	if payment_entry.payment_type != "Receive":
 		return
+	# ERPNext empties the lines of a payment when its invoice is cancelled, and a reconciliation moves them to another
+	# invoice: the order the money came for is still written on the entry.
+	orders = {*read_paid_orders(payment_entry), payment_entry.get(SALES_ORDER_FIELD)}
+	for order in sorted(filter(None, orders)):
+		hold_unpaid_transfer_order(order)
+
+
+def hold_unpaid_transfer_order(sales_order_name: str):
+	"""Nothing ships before the whole order is paid: a part still owed holds what is left to send."""
+	from commera.orders.invoicing import (
+		get_order_due,  # //// Neoffice — moved by upstream, see raise_payment_request
+	)
+
+	order = frappe.get_doc("Sales Order", sales_order_name)
+	if order.docstatus != 1 or order.custom_ecommerce_payment_mode != TRANSFER:
+		return
+	recount_requested_money(order)
+	if order.status in ("On Hold", "Closed") or flt(order.per_delivered) >= 100:
+		return
+	if get_order_due(order) > 0:
+		order.update_status("On Hold")
+
+
+def read_paid_orders(payment_entry) -> list[str]:
+	"""The orders this money pays, directly or through their invoices."""
+	if payment_entry.payment_type != "Receive":
+		return []
 	orders = {
 		row.reference_name for row in payment_entry.references if row.reference_doctype == "Sales Order"
 	}
@@ -444,8 +488,7 @@ def release_orders_paid_by(payment_entry, method=None):
 				pluck="sales_order",
 			)
 		)
-	for order in sorted(orders):
-		release_paid_transfer_order(order)
+	return sorted(orders)
 
 
 @frappe.whitelist(methods=["POST"])
