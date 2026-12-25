@@ -47766,3 +47766,7 @@ msgstr ""
 #: dashboard/src/components/neo/RefusedRequestsDrawer.vue
 msgid "A refused request opens no account. You can still accept it."
 msgstr ""
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "No request matches that search"
+msgstr ""

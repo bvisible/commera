@@ -42719,3 +42719,7 @@ msgstr "{0} n'est pas une source d'entrepôt configurée"
 #, python-brace-format
 msgid "{0}: {1} asked, {2} kept ({3} available)"
 msgstr "{0} : {1} demandées, {2} gardées ({3} disponibles)"
+
+#: dashboard/src/components/neo/NeoRequestList.vue
+msgid "No request matches that search"
+msgstr "Aucune demande ne correspond à cette recherche"

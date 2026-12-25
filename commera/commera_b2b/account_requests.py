@@ -178,12 +178,15 @@ def summarize_refused() -> dict:
 
 
 def search(rows: list[dict], text: str | None) -> list[dict]:
-	words = cstr(text).casefold().split()
+	"""Typed with its accents or without them: « sarl » finds « Sàrl »."""
+	from commera.commera_loyalty.card_import import fold
+
+	words = fold(cstr(text)).split()
 	fields = ("key", "title", "contact", "email", "city")
 	return [
 		row
 		for row in rows
-		if all(word in " ".join(cstr(row[field]) for field in fields).casefold() for word in words)
+		if all(word in fold(" ".join(cstr(row[field]) for field in fields)) for word in words)
 	]
 
 

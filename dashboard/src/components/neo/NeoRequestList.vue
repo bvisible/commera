@@ -16,6 +16,7 @@ const props = defineProps({ list: { type: Object, required: true } })
 const request = props.list.request
 const rows = computed(() => request.data?.requests ?? [])
 const settled = computed(() => !request.loading && !request.error)
+const found = props.list.empty
 const list = {
   ...props.list,
   rows,
@@ -23,6 +24,7 @@ const list = {
   isInitialLoading: computed(() => Boolean(request.loading && !rows.value.length)),
   isRefreshing: computed(() => Boolean(request.loading && rows.value.length)),
   isEmpty: computed(() => settled.value && !rows.value.length),
+  empty: computed(() => (found.value.isSearched ? { ...found.value, title: __('No request matches that search') } : found.value)),
 }
 
 const SORTS = [

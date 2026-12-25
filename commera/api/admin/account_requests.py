@@ -49,10 +49,12 @@ def get_refused_account_requests() -> list[dict]:
 
 
 @frappe.whitelist(methods=["POST"])
-def correct_account_request(request: str, company: str, tax_id: str | None = None) -> dict:
+def correct_account_request(
+	request: str, company: str, tax_id: str | None = None, shown: str | None = WAITING
+) -> dict:
 	"""The company is another one than the customer it looks like: its name or its VAT number says so first."""
 	check_answer()
-	state = read_to_answer(request)["state"]
+	state = read_to_answer(request, shown)["state"]
 	doc = get_filed(request)
 	if state == ACCEPTED:
 		frappe.throw(_("This request is accepted already: change the customer's record."))
@@ -65,12 +67,16 @@ def correct_account_request(request: str, company: str, tax_id: str | None = Non
 
 @frappe.whitelist(methods=["POST"])
 def accept_account_request(
-	request: str, customer_group: str | None = None, customer: str | None = None
+	request: str,
+	customer_group: str | None = None,
+	customer: str | None = None,
+	shown: str | None = WAITING,
 ) -> dict:
-	"""`customer`: the record the merchant says is theirs, among those the request looks like."""
+	"""`customer`: the record the merchant says is theirs, among those the request looks like. `shown`: the state their
+	window says, for a request a colleague refused meanwhile is only accepted by who sees that it was refused."""
 	check_answer()
 	kind, name = account_requests.split_key(request)
-	before = read_to_answer(request)
+	before = read_to_answer(request, shown)
 	if before["state"] == ACCEPTED:
 		frappe.throw(_("This request is accepted already."))
 	if customer:
@@ -85,11 +91,12 @@ def accept_account_request(
 	return answer | read_answered(request)
 
 
-def read_to_answer(request: str) -> dict:
+def read_to_answer(request: str, shown: str | None) -> dict:
 	"""The request, held until this answer is given. Of two people who answer at once, the second waits here and is told: an
-	ordinary reading shows them the request as it was when their own call began."""
+	ordinary reading shows them the request as it was when their own call began. Who answers from a window opened before
+	a colleague's answer is told too: it still shows the state (`shown`) their answer was meant for."""
 	before = account_requests.read_request(request)
-	if account_requests.hold(request) != before["state"]:
+	if account_requests.hold(request) != before["state"] or before["state"] != shown:
 		frappe.throw(_("Somebody has just answered this request."))
 	return before
 
@@ -169,14 +176,16 @@ def open_wholesale(name: str, company: str) -> str | None:
 
 
 @frappe.whitelist(methods=["POST"])
-def refuse_account_request(request: str, reason: str | None = None, notify: bool | int | str = 1) -> dict:
+def refuse_account_request(
+	request: str, reason: str | None = None, notify: bool | int | str = 1, shown: str | None = WAITING
+) -> dict:
 	"""`reason` stays with the team: the e-mail does not say it."""
 	check_answer()
 	kind, name = account_requests.split_key(request)
 	reason = cstr(reason).strip()
 	if len(reason) > REASON_MAX:
 		frappe.throw(_("Write the reason in {0} characters at most.").format(REASON_MAX))
-	if read_to_answer(request)["state"] != WAITING:
+	if read_to_answer(request, shown)["state"] != WAITING:
 		frappe.throw(_("This request has already been answered."))
 	if kind == CUSTOMER:
 		save_customer_b2b(name, "Rejected")

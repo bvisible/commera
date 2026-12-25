@@ -34,6 +34,8 @@ const isRefusing = ref(false)
 function show(data) {
   // An answer reads the request again for who gave it: they may answer.
   detail.value = { can_answer: true, ...data }
+  // A colleague answered while the question was asked: nothing is left to refuse.
+  if (data.state !== 'waiting') isRefusing.value = false
   group.value = data.group ?? ''
   same.value = ''
   Object.assign(typed, { company: data.company, tax_id: data.tax_id ?? '' })
@@ -142,7 +144,8 @@ const isBusy = computed(() => accept.loading || refuse.loading || correct.loadin
 async function send(action, params) {
   const asked = key.value
   try {
-    const said = await action.submit({ request: asked, ...params })
+    // The state read here goes with the answer: one given on what a colleague has just changed is refused, and said.
+    const said = await action.submit({ request: asked, shown: detail.value.state, ...params })
     if (said && key.value === asked) return said
     // The browser went back while it was sent: nothing else would say it.
     if (said?.told === false) toast.error(__('The e-mail to {0} did not leave.', [said.request.email]))
@@ -292,7 +295,7 @@ const left = computed(() => (done.value.waiting === 1 ? __('1 request left to an
         <form v-else-if="same === ANOTHER" class="neo-field-grid neo-field-grid--stack mt-3 items-end" @submit.prevent="correctIt">
           <TextInput v-model="typed.company" :label="__('Company', null, 'A business account request')" :maxlength="140" />
           <div class="flex min-w-0 items-end gap-2">
-            <TextInput v-model="typed.tax_id" class="min-w-0 flex-1" :label="__('VAT number')" />
+            <TextInput v-model="typed.tax_id" class="min-w-0 flex-1" :label="__('VAT number')" :maxlength="140" />
             <Button type="submit" variant="outline" :label="__('Correct', null, 'Change the name of a company')" :loading="correct.loading" :disabled="!typed.company.trim()" />
           </div>
         </form>
