@@ -7,7 +7,7 @@ from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, cstr
 from pypika import Order
 
-from commera import pickup_places  # //// Neoffice
+from commera import neo_core, pickup_places  # //// Neoffice
 from commera.checkout.addresses import add_customer_address, delete_shopper_address
 from commera.commera_b2b.offline import get_payment_help  # //// Neoffice
 from commera.commera_loyalty.account import (  # //// Neoffice
@@ -20,7 +20,6 @@ from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoff
 from commera.core import get_address_docs, get_party, get_recipient_name, is_shoppers_address
 from commera.guest import is_guest
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
-from commera.neo_core import validate_address_is_theirs_alone  # //// Neoffice
 from commera.neo_order_access import is_read_by_buyer  # //// Neoffice
 from commera.order_access import (
 	CUSTOMER_ACCESS,  # //// Neoffice
@@ -135,9 +134,7 @@ def save_address(address: dict) -> CustomerAddress:
 	values |= plugin_fields
 	if name := address.get("name"):
 		doc = get_own_address(name)
-		# //// Neoffice — the house number a Swiss address form sends apart from the street.
-		values |= street.get_house_number_values(address, doc.address_line1)
-		street.validate_postcode(values, doc)  # //// Neoffice — a Swiss NPA has four digits
+		street.add_form_values(values, address, doc)  # //// Neoffice — what a Swiss form sends
 		doc.update(values)
 		# Guest checkouts file addresses the shopper does not own; the Customer link is the ownership check.
 		doc.save(ignore_permissions=True)
@@ -145,8 +142,7 @@ def save_address(address: dict) -> CustomerAddress:
 	else:
 		values["address_type"] = values.get("address_type") or "Shipping"
 		values["address_title"] = values.get("address_title") or get_profile()["full_name"]
-		values |= street.get_house_number_values(address)  # //// Neoffice — see above
-		street.validate_postcode(values)  # //// Neoffice — a Swiss NPA has four digits
+		street.add_form_values(values, address)  # //// Neoffice
 		party = get_party(get_shopper())
 		doc = add_customer_address(party.name, values)
 	return get_address_result(doc, party)
@@ -155,7 +151,7 @@ def save_address(address: dict) -> CustomerAddress:
 def get_own_address(name: str):
 	if not is_shoppers_address(name):
 		frappe.throw(_("Address {0} not found").format(name), frappe.DoesNotExistError)
-	validate_address_is_theirs_alone(name)  # //// Neoffice — see neo_core
+	neo_core.validate_address_is_theirs_alone(name)  # //// Neoffice — see neo_core
 	return frappe.get_doc("Address", name)
 
 

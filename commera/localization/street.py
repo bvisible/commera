@@ -140,6 +140,12 @@ def validate_postcode(values: dict, current=None) -> dict:
 	return values
 
 
+def add_form_values(values: dict, address: dict, current=None) -> None:
+	"""What a Swiss form sends, in the `values` about to be written: the number apart, a postal code of four digits."""
+	values |= get_house_number_values(address, current and current.address_line1)
+	validate_postcode(values, current)
+
+
 def get_form_config() -> dict:
 	"""What a storefront address form needs to ask for a Swiss address."""
 	from commera.localization.address_states import get_state_codes
