@@ -8,6 +8,7 @@ from frappe.utils import get_url_to_form
 
 from commera import telemetry
 from commera.api.admin.docfields import build_field_groups, get_child_tables, get_editable_docfields
+from commera.api.admin.neo_theme_pictures import forget_lost_pictures  # //// Neoffice
 from commera.api.admin.settings import coerce_field_value
 from commera.builder_themes.pages import (
 	HOME,
@@ -62,6 +63,7 @@ def build_themes(active_theme):
 		theme.is_base = theme.name == BASE_THEME
 		theme.can_delete = not get_deletion_refusal(theme, active_theme, parents)  # //// Neoffice
 		theme.source = get_theme_source(theme)
+		forget_lost_pictures(theme)  # //// Neoffice
 		if theme.theme_type == BUILDER_THEME_TYPE:
 			theme.builder_editor_url = get_builder_editor_url(theme.name)
 			if preview := get_home_page_preview(theme.name):

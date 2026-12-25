@@ -174,6 +174,8 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `commera/api/admin/delivery_options.py` | absent | `only_for\("System Manager"\)` | who runs the shop sets its delivery options and their prices |
 | `commera/api/admin/plugins.py` | absent | `only_for\("System Manager"\)` | who runs the shop turns its plugins on and off |
 | `commera/api/admin/home.py` | present | `^PUBLISH_ROLES = SHOP_OWNER_ROLES` | who runs the shop opens and closes it |
+| `commera/api/admin/home.py` | present | `^\tforget_lost_pictures\(captured\)` | the picture of a theme whose file is gone is taken again, never shown broken for ever |
+| `commera/api/admin/theme.py` | present | `^\t\tforget_lost_pictures\(theme\)` | the same in the list of the themes, which then shows what the theme ships |
 | `commera/api/admin/onboarding.py` | present | `^ONBOARDING_ROLES = SHOP_OWNER_ROLES` | who runs the shop goes through its setup |
 | `commera/api/admin/onboarding.py` | present | `frappe\.only_for\("System Manager"\)` | building the ERP and replacing a password stay with the System Manager |
 | `commera/shop_themes/doctype/theme_layout/theme_layout.py` | present | `"Commera Admin"` | who runs the shop publishes its own pages |

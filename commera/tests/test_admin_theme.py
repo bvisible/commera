@@ -25,6 +25,7 @@ from commera.shop_themes.sections import (
 	get_section_schema,
 	get_theme_json,
 )
+from commera.tests.shop_support import put_public_files  # //// Neoffice
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 from commera.www import theme_editor_preview
 
@@ -95,6 +96,7 @@ class TestAdminTheme(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_single_value("Shop Theme Settings", "active_theme"), BASE_THEME)
 
 	def set_thumbnails(self, theme, light, dark):
+		put_public_files(self, light, dark)  # //// Neoffice — a picture whose file is gone is not shown
 		frappe.db.set_value("Shop Theme", theme, {"thumbnail": light, "thumbnail_dark": dark})
 
 	def test_a_theme_never_captured_shows_the_preview_it_ships(self):

@@ -7,6 +7,7 @@ from frappe.utils.data import cint
 from commera import shop, telemetry  # //// Neoffice — shop
 from commera.api.admin.closure import get_closure  # //// Neoffice — see get_home
 from commera.api.admin.integrations import is_profile_enabled
+from commera.api.admin.neo_theme_pictures import forget_lost_pictures  # //// Neoffice
 from commera.api.admin.payments import PROFILE_DOCTYPE as PAYMENT_PROFILE_DOCTYPE
 from commera.api.admin.shipping_rates import get_rule_rows
 from commera.branding import get_configured_brand_assets  # //// Neoffice
@@ -97,11 +98,11 @@ def get_store_preview(theme: str | None) -> dict:
 		return {"image": image, "image_dark": image}
 
 	captured = frappe.get_cached_value("Shop Theme", theme, ["thumbnail", "thumbnail_dark"], as_dict=True)
+	forget_lost_pictures(captured)  # //// Neoffice
 	if captured and captured.thumbnail:
 		image, image_dark = captured.thumbnail, captured.thumbnail_dark
 	else:
-		# //// Neoffice — upstream shows the picture the theme ships, the shop of another brand. The screen takes a
-		# //// picture of this shop's page when its theme can be photographed, and shows its name until then.
+		# //// Neoffice — upstream shows the picture a theme ships, of another brand: the screen takes one of this shop.
 		nothing = {"image": None, "image_dark": None}
 		return {**nothing, "capture": theme} if theme_context["theme_type"] == "Sections" else nothing
 	return {"image": image, "image_dark": image_dark or image}
