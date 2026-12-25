@@ -66,7 +66,9 @@ class WebsiteItem(WebsiteGenerator):
 
 	def make_route(self):
 		"""Called by WebsiteGenerator for a published item that has no address yet."""
-		category = cstr(frappe.db.get_value("Item Group", self.item_group, "route"))
+		# Only the webshop gives a category an address: on a site born without it, the page's own name is the address.
+		has_address = frappe.get_meta("Item Group").has_field("route")
+		category = cstr(frappe.db.get_value("Item Group", self.item_group, "route")) if has_address else ""
 		return f"{category}/{self.scrub(f'{self.item_name or self.item_code}-{random_string(5)}')}"
 
 	def get_context(self, context):

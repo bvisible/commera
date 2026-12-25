@@ -129,6 +129,21 @@ class TestAWebsiteItemByItself(IntegrationTestCase):
 		page.save()
 		self.assertIn("oak-lamp", page.route)
 
+	def test_a_page_goes_online_where_a_category_has_no_address(self):
+		"""The webshop alone gives a category one. Once it is gone its column can stay, with the former address in it."""
+		if frappe.db.has_column("Item Group", "route"):
+			group = frappe.db.get_value("Item", self.item, "item_group")
+			frappe.db.set_value("Item Group", group, "route", "former-shop", update_modified=False)
+		meta = type(frappe.get_meta("Item Group"))
+		has_field = meta.has_field
+
+		def as_without_the_webshop(self, fieldname):
+			return (self.name, fieldname) != ("Item Group", "route") and has_field(self, fieldname)
+
+		with patch.object(meta, "has_field", as_without_the_webshop):
+			page = make_page(self.item, published=1).insert()
+		self.assertTrue(page.route.startswith("oak-lamp-"), page.route)
+
 	def test_an_item_has_one_and_not_two(self):
 		make_page(self.item).insert()
 		with self.assertRaises(frappe.ValidationError):
