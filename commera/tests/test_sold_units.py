@@ -126,6 +126,18 @@ class TestSoldByTheBox(ShownPriceCase):
 			self.assertIn("per box", html)
 			self.assertNotIn("per Box", html)
 
+	def test_what_is_kept_and_sold_by_the_night_says_so_on_its_page(self):
+		if not frappe.db.exists("UOM", "Night"):
+			frappe.get_doc({"doctype": "UOM", "uom_name": "Night"}).insert(ignore_permissions=True)
+		frappe.db.set_value("Item", self.second_size, {"stock_uom": "Night", "sales_uom": None})
+		frappe.clear_document_cache("Item", self.second_size)
+
+		product = catalog.get_product(frappe.db.get_value(PRODUCT, self.second.name, "route"))
+
+		self.assertIn("per night", render_section(product))
+		self.assertEqual(catalog.get_items([self.second_size])[self.second_size]["unit"], "Night")
+		self.assertIsNone(catalog.get_items([self.piece])[self.piece]["unit"])
+
 	def test_a_line_of_the_cart_says_its_unit(self):
 		frappe.set_user(self.buyer)
 

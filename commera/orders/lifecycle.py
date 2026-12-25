@@ -618,6 +618,7 @@ def read_order_lines(order_names: list[str]) -> dict[str, list]:
 			"rate",
 			"amount",
 			"image",
+			"uom",  # //// Neoffice — see orders/neo_lines.py
 			"custom_code_discount",
 			"custom_line_attributes",
 		],

@@ -5,7 +5,7 @@ from frappe.utils.data import cint, cstr, flt, sha256_hash
 from frappe.utils.html_utils import sanitize_html
 
 from commera import guest_gates, shop  # //// Neoffice — see get_variant and get_facets
-from commera.base_prices import get_sales_units, memoize_public_rates
+from commera.base_prices import memoize_public_rates
 from commera.catalog.recommendations import get_recommended_products
 from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
 from commera.localization.market_prices import MarketPrices
@@ -78,6 +78,9 @@ from commera.webshop_catalog import promotion as webshop_promotion  # //// Neoff
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.webshop_catalog import tag_facet as webshop_tag_facet  # //// Neoffice — see list_products
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
+
+# //// Neoffice — upstream names no unit for what is kept and sold in the same one, a night or a day
+from commera.webshop_catalog.quantities import get_shown_units as get_sales_units
 
 __all__ = [
 	"SORT_KEYS",
