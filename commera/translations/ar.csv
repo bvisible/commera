@@ -4982,6 +4982,7 @@ Empty: every customer. Filled: this group and its sub-groups.,فارغ: كل ا�
 Empty: the terms of the customer or of their group apply.,فارغ: تُطبَّق شروط العميل أو شروط مجموعته.
 I accept the terms and conditions of sale.,أوافق على شروط البيع والأحكام.
 No {0} account is set up yet: set it up in the Payments app first.,لم يُعدّ حساب {0} بعد: يُرجى إعداده أولاً في تطبيق Payments.
+"The shop has no TWINT account that is surely its own. In the Payments app, keep one provider on and link the shop's account to it, with its company.",لا يوجد لدى المتجر حساب TWINT يُؤكَّد أنه ملك له. يجب في تطبيق Payments الإبقاء على مزوّد دفع واحد مفعّل فقط، وربط حساب المتجر به مع تحديد الشركة التي يتبع لها هذا الحساب.
 On Account,على الفاتورة
 On Account Payment Settings,إعدادات الدفع على الفاتورة
 Only for Customer Group,خاص بمجموعة العملاء فقط

@@ -22542,6 +22542,10 @@ msgstr "Ich akzeptiere die Allgemeinen Geschäftsbedingungen."
 msgid "No {0} account is set up yet: set it up in the Payments app first."
 msgstr "Für {0} ist noch kein Konto eingerichtet: Richten Sie es zuerst in der App Payments ein."
 
+#: commera/commera_swiss_payments/doctype/twint_gateway_settings/twint_gateway_settings.py:32
+msgid "The shop has no TWINT account that is surely its own. In the Payments app, keep one provider on and link the shop's account to it, with its company."
+msgstr "Der Shop hat kein TWINT-Konto, von dem sicher ist, dass es ihm gehört. Lassen Sie in der App Payments nur einen Zahlungsanbieter aktiviert und verknüpfen Sie diesen mit dem Konto des Shops, und geben Sie die Firma an, zu der dieses Konto gehört."
+
 #: commera/commera_b2b/offline.py:22
 msgid "On Account"
 msgstr "Auf Rechnung"
