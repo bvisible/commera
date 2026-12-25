@@ -251,9 +251,11 @@ def _extended_doctype_classes():
 	def import_extended_controller(doctype):
 		controller = import_controller(doctype)
 		extensions = frappe.get_hooks("extend_doctype_class", {}).get(doctype)
-		if not extensions:
-			return controller
-		return _extended_class((*(frappe.get_attr(path) for path in reversed(extensions)), controller))
+		# An app with a hook for each version (the CRM: `override_doctype_class` on Frappe 15) already mixed its class in: put in
+		# front a second time, Python finds no order for the bases and every Data Import answers 500 (maintenance#4297).
+		mixins = [frappe.get_attr(path) for path in reversed(extensions or ())]
+		mixins = tuple(mixin for mixin in mixins if not issubclass(controller, mixin))
+		return _extended_class((*mixins, controller)) if mixins else controller
 
 	document.import_controller = import_extended_controller
 
