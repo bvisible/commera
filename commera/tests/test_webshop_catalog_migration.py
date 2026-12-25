@@ -1132,6 +1132,8 @@ class TestCategories(MigrationCase):
 		self.run_migration("products")
 
 	def make_group(self, label, parent=None, show=1, weightage=0):
+		if parent:
+			frappe.db.set_value("Item Group", parent, "is_group", 1)
 		group = frappe.new_doc("Item Group")
 		group.item_group_name = f"{label} {self.suffix}"
 		group.parent_item_group = parent or self.get_root_group()
