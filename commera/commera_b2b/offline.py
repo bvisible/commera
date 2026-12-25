@@ -159,6 +159,7 @@ def place_offline_order(quotation_name: str, method: str, *, partner_order: dict
 	from commera.item_price_guard import skip_auto_item_price
 
 	quotation = frappe.get_doc("Quotation", quotation_name, for_update=True)
+	quotation.flags.partner_order = bool(partner_order)
 	# //// Neoffice — as place_cod_order does: no payment may be in progress on the cart being ordered.
 	recheck_cart_checkout(quotation, set())
 	# A crafted confirmation link must never order on a method the buyer did not choose.
