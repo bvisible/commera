@@ -11,6 +11,7 @@ from commera.b2b.quote_access import get_quote_link
 from commera.b2b.quote_settings import get_announced_answer, get_new_valid_till
 from commera.cart_charges import get_charge_amount
 from commera.localization.formatter import email_money
+from commera.webshop_catalog.quantities import describe_unit
 
 REQUESTED_EMAIL = "quote_requested"
 
@@ -92,6 +93,8 @@ def get_lines(quotation) -> list[dict]:
 			line.update({"amount": 0.0, "was_amount": None, "amount_text": _("On request")})
 		else:
 			line["unit_text"] = f"{flt(row.qty):g} \u00d7 {email_money(row.rate, quotation.currency)}"
+			if sold_by := describe_unit(row.qty, row.uom):
+				line["unit_text"] += f" {sold_by['price']}"
 	return lines
 
 

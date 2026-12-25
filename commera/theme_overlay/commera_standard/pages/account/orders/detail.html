@@ -53,7 +53,9 @@
 				<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-gray-6">
 					{# //// Neoffice — "Sage · 1 piece": a size is not always a size, a colour says itself; a gift card has none (commera_loyalty/card_page.py) #}
 					{% if line.size and not line.gift_card %}<bdi>{{ line.size | e }}</bdi><span aria-hidden="true">·</span>{% endif %}
-					{% if line.qty == 1 %}
+					{% if line.sold_by %}
+					<span class="tabular">{{ line.sold_by.count | e }} · <bdi class="whitespace-nowrap">{{ commera.format.money_html(line.rate, order.currency) }} {{ line.sold_by.price | e }}</bdi></span>
+					{% elif line.qty == 1 %}
 					<span class="tabular">{{ _("1 piece") }}</span>
 					{% else %}
 					{# //// Neoffice — the price of one piece stays on one line #}

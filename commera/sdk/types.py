@@ -132,6 +132,7 @@ class OrderLine(TypedDict):
 	attributes: dict[str, str]
 	# //// Neoffice — the stock the line comes from and the date it is expected, ready to show.
 	source_note: NotRequired[str]
+	sold_by: NotRequired[dict[str, str]]  # //// Neoffice — {"unit", "count": "2 boxes", "price": "per box"}
 	# //// Neoffice — {"drawing", "notes"} of a gift card at its amount (commera_loyalty/card_page.py).
 	gift_card: NotRequired[dict]
 	gift_card_worth: NotRequired[float]  # what the card will hold, a code on the whole order taken off
@@ -319,6 +320,7 @@ class PricedCartLine(TypedDict):
 	warehouse: str | None
 	source_note: NotRequired[str]
 	gift_card: NotRequired[dict]  # //// Neoffice — see OrderLine
+	sold_by: NotRequired[dict[str, str]]  # //// Neoffice — see OrderLine
 	gift_card_worth: NotRequired[float]  # //// Neoffice
 	attributes: dict[str, str]
 	price: float

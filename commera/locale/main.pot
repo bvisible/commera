@@ -47860,3 +47860,109 @@ msgstr ""
 #. //// Neoffice
 msgid "Open payments"
 msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "piece"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pieces"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "set"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "sets"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pack"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "packs"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "box"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "boxes"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "carton"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "cartons"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "bottle"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "bottles"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pair"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pairs"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "day"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "days"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "week"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "weeks"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html
+#, python-brace-format
+msgctxt "Of a request for a quote"
+msgid "{0} products"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "night"
+msgstr ""
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "nights"
+msgstr ""

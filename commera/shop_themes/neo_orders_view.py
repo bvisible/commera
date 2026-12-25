@@ -42,6 +42,7 @@ from commera.shop_themes.papers_view import (
 	get_parcel_steps,
 )
 from commera.shop_themes.returns_view import build_return_cards, get_window_label
+from commera.webshop_catalog.quantities import describe_unit
 
 # What the words of an order read of it, beside what upstream reads.
 ORDER_FIELDS = ("order_type", "skip_delivery_note")
@@ -286,7 +287,12 @@ class OrderPage:
 		lines = [line for package in view["packages"] for line in package["lines"]]
 		for line in lines + view["unfulfilled_items"] + view["cancelled_items"]:
 			ordered = by_line.get(line["line_id"]) or by_code.get(line["item_code"]) or {}
-			line.update(source_note=ordered.get("source_note"), gift_card=ordered.get("gift_card"))
+			unit = (ordered.get("sold_by") or {}).get("unit")
+			line.update(
+				source_note=ordered.get("source_note"),
+				gift_card=ordered.get("gift_card"),
+				sold_by=describe_unit(line["qty"], unit),  # a parcel may hold a part of what was ordered
+			)
 
 	def complete_parcels(self, packages: list[dict], shipment_statuses: dict):
 		"""Each parcel says where it is itself, as on the account's deliveries."""

@@ -23,6 +23,7 @@ from commera.sdk.lines import LineProducts
 from commera.sdk.types import Cart, CheckoutSummary, NewCartLine, PricedCart
 from commera.utils import get_available_stocks, get_quantity_available
 from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
+from commera.webshop_catalog.quantities import add_units  # //// Neoffice
 from commera.webshop_catalog.storefront import get_on_request_item_codes  # //// Neoffice
 
 __all__ = [
@@ -286,8 +287,7 @@ def price_cart(cart: CommeraCart) -> PricedCart:
 				line["quantity_available"] = sources.get_line_quantity(
 					line["item_code"], line["warehouse"], stock
 				)
-	add_card_looks(
-		priced["lines"]
-	)  # //// Neoffice — a gift card shows itself, at its amount (commera_loyalty)
+	add_card_looks(priced["lines"])  # //// Neoffice — a gift card shows itself, at its amount
+	add_units(priced["lines"])  # //// Neoffice — "2 boxes", "per box"
 	priced["total_quantity"] = sum(line["qty"] for line in priced["lines"])
 	return priced

@@ -69,7 +69,7 @@
 								{%- if card.compare_at_html %}<span class="sr-only">{{ _("Sale price") }}</span>{% endif %}
 								<span>{{ card.price_html }}</span>
 								{%- if card.unit %}
-								<small class="price-unit">{{ _("per {0}").format(_(card.unit)) | e }}</small>
+								<small class="price-unit">{{ write_price_unit(card.unit) | e }}</small>{# //// Neoffice — "per box", never "per Box" #}
 								{%- endif %}
 								{%- if card.compare_at_html %}
 								<small class="striked-price"><span class="sr-only">{{ _("Regular price") }}</span><s>{{ card.compare_at_html }}</s></small>

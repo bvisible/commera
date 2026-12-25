@@ -761,6 +761,7 @@ def get_order_items(sales_order) -> list[dict]:
 				"item_name": row.item_name,
 				"variant": variants.get(row.item_code),
 				"qty": f"{flt(row.qty):g}",
+				"uom": row.uom,  # //// Neoffice — "2 boxes" (macros.html)
 				"amount": amount,
 				"was_amount": was_amount if was_amount > amount else None,
 				"image": get_url(image) if image else None,

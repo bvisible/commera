@@ -42813,3 +42813,114 @@ msgstr "Votre ancienne boutique acceptait aussi {0}. Les acheteurs ne pourront p
 #. //// Neoffice
 msgid "Open payments"
 msgstr "Ouvrir les moyens de paiement"
+
+#: commera/webshop_catalog/quantities.py
+#, python-brace-format
+msgid "per {0}"
+msgstr "par {0}"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "piece"
+msgstr "pièce"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pieces"
+msgstr "pièces"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "set"
+msgstr "set"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "sets"
+msgstr "sets"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pack"
+msgstr "pack"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "packs"
+msgstr "packs"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "box"
+msgstr "boîte"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "boxes"
+msgstr "boîtes"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "carton"
+msgstr "carton"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "cartons"
+msgstr "cartons"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "bottle"
+msgstr "bouteille"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "bottles"
+msgstr "bouteilles"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pair"
+msgstr "paire"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pairs"
+msgstr "paires"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "day"
+msgstr "jour"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "days"
+msgstr "jours"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "week"
+msgstr "semaine"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "weeks"
+msgstr "semaines"
+
+#: commera/themes/commera_standard/pages/cart/quote.html
+#, python-brace-format
+msgctxt "Of a request for a quote"
+msgid "{0} products"
+msgstr "{0} produits"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "night"
+msgstr "nuit"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "nights"
+msgstr "nuits"

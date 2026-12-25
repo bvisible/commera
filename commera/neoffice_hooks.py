@@ -406,6 +406,9 @@ jinja = {
 		"commera.webshop_catalog.product_page.describe_product_page",
 		"commera.webshop_catalog.product_page.shows_free_delivery",
 		"commera.webshop_catalog.card_marks.get_card_reader",  # the hearts and the bells of the cards
+		# "per box", "2 boxes": the unit of what is not sold by the piece.
+		"commera.webshop_catalog.quantities.describe_unit",
+		"commera.webshop_catalog.quantities.write_price_unit",
 		# The question a visitor may ask on the page, and those the merchant shows there.
 		"commera.product_questions.get_product_questions",
 		# The shop's header section asks whether the Builder's header takes its place.
