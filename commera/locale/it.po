@@ -33621,6 +33621,11 @@ msgid "{0} expire on {1}."
 msgstr "{0} scadono il {1}."
 
 #: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "{0}: items returned, points already used"
+msgstr "{0}: articoli resi, punti già utilizzati"
+
+#: commera/commera_loyalty/buyer.py
 msgid "You returned items after using the points they earned you. The next point you earn makes up for them."
 msgstr "Ha reso degli articoli dopo aver utilizzato i punti che questi le avevano fatto guadagnare. Il prossimo punto che guadagnerà compenserà questa differenza."
 

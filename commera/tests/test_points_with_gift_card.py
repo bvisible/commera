@@ -1193,9 +1193,15 @@ class TestAReturnAfterThePointsServed(TogetherCase):
 		owed = earned - points_of(self.customer)
 		self.assertGreater(owed, 0)
 		self.assertIsNone(read(buyer.get_points_page)["to_make_up"])
+		self.assertEqual(read(buyer.get_order_points, first.name)["points"], earned)
 		self.take_back(first, qty=2)
 		self.assertEqual(points_of(self.customer), 0)
-		self.assertIn(f"next {owed} points", read(buyer.get_points_page)["to_make_up"])
+		page = read(buyer.get_points_page)
+		self.assertIn(f"next {owed} points", page["to_make_up"])
+		said = {move["label"]: move["points"] for move in page["moves"]}
+		given_back = f"Order {first.name}: items returned, points already used"
+		self.assertEqual(said.get(given_back), f"+{points.say_number(owed)}", said)
+		self.assertIsNone(read(buyer.get_order_points, first.name), "it gives nothing any more")
 		third = self.order()
 		self.assertEqual(points_of(self.customer), earned - owed)
 		self.assertIn(f"{owed} of them", read(buyer.get_order_points, third.name)["made_up"])
