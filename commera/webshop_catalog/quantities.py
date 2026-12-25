@@ -6,6 +6,7 @@ from babel import Locale, UnknownLocaleError
 from frappe import _
 from frappe.utils import cstr, flt
 
+from commera.base_prices import get_sales_units
 from commera.sdk import format as formats
 
 # A piece, under the names it has on a site of the fleet.
@@ -148,3 +149,9 @@ def get_measured_units(item_codes: list[str], in_stock_units=False) -> dict[str,
 	}
 	pieces = {unit for unit in set(units.values()) if is_piece(unit)}
 	return {code: unit for code, unit in units.items() if unit not in pieces}
+
+
+def get_shown_units(item_codes: list[str]) -> dict[str, str]:
+	"""What one price buys, on the page and the cards. Commera only says it of what is kept in another unit than it is sold in: a
+	room kept and sold by the night said nothing, and its line in the cart « per night »."""
+	return {**get_measured_units(item_codes), **get_sales_units(item_codes)}

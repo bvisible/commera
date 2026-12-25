@@ -3,7 +3,6 @@ from frappe import _
 from frappe.utils import cstr, flt
 
 from commera import guest_gates, shop  # //// Neoffice — see price_sizes and get_product_detail
-from commera.base_prices import get_sales_units
 from commera.localization.market_prices import MarketPrices
 from commera.product_options import (
 	DEFAULT_OPTION_ATTRIBUTE,
@@ -14,6 +13,9 @@ from commera.product_options import (
 )
 from commera.utils import get_available_stocks, get_discount_percent
 from commera.webshop_catalog import website_items  # //// Neoffice — sizes off sale
+
+# //// Neoffice — upstream names no unit for what is kept and sold in the same one, a night or a day
+from commera.webshop_catalog.quantities import get_shown_units as get_sales_units
 
 DEFAULT_PRODUCT_IMAGE = "/assets/commera/images/no-image.svg"
 

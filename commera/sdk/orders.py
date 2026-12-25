@@ -78,7 +78,7 @@ def read_order_results(sales_orders: list, extra_fields, *, include_tags: bool =
 		)
 		for name, order in orders.items()
 	}
-	complete_lines(results.values())  # //// Neoffice
+	complete_lines(results.values(), all_lines)  # //// Neoffice
 	return results
 
 
