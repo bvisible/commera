@@ -234,7 +234,6 @@
    "in_standard_filter": 1,
    "label": "Condition",
    "options": "New\nRefurbished\nSecond-hand",
-   "read_only": 1,
    "search_index": 1
   },
   {
@@ -242,23 +241,20 @@
    "fieldname": "condition_grade",
    "fieldtype": "Select",
    "label": "Condition Grade",
-   "options": "\nLike New\nVery Good\nGood\nFair",
-   "read_only": 1
+   "options": "\nLike New\nVery Good\nGood\nFair"
   },
   {
    "depends_on": "eval:doc.item_condition && doc.item_condition != 'New'",
    "fieldname": "condition_of_item",
    "fieldtype": "Link",
    "label": "Used Unit Of",
-   "options": "Item",
-   "read_only": 1
+   "options": "Item"
   },
   {
    "depends_on": "eval:doc.item_condition && doc.item_condition != 'New'",
    "fieldname": "condition_details",
    "fieldtype": "Small Text",
-   "label": "Condition Details",
-   "read_only": 1
+   "label": "Condition Details"
   },
   {
    "fieldname": "section_break_qjfe",

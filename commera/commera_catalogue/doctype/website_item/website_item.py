@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils import cstr, random_string
 from frappe.website.website_generator import WebsiteGenerator
 
-# On the Item only where the webshop's patches put them: a `fetch_from` would stop every save on a site born without it.
+# On the Item only where the webshop put them: a `fetch_from` would stop every save on a site born without it.
 CONDITION_FIELDS = ("item_condition", "condition_grade", "condition_of_item", "condition_details")
 
 
@@ -31,10 +31,20 @@ class WebsiteItem(WebsiteGenerator):
 		self.validate_website_image()
 
 	def take_the_condition_of_the_item(self):
-		"""New or used is said on the Item where it has the fields; elsewhere the Website Item keeps what it says."""
+		"""New or used is said here. Only the one just made of an item the webshop had marked takes what that item says."""
 		meta = frappe.get_meta("Item")
-		if carried := [field for field in CONDITION_FIELDS if meta.has_field(field)]:
-			self.update(frappe.db.get_value("Item", self.item_code, carried, as_dict=True) or {})
+		if not self.is_new() or self.item_condition not in (None, "", "New"):
+			return
+		if not meta.has_field("item_condition"):
+			return
+		carried = [field for field in CONDITION_FIELDS if meta.has_field(field)]
+		said = frappe.db.get_value("Item", self.item_code, carried, as_dict=True) or {}
+		model = frappe.db.get_value("Item", self.item_code, "variant_of")
+		# What a size only repeats of its product is the shop's to say, once the product has its sheet.
+		if model and frappe.db.exists("Website Item", {"item_code": model}):
+			if said == frappe.db.get_value("Item", model, carried, as_dict=True):
+				return
+		self.update(said)
 
 	def validate_duplicate_website_item(self):
 		existing = frappe.db.exists("Website Item", {"item_code": self.item_code})

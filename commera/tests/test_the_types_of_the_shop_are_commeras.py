@@ -177,20 +177,6 @@ class TestAWebsiteItemByItself(IntegrationTestCase):
 		read = {f.fieldname: f.fetch_from for f in frappe.get_meta("Website Item").fields if f.fetch_from}
 		self.assertFalse([field for field in CONDITION_FIELDS if field in read])
 
-	def test_the_condition_is_the_items_where_it_says_one(self):
-		page = make_page(self.item, item_condition="New")
-		with (
-			patch.object(
-				type(frappe.get_meta("Item")), "has_field", side_effect=CONDITION_FIELDS.__contains__
-			),
-			patch.object(
-				frappe.db, "get_value", return_value=frappe._dict(item_condition="Refurbished")
-			) as read,
-		):
-			page.take_the_condition_of_the_item()
-		self.assertEqual(page.item_condition, "Refurbished")
-		self.assertEqual(read.call_args.args, ("Item", self.item, list(CONDITION_FIELDS)))
-
 	def test_where_the_item_says_none_the_website_item_keeps_its_own(self):
 		page = make_page(self.item, item_condition="Refurbished")
 		with patch.object(type(frappe.get_meta("Item")), "has_field", return_value=False):
