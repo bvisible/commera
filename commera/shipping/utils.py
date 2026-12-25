@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 
+from commera.checkout.recipients import name_contact  # //// Neoffice
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.shipping.providers import get_provider
 
@@ -24,8 +25,7 @@ def get_address_payload(address_name: str, contact_name: str | None = None) -> d
 		frappe.throw(_("An address is required to quote or book a shipment"))
 	address = frappe.get_cached_doc("Address", address_name)
 	return {
-		"contact_name": contact_name or address.address_title,
-		"company_name": address.address_title,
+		**name_contact(address, contact_name),  # //// Neoffice — the name typed for it first, and the company
 		# //// Neoffice — the carrier needs the house number on the street line (Swiss address key).
 		"line1": street.get_street_line(address),
 		"line2": address.address_line2,

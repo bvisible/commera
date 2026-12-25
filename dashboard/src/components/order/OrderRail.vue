@@ -8,6 +8,7 @@ import { emailCustomer } from '../../data/recordEmail'
 import { __ } from '../../data/translation'
 import { customerRoute, quoteRoute } from '../../ia/routes'
 import { orderCountLine } from '../customer/customerView'
+import { addressedTo } from './deliveryRecipient' //// Neoffice
 import { emailBreakParts, orderDueAmount, whenTime } from './fulfilmentView'
 //// Neoffice
 import PickupPlace from './PickupPlace.vue'
@@ -70,7 +71,8 @@ async function copyText(text, label) {
 }
 
 function copyFullAddress() {
-  const parts = [props.order.customer, ...addressLines.value, props.order.phone].filter(Boolean)
+  const to = addressedTo(props.order) //// Neoffice — the recipient
+  const parts = [to.customer, ...addressLines.value, to.phone].filter(Boolean)
   copyText(parts.join('\n'), __('Address'))
 }
 </script>
@@ -329,6 +331,8 @@ function copyFullAddress() {
         <p class="text-sm text-ink-gray-6">{{ __('Ship to') }}</p>
         <div v-if="addressLines.length" class="mt-2 flex items-start gap-2">
           <p class="min-w-0 flex-1 break-words pt-1 text-p-sm text-ink-gray-8">
+            <!-- //// Neoffice — sent to somebody else: their name first -->
+            <span v-if="order.recipient" class="block font-medium">{{ order.recipient }}</span>
             <span v-for="(line, index) in addressLines" :key="index" class="block">{{ line }}</span>
           </p>
           <Tooltip :text="__('Copy address')">

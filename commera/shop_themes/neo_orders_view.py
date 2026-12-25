@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera.buy_again import get_lines_to_buy_again
+from commera.checkout.recipients import read_name
 from commera.commera_b2b.offline import (
 	ACCOUNT,
 	GIFT_CARD,
@@ -118,6 +119,12 @@ def get_support_contact(order_name: str = "") -> dict:
 	email = get_contact()["email"]
 	subject = _("Order {0}").format(order_name) if order_name else _("Order support")
 	return {"email": email, "href": get_contact_link(subject), "is_email": bool(email)}
+
+
+def name_recipient(order: dict) -> str:
+	"""Who a delivery is for: the name typed for it, else the customer's."""
+	title = order["shipping_address"].get("address_title")
+	return cstr(read_name(title, order.get("customer")) or order.get("customer_name") or title)
 
 
 def get_place(store: str) -> dict | None:

@@ -76,6 +76,7 @@ async function renderOrderDetail(state) {
 function baseState() {
   return {
     order: { name: 'ORD-01354', plugin_failures: [] },
+    addressedTo: (order) => order, //// Neoffice — the label is for the name typed (deliveryRecipient.js)
     orderRequest: { loading: false, error: null, reload: () => {} },
     refundStatus: {},
     refundStatusRequest: { reload: () => {} },

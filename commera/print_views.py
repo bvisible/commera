@@ -157,7 +157,7 @@ def get_invoice_document(invoice) -> dict:
 
 def get_billed_addresses(doc) -> dict:
 	"""Business details bill under the buyer's legal name."""
-	addresses = get_order_addresses(doc)
+	addresses = neo_print_views.bill_the_customer(get_order_addresses(doc), doc)  # //// Neoffice
 	identity = get_billing_identity(doc)
 	if identity["is_business"]:
 		billed = "billing" if addresses["billing"] else "shipping"
@@ -243,7 +243,7 @@ def get_packing_slip_view(delivery_note) -> dict:
 			"packed_on": formatdate(delivery_note.posting_date),
 			"order_name": sales_order.name if sales_order else delivery_note.name,
 			"shipping": shipping,
-			"contact_mobile": delivery_note.contact_mobile,
+			"contact_mobile": neo_print_views.get_delivery_phone(delivery_note),  # //// Neoffice
 			"delivery_method": get_delivery_method(sales_order),
 			"lines": [
 				{**item, "item_code": item_code}

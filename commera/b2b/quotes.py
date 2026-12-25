@@ -11,27 +11,16 @@ from frappe.translate import print_language
 from frappe.utils import add_days, cint, cstr, flt, getdate, nowdate  # //// Neoffice — fmt_money is below
 from frappe.utils.data import sha256_hash
 
-from commera import (
-	shop,  # //// Neoffice
-	telemetry,
-)
+from commera import shop, telemetry  # //// Neoffice — `shop`
 from commera.analytics import carts as cart_records  # //// Neoffice — see revise_quote
 from commera.analytics.events import log_purchase, set_attribution_fields
 
 # //// Neoffice — a quote for any buyer: who asks, who opens it, how long it holds (modules of ours).
-from commera.b2b import (
-	neo_quotes,  # //// Neoffice
-	quote_access,
-	quote_destination,
-	quote_party,
-)
+from commera.b2b import neo_quotes, quote_access, quote_destination, quote_party  # ////
 from commera.b2b.neo_settings import get_buyer_customer, is_reseller, plain_line, plain_text  # //// Neoffice
 from commera.b2b.quote_party import write_requester
 from commera.b2b.quote_settings import get_new_valid_till, takes_requests
-from commera.b2b.settings import (  # //// Neoffice — is_b2b_quotes_enabled left out: see takes_requests
-	get_wholesale_customer,
-	is_b2b_enabled,
-)
+from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled  # ////
 from commera.cart_charges import (
 	CART_CHARGE_FIELD,
 	add_cod_charge,

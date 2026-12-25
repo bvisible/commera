@@ -53,6 +53,13 @@ def compose_street_line(street: str | None, number: str | None, country: str | N
 	return f"{street} {number}".strip()
 
 
+def is_same_line(address, line: str | None, number: str | None = None) -> bool:
+	"""Whether `line`, as somebody typed it, is the street of an Address row: erpnextswiss takes the number out on save."""
+	parts = (f"{cstr(line)}{cstr(number)}", address.address_line1, address.get(HOUSE_NUMBER_FIELD))
+	typed, its_street, its_number = (re.sub(r"\W", "", cstr(part)).casefold() for part in parts)
+	return typed in (its_street + its_number, its_number + its_street)
+
+
 def get_street_line(address) -> str:
 	"""The street with its house number, from an Address row. The raw `address_line1` where the site keeps no
 	number apart."""
