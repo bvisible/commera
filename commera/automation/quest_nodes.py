@@ -6,7 +6,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from commera.abandoned_checkout import neo_closed_shop
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE, AUDIENCE_SUBSCRIBERS
+from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.automation import actions, follow_up_steps, follow_ups
 from commera.automation.engine import IN_QUEST
 from commera.automation.follow_ups import CHOOSE_ORDERS, FOLLOW_UP
@@ -19,6 +21,9 @@ QUOTE_REMINDER = "commera_quote_reminder"
 DISCOUNT_CODE = "commera_discount_code"
 CUSTOMER_GROUP = "commera_customer_group"
 PUBLISH_REVIEW = "commera_publish_review"
+
+# What writes to the shopper of a cart left behind, and not to the team.
+TO_THE_SHOPPER = (RECOVERY, STORE_EMAIL, EMAIL_TEMPLATE)
 
 STORE_EVENT_DOCTYPE = "Commera Event"
 ACTION_CLASSES = {
@@ -344,6 +349,8 @@ def stop_reason(run: dict) -> str | None:
 
 	definition = run.get("definition") or {}
 	operations = {item.get("operation") for item in steps_of(definition)}
+	if not operations.isdisjoint(TO_THE_SHOPPER) and is_of_a_closed_shop(run.get("input") or {}):
+		return neo_closed_shop.WHY
 	if operations.isdisjoint((CHOOSE_ORDERS, FOLLOW_UP)):
 		return None
 	if any(isinstance(output, dict) and output.get("in_scope") == 0 for output in run["outputs"].values()):
@@ -363,6 +370,14 @@ def stop_reason(run: dict) -> str | None:
 		outputs=run.get("outputs"),
 	)
 	return follow_ups.in_english(reason) if reason else None
+
+
+def is_of_a_closed_shop(trigger: dict) -> bool:
+	"""A cart left in a closed shop: its reminder starts again from the first step once the shop is open."""
+	doctype, name = trigger.get("doctype"), trigger.get("name")
+	if doctype != ABANDONED_CHECKOUT_DOCTYPE or not name or not frappe.db.exists(doctype, name):
+		return False
+	return neo_closed_shop.keep_back(frappe.get_doc(doctype, name))
 
 
 def record_of(context: dict):

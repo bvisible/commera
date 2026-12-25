@@ -12,6 +12,7 @@ from frappe.query_builder import DocType
 from frappe.query_builder.functions import IfNull, Min
 from frappe.utils import cint, getdate, today
 
+from commera import closure
 from commera.webshop_catalog import sources
 from commera.webshop_catalog.quantities import get_reader_locale
 from commera.webshop_catalog.stock import get_store_warehouses
@@ -108,9 +109,12 @@ def notify_waiting_shoppers():
 
 
 def get_shops(item_code: str) -> dict[str, str]:
-	"""{user: shop}: the shop each one asked in."""
+	"""{user: shop}: the shop each one asked in. While it is closed they are not told: they stay waiting, and the hourly
+	reading above writes to them once it is open again."""
 	filters = {"item": item_code, "notified": 0}
-	return dict(frappe.get_all(SUBSCRIPTION, filters=filters, fields=["user", "shop"], as_list=True))
+	asked = dict(frappe.get_all(SUBSCRIPTION, filters=filters, fields=["user", "shop"], as_list=True))
+	closed = {stamp for stamp in set(asked.values()) if closure.is_shop_closed(stamp)}
+	return {user: stamp for user, stamp in asked.items() if stamp not in closed}
 
 
 def get_path(route: str, sizes: list[str], item_code: str) -> str:

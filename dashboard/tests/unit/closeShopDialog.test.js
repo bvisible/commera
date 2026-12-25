@@ -89,3 +89,7 @@ test('a time typed too early is refused in words, and does not leave', async () 
   assert.ok(!view.says('Choose a time still to come.'))
   assert.equal(view.find('action').props.disabled, false)
 })
+
+test('the merchant reads that nothing calls a shopper back before the shop opens again', () => {
+  assert.ok(openWindow(OPEN).says('The reminders of the carts and the “back in stock” alerts wait until the shop opens again.'))
+})

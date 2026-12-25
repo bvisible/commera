@@ -9,6 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, get_datetime_str
 
+from commera.abandoned_checkout import neo_closed_shop
 from commera.abandoned_checkout.recovery import AUDIENCE_SUBSCRIBERS, VALID_AUDIENCES
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.automation import follow_ups
@@ -248,6 +249,7 @@ def runs(name: str, start: int, page_length: int) -> dict:
 	reasons = {
 		WAIT_ENDED: _("The checkout no longer waits for its reminder."),
 		WAIT_ENDED_BY_ORDER: _("An order was placed."),
+		neo_closed_shop.WHY: neo_closed_shop.say_why(),
 		**{follow_ups.in_english(reason): said for reason, said in follow_ups.reasons().items()},
 	}
 	for run in found[start : start + page_length]:

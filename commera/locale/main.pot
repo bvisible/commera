@@ -49270,3 +49270,11 @@ msgstr ""
 #: dashboard/src/components/neo/NeoRequestList.vue
 msgid "No request matches that search"
 msgstr ""
+
+#: commera/abandoned_checkout/neo_closed_shop.py:20
+msgid "The shop of this cart is closed: no reminder leaves until it opens again."
+msgstr ""
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:96
+msgid "The reminders of the carts and the “back in stock” alerts wait until the shop opens again."
+msgstr ""

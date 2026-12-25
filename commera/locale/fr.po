@@ -27573,6 +27573,10 @@ msgstr "Le panier n'attend plus son rappel."
 msgid "An order was placed."
 msgstr "Une commande a été passée."
 
+#: commera/abandoned_checkout/neo_closed_shop.py:20
+msgid "The shop of this cart is closed: no reminder leaves until it opens again."
+msgstr "La boutique de ce panier est fermée : aucune relance ne part tant qu'elle n'est pas rouverte."
+
 msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
 msgstr "La boutique {0} est citée par {1}. Retirez-la d'abord de là : un moyen de paiement ou une option de livraison qui ne cite aucune boutique est proposé dans chaque boutique."
 
@@ -42385,6 +42389,10 @@ msgstr "Les produits et le panier se ferment. L'accueil, les pages et le contact
 #: dashboard/src/components/neo/CloseShopDialog.vue:96
 msgid "Which shop"
 msgstr "Quelle boutique"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:96
+msgid "The reminders of the carts and the “back in stock” alerts wait until the shop opens again."
+msgstr "Les relances des paniers et les alertes « de nouveau en stock » attendent que la boutique rouvre."
 
 #: dashboard/src/components/neo/CloseShopDialog.vue:103
 msgid "The {0} shops"

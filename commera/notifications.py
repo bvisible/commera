@@ -971,8 +971,11 @@ def send_abandoned_checkout_email(
 	email_template: str | None = None,
 	allow_resend: bool = False,
 ) -> dict:
+	from commera.abandoned_checkout import neo_closed_shop  # //// Neoffice
 	from commera.abandoned_checkout.recovery import get_live_recovery_items, get_suppression_reason
 
+	if neo_closed_shop.keep_back(checkout):  # //// Neoffice — its link would lead to a closed shop
+		return {"status": "Suppressed", "reason": neo_closed_shop.say_why()}
 	if not allow_resend and not is_customer_email_enabled("abandoned_checkout"):
 		reason = _("Abandoned checkout email is turned off.")
 		checkout.db_set(

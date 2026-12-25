@@ -6,12 +6,11 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
-from commera import closure, shop
+from commera import closure
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE, OPEN_STATUSES
 from commera.analytics import carts
 
 TAB = "carts"
-PROFILE = "Website Profile"
 ALREADY_WRITTEN = ("Sent", "Scheduled")
 
 
@@ -104,8 +103,7 @@ def describe(rows: list) -> list:
 
 def get_shop(stamp: str) -> dict:
 	"""A cart of the main shop names none."""
-	name = stamp or shop.get_default_name()
-	profile = frappe.get_cached_doc(PROFILE, name) if name and frappe.db.exists(PROFILE, name) else None
+	profile = closure.get_profile_of(stamp)
 	return frappe._dict(
 		title=(profile.title or profile.name) if profile else None,
 		is_closed=closure.find(profile) is not None,
