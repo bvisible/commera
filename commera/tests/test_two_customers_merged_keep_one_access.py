@@ -18,7 +18,7 @@ class TestTwoCustomersMergedKeepOneAccess(PartnerCase):
 	def setUp(self):
 		super().setUp()
 		self.enterContext(mock.patch.object(frappe.db, "commit"))
-		frappe.message_log = []
+		frappe.clear_messages()
 
 	def merge(self):
 		with as_role("sales_manager"):
