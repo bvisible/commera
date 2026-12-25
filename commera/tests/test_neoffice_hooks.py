@@ -7,7 +7,7 @@ from pathlib import Path
 
 import frappe
 
-from commera import erpnext_import, hooks, neoffice_hooks
+from commera import erpnext_import, hooks, neoffice_hooks, storefront_cache
 from commera.api.storefront import cart
 from commera.catalog import bulk_prices, bulk_products, variant_jobs
 from commera.localization import exchange_job
@@ -71,6 +71,7 @@ class TestNeofficeHooks(unittest.TestCase):
 			exchange_job.status_key(""),
 			erpnext_import.status_key(""),
 			cart.CHECKOUT_CODE_PREFIX,
+			storefront_cache.EPOCHS_HASH_KEY,
 		]
 		for name in written:
 			with self.subTest(key=name):

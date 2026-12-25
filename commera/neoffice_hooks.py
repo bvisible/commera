@@ -30,6 +30,9 @@ persistent_cache_keys = [
 	"commera:translation_import:*",
 	"commera:erpnext_import:*",
 	"commera:storefront_checkout:*",
+	# The numbers under which the shop keeps its answers (storefront_cache.py). Started again from 1, they are given twice, and
+	# a web process that still holds in its own memory the answer of an earlier « 2 » shows it as the new one: an old price.
+	"commera:sf_epochs",
 ]
 
 before_request = [
