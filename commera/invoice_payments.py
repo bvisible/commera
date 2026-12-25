@@ -35,8 +35,9 @@ from commera.commera_swiss_payments.actions import describe_action, page_draws_f
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.localization import url
 from commera.localization.formatter import Formatter
-from commera.orders.invoicing import create_advance_entry, create_payment_entry, get_order_due
+from commera.orders.invoicing import create_payment_entry, get_order_due
 from commera.orders.neo_payments import read_taken_off
+from commera.orders.payment_modes import create_advance_entry
 from commera.plugin_events import STORE_ORDER_TYPE, fire_event
 from commera.sdk.format import money
 from commera.shop_notices import in_team_language

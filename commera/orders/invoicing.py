@@ -17,6 +17,7 @@ from commera.compat import make_sales_invoice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.frappe15 import get_default_bank_cash_account  # //// Neoffice — ERPNext 15 has no fetch_balance
 from commera.item_price_guard import skip_auto_item_price
+from commera.orders.payment_modes import resolve_mode_of_payment, resolve_receipt
 from commera.paid_checkout import keep_accepted_addresses
 from commera.plugin_events import STORE_ORDER_TYPE, fire_event
 from commera.refunds import is_cancelled  # //// Neoffice — see book_order_payment
@@ -78,47 +79,6 @@ def create_payment_entry(sales_invoice, payment_mode: str, paid_amount: float, r
 		payment_entry.reference_no = reference_no
 		payment_entry.reference_date = getdate()
 
-	payment_entry.flags.ignore_permissions = True
-	payment_entry.insert()
-	payment_entry.submit()
-	return payment_entry
-
-
-# //// Neoffice — added function: money taken for an invoice that owes nothing any more (invoice_payments.py).
-def create_advance_entry(sales_invoice, payment_mode: str, paid_amount: float, reference_no: str):
-	"""The whole receipt, on no document: an advance of the invoice's customer."""
-	mode_of_payment = gateway_mode_of_payment(payment_mode)
-	bank = get_default_bank_cash_account(
-		sales_invoice.company, "Cash", mode_of_payment=mode_of_payment, fetch_balance=False
-	)
-	account, currency = bank.get("account"), bank.get("account_currency")
-	party_currency = sales_invoice.party_account_currency
-	payment_entry = frappe.new_doc("Payment Entry")
-	payment_entry.update(
-		{
-			"payment_type": "Receive",
-			"company": sales_invoice.company,
-			"cost_center": sales_invoice.get("cost_center"),
-			"posting_date": getdate(),
-			"mode_of_payment": mode_of_payment,
-			"party_type": "Customer",
-			"party": sales_invoice.customer,
-			"paid_from": sales_invoice.debit_to,
-			"paid_from_account_currency": party_currency,
-			"paid_to": account,
-			"paid_to_account_currency": currency,
-			"paid_amount": convert_invoice_amount(sales_invoice, paid_amount, party_currency),
-			"received_amount": convert_invoice_amount(sales_invoice, paid_amount, currency),
-			"reference_no": reference_no,
-			"reference_date": getdate(),
-		}
-	)
-	if currency != sales_invoice.company_currency:
-		payment_entry.target_exchange_rate = sales_invoice.conversion_rate
-	payment_entry.setup_party_account_field()
-	payment_entry.set_missing_values()
-	payment_entry.set_exchange_rate()
-	payment_entry.set_amounts()
 	payment_entry.flags.ignore_permissions = True
 	payment_entry.insert()
 	payment_entry.submit()
@@ -222,7 +182,6 @@ PAYMENT_MODE_FALLBACKS = {
 	"Bank transfer": ("Bank Transfer", "Wire Transfer", "Bank Draft"),
 	"Courier remittance": ("Bank Transfer", "Wire Transfer"),
 }
-CASH_METHODS = ("Cash", "Cash on delivery")  # //// Neoffice — see resolve_mode_of_payment
 
 
 def book_order_payment(
@@ -364,39 +323,7 @@ def ensure_sales_invoice(order, paid_amount=0):
 	return invoices
 
 
-def resolve_mode_of_payment(display_method: str, company: str) -> tuple[str | None, str | None, str | None]:
-	"""Find the best matching Mode of Payment with a configured account for the company."""
-	# //// Neoffice — the delivery dialog names the method in the staff's language: read it back to its key.
-	method = {_(key): key for key in PAYMENT_MODE_FALLBACKS}.get(display_method, display_method)
-	# //// Neoffice — only cash methods fall back to the cash modes and the cash account.
-	is_cash = method in (*CASH_METHODS, COD_PAYMENT_MODE) or display_method == _("Cash")
-	cash_modes = ("Cash", COD_PAYMENT_MODE) if is_cash else ()
-	candidates = list(
-		# //// Neoffice — a transfer or an online method never falls back to cash.
-		dict.fromkeys([display_method, method, *PAYMENT_MODE_FALLBACKS.get(method, ()), *cash_modes])
-	)
-	for candidate in candidates:
-		if not candidate or not frappe.db.exists("Mode of Payment", candidate):
-			continue
-		if not frappe.db.get_value(
-			"Mode of Payment Account", {"parent": candidate, "company": company}, "default_account"
-		):
-			continue
-		bank = get_default_bank_cash_account(company, "Cash", mode_of_payment=candidate, fetch_balance=False)
-		if bank and bank.get("account"):
-			return candidate, bank.get("account"), bank.get("account_currency")
-
-	# //// Neoffice
-	bank = get_default_bank_cash_account(company, "Cash" if is_cash else "Bank", fetch_balance=False)
-	if not bank or not bank.get("account"):
-		frappe.throw(
-			_("Set a bank account for {0} before recording a payment by {1}.").format(
-				company, _(display_method)
-			)
-		)
-	return None, bank.get("account"), bank.get("account_currency")
-
-
+# //// Neoffice — upstream's resolve_mode_of_payment stood here: orders/payment_modes.py
 def submit_order_payment_entry(
 	order,
 	invoices,
@@ -412,14 +339,13 @@ def submit_order_payment_entry(
 	with system_user_session():
 		remaining = paid_amount
 		payment_entry = None
+		# //// Neoffice — one receipt, one account: the merchant's word, or the bill the customer was asked to pay.
+		mode, account, account_currency = resolve_receipt(order, invoices, display_method, mode_of_payment)
 		for invoice in invoices:
 			share = min(remaining, invoice_order_amount(invoice, invoice.outstanding_amount))
 			if share <= 0:
 				continue
-			# //// Neoffice — the mode the merchant named, when they named one.
-			mode, account, account_currency = resolve_mode_of_payment(
-				mode_of_payment or display_method, invoice.company
-			)
+			# //// Neoffice — upstream asked for the account here, again for each invoice.
 			part = get_payment_entry(
 				"Sales Invoice",
 				invoice.name,
