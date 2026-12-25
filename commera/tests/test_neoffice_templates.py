@@ -34,6 +34,18 @@ class TestNeofficeTemplates(IntegrationTestCase):
 			return
 		self.assertNotIn(COMMERA, path)
 
+	# The webshop's product page includes these two by the same bare name, and would draw Commera's with its own products.
+	def test_the_carousels_of_the_webshop_are_never_answered_with_commeras(self):
+		for name in ("product_carousel.html", "brand_carousel.html"):
+			with self.subTest(name):
+				try:
+					_source, path = load(f"templates/includes/{name}")
+				except TemplateNotFound:
+					pass
+				else:
+					self.assertNotIn(COMMERA, path)
+				self.assertIn(COMMERA, load(f"commera/templates/includes/{name}")[1])
+
 	def test_commeras_own_emails_find_their_macros_by_their_full_name(self):
 		source, path = load("commera/templates/emails/macros.html")
 		self.assertIn(COMMERA, path)

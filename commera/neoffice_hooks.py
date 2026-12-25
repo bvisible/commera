@@ -347,7 +347,10 @@ doc_events = {
 			"commera.commera_b2b.offline.release_orders_paid_by",  # money booked for a transfer order releases it
 			"commera.commera_loyalty.sales.mint_paid_by",  # the gift cards of a paid sale
 		],
-		"on_cancel": "commera.commera_loyalty.sales.void_unpaid",  # the sale is unpaid again
+		"on_cancel": [
+			"commera.commera_b2b.offline.hold_orders_unpaid_by",  # a transfer order owes its money again: held again
+			"commera.commera_loyalty.sales.void_unpaid",  # the sale is unpaid again
+		],
 	},
 	# The record of the desk's returns window (the theme's): it names the credit note of the return
 	"Customer Return": {"on_change": "commera.orders.return_requests.follow_customer_return"},
