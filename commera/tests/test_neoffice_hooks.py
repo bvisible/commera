@@ -7,7 +7,7 @@ from pathlib import Path
 
 import frappe
 
-from commera import hooks, neoffice_hooks
+from commera import erpnext_import, hooks, neoffice_hooks
 from commera.api.storefront import cart
 from commera.catalog import bulk_prices, bulk_products, variant_jobs
 from commera.localization import exchange_job
@@ -62,6 +62,7 @@ class TestNeofficeHooks(unittest.TestCase):
 			variant_jobs.payload_key(""),
 			variant_jobs.active_job_key(""),
 			exchange_job.status_key(""),
+			erpnext_import.status_key(""),
 			cart.CHECKOUT_CODE_PREFIX,
 		]
 		for name in written:
@@ -72,6 +73,16 @@ class TestNeofficeHooks(unittest.TestCase):
 				self.assertTrue(
 					any(name.startswith(prefix) for name in written), "nothing writes it any more"
 				)
+
+	def test_the_report_of_an_import_outlives_a_clearing_of_the_cache(self):
+		"""Once the job has ended nothing writes it again: the window would wait for it until it gave up."""
+		job_id = f"zz-{frappe.generate_hash(length=8)}"
+		self.addCleanup(frappe.cache.delete_value, erpnext_import.status_key(job_id))
+		erpnext_import.set_status(job_id, erpnext_import.get_new_progress("done", "LOG"))
+
+		frappe.clear_cache()
+
+		self.assertEqual(erpnext_import.get_status(job_id)["status"], "done")
 
 	def test_hooks_py_holds_nothing_of_ours_above_its_last_lines(self):
 		text = Path(hooks.__file__).read_text(encoding="utf-8")
