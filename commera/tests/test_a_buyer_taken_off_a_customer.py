@@ -7,8 +7,13 @@ from frappe.contacts.doctype.contact.contact import get_contact_name
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests import IntegrationTestCase
 
-from commera.core import GUEST_CHECKOUT_FIELD, get_party
-from commera.neo_core import TAKEN_BACK_FIELD, get_established_customer, is_guest_record
+from commera.core import GUEST_CHECKOUT_FIELD, get_cart_quotation, get_party
+from commera.neo_core import (
+	TAKEN_BACK_FIELD,
+	get_established_customer,
+	get_or_create_user_contact,
+	is_guest_record,
+)
 from commera.tests import test_cart_checkout
 
 
@@ -53,6 +58,30 @@ class TestABuyerTakenOffACustomer(IntegrationTestCase):
 		self.assertIsNone(get_party(create=False))
 		self.assertNotEqual(get_party().name, self.customer)
 		self.assertFalse(self.is_one_of_its_buyers())
+
+	def test_another_address_of_the_same_person_does_not_bring_them_back(self):
+		if "neoffice_theme" not in frappe.get_installed_apps():
+			self.skipTest("the theme knows the person by the contact")
+		frappe.set_user("Administrator")
+		second = f"at-home-{self.buyer}"
+		contact = frappe.get_doc("Contact", get_contact_name(self.buyer))
+		contact.append("email_ids", {"email_id": second})
+		contact.save()
+		self.assertEqual(get_established_customer(second), self.customer)
+		self.take_off_the_buyer()
+
+		self.assertIsNone(get_established_customer(second))
+
+	def test_their_checkout_writes_on_a_contact_of_their_own(self):
+		company_s = get_contact_name(self.buyer)
+		self.assertEqual(get_or_create_user_contact(self.buyer, self.customer), company_s)
+		self.take_off_the_buyer()
+
+		own = get_or_create_user_contact(self.buyer)
+		self.assertNotEqual(own, company_s)
+		self.assertEqual(get_or_create_user_contact(self.buyer), own)
+		self.assertFalse(frappe.db.exists("Dynamic Link", {"parent": own, "link_name": self.customer}))
+		self.assertNotEqual(get_cart_quotation().contact_person, company_s)
 
 	def test_a_contact_nobody_took_off_is_still_let_in(self):
 		self.save_portal_users([])
