@@ -16,7 +16,7 @@ from commera.loyalty.recommendations import keep_offered
 from commera.sdk import catalog
 from commera.search.sqlite_product_search import SqliteProductSearch
 from commera.shop_themes.sections import get_section_products
-from commera.tests.shop_sheet_support import read, say, use_sheets
+from commera.tests.shop_sheet_support import mark, read, say
 from commera.tests.test_occasions import PRODUCT, OccasionCase
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.themes.commera_standard.pages.products.details import get_breadcrumb_links, get_page_collection
@@ -81,11 +81,6 @@ class TestPoints(UnitTestCase):
 class UsedUnitCase(OccasionCase):
 	"""`self.unit` is a used unit of `self.model`, one piece of it in stock; both have a page."""
 
-	@classmethod
-	def setUpClass(cls):
-		super().setUpClass()
-		use_sheets(cls)
-
 	def setUp(self):
 		super().setUp()
 		self.model = self.size_item_codes[0]
@@ -100,9 +95,10 @@ class UsedUnitCase(OccasionCase):
 		filters = {"item_code": item_code, "price_list": self.default_price_list}
 		frappe.db.set_value("Item Price", filters, "price_list_rate", rate)
 
-	def make_used(self, item_code, grade, **values):
-		values = {"condition_grade": grade, "condition_of_item": self.model, **values}
-		frappe.db.set_value("Item", item_code, {"item_condition": "Second-hand", **values})
+	def make_used(self, item_code, grade, warranty_period=None, **state):
+		mark(item_code, "Second-hand", **{"condition_grade": grade, "condition_of_item": self.model, **state})
+		if warranty_period:
+			frappe.db.set_value("Item", item_code, "warranty_period", warranty_period)
 		self.refresh()
 
 	def make_another_unit(self, grade, price, **values):

@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The second-hand products of the shop: a "Second-hand" filter of the list, and the /occasions page.
-A unit is second-hand when its Item says Second-hand or Refurbished."""
+A unit is second-hand when its Website Item says Second-hand or Refurbished."""
 
 import re
 from unittest.mock import patch
@@ -14,7 +14,7 @@ from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.shop_themes import theme_resolver
 from commera.storefront_cache import bump_epochs
-from commera.tests.shop_sheet_support import use_condition_fields
+from commera.tests.shop_sheet_support import mark, use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import listing, preflight
 
@@ -28,7 +28,7 @@ class OccasionCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		use_condition_fields(cls)
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -47,7 +47,7 @@ class OccasionCase(IsolatedOnboarding):
 		bump_epochs(*DOMAINS, immediate=True)
 
 	def mark(self, condition, item_code=None):
-		frappe.db.set_value("Item", item_code or self.second_size, "item_condition", condition)
+		mark(item_code or self.second_size, condition)
 		self.refresh()
 
 	def get_used_count(self, **arguments):
@@ -75,8 +75,7 @@ class TestSecondHandFilter(OccasionCase):
 		self.assertEqual(self.get_listed(condition="used"), set())
 
 	def test_the_item_of_a_page_without_sizes_counts_as_well(self):
-		frappe.db.set_value("Item", self.second_template, "item_condition", "Second-hand")
-		self.refresh()
+		self.mark("Second-hand", self.second_template)
 
 		self.assertEqual(self.get_listed(condition="used"), {self.second.name})
 

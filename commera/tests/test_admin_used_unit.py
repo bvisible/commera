@@ -11,7 +11,7 @@ from commera.compat import make_delivery_note
 from commera.orders.serials import take_only_serials
 from commera.patches import grant_commera_admin_serial_numbers
 from commera.sdk import STORE_ORDER_TYPE, catalog
-from commera.tests.shop_sheet_support import use_condition_fields, use_sheets
+from commera.tests.shop_sheet_support import read, use_sheets
 from commera.tests.test_admin_product_like_erp import MERCHANT
 from commera.tests.test_admin_product_media import ProductMediaCase
 from commera.tests.test_admin_product_sheet import COLOURS
@@ -26,7 +26,6 @@ class TestSellingAUsedUnit(ProductMediaCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		use_sheets(cls)
-		use_condition_fields(cls)
 		grant_commera_admin_serial_numbers.execute()
 		frappe.db.commit()
 
@@ -92,7 +91,7 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		unit = self.sell(black)
 
 		self.assertIn("(Black)", frappe.db.get_value("Item", unit["name"], "item_name"))
-		self.assertEqual(frappe.db.get_value("Item", unit["name"], "condition_of_item"), black)
+		self.assertEqual(read(unit["name"], "condition_of_item"), black)
 
 	def test_without_a_text_of_the_shop_it_says_what_the_item_of_the_product_says(self):
 		item_code = self.online(options=COLOURS)

@@ -63,6 +63,9 @@ def is_source_here(doctype: str) -> bool:
 
 
 def get_source_fields(doctype: str) -> list:
+	# Imported here: catalog.media, which it needs, imports commera.utils, which imports this module.
+	from commera.webshop_catalog.shop_sheet import CONDITION_FIELDS
+
 	if not is_source_here(doctype):
 		return []
 	return [
@@ -71,6 +74,8 @@ def get_source_fields(doctype: str) -> list:
 		if field.fieldtype in FIELD_TYPES
 		and not field.hidden
 		and is_public(field)
+		# What is left of the webshop's on the Item says nothing any more.
+		and not (doctype == "Item" and field.fieldname in CONDITION_FIELDS)
 		and frappe.db.has_column(doctype, field.fieldname)
 	]
 

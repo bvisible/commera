@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A used unit put on sale from the page of the new product: an item of its own, one piece of it, tied to the new one by
-`condition_of_item` (webshop_catalog/used_units.py shows it). Its texts, brand, measures and taxes are the new one's."""
+"""A used unit put on sale from the page of the new product: an item of its own, one piece of it, whose Website Item names
+the new one in `condition_of_item` (webshop_catalog/used_units.py shows it). Its texts, brand, measures and taxes are the new one's."""
 
 import frappe
 from frappe import _
@@ -20,7 +20,7 @@ from commera.catalog.product_sheet import (
 from commera.catalog.products import save_product, save_product_published
 from commera.product_options import DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
 from commera.webshop_catalog import content, shop_sheet
-from commera.webshop_catalog.condition import FEED_VALUES, FIELD
+from commera.webshop_catalog.condition import FIELD, get_conditions, is_kept_on_the_item_too
 from commera.webshop_catalog.stock import get_receiving_warehouse
 from commera.webshop_catalog.used_units import DEFECT, GRADES
 
@@ -105,12 +105,12 @@ def sell_used_unit(
 def get_new_item(item_code: str):
 	new = frappe.get_doc("Item", item_code)
 	new.check_permission("read")
-	# The field is the ERP's: without it, a used unit would go on sale as a new one.
-	if not new.meta.has_field(FIELD):
+	# Without the field, a used unit would go on sale as a new one.
+	if not shop_sheet.has_field(FIELD):
 		frappe.throw(_("Unknown field: {0}").format(FIELD))
 	if new.has_variants:
 		frappe.throw(_("Choose which variant this used unit is."))
-	if new.get(FIELD) in FEED_VALUES:
+	if get_conditions([new.name]):
 		frappe.throw(_("{0} is a used unit itself: start from the new product.").format(new.item_name))
 	return new
 
@@ -168,7 +168,9 @@ def get_specifications(template, contents) -> list[dict]:
 def describe(code: str, new, template, grade: str, points: list, guarantee_months, serial_no) -> None:
 	item = frappe.get_doc("Item", code)
 	item.update({field: new.get(field) for field in COPIED_FIELDS if item.meta.has_field(field)})
-	item.update({FIELD: USED, "condition_grade": grade, "condition_of_item": new.name})
+	state = {FIELD: USED, "condition_grade": grade, "condition_of_item": new.name}
+	if is_kept_on_the_item_too():
+		item.update(state)
 	# One item of the ERP copied from another: its documents say the same. A variant's own is but its name.
 	item.description = template.description
 	months = min(max(cint(guarantee_months), 0), MAX_MONTHS)
@@ -184,7 +186,7 @@ def describe(code: str, new, template, grade: str, points: list, guarantee_month
 		{"label": row.label, "description": row.description} for row in read_specification_rows(template.name)
 	]
 	tables = {shop_sheet.CONDITION_POINTS: points, shop_sheet.SPECIFICATIONS: specifications}
-	shop_sheet.write_product(code, {}, tables)
+	shop_sheet.write_product(code, {}, tables, for_all=state)
 
 
 def take_cover_photo(code: str, new, template) -> None:

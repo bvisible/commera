@@ -16,7 +16,7 @@ from commera.catalog import product_google, product_media
 from commera.catalog.pricing import get_size_prices
 from commera.loyalty.recommendations import ONLY_PICKED_FIELD, get_picked_pages
 from commera.webshop_catalog import content, ranking, shop_sheet, website_items
-from commera.webshop_catalog.condition import FIELD as CONDITION_FIELD
+from commera.webshop_catalog.condition import is_kept_on_the_item_too
 from commera.webshop_catalog.stock import sells_everything_out_of_stock
 
 PAGE = "Style Attribute Variant"
@@ -27,17 +27,15 @@ MAX_SIZES = 500
 MAX_LEAD_DAYS = 365
 MAX_FOUND = 20
 
-# What is set for the whole product and carried by each size, on its item: {key: (field, the Website Item's copy of it)}…
-ITEM_SIZE_FIELDS = {
-	"lead_time_days": ("lead_time_days", None),
-	"condition": (CONDITION_FIELD, "item_condition"),
-}
+# What is set for the whole product and carried by each size, on its item…
+ITEM_SIZE_FIELDS = {"lead_time_days": "lead_time_days"}
 # … or on its own sheet of the shop.
 SHEET_SIZE_FIELDS = {
 	"price_on_request": shop_sheet.PRICE_ON_REQUEST,
 	"backorder": shop_sheet.BACKORDER,
 	"kept_out_of_google": shop_sheet.KEPT_OUT_OF_GOOGLE,
 	"google_category": shop_sheet.GOOGLE_CATEGORY,
+	"condition": shop_sheet.CONDITION,
 }
 SIZE_KEYS = (*SHEET_SIZE_FIELDS, *ITEM_SIZE_FIELDS)
 
@@ -91,7 +89,7 @@ def read_shown_description(item_template: str, description: str | None) -> str |
 def read_size_values(item_codes: list) -> tuple[dict, list]:
 	"""What every size shares, and the keys on which they differ (None there: no choice shows as made)."""
 	meta = frappe.get_meta("Item")
-	of_items = {key: field for key, (field, _copy) in ITEM_SIZE_FIELDS.items() if meta.has_field(field)}
+	of_items = {key: field for key, field in ITEM_SIZE_FIELDS.items() if meta.has_field(field)}
 	of_sheets = {key: field for key, field in SHEET_SIZE_FIELDS.items() if shop_sheet.has_field(field)}
 	fields = of_items | of_sheets
 	sheets = shop_sheet.read_sizes(item_codes, list(of_sheets.values()))
@@ -243,12 +241,10 @@ def read_asked_size_values(sheet: dict, page) -> dict:
 		if key in SHEET_SIZE_FIELDS:
 			if shop_sheet.has_field(SHEET_SIZE_FIELDS[key]):
 				page.for_all[SHEET_SIZE_FIELDS[key]] = value
-			continue
-		field, copied_to = ITEM_SIZE_FIELDS[key]
-		if meta.has_field(field):
-			asked[field] = value
-			if copied_to:
-				page.for_all[copied_to] = value
+			if key == "condition" and is_kept_on_the_item_too():
+				asked[shop_sheet.CONDITION] = value
+		elif meta.has_field(ITEM_SIZE_FIELDS[key]):
+			asked[ITEM_SIZE_FIELDS[key]] = value
 	return asked
 
 

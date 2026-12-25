@@ -15,7 +15,7 @@ from commera.api.admin.product_sheet import (
 from commera.catalog.recommendations import get_recommended_products
 from commera.sdk import catalog
 from commera.sdk.cart import validate_items_for_sale
-from commera.tests.shop_sheet_support import read, use_condition_fields
+from commera.tests.shop_sheet_support import read
 from commera.tests.test_admin_product_like_erp import ProductLikeErpTestCase
 from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.fields import install_fields
@@ -28,7 +28,6 @@ class ProductSheetCase(ProductLikeErpTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		use_condition_fields(cls)
 		install_fields()
 		frappe.db.commit()
 
@@ -245,10 +244,9 @@ class TestHowTheProductSells(ProductSheetCase):
 
 		save_product_sheet(item_code, {"backorder": True, "lead_time_days": 10, "condition": "Refurbished"})
 
-		fields = ["lead_time_days", "item_condition"]
 		for code in [item_code, *self.variants_of(item_code)]:
-			self.assertEqual(frappe.db.get_value("Item", code, fields), (10, "Refurbished"))
-			self.assertEqual(read(code, "on_backorder"), 1)
+			self.assertEqual(frappe.db.get_value("Item", code, "lead_time_days"), 10)
+			self.assertEqual(read(code, "on_backorder", "item_condition"), (1, "Refurbished"))
 		sheet = self.sheet(item_code)
 		self.assertEqual(
 			(sheet["backorder"], sheet["lead_time_days"], sheet["condition"]), (True, 10, "Refurbished")

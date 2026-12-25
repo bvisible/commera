@@ -47,7 +47,7 @@ def follow_item(doc, method=None):
 	changed = {
 		field: doc.get(field)
 		for field in MIRRORED_FIELDS
-		# The fields of the second-hand trade exist only once their patches have run.
+		# The state of a used unit is on the Item only where the webshop put it: what somebody changes there still counts.
 		if before.get(field) != doc.get(field) and meta.has_field(field)
 	}
 	if before.get("disabled") != doc.get("disabled"):

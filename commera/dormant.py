@@ -198,6 +198,9 @@ def activate():
 	for path in hooks.get("after_app_install", []):
 		frappe.get_attr(path)(APP)
 	sync_jobs()
+	from commera.patches import move_the_condition_to_the_website_item as move_the_condition
+
+	never_moved = not frappe.db.exists("Patch Log", {"patch": move_the_condition.__name__})
 	# A first install marks the app's patches as done instead of running them: so does this.
 	for patch in patch_handler.get_patches_from_app(APP):
 		if not frappe.db.exists("Patch Log", {"patch": patch}):
@@ -208,6 +211,9 @@ def activate():
 	from commera.webshop_catalog.page_groups import follow_all_items
 
 	follow_all_items()
+	# The Items of a former webshop may alone name its used units. Once: the merchant's word then holds.
+	if never_moved:
+		move_the_condition.execute()
 	frappe.db.commit()
 	frappe.clear_cache()
 	clear_pages_cache()

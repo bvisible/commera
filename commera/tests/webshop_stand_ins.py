@@ -101,6 +101,8 @@ STAND_INS = {
 			("neoffice_video_url", "Data", None),
 			("item_condition", "Data", None),
 			("condition_grade", "Data", None),
+			("condition_of_item", "Link", "Item"),
+			("condition_details", "Small Text", None),
 			("is_gift_card", "Check", None),
 			("exclude_from_google_shopping", "Check", None),
 			("ranking", "Int", None),

@@ -21,13 +21,11 @@ from commera.webshop_catalog import condition, content, restock, shop_sheet
 from commera.webshop_catalog.product_page import NOTHING, get_main_settings, get_stock_line, make_line
 from commera.webshop_catalog.quantities import get_measured_units
 from commera.webshop_catalog.sold_units import get_sold_items
-from commera.webshop_catalog.storefront import has_item_field
 from commera.webshop_catalog.used_units import get_grade, get_grades
 
 # One click adds the product, opens the choice of its size, asks for the e-mail of its return, or asks for its price.
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 ADD, CHOOSE, NOTIFY, ASK = "add", "choose", "notify", "ask"
-SIZE_FIELDS = ("lead_time_days", condition.FIELD, "condition_grade")
 SUMMARY_LENGTH = 160
 DEFAULT_ANSWER = "We reply within one working day."
 
@@ -104,9 +102,12 @@ def read_facts(cards: list[dict], stock: dict, sellable: set[str]) -> Facts:
 
 
 def read_sizes(item_codes: list[str]) -> dict[str, frappe._dict]:
-	fields = ["name", *(name for name in SIZE_FIELDS if has_item_field(name))]
-	rows = frappe.get_all("Item", filters={"name": ("in", item_codes)}, fields=fields) if item_codes else []
-	return {row.name: row for row in rows}
+	"""{size: the delay its Item says, its state as its sheet says it}"""
+	if not item_codes:
+		return {}
+	said = shop_sheet.read_sizes(item_codes, shop_sheet.CONDITION_FIELDS)
+	rows = frappe.get_all("Item", filters={"name": ("in", item_codes)}, fields=["name", "lead_time_days"])
+	return {row.name: frappe._dict(said.get(row.name, {}), **row) for row in rows}
 
 
 # What one click does

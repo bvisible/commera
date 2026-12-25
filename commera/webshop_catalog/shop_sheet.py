@@ -20,6 +20,9 @@ CONDITION_POINTS = "condition_points"
 TABLES = (SPECIFICATIONS, VIDEOS, TABS, OFFERS, CONDITION_POINTS)
 PRICE_ON_REQUEST, BACKORDER = "price_on_request", "on_backorder"
 KEPT_OUT_OF_GOOGLE, GOOGLE_CATEGORY = "exclude_from_google_shopping", "google_product_category"
+# New or used, how much, of which new item and what is worn: said of each unit (condition.py).
+CONDITION, NEW = "item_condition", "New"
+CONDITION_FIELDS = (CONDITION, "condition_grade", "condition_of_item", "condition_details")
 # Said size by size: a size without a sheet of its own says what its model's says.
 SIZE_FIELDS = (PRICE_ON_REQUEST, BACKORDER, KEPT_OUT_OF_GOOGLE, GOOGLE_CATEGORY)
 
@@ -183,7 +186,8 @@ def write_product(
 ) -> None:
 	"""`values` and `tables` are the product's; `for_all` is said by each of its sizes that has a sheet too."""
 	said = {**values, **(tables or {}), **(for_all or {})}
-	if any(said.get(field) for field in (SHORT_TEXT, LONG_TEXT, *SIZE_FIELDS, *TABLES)):
+	is_used = said.get(CONDITION) not in (None, "", NEW)
+	if is_used or any(said.get(field) for field in (SHORT_TEXT, LONG_TEXT, *SIZE_FIELDS, *TABLES)):
 		ensure_sheet(product)
 	website_items.write_content(product, values, tables, for_all)
 	refresh(product)
@@ -224,8 +228,10 @@ def refresh(product: str) -> None:
 def take_from_model(doc, method=None) -> None:
 	"""before_insert of a Website Item: a size that had none followed its model's choices, and goes on."""
 	model = doc.item_code and frappe.db.get_value("Item", doc.item_code, "variant_of")
-	if not model or not (said := read_rows([model], SIZE_FIELDS).get(model)):
+	fields = (*SIZE_FIELDS, *CONDITION_FIELDS)
+	if not model or not (said := read_rows([model], fields).get(model)):
 		return
-	for field in SIZE_FIELDS:
-		if said.get(field) and not doc.get(field):
+	for field in fields:
+		# Frappe fills a new sheet with « New », the first of the list: nobody said it.
+		if said.get(field) and (not doc.get(field) or (field == CONDITION and doc.get(field) == NEW)):
 			doc.set(field, said[field])

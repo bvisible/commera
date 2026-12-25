@@ -28,6 +28,7 @@ from commera.tests.shop_sheet_support import read, use_condition_fields, use_she
 from commera.tests.test_admin_product_like_erp import ProductLikeErpTestCase
 from commera.tests.test_admin_product_media import DOT
 from commera.webshop_catalog import shop_sheet
+from commera.webshop_catalog.condition import is_kept_on_the_item_too
 from commera.webshop_catalog.item_fields import WRITTEN
 
 PASSING = ("modified", "modified_by", "creation", "owner", "name", "idx", "_comments", "_user_tags", "parent")
@@ -41,7 +42,6 @@ MOVES = {
 	"sheet brand": {"brand"},
 	"sheet barcodes": {"barcodes"},
 	"sheet lead_time_days": {"lead_time_days"},
-	"sheet condition": {"item_condition"},
 	"publish": {"published_in_website"},
 	"take offline": {"published_in_website"},
 	"restock": {"safety_stock"},
@@ -233,6 +233,8 @@ class TestWhatTheMerchantSaves(ItemOfTheErpCase):
 		for name, gesture in gestures.items():
 			with self.subTest(name):
 				allowed = MOVES.get(name, set()) | (self.copied if name in ERP_COPIES else set())
+				if name == "sheet condition" and is_kept_on_the_item_too():
+					allowed = {"item_condition"}
 				moved = self.get_moved(product, gesture)
 				wrong = {field: said for field, said in moved.items() if field not in allowed}
 				self.assertFalse(wrong, f"{name} wrote on the ERP's Item")
