@@ -110,6 +110,17 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 		)
 		self.assertEqual(self.get_asked(), [(command, MERCHANT) for command in commands])
 
+	def test_a_payment_does_not_start_once_the_account_is_no_longer_certain(self):
+		self.enable_gateway("twint")
+		self.add_merchant("zz-other-company", linked_company=self.get_other_company())
+		self.name_on_provider("zz-other-company")
+		self.add_merchant("zz-second")
+
+		with self.assertRaisesRegex(frappe.ValidationError, "could not be started"):
+			self.make_quotation_and_request("TWINT")
+
+		self.assertEqual(self.get_asked(), [])
+
 	def test_turned_on_twice_there_is_one_binding(self):
 		self.enable_gateway("twint")
 		self.enable_gateway("twint")
@@ -141,33 +152,54 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 		self.assertTrue(company)
 		return company
 
-	def test_the_account_its_provider_names_is_the_tills_too_and_is_checked_like_the_others(self):
-		self.add_merchant("zz-other-company", linked_company=self.get_other_company())
-		for merchant in ("zz-other-company", "zz-that-does-not-exist"):
-			with self.subTest(merchant):
-				self.name_on_provider(merchant)
-				self.assert_refused()
-
+	def test_the_account_named_in_the_payments_app_is_held_to_the_same_before_and_after_twint_is_bound(self):
 		self.add_merchant("zz-second")
-		self.name_on_provider("zz-second")
-		self.enable_gateway("twint")
-
-		self.assertEqual(self.get_merchant(), "zz-second")
-
-	def test_where_twint_is_already_bound_the_account_named_stays_the_shops(self):
-		self.enable_gateway("twint")
-		self.name_on_provider("zz-of-the-provider")
-		self.assertEqual(self.get_merchant(), "zz-of-the-provider")
-
-		# The till of another company, named there since: the shop keeps its own account.
 		self.add_merchant("zz-other-company", linked_company=self.get_other_company())
-		self.name_on_provider("zz-other-company")
+		self.add_merchant("zz-no-company", linked_company=None)
+		self.add_merchant("zz-switched-off", enabled=0)
+		self.add_merchant("zz-trial", environment="sandbox")
+		for bound in (False, True):
+			if bound:
+				self.name_on_provider("zz-second")
+				self.enable_gateway("twint")
+			for named in (
+				"zz-other-company",
+				"zz-no-company",
+				"zz-switched-off",
+				"zz-trial",
+				"zz-unknown",
+				" ",
+			):
+				with self.subTest(named, bound=bound):
+					self.name_on_provider(named)
+					self.assertIsNone(self.get_merchant())
+			self.name_on_provider(" zz-second ")
+			self.assertEqual(self.get_merchant(), "zz-second")
+
+		frappe.db.set_value(BINDING, {"channel": CHANNEL}, "config_json", '{"default_merchant_uuid": " "}')
+		self.assertEqual(self.get_merchant(), "zz-second")
+		config = frappe.as_json({"default_merchant_uuid": MERCHANT})
+		frappe.db.set_value(BINDING, {"channel": CHANNEL}, "config_json", config)
 		self.assertEqual(self.get_merchant(), MERCHANT)
 
-		config = '{"default_merchant_uuid": "zz-of-the-binding"}'
-		frappe.db.set_value(BINDING, {"channel": CHANNEL}, "config_json", config)
+	def test_the_till_of_another_company_named_there_leaves_the_shop_its_own_account(self):
+		self.add_merchant("zz-other-company", linked_company=self.get_other_company())
+		self.name_on_provider("zz-other-company")
 
-		self.assertEqual(self.get_merchant(), "zz-of-the-binding")
+		self.enable_gateway("twint")
+
+		self.assertEqual(self.get_merchant(), MERCHANT)
+
+	def test_between_two_providers_bound_to_the_shop_nothing_is_guessed(self):
+		self.enable_gateway("twint")
+		self.add_provider("zz_twint_b")
+		binding = {"doctype": BINDING, "provider": "zz_twint_b", "channel": CHANNEL, "enabled": 1}
+		frappe.get_doc(binding).insert(ignore_permissions=True)
+		self.assertIsNone(self.get_merchant())
+
+		frappe.db.set_value("Payment Provider", "zz_twint_b", "mode", "test")
+
+		self.assertEqual(self.get_merchant(), MERCHANT)
 
 	def test_the_account_of_the_provider_comes_before_one_linked_to_none(self):
 		self.add_merchant("zz-ours", linked_payment_provider=self.provider)
