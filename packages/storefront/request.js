@@ -1,3 +1,4 @@
+import { ENTITIES, read_entity } from './entities.js'; //// Neoffice
 import { get_request_params } from './localization.js';
 import { t } from './translate.js';
 
@@ -45,12 +46,9 @@ export async function post(method, params = {}, root = API_ROOT) {
 export async function post_form(method, params, file) {
 	const body = new FormData();
 	for (const [key, value] of Object.entries(with_localization(params))) {
-		if (value !== undefined && value !== null) {
-			body.append(
-				key,
-				typeof value === 'object' ? JSON.stringify(value) : value,
-			);
-		}
+		if (value === undefined || value === null) continue;
+		const has_parts = typeof value === 'object'; //// Neoffice — a list or an object goes as JSON
+		body.append(key, has_parts ? JSON.stringify(value) : value);
 	}
 	body.append('file', file, file.name);
 	return request(`${API_ROOT}.${method}`, {
@@ -130,5 +128,6 @@ function strip_html(text) {
 	return String(text)
 		.replace(/<br\s*\/?>/gi, '\n') //// Neoffice — its lines stay apart
 		.replace(/<[^>]*>/g, '')
+		.replace(ENTITIES, read_entity) //// Neoffice — what is shown is text: « &nbsp; » was read as such
 		.trim();
 }
