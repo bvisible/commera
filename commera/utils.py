@@ -280,6 +280,7 @@ def set_card_prices(cards):
 			for card in cards
 		]
 		item_codes = [size["item_code"] for sizes in card_sizes for size in sizes]
+		# //// Neoffice — the price the cart charges (shown_prices.py); upstream reads the lists alone.
 		sale_rates, compare_at_rates = prices.get_shown_rates(item_codes) if item_codes else ({}, {})
 		for card, sizes in zip(cards, card_sizes, strict=True):
 			size_rates = [

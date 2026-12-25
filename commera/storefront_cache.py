@@ -511,7 +511,7 @@ def is_retail_cache_user() -> bool:
 		if is_retail:
 			from commera.localization.market_prices import MarketPrices
 
-			is_retail = not MarketPrices.current().for_one_buyer
+			is_retail = not MarketPrices.current().for_one_buyer  # //// Neoffice
 	if memo is None:
 		memo = frappe.local._commera_sf_is_retail_user = {}
 	memo[user] = is_retail
