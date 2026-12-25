@@ -2,6 +2,8 @@
 """The shop follows the Website Item: one published, changed or taken off queues a rebuild of its product.
 The migration tool's steps do the work and note it in the same journal, so a rollback still removes it."""
 
+from functools import partial
+
 import frappe
 from frappe import _
 
@@ -10,6 +12,8 @@ from commera.storefront_cache import bump_catalog
 from commera.webshop_catalog import migration, preflight, shop_listing, shop_sheet, website_items
 
 FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
+CHANGED_AGAIN = "commera_follow_changed_again"
+MOST_RUNS = 20
 
 
 def get_product_code(item_code: str) -> str:
@@ -27,6 +31,13 @@ def on_website_item_change(doc, method=None):
 	product = get_product_code(doc.item_code)
 	# The pages read their texts, films, tabs and choices there: the cached ones go now, the search follows with the job.
 	bump_catalog()
+	# Not `enqueue_after_commit`: it asks before the commit whether the job is queued, one that ends meanwhile lost the save.
+	frappe.db.after_commit.add(partial(queue_follow, product))
+
+
+def queue_follow(product: str):
+	# A save made while the job runs is not queued (deduplicate): the job looks for this mark before it ends.
+	frappe.cache.hset(CHANGED_AGAIN, product, 1)
 	frappe.enqueue(
 		"commera.webshop_catalog.follow.follow_website_item",
 		product=product,
@@ -34,7 +45,6 @@ def on_website_item_change(doc, method=None):
 		timeout=1500,
 		job_id=f"commera_follow_{product}",
 		deduplicate=True,
-		enqueue_after_commit=True,
 	)
 
 
@@ -50,8 +60,13 @@ def follow_website_item(product: str) -> dict:
 	user = frappe.session.user
 	frappe.set_user("Administrator")
 	try:
-		report = sync_product(product)
-		shop_sheet.refresh(product)
+		for _run in range(MOST_RUNS):
+			frappe.cache.hdel(CHANGED_AGAIN, product)
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # to read all that was saved before the mark went
+			report = sync_product(product)
+			shop_sheet.refresh(product)
+			if not frappe.cache.hexists(CHANGED_AGAIN, product):
+				break
 		return report
 	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
 		# Another write held the same rows: Frappe 15 drops a job stopped by the base, and runs this error alone again.

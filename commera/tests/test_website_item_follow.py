@@ -3,6 +3,7 @@
 # The shop follows the Website Item: a product is made, published and withdrawn as its Website Item is
 # published, changed or taken off. Commera's own pages are a working copy.
 
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -22,6 +23,17 @@ from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import category_pages, follow, migration
 
 FOLLOW_JOB = "commera.webshop_catalog.follow.follow_website_item"
+
+
+@contextmanager
+def what_the_commit_queues():
+	"""`frappe.enqueue`, called for the follow once the save is committed: nothing is before."""
+	with patch.object(frappe, "enqueue") as enqueue, patch.object(frappe.db, "after_commit") as after:
+		yield enqueue
+		assert FOLLOW_JOB not in [call.args[0] for call in enqueue.call_args_list if call.args]
+		for said in after.add.call_args_list:
+			if getattr(said.args[0], "func", None) is follow.queue_follow:
+				said.args[0]()
 
 
 class FollowCase(MigrationCase):
@@ -270,6 +282,51 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 			frappe.db.get_value(migration.PAGE, page, "meta_title"), "ZZ written by the merchant"
 		)
 
+	def test_a_size_taken_off_while_the_page_is_rebuilt_is_not_put_back_on_sale(self):
+		"""Two sizes unticked one after the other: the job of the first put the page, and the second one, online again."""
+		template, (first, second, third) = self.make_coloured_template((("A", "A"), ("B", "A"), ("B", "B")))
+		self.publish(template, first, second, third)
+		self.sync(template)
+		page = self.get_page_of(second)
+		self.save_ticked(second, 0)
+		rebuild = migration.RUNNERS["products"]
+
+		def rebuild_then_untick(*args):
+			report = rebuild(*args)
+			self.save_ticked(third, 0)
+			return report
+
+		with patch.dict(migration.RUNNERS, {"products": rebuild_then_untick}):
+			self.sync(template)
+
+		self.assertFalse(frappe.db.get_value("Website Item", {"item_code": third}, "published"))
+		self.assertFalse(frappe.db.get_value(migration.PAGE, page, "is_published"))
+		self.assertEqual(self.get_live_sizes(template), [first])
+
+	def test_one_size_of_two_taken_off_while_its_page_comes_back_stays_off(self):
+		template, (first, second, third) = self.make_coloured_template((("A", "A"), ("B", "A"), ("B", "B")))
+		self.publish(template, first, second, third)
+		self.sync(template)
+		page = self.get_page_of(second)
+		for code in (second, third):
+			self.save_ticked(code, 0)
+		self.sync(template)
+		for code in (second, third):
+			self.save_ticked(code, 1)
+		rebuild = migration.RUNNERS["products"]
+
+		def rebuild_then_untick(*args):
+			report = rebuild(*args)
+			self.save_ticked(third, 0)
+			return report
+
+		with patch.dict(migration.RUNNERS, {"products": rebuild_then_untick}):
+			self.sync(template)
+
+		self.assertTrue(frappe.db.get_value(migration.PAGE, page, "is_published"))
+		self.assertFalse(frappe.db.get_value("Website Item", {"item_code": third}, "published"))
+		self.assertEqual(self.get_live_sizes(template), sorted([first, second]))
+
 	def test_a_whole_run_fills_again_the_page_of_a_colour_put_back_on_sale(self):
 		template, (first, second) = self.make_coloured_template((("A", "A"), ("B", "B")))
 		self.publish(template, first, second)
@@ -433,7 +490,7 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 
 class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 	def queued(self, **website_item):
-		with patch.object(frappe, "enqueue") as enqueue:
+		with what_the_commit_queues() as enqueue:
 			self.make_website_item(**website_item)
 		return enqueue
 
@@ -451,7 +508,7 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 		pages = [page.name for page in self.get_pages(self.plain)]
 
 		with (
-			patch.object(frappe, "enqueue") as enqueue,
+			what_the_commit_queues() as enqueue,
 			patch("commera.search.sync.enqueue_upsert_many") as upsert,
 			patch("commera.storefront_cache.bump_epochs") as forgotten,
 		):
@@ -505,14 +562,43 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
 
 	def test_the_job_waits_for_the_save_to_be_committed(self):
-		enqueue = self.queued(item_code=self.plain, published=1)
+		"""Asked before, a job that ends between the question and the commit left the save to nobody."""
+		with patch.object(frappe, "enqueue") as enqueue, patch.object(frappe.db, "after_commit") as after:
+			self.make_website_item(item_code=self.plain, published=1)
+			self.assertEqual(enqueue.call_args_list, [])
+			follows = [said.args[0] for said in after.add.call_args_list]
+			follows = [said for said in follows if getattr(said, "func", None) is follow.queue_follow]
+			marked = []
+			enqueue.side_effect = lambda *args, **kwargs: marked.append(
+				frappe.cache.hexists(follow.CHANGED_AGAIN, self.plain)
+			)
+			follows[0]()
+		self.assertEqual(marked, [True], "marked first, a job still running sees it")
 
-		self.assertTrue(enqueue.call_args.kwargs["enqueue_after_commit"])
+	def test_a_save_made_while_the_job_runs_is_followed_too(self):
+		website_item = self.make_website_item(self.plain, published=1)
+		runs = []
+
+		def save_during_the_first(product):
+			runs.append(product)
+			if runs.count(product) == 1:
+				with what_the_commit_queues():
+					follow.on_website_item_change(website_item)
+			return {}
+
+		with (
+			patch.object(follow, "sync_product", side_effect=save_during_the_first),
+			patch.object(frappe.db, "commit", side_effect=lambda: runs.append("a fresh reading")),
+		):
+			follow.follow_website_item(self.plain)
+			self.assertEqual(runs, ["a fresh reading", self.plain] * 2)
+			follow.follow_website_item(self.plain)
+		self.assertEqual(runs.count(self.plain), 3, "nothing saved since: once is enough")
 
 	def test_deleting_a_website_item_queues_its_product(self):
 		website_item = self.make_website_item(self.plain, published=1)
 
-		with patch.object(frappe, "enqueue") as enqueue:
+		with what_the_commit_queues() as enqueue:
 			frappe.delete_doc("Website Item", website_item.name, force=True)
 
 		self.own_website_items.remove(website_item.name)
