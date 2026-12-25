@@ -18,11 +18,12 @@ class TestTwoCustomersMergedKeepOneAccess(PartnerCase):
 	def setUp(self):
 		super().setUp()
 		self.enterContext(mock.patch.object(frappe.db, "commit"))
-		frappe.clear_messages()
 
 	def merge(self):
-		with as_role("sales_manager"):
+		"""Returns what the desk is told. Heard as it is said: what another app does further in the merge may empty the messages."""
+		with as_role("sales_manager"), mock.patch.object(frappe, "msgprint", wraps=frappe.msgprint) as told:
 			frappe.rename_doc("Customer", self.customer, self.second_customer, merge=True)
+		return str(told.call_args_list)
 
 	def suspend(self, customer):
 		with self.as_user(self.merchant):
@@ -55,13 +56,13 @@ class TestTwoCustomersMergedKeepOneAccess(PartnerCase):
 		self.suspend(self.customer)
 		kept = self.what_the_access_opens(self.second_customer)
 
-		self.merge()
+		told = self.merge()
 
 		self.assertEqual(self.what_the_access_opens(self.second_customer), kept)
 		self.assertFalse(frappe.db.exists(access.DOCTYPE, self.customer))
 		self.assertEqual(self.get("products", key="A")[1]["error"]["code"], "invalid_key")
 		self.assertEqual(self.get("products", key="B", args={"page_size": 1})[0], 200)
-		self.assertIn("stays as it is", str(frappe.message_log))
+		self.assertIn("stays as it is", told)
 
 	def test_an_access_on_hold_is_not_opened_by_the_one_that_joins_it(self):
 		self.suspend(self.customer)
