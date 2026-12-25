@@ -7,7 +7,7 @@ import frappe
 from bwh_payments_core.connectors.mpesa.gateway import format_mpesa_phone_for_display
 from frappe import _
 from frappe.utils import getdate
-from frappe.utils.data import cint, flt, fmt_money, sha256_hash
+from frappe.utils.data import cint, flt, sha256_hash  # //// Neoffice — fmt_money is below
 
 from commera import customer_language, telemetry  # //// Neoffice — see get_quotation_for_cart
 from commera.analytics.events import set_attribution_fields
@@ -34,6 +34,7 @@ from commera.core import get_cart_quotation, get_user_by_email, is_cod, system_u
 from commera.guest import is_guest
 from commera.item_price_guard import skip_auto_item_price
 from commera.localization import url
+from commera.localization.formatter import email_money as fmt_money  # //// Neoffice — the shop's currency
 from commera.localization.market_prices import MarketPrices
 from commera.sdk.format import isolate_left_to_right
 from commera.taxes.business import NAME_FIELD as BILLING_NAME_FIELD

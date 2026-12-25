@@ -49317,3 +49317,7 @@ msgstr ""
 #: commera/commera_swiss_payments/doctype/twint_gateway_settings/twint_gateway_settings.py:32
 msgid "The shop has no TWINT account that is surely its own. In the Payments app, keep one provider on and link the shop's account to it, with its company."
 msgstr ""
+
+#: commera/webshop_catalog/fields.py:392
+msgid "The shop shows its currency unless this says Yes, whatever the ERP does on its own documents."
+msgstr ""

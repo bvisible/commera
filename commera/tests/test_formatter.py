@@ -238,9 +238,10 @@ class TestCurrencySymbolSettings(IntegrationTestCase):
 		self.clear_caches()
 
 	def hide_symbols(self):
-		before = frappe.defaults.get_global_default("hide_currency_symbol")
-		frappe.db.set_default("hide_currency_symbol", "Yes")
-		self.addCleanup(frappe.db.set_default, "hide_currency_symbol", before)
+		# //// Neoffice — the shop's own setting, no longer Global Defaults (test_shop_currency.py)
+		hidden = patch("commera.utils.guest_gates.get_rule", return_value="Yes")
+		hidden.start()
+		self.addCleanup(hidden.stop)
 
 	def test_a_symbol_on_the_right_follows_the_amount(self):
 		self.put_symbol_on_the_right("USD")

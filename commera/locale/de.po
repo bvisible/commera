@@ -30725,8 +30725,8 @@ msgid "Hide The Currency Symbol"
 msgstr "Währungssymbol ausblenden"
 
 #: commera/webshop_catalog/fields.py
-msgid "Empty follows the Global Defaults."
-msgstr "Leer folgt den globalen Standardwerten."
+msgid "The shop shows its currency unless this says Yes, whatever the ERP does on its own documents."
+msgstr "Der Shop zeigt seine Währung an, ausser hier steht Ja, unabhängig davon, was das ERP auf seinen eigenen Dokumenten tut."
 
 #: commera/webshop_catalog/fields.py
 msgid "Customer Group Of A New Customer"

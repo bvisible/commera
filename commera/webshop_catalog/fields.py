@@ -480,7 +480,7 @@ FIELDS = {
 				"label": "Hide The Currency Symbol",
 				"options": "\nYes\nNo",
 				"insert_after": "custom_default_sort",
-				"description": "Empty follows the Global Defaults.",
+				"description": "The shop shows its currency unless this says Yes, whatever the ERP does on its own documents.",
 			},
 			{
 				"fieldname": "custom_default_customer_group",
