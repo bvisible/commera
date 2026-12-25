@@ -9,6 +9,7 @@ from frappe import _
 # others for an hour.
 from frappe.utils.caching import redis_cache
 
+from commera.commera_payment_gateways import accounts  # //// Neoffice — what each method needs behind it
 from commera.plugins import providers as registry
 
 KIND = "payment_connectors"
@@ -55,11 +56,7 @@ def get_available_payment_modes() -> list[str]:
 # //// Neoffice — redis_cache, not site_cache: the one list every web worker reads (see the import).
 @redis_cache(ttl=60 * 60)
 def _get_enabled_payment_modes() -> list[str]:
-	# //// Neoffice — a profile left switched on whose connector is not registered can charge nothing: not offered.
-	# No connector at all means the hook list cannot be read (a plugin's stand-in replaced it): nothing to filter by.
-	filters = {"enabled": 1}
-	if connectors := get_connector_doctypes():
-		filters["gateway_settings"] = ["in", connectors]
+	filters = accounts.get_filters(get_connector_doctypes())
 	return frappe.get_all(PROFILE_DOCTYPE, filters=filters, pluck="name")
 
 
@@ -77,22 +74,12 @@ def get_payment_modes_for_currency(currency: str | None = None) -> list[str]:
 		return get_available_payment_modes()
 	return [
 		gateway
-		for gateway in get_available_payment_modes()
-		if ((supported := get_supported_currencies(gateway)) is None or currency.upper() in supported)
-		and has_account(gateway)  # //// Neoffice
+		for gateway in accounts.list_ready(get_available_payment_modes())  # //// Neoffice
+		if (supported := get_supported_currencies(gateway)) is None or currency.upper() in supported
 	]
 
 
-# //// Neoffice — a method left on whose account was removed since, or is in doubt (a second TWINT account), was still
-# //// offered: the buyer chose it and read that the payment could not be started.
-def has_account(gateway: str) -> bool:
-	if registry.get_provider_overrides(KIND) is not None:
-		return True
-	settings = frappe.get_cached_value(PROFILE_DOCTYPE, gateway, "gateway_settings")
-	find_missing = getattr(frappe.get_cached_doc(settings), "find_missing", None)
-	return not (find_missing and find_missing())
-
-
+# //// Neoffice — whether its account is there to be paid on is read in accounts.py.
 def get_supported_currencies(gateway: str) -> tuple[str, ...] | None:
 	overrides = registry.get_provider_overrides(KIND)
 	if overrides is not None:

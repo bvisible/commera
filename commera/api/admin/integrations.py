@@ -13,6 +13,7 @@ from frappe.utils.data import cint, cstr
 from commera import telemetry
 from commera.api.admin.docfields import get_linked_doctypes, search_link_options
 from commera.api.admin.settings import coerce_field_value
+from commera.commera_payment_gateways.accounts import describe_missing_account  # //// Neoffice
 from commera.core import system_user_session  # //// Neoffice
 from commera.plugins.providers import get_doctype_app
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
@@ -167,11 +168,7 @@ def describe_integration(integration):
 
 	settings = frappe.get_cached_doc(settings_doctype)
 	missing = get_missing_fields(settings_doctype, settings)
-	# //// Neoffice — the account of a Swiss gateway is set up in the Payments app: no field of its own is left blank, and
-	# //// its card read as ready where nothing could be paid with it. It says what is missing, in the same words.
-	if absent := settings.find_missing() if hasattr(settings, "find_missing") else None:
-		missing.append("provider_account")
-		description["readiness"] = [{"title": _("Not connected"), "description": absent}]
+	missing += describe_missing_account(settings, description)  # //// Neoffice
 	description.update(
 		{
 			"enabled": is_profile_enabled(integration),
