@@ -98,6 +98,8 @@ export const SHARED_WORDS = {
 /** The same for a word upstream's own screens write outside their `__`, which reads it as « Neoffice » (`sayNeoffice`). */
 export const UPSTREAM_WORDS = {
   '/dashboard/src/components/import/steps/SourceStep.vue': [["title: 'ERPNext'", "title: __('ERPNext')"]],
+  // A price reads 12.50 and 38.00, as in the list of products: upstream's `money` is in whole francs.
+  '/dashboard/src/components/import/steps/ReviewStep.vue': [['import { money } from', 'import { fullMoney as money } from']],
 }
 
 const PACKAGES = /(?:[\\/]frappe-ui[\\/]|[\\/]frappe[\\/]ui[\\/]|[\\/]@framework[\\/]ui[\\/])/

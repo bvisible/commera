@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { translateWords, UPSTREAM_WORDS } from '../../sharedWords.js'
 
 // The boot payload of a Swiss shop: the symbol first and no space, apostrophes between the thousands.
 Object.assign(globalThis, {
@@ -37,8 +38,6 @@ const SCREENS_WITH_CENTIMES = [
   'pages/Discounts.vue',
   'pages/OrderDetail.vue',
   'components/discounts/DiscountSummary.vue',
-  'components/import/steps/ErpnextPickStep.vue',
-  'components/neo/AddProductChoice.vue',
   'components/settings/ShippingRuleTable.vue',
   'data/deliveryOptions.js',
 ]
@@ -54,6 +53,27 @@ for (const file of SCREENS_WITH_CENTIMES) {
     assert.equal(write(27), 'CHF27')
   })
 }
+
+test('the prices of the products being added read as in the list they join, a round one included', () => {
+  for (const file of [
+    'components/import/steps/ErpnextPickStep.vue',
+    'components/neo/AddProductChoice.vue',
+  ]) {
+    const { money } = moneyFunctionsOf(file)
+
+    assert.equal(money(38), 'CHF38.00', file)
+    assert.equal(money(12.5), 'CHF12.50', file)
+  }
+})
+
+test('the review of a file reads the same prices: its import is changed at build time', () => {
+  const [path] = Object.keys(UPSTREAM_WORDS).filter((name) => name.endsWith('/ReviewStep.vue'))
+  const missed = []
+  const built = translateWords(sourceOf('components/import/steps/ReviewStep.vue'), UPSTREAM_WORDS[path], (from) => missed.push(from))
+
+  assert.deepEqual(missed, [])
+  assert.match(built, /import \{ fullMoney as money \} from '..\/..\/..\/data\/format'/)
+})
 
 test('a price or a price range in the products list keeps its centimes', () => {
   for (const file of ['pages/Products.vue']) {
