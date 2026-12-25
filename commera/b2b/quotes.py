@@ -402,9 +402,7 @@ def submit_quote_request(
 		quotation.flags.ignore_permissions = True
 		neo_quotes.set_request_values(quotation)  # //// Neoffice — at the prices of the page
 		for item in quotation.items:
-			# //// Neoffice — a rule of the ERP may leave nothing to pay
-			taken_off = flt(item.discount_percentage) or flt(item.discount_amount)
-			if flt(item.price_list_rate) > 0 and flt(item.rate) <= 0 and not taken_off:
+			if neo_quotes.lost_its_price(item):  # //// Neoffice — a rule of the ERP may leave nothing to pay
 				item.rate = flt(item.price_list_rate)
 		validate_store_gst_address(quotation)
 		apply_quote_taxes(quotation)
