@@ -15,6 +15,7 @@ from commera.b2b import groups
 from commera.b2b.card import get_effective_list
 from commera.b2b.neo_settings import is_sold_in_a_market
 from commera.b2b.settings import is_b2b_enabled
+from commera.commera_b2b.customer_list import get_customer_list
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.commera_b2b.refused_accounts import REFUSAL_REASON, REFUSED_ON
 from commera.localization import street
@@ -347,6 +348,8 @@ def describe_kept(name: str) -> dict:
 		"orders": orders,
 		"spent": read_spent(name),
 		"pays": paid["name"] if paid else None,
+		# With a list of their own they can be accepted in a group that has none.
+		"has_list": is_sold_in_a_market(get_customer_list(doc)),
 		"message": doc.commera_b2b_notes,
 		"shop": stamp,
 		"received": cstr(asked)[:19] or None,
