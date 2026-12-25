@@ -685,6 +685,41 @@ class TestALanguageAnOuterAppResolved(RoutingTestCase):
 
 		self.assertEqual(frappe.local.lang, "en")
 
+	# //// Neoffice — the redirects: Frappe 15 answers them without the theme's after_request hook (neo_routing.py)
+	def read_first(self, prefix):
+		"""What the Neoffice theme leaves of an address under `prefix`: the path comes without it."""
+		self.addCleanup(
+			setattr, frappe.local, "language_prefix", getattr(frappe.local, "language_prefix", "")
+		)
+		frappe.local.language_prefix = prefix
+		frappe.local.content_language = prefix.strip("/")
+
+	def test_a_redirect_goes_back_under_the_prefix_an_outer_app_read(self):
+		self.read_first("/ar")
+
+		self.assertRedirects("/account", "/ar/account/dashboard")
+		self.assertRedirects("/account?tab=orders", "/ar/account/dashboard?tab=orders")
+
+	def test_a_redirect_rule_to_a_page_keeps_that_prefix_and_one_to_a_file_or_another_site_does_not(self):
+		self.read_first("/ar")
+
+		moved = {
+			"/products": "/ar/products",
+			"/ar/products": "/ar/products",
+			"/files/terms.pdf": "/files/terms.pdf",
+			"https://example.com/products": "https://example.com/products",
+		}
+		rules = [{"source": f"/products/old-{n}", "target": target} for n, target in enumerate(moved)]
+		self.patch_hooks(website_redirects=rules)
+		for rule in rules:
+			with self.subTest(rule["target"]):
+				self.assertRedirects(rule["source"], moved[rule["target"]])
+
+	def test_without_a_prefix_read_a_redirect_is_left_alone(self):
+		self.read_first("")
+
+		self.assertRedirects("/account", "/account/dashboard")
+
 
 def forget_website_settings():
 	"""frappe.init starts every request without them; localize_request may have replaced them."""

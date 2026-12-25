@@ -56,13 +56,8 @@ def localize_request():
 		return
 
 	request.commera_localized = localized
-	# //// Neoffice — an app in front of Commera (the Neoffice theme) may have read a language prefix already: it strips the
-	# //// prefix off the path and sets frappe.local.content_language and frappe.local.lang. Commera then sees no prefix and
-	# //// would put its own default language back, so a page asked in German rendered every _() string in French. The
-	# //// language that app read stays; without one, the page takes its own as upstream does.
-	frappe.local.lang = (
-		getattr(frappe.local, "content_language", None) or localized.localization.language.code
-	)
+	# //// Neoffice — the language an app in front of Commera read from the address stays (neo_routing.py)
+	frappe.local.lang = neo_routing.get_page_language(localized)
 	if localized.localization.market and not localized.localization.market.is_primary:
 		# Frappe caches a page by its unprefixed path and language: /en-ae/x would serve /en-sa/x.
 		frappe.local.no_cache = 1
@@ -125,7 +120,8 @@ class StorefrontRedirect(RequestRedirect):
 	"""Raised in before_request: frappe.app sends the response of an HTTPException as it is."""
 
 	def __init__(self, location: str, code: int = 301):
-		super().__init__(location)
+		# //// Neoffice — and so does the prefix that app read (neo_routing.py)
+		super().__init__(neo_routing.keep_read_prefix(location))
 		self.code = code
 
 
