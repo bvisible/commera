@@ -673,10 +673,9 @@ def get_currency_symbol(currency: str | None = None):
 
 
 def is_currency_symbol_hidden() -> bool:
-	# //// Neoffice — the shop's own setting wins over Global Defaults, as on the old shop (empty follows them).
-	if chosen := guest_gates.get_rule("custom_hide_currency_symbol"):
-		return chosen == "Yes"
-	return frappe.defaults.get_global_default("hide_currency_symbol") in ("1", "Yes")
+	# //// Neoffice — upstream follows Global Defaults, where an ERP hides the currency on its own documents: a new shop
+	# //// then sold at « 86.50 ». A shop shows its currency, and its own setting alone hides it.
+	return guest_gates.get_rule("custom_hide_currency_symbol") == "Yes"
 
 
 @request_cache

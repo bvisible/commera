@@ -119,15 +119,15 @@ class TestRankingOnTheShopPage(ExtrasCase):
 
 
 class TestCurrencySymbol(ExtrasCase):
-	def test_the_commera_setting_wins_over_global_defaults(self):
-		cases = (("No", "1", False), ("Yes", "0", True), ("", "1", True), (None, "0", False))
-		for chosen, global_value, hidden in cases:
-			with self.subTest(chosen=chosen, global_value=global_value):
-				with (
-					patch.object(guest_gates, "get_rule", return_value=chosen),
-					patch.object(frappe.defaults, "get_global_default", return_value=global_value),
-				):
-					self.assertEqual(utils.is_currency_symbol_hidden(), hidden)
+	def test_the_shop_shows_its_currency_until_the_merchant_hides_it(self):
+		for chosen, hidden in (("No", False), ("Yes", True), ("", False), (None, False)):
+			for of_the_erp in ("Yes", "No"):
+				with self.subTest(chosen=chosen, of_the_erp=of_the_erp):
+					with (
+						patch.object(guest_gates, "get_rule", return_value=chosen),
+						patch.object(frappe.defaults, "get_global_default", return_value=of_the_erp),
+					):
+						self.assertEqual(utils.is_currency_symbol_hidden(), hidden)
 
 
 class TestImageAlt(ExtrasCase):

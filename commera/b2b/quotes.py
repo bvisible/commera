@@ -8,7 +8,7 @@ from bwh_payments_core.currency import to_minor_units
 from erpnext.accounts.party import render_address
 from frappe import _
 from frappe.translate import print_language
-from frappe.utils import add_days, cint, cstr, flt, fmt_money, getdate, nowdate
+from frappe.utils import add_days, cint, cstr, flt, getdate, nowdate  # //// Neoffice — fmt_money is below
 from frappe.utils.data import sha256_hash
 
 from commera import (
@@ -90,6 +90,7 @@ from commera.item_price_guard import skip_auto_item_price
 from commera.list_query import matches_condition, parse_list_conditions
 from commera.localization import street  # //// Neoffice — see format_address_summary
 from commera.localization.address_countries import AddressCountries
+from commera.localization.formatter import email_money as fmt_money  # //// Neoffice — the shop's currency
 from commera.localization.market_prices import MarketPrices
 from commera.neo_cart_charges import has_nothing_to_ship  # //// Neoffice
 from commera.neo_core import get_established_customer  # //// Neoffice

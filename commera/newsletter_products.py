@@ -3,8 +3,9 @@
 the answer only where no shop declares this one."""
 
 import frappe
-from frappe.utils import fmt_money, get_url
+from frappe.utils import get_url
 
+from commera.localization.formatter import email_money
 from commera.sdk import catalog, format
 
 
@@ -19,7 +20,7 @@ def get_rows(names: list[str] | None = None, txt: str = "", limit: int = 20) -> 
 
 def get_row(card: dict) -> dict:
 	price = card["price"]
-	price_fmt = fmt_money(price, currency=card["currency"]) if price is not None else ""
+	price_fmt = email_money(price, card["currency"]) if price is not None else ""
 	image = card["image"] or ""
 	return {
 		"value": card["id"],

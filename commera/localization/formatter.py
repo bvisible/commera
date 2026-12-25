@@ -177,8 +177,8 @@ def is_symbol_on_right(currency: str) -> bool:
 
 def strip_fmt_money_symbol(formatted: str, currency: str) -> str:
 	"""fmt_money adds the Currency record's symbol; Commera places its own by text direction."""
-	if is_currency_symbol_hidden():
-		return formatted
+	# //// Neoffice — upstream stopped here where the symbols are hidden: fmt_money follows the ERP, and a shop that hides
+	# //// them where the ERP shows them kept the record's.
 	symbol = _(frappe.db.get_value("Currency", currency, "symbol", cache=True) or currency)
 	# Only the side fmt_money used: a symbol made of digits could match the amount's other end.
 	if frappe.db.get_value("Currency", currency, "symbol_on_right", cache=True):
@@ -202,9 +202,11 @@ def email_money(amount: float | None, currency: str | None = None) -> str:
 	formatted = fmt_money(amount, currency=currency)
 	# //// Neoffice — fmt_money follows Global Defaults, where an ERP hides the symbol on its documents: a shop that
 	# //// shows it on its pages lost it in its emails ("24.00" for "CHF 24.00"). Upstream returned `formatted` there.
-	if not currency or is_currency_symbol_hidden():
+	if not currency:
 		return formatted
 	digits = strip_fmt_money_symbol(formatted, currency)
+	if is_currency_symbol_hidden():  # //// Neoffice — by the shop, on an ERP that may show it
+		return digits
 	if currency in CURRENCY_SIGNS:
 		return f"{currency}{NO_BREAK_SPACE}{digits}"
 	if digits != formatted:

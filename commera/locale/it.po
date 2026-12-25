@@ -30800,8 +30800,8 @@ msgid "Hide The Currency Symbol"
 msgstr "Nascondi il simbolo della valuta"
 
 #: commera/webshop_catalog/fields.py
-msgid "Empty follows the Global Defaults."
-msgstr "Vuoto segue le impostazioni globali predefinite."
+msgid "The shop shows its currency unless this says Yes, whatever the ERP does on its own documents."
+msgstr "Il negozio mostra la sua valuta, a meno che qui non sia impostato Sì, qualunque cosa faccia l'ERP sui propri documenti."
 
 #: commera/webshop_catalog/fields.py
 msgid "Customer Group Of A New Customer"

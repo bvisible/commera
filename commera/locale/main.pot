@@ -8667,7 +8667,7 @@ msgid "Empty Cart Heading"
 msgstr ""
 
 #: commera/webshop_catalog/fields.py:392
-msgid "Empty follows the Global Defaults."
+msgid "The shop shows its currency unless this says Yes, whatever the ERP does on its own documents."
 msgstr ""
 
 #: commera/webshop_catalog/fields.py:400

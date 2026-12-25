@@ -8,6 +8,7 @@ from frappe import _
 from frappe.utils.data import cint, flt, getdate, today
 from frappe.utils.nestedset import get_descendants_of
 
+from commera.localization.formatter import email_money
 from commera.product_collections import get_mirrored_categories, get_product_categories
 
 PRODUCT = "Product"
@@ -113,9 +114,7 @@ class ShopDiscount:
 		minimum_subtotal = self.get_money(self.minimum_subtotal, cart)
 		if self.minimum_requirement == "Subtotal" and cart.subtotal < minimum_subtotal:
 			return _("Add {0} more to use {1}.").format(
-				frappe.format_value(
-					minimum_subtotal - cart.subtotal, {"fieldtype": "Currency"}, currency=cart.currency
-				),
+				email_money(minimum_subtotal - cart.subtotal, cart.currency),
 				self.title,
 			)
 		if self.minimum_requirement == "Quantity" and cart.quantity < cint(self.minimum_quantity):

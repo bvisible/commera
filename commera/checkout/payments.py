@@ -12,7 +12,7 @@ from bwh_payments_core.currency import to_minor_units
 from frappe import _
 from frappe.translate import print_language
 from frappe.utils import validate_email_address
-from frappe.utils.data import cint, cstr, flt, fmt_money
+from frappe.utils.data import cint, cstr, flt  # //// Neoffice — fmt_money is below
 
 from commera import shop, telemetry  # //// Neoffice — shop.py
 from commera.abandoned_checkout.tracker import mark_checkout_recovered
@@ -109,6 +109,7 @@ from commera.discounts.usage import check_discount_capacity
 from commera.guest import is_guest, is_guest_cart
 from commera.invoice_currency import get_invoice_currency_error
 from commera.item_price_guard import skip_auto_item_price
+from commera.localization.formatter import email_money as fmt_money  # //// Neoffice — the shop's currency
 from commera.localization.market_prices import MarketPrices
 from commera.neo_cart_charges import has_nothing_to_ship, is_cod_chargeable  # //// Neoffice
 from commera.neo_core import offers_cash_on_delivery  # //// Neoffice
