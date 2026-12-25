@@ -21,3 +21,10 @@ test('a server crash reads as the fallback, never as an exception name', () => {
   //// Neoffice — a class name alone tells no more than one with its traceback.
   assert.equal(errorMessage(new Error('DataError'), 'Try again.'), 'Try again.')
 })
+
+//// Neoffice — « Failed to fetch », in English, on a French dashboard
+test("a request that reached nobody is said in the shop's words, whatever the browser", () => {
+  for (const words of ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed']) {
+    assert.equal(errorMessage(new TypeError(words)), 'Could not reach the store. Check your connection and try again.')
+  }
+})

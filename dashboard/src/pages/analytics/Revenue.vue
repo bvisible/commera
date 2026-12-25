@@ -102,7 +102,9 @@ const noRevenueState = {
     </RouterLink>
     <!-- //// Neoffice — in the page, not in its header: on a phone the header has no room left -->
     <div v-if="severalShops || shop" class="mt-3"><ShopFilter v-model="shop" /></div>
+    <!-- //// Neoffice — not when the read failed: « CHF 0 » and « 0 orders » are figures, and they are false -->
     <ReportStats
+      v-if="!reportRequest.error || reportRequest.data"
       class="mt-5"
       :stats="stats"
       :compare="compare"
