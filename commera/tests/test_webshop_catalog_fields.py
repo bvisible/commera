@@ -241,6 +241,33 @@ class TestTheFieldsTheOldShopInstalled(IntegrationTestCase):
 					self.assertTrue(frappe.db.has_column(doctype, fieldname))
 
 
+class TestATypeThatPointsNowhereGetsNoField(IntegrationTestCase):
+	"""ERPNext's Payment Gateway Account links to the Payments app: without it, any new field on the account was refused,
+	and the shop could not be installed."""
+
+	def install_without(self, missing):
+		exists = frappe.db.exists
+
+		def there(doctype, name=None, *args, **kwargs):
+			return None if (doctype, name) == ("DocType", missing) else exists(doctype, name, *args, **kwargs)
+
+		with (
+			patch.object(catalog_fields, "create_custom_fields") as create,
+			patch.object(frappe.db, "exists", side_effect=there),
+		):
+			install_fields("payment_tiles", "brand_page")
+		return create.call_args.args[0]
+
+	def test_the_other_types_still_get_theirs(self):
+		made = self.install_without("Payment Gateway")
+
+		self.assertNotIn("Payment Gateway Account", made)
+		self.assertIn("Brand", made)
+
+	def test_with_the_payments_app_the_account_gets_them(self):
+		self.assertIn("Payment Gateway Account", self.install_without("No Such Type"))
+
+
 class TestTheSwitchHidesNoCategory(IntegrationTestCase):
 	"""The switch « on the shop » is off by default: the categories a shop already shows are switched on when it
 	comes, and never again."""
