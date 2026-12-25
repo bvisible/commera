@@ -28,6 +28,7 @@ persistent_cache_keys = [
 	"commera:bulk_*",
 	"commera:variant_job*",
 	"commera:translation_import:*",
+	"commera:erpnext_import:*",
 	"commera:storefront_checkout:*",
 ]
 
