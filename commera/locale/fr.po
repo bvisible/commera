@@ -42442,6 +42442,11 @@ msgstr "Elle n'a pas encore de page : aucun de ses produits n'est en ligne."
 msgid "No cart is waiting"
 msgstr "Aucun panier en attente"
 
+#: dashboard/src/components/neo/NeoCartList.vue
+#, python-brace-format
+msgid "No cart matches \"{0}\""
+msgstr "Aucun panier ne correspond à « {0} »"
+
 #: dashboard/src/pages/Orders.vue
 msgid "What shoppers put in their cart without ordering shows up here."
 msgstr "Ce que les clients mettent dans leur panier sans commander apparaît ici."

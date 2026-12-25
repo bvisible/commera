@@ -44957,6 +44957,11 @@ msgstr "Non ha ancora una pagina: nessuno dei suoi prodotti è online."
 msgid "No cart is waiting"
 msgstr "Nessun carrello in attesa"
 
+#: dashboard/src/components/neo/NeoCartList.vue
+#, python-brace-format
+msgid "No cart matches \"{0}\""
+msgstr "Nessun carrello corrisponde a \"{0}\""
+
 #: dashboard/src/pages/Orders.vue
 msgid "What shoppers put in their cart without ordering shows up here."
 msgstr "Ciò che i clienti inseriscono nel carrello senza ordinare compare qui."

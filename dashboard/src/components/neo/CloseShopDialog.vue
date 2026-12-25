@@ -29,6 +29,8 @@ const refusal = ref('')
 const isSending = ref(false)
 const opensNow = ref('')
 const isChange = computed(() => Boolean(props.closure.closed))
+// Both are written the same way, the largest unit first: they compare as text.
+const isPast = computed(() => typed.reopening === 'date' && Boolean(typed.ends) && typed.ends <= opensNow.value)
 const several = computed(() => props.closure.shops.length > 1)
 
 // The hour is the shop's, wherever the merchant is.
@@ -74,7 +76,7 @@ const actions = computed(() => [
     label: isChange.value ? __('Save') : typed.which === 'all' && several.value ? __('Close the shops') : __('Close the shop'),
     variant: 'solid',
     loading: isSending.value,
-    disabled: typed.reopening === 'date' && !typed.ends,
+    disabled: typed.reopening === 'date' && (!typed.ends || isPast.value),
     onClick: send,
   },
 ])
@@ -135,11 +137,12 @@ const actions = computed(() => [
             v-model="typed.ends"
             class="neo-set__field"
             :format="MOMENT_FORMAT"
-            :min="opensNow"
             :placeholder="__('Day and time')"
             :aria-label="__('Day and time')"
           />
-          <p class="neo-help m-0">
+          <!-- Said here: with a `min`, the picker empties a day typed too early without a word. -->
+          <p v-if="isPast" class="neo-error m-0" role="alert">{{ __('Choose a time still to come.') }}</p>
+          <p v-else class="neo-help m-0">
             {{ zoneName ? __('It opens again by itself at that time ({0}).', [zoneName]) : __('It opens again by itself at that time.') }}
           </p>
         </template>

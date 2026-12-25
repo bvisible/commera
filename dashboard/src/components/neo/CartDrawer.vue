@@ -22,6 +22,9 @@ watch(key, (value) => value && read.reload(), { immediate: true })
 // The answer of the cart opened before is not this one's.
 const detail = computed(() => (read.data?.key === key.value ? read.data : null))
 
+// Not « Visitor » before the answer, nor for a cart that is gone.
+const title = computed(() => (detail.value ? detail.value.buyer || detail.value.email || __('Visitor') : __('This cart')))
+
 const about = computed(() =>
   [
     [__('Email'), detail.value.email],
@@ -41,9 +44,9 @@ async function remind() {
 </script>
 
 <template>
-  <NeoDrawer v-model:open="open" small :eyebrow="__('Cart', null, 'The cart of a shopper')" :title="detail?.buyer || detail?.email || __('Visitor')">
-    <p v-if="read.error && !detail" class="neo-note">
-      <span class="min-w-0 flex-1">{{ errorMessage(read.error) }}</span>
+  <NeoDrawer v-model:open="open" small :eyebrow="__('Cart', null, 'The cart of a shopper')" :title="title">
+    <p v-if="read.error && !detail" class="neo-note flex-wrap">
+      <span class="min-w-0 basis-full">{{ errorMessage(read.error) }}</span>
       <Button :label="__('Try again')" variant="ghost" @click="read.reload()" />
     </p>
     <div v-else-if="!detail" class="flex flex-col gap-3" aria-hidden="true">
@@ -68,7 +71,7 @@ async function remind() {
       <template v-if="detail">
         <dl class="m-0">
           <div v-for="[label, value] in about" :key="label" class="neo-row items-start justify-between">
-            <dt class="text-ink-gray-6">{{ label }}</dt>
+            <dt class="shrink-0 whitespace-nowrap text-ink-gray-6">{{ label }}</dt>
             <dd class="m-0 min-w-0 text-end text-base-medium text-ink-gray-9 [overflow-wrap:anywhere]">{{ value }}</dd>
           </div>
         </dl>

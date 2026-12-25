@@ -44911,6 +44911,11 @@ msgstr "Sie hat noch keine Seite: Keines ihrer Produkte ist online."
 msgid "No cart is waiting"
 msgstr "Kein Warenkorb ausstehend"
 
+#: dashboard/src/components/neo/NeoCartList.vue
+#, python-brace-format
+msgid "No cart matches \"{0}\""
+msgstr "Kein Warenkorb für „{0}“ gefunden"
+
 #: dashboard/src/pages/Orders.vue
 msgid "What shoppers put in their cart without ordering shows up here."
 msgstr "Was die Kundschaft ohne Bestellung in den Warenkorb legt, erscheint hier."

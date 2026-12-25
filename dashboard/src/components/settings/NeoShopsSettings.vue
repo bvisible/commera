@@ -2,7 +2,7 @@
      Settings → Shops (design board 01): every shop and its state. One opens in the same place, one level down (ShopSheet.vue). -->
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Button, Skeleton } from 'frappe-ui'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import NewShopDrawer from '../neo/NewShopDrawer.vue'
@@ -15,6 +15,7 @@ import { onSettingsClose } from '../../ia/settings'
 
 const props = defineProps({ active: { type: Boolean, default: false } })
 
+const route = useRoute()
 const router = useRouter()
 const choices = useAdminRead('shops.get_shop_choices', { quiet: true })
 
@@ -56,6 +57,8 @@ onSettingsClose(() => (openedName.value = ''))
 const chooseProducts = (shop) => router.push({ path: '/products', query: { shop: shop.name } })
 
 watch(() => props.active, (isActive) => isActive && loadShops(), { immediate: true })
+// « Manage the shop », beside each website on the desk, names its shop (neoffice_theme's shop_state.js).
+watch(() => (props.active && route.query.shop) || '', (name) => name && (openedName.value = String(name)), { immediate: true })
 </script>
 
 <template>
