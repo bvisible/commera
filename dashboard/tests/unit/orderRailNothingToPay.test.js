@@ -42,6 +42,12 @@ test('a free order says the words of the server, never « Paid in full »', () =
   assert.doesNotMatch(text, /Paid in full/)
 })
 
+test('an order whose goods came back unpaid was charged nothing, never « Paid in full »', () => {
+  const text = readRail({ grand_total: 80, paid_amount: 0, amount_due: 0, payment_state: { key: 'not_charged', label: 'Not charged' } })
+  assert.match(text, /Not charged/)
+  assert.doesNotMatch(text, /Paid in full/)
+})
+
 test('an order paid in two times still reads « Paid in full »', () => {
   const text = readRail({
     grand_total: 100,

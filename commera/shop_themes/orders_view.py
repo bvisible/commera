@@ -582,7 +582,7 @@ def _build_stepper(
 			date_label = ""
 			full_date = ""
 			if key == "refunded" and refunded and refunded_label:
-				date_label = format_compact_date(refunded_label, now) if refunded_label else ""
+				date_label = ours.say_refund_day(payment_summary, now)  # //// Neoffice — the label is words
 				full_date = refunded_label
 			elif raw_ts and state in ("done", "current"):
 				date_label, full_date = _format_stepper_timestamp(

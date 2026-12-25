@@ -131,6 +131,13 @@ def describe_stage(stage: dict) -> dict | None:
 	return {"key": "delivered", "label": stage["label"]} if stage["key"] == "delivered" else None
 
 
+def get_left_to_pay(order: dict, paid: float = 0.0) -> float:
+	"""What came back before it was paid is not asked any more, whoever collects the rest: see get_order_due."""
+	name, total = cstr(order["name"]), flt(order.get("rounded_total") or order.get("grand_total"))
+	precision = frappe.get_precision("Sales Order", "grand_total", order.get("currency"))
+	return max(flt(total - read_credited_off([name]).get(name, 0.0) - paid, precision), 0.0)
+
+
 def say_next_step(
 	order: dict, badge: dict, sig: dict, payment: str, refunded: float, return_period: int
 ) -> str | None:
@@ -144,7 +151,7 @@ def say_next_step(
 	if key == "on_hold" or not pickup_view.is_pickup_stage(order.get("stage")):
 		return None
 	if key != "delivered":
-		due = flt(order.get("rounded_total") or order.get("grand_total")) if payment == "at_pickup" else 0
+		due = get_left_to_pay(order) if payment == "at_pickup" else 0
 		return pickup_view.get_next_step(key, upstream.format_money_plain(due, currency) if due else "")
 	day = upstream.format_day_label(sig.get("delivered_at"), lowercase_relative=True)
 	parts = [
@@ -156,6 +163,11 @@ def say_next_step(
 	if label := upstream.format_return_label(windows, upstream.RETURN_SUMMARIES):
 		parts.append(label)
 	return " · ".join(parts)
+
+
+def say_refund_day(payment: dict, now) -> str:
+	"""Upstream read its own label back as a date: « 25 décembre 2026 » is none, and the page answered 500."""
+	return upstream.format_compact_date(payment.get("refunded_on") or payment["refunded_on_label"], now)
 
 
 class OrderRows:
@@ -229,13 +241,15 @@ class OrderPage:
 		totals = self.paid_orders.get(cstr(order["name"])) or {}
 		summary["nothing_due"] = state == "paid" and bool(totals.get("zero_due")) and not is_offline(mode)
 		summary["paid_on_label"] = get_paid_day(self.receipts)
+		summary["refunded_on"] = totals.get("refunded_on")
 		summary["paid_in_store"] = bool(received) and all(
 			was_taken_at_the_counter(row["entry"]) for row in received
 		)
+		summary["left_to_pay"] = left = get_left_to_pay(order, paid)
+		summary["cod_due_amount"] = min(summary["cod_due_amount"], left)
 		# What is left to pay to the shop that hands the order over.
-		total = flt(order.get("rounded_total") or order.get("grand_total"))
 		is_hidden = order["access"] == "limited" or order["is_cancelled"]
-		summary["due_in_store"] = 0.0 if is_hidden else pickup_view.get_due_in_store(mode, state, total, paid)
+		summary["due_in_store"] = 0.0 if is_hidden else pickup_view.get_due_in_store(mode, state, left, 0.0)
 
 	def complete(self, view: dict, shipment_statuses: dict) -> dict:
 		order, so_doc, payment = self.order, self.so_doc, view["payment_summary"]
