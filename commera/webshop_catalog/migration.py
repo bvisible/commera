@@ -1630,6 +1630,12 @@ def run_publication(journal, included, left_out) -> dict:
 		filters={"name": ["in", list(made)], "item_style": ["in", products], "is_published": 0},
 		fields=["name", "item_style", "attribute_value"],
 	)
+	if drafts and frappe.flags.get(FOLLOW_FLAG):
+		# Read again: publishing a page ticks its sizes, and the merchant may have unticked one since the run began.
+		included, _left_out = get_included_products(products)
+		prune_sizes(journal, included, made)
+		still_sold = {group["product"] for group in included}
+		drafts = [page for page in drafts if page.item_style in still_sold]
 	# The page of a colour taken off sale has no size left (prune_sizes): it stays offline.
 	templates = {group["product"] for group in included if group["kind"] == "template"}
 	filled = website_items.get_pages_with_sizes([page.name for page in drafts])

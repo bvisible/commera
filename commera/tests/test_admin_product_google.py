@@ -85,6 +85,17 @@ class TestWhatGoogleShowsOfThePage(ProductGoogleCase):
 		website_item = frappe.db.get_value("Website Item", {"item_code": item_code}, "route")
 		self.assertEqual(website_item, f"products/carafe-soufflée-{mark}")
 
+	def test_an_address_of_the_old_shop_stays_when_only_a_title_is_written(self):
+		item_code = self.online()
+		page, address = self.page_of(item_code), f"lamps/{frappe.generate_hash(length=8)}"
+		frappe.db.set_value("Style Attribute Variant", page, "route", address)
+
+		self.save_page(item_code, title="A desk lamp")
+
+		self.assertEqual(self.stored(page, "meta_title"), "A desk lamp")
+		self.assertEqual(self.stored(page, "route"), address)
+		self.assertFalse(old_addresses.get_recorded(f"products/{address}"))
+
 	def test_an_address_taken_or_empty_is_refused(self):
 		first, second = self.online(), self.online()
 		taken = self.google(first)["google_pages"][0]["route"]

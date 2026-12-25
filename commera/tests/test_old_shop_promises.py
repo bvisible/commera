@@ -24,6 +24,7 @@ from commera.tests.test_gift_cards import balance_of, make_card
 from commera.tests.test_guest_gates import call_api
 from commera.tests.test_order_access import make_staff_user, make_website_user
 from commera.tests.test_swiss_address import ensure_house_number_field
+from commera.tests.test_website_item_follow import what_the_commit_queues
 from commera.utils import get_available_stock
 from commera.webshop_catalog import follow, migration, trust
 
@@ -362,7 +363,7 @@ class TestAUsedUnitSoldLeavesTheShop(PromiseCase):
 		fields = {"item_condition": "Second-hand", "website_warehouse": store, "sold": 0}
 		frappe.db.set_value("Website Item", name, fields)
 
-		with patch.object(frappe, "enqueue") as enqueue:
+		with what_the_commit_queues() as enqueue:
 			self.assertEqual(used_items.refresh_sold_flag(name), 1)
 
 		jobs = [(call.args[0], call.kwargs.get("product")) for call in enqueue.call_args_list if call.args]

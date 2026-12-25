@@ -109,6 +109,9 @@ def write_pages(item, rows, copy):
 def read_address(page: str, value) -> str:
 	"""The last part of the page's address, as the shop writes one; refused when another page answers there."""
 	typed = cstr(value).strip().strip("/").removeprefix(old_addresses.PRODUCT_PREFIX)
+	# The screen sends every address back: one nobody touched stays, the old shop's « category/product » too.
+	if typed and typed == cstr(frappe.db.get_value(PAGE, page, "route")).strip("/"):
+		return typed
 	route = cleanup_page_name(typed).replace("_", "-").strip("-") if typed else ""
 	if not route:
 		frappe.throw(_("Give the page an address."))
