@@ -16,6 +16,7 @@ import PackageCard from '../components/order/PackageCard.vue'
 import ReturnRequestCard from '../components/order/ReturnRequestCard.vue' //// Neoffice
 import RefuseReturnDialog from '../components/order/RefuseReturnDialog.vue' //// Neoffice
 import { addressedTo } from '../components/order/deliveryRecipient' //// Neoffice
+import MoneyToGiveBack from '../components/order/MoneyToGiveBack.vue' //// Neoffice
 import { badgeOf, receiveUrl } from '../components/order/returnRequest' //// Neoffice
 import FulfilmentItemRow from '../components/order/FulfilmentItemRow.vue'
 import OrderRail from '../components/order/OrderRail.vue'
@@ -807,6 +808,8 @@ const loadFailure = computed(() =>
             <p v-else-if="refundStatus?.pending" role="status" class="text-sm text-ink-gray-7">
               {{ __('A refund is pending confirmation from the payment provider.') }}
             </p>
+            <!-- //// Neoffice — a cancelled order whose money is to be sent back; sent_by, as above -->
+            <MoneyToGiveBack v-if="refundStatus.to_give_back && !refundStatusRequest.loading" :amount="refundStatus.to_give_back" :currency="order.currency" :customer="order.customer" :payout="refundStatus.perhaps_given_back || ''" @refund="refundOpen = true" />
             <p v-if="refundStatus?.sent_by && order?.can_record_payment" role="status" class="text-sm text-ink-gray-7">
               {{ __('{0} gave money back that is not in the books: use Refund to write it down.', [__(refundStatus.sent_by)]) }}
             </p>

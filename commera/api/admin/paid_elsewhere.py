@@ -9,6 +9,7 @@ import frappe
 from frappe.query_builder import Case
 from frappe.query_builder.functions import Coalesce, Count, Max, NullIf, Sum
 from frappe.utils.data import cint, flt
+from pypika import Field, Table
 from pypika.terms import ExistsCriterion
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD
@@ -16,9 +17,11 @@ from commera.commera_loyalty.cart import TAKEN as CARD_TAKEN
 from commera.commera_loyalty.orders import JOURNAL as CARD_JOURNAL
 from commera.orders.payments import read_paid_orders
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
+from commera.orders.reconciled import build_reconciled_refunds
 from commera.orders.unpaid_returns import payable_term
 from commera.refunds import is_cancelled
 
+PUT_BACK = Field("amount", table=Table("reconciled"))  # see build_reconciled_query
 # What the page of a customer reads of an order beside upstream's fields: see lifecycle.owes_no_delivery and is_cancelled.
 ORDER_FIELDS = ("skip_delivery_note", "custom_ecommerce_status")
 
@@ -45,6 +48,7 @@ def get_orders_paid_ahead():
 			order.name.as_("order_name"), in_order_currency(reference.allocated_amount).as_("amount")
 		)
 		.union_all(build_detached_query().select(order.name, in_order_currency(payment.unallocated_amount)))
+		.union_all(build_reconciled_query().select(order.name, in_order_currency(PUT_BACK)))
 		.as_("paid_ahead")
 	)
 	query = frappe.qb.from_(order).join(rows).on(rows.order_name == order.name)
@@ -88,6 +92,21 @@ def build_detached_query():
 		.on(order.name == payment[SALES_ORDER_FIELD])
 		.where((payment.docstatus == 1) & (payment.payment_type == "Receive"))
 		.where((payment.unallocated_amount > 0) & ExistsCriterion(still_on_it).negate())
+	)
+
+
+def build_reconciled_query():
+	"""What a refund took off a receipt once the accountant reconciled the two, beside the order the receipt names: `PUT_BACK`
+	is the order's money still, the refund being taken off it apart (orders/reconciled.py). Nothing selected yet."""
+	order, payment = frappe.qb.DocType("Sales Order"), frappe.qb.DocType("Payment Entry")
+	reconciled = build_reconciled_refunds(by_reference=True).as_("reconciled")
+	return (
+		frappe.qb.from_(payment)
+		.join(order)
+		.on(order.name == payment[SALES_ORDER_FIELD])
+		.join(reconciled)
+		.on(reconciled.parent == payment.name)
+		.where((payment.docstatus == 1) & (payment.payment_type == "Receive"))
 	)
 
 
@@ -214,6 +233,7 @@ def add_advances(allocations, *, by_order=False, customers=None):
 	for query, amount in (
 		(ahead, reference.allocated_amount),
 		(build_detached_query(), receipt.unallocated_amount),
+		(build_reconciled_query(), PUT_BACK),
 	):
 		query = narrow_to_webshop(query, customers).select(
 			receipt.name.as_("receipt"), (amount * rate).as_("base_amount")

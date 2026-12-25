@@ -53,12 +53,12 @@ def ring_for_a_cancel(name: str, written_unsent: float) -> None:
 	ring(order.doctype, name, subject, link=get_url(f"/commera/orders/{name}"), once=True)
 
 
-def get_money_to_send(name: str) -> float:
+def get_money_to_send(name: str, status: dict | None = None) -> float:
 	"""All the order still holds. The status offers to refund one receipt at a time: 60 by transfer and 40 in cash read 60."""
 	from commera import refunds
 	from commera.orders.refunds import get_refund_status  # it imports this module
 
-	status = get_refund_status(name)
+	status = status or get_refund_status(name)
 	if not status["can_refund"]:
 		return 0
 	# What a provider is sending back is on its way: the status counts it in the money held, not in the refund it offers.

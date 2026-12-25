@@ -2583,6 +2583,17 @@ label.neo-help,
   color: var(--ink-amber-8);
 }
 
+/* A note that carries the gesture it asks for: beside the text, under it where there is no room. */
+.neo-note--act {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.neo-note--act > p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
 /* ---- Cash received (readme §6.27; the numbers of components/forms/cash-tender.contract.json): what was handed over, the round
    amounts, what goes back, then the tray of notes and coins or the keypad ---- */
 .neo-cash {

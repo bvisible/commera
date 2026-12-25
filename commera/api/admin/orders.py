@@ -40,6 +40,7 @@ from commera.orders.lifecycle import (
 	read_order,
 	read_order_lifecycles,
 )
+from commera.orders.money_to_give_back import list_for_the_home  # //// Neoffice
 from commera.orders.neo_lifecycle import (  # //// Neoffice
 	is_pickup,
 	owes_no_delivery,
@@ -774,6 +775,7 @@ def get_overview(order_status: str | None = None):
 		"running_low_total": running_low["total"],
 		"needs_attention": unpublishable[:OVERVIEW_PANEL_LENGTH],
 		"needs_attention_total": len(unpublishable),
+		"to_give_back": list_for_the_home(),  # //// Neoffice — on cancelled orders
 	}
 
 

@@ -5,6 +5,7 @@ import frappe
 from frappe.rate_limiter import rate_limit
 
 from commera.orders import till  # //// Neoffice — the counter's till (orders/till.py)
+from commera.orders.money_to_give_back import complete_refund_status  # //// Neoffice
 from commera.orders.payments import (
 	can_record_payment,
 	payment_read_scope,
@@ -15,7 +16,6 @@ from commera.orders.refunds import (
 	get_refund_status,
 	make_refund_payment_entry,
 )
-from commera.orders.sent_refunds import read_for_the_order  # //// Neoffice
 from commera.utils import validate_document_access
 
 
@@ -38,12 +38,12 @@ def create_refund_payment_entry(
 	# The Desk dialog's bound is browser-side only; make_refund_payment_entry clamps for real.
 	require_payment_permission(order_id)
 
-	# //// Neoffice — see above; a caller that showed no till leaves the choice to the server.
-	at_the_counter = None
-	if till_session or tills_shown is not None:
-		at_the_counter = {"session": till_session, "seen": frappe.parse_json(tills_shown or [])}
+	# //// Neoffice — the till: see above
 	return make_refund_payment_entry(
-		order_id, amount, expected_version=expected_version, at_the_counter=at_the_counter
+		order_id,
+		amount,
+		expected_version=expected_version,
+		at_the_counter=till.read_choice(till_session, tills_shown),
 	)
 
 
@@ -53,11 +53,7 @@ def get_sales_order_refund_status(order_id: str):
 	status = get_refund_status(order_id, permitted_payments=payment_read_scope())
 	status["precision"] = frappe.get_precision("Sales Order", "grand_total", status["currency"])
 	may_pay = can_record_payment(order_id)
-	# //// Neoffice — what a provider gave back and the books do not show comes first (orders/sent_refunds.py).
-	sent_back = read_for_the_order(order_id, status) if may_pay else {}
-	# //// Neoffice — money given back by hand at the counter leaves an open till (orders/till.py).
-	if may_pay and status["manual"] and status["receipt"]:
-		sent_back["tills"] = till.offer_give_back(order_id, status["receipt"])
+	more = complete_refund_status(order_id, status) if may_pay else {}  # //// Neoffice
 	for key in ("fully_refunded", "remaining_captured", "receipt", "receipt_conversion"):
 		del status[key]
-	return {**status, **sent_back, "can_record_payment": may_pay}  # //// Neoffice — see above
+	return {**status, **more, "can_record_payment": may_pay}  # //// Neoffice

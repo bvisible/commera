@@ -45218,6 +45218,42 @@ msgstr "{0}: {1} angefragt, {2} übernommen ({3} verfügbar)"
 msgid "No request matches that search"
 msgstr "Keine Anfrage passt zu dieser Suche"
 
+#. //// Neoffice
+#, python-brace-format
+msgid "This order is cancelled: {0} to give back to {1}."
+msgstr "Diese Bestellung ist storniert: {0} zurückzugeben an {1}."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} to give back to {1}"
+msgstr "{0} zurückzugeben an {1}"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "Cancelled order {0}"
+msgstr "Stornierte Bestellung {0}"
+
+#. //// Neoffice
+msgid "Open order"
+msgstr "Bestellung öffnen"
+
+#. //// Neoffice
+msgid "More cancelled orders have money to give back"
+msgstr "Weitere stornierte Bestellungen haben noch Beträge zurückzugeben"
+
+#. //// Neoffice
+msgid "They show up here as you settle those above."
+msgstr "Sie erscheinen hier, sobald Sie die oben genannten erledigt haben."
+
+#. //// Neoffice
+msgid "Closed orders"
+msgstr "Abgeschlossene Bestellungen"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} may already have given it back: reconcile it in ERPNext."
+msgstr "Die Zahlung {0} hat das Geld möglicherweise bereits zurückgegeben: gleichen Sie sie in ERPNext ab."
+
 #: commera/webshop_catalog/quantities.py
 msgctxt "Unit of measure"
 msgid "piece"

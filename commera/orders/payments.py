@@ -12,18 +12,14 @@ from pypika import Table
 from pypika.terms import Criterion, ExistsCriterion, Function, Term
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
-from commera.commera_b2b.offline import (  # //// Neoffice — see describe_payment_state
-	GIFT_CARD,
-	LOYALTY,
-	PICKUP,
-)
+from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, PICKUP  # //// Neoffice — describe_payment_state
 from commera.commera_loyalty.orders import get_card_receipts, read_given_back  # //// Neoffice
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	read_gateway_refunds,
 )
 from commera.core import COD_PAYMENT_MODE
 from commera.doc_events.payment_entry import is_manual_refund_gateway, read_gateway_requests
-from commera.orders import neo_payments  # //// Neoffice
+from commera.orders import neo_payments, reconciled  # //// Neoffice
 from commera.orders.packages import locking_reads, payable_total
 from commera.orders.unpaid_returns import find_given_back, never_charged  # //// Neoffice
 from commera.roles import is_commera_admin
@@ -266,23 +262,24 @@ def read_orders_payments_batch(
 		detached_query = detached_query.for_update()
 	if permitted_payments is not None:
 		detached_query = detached_query.where(detached.name.isin(permitted_payments))
-	for row in detached_query.run(as_dict=True):
+	for row in reconciled.put_refunds_back(
+		detached_query.run(as_dict=True), per_order_entries
+	):  # //// Neoffice
 		so_name = cstr(row.get(SALES_ORDER_FIELD))
 		order_row = orders_by_name.get(so_name)
-		if (
-			not order_row
-			or row.entry_name in per_order_entries.get(so_name, {})
-			or flt(row.unallocated_amount) <= 0
-		):
+		if not order_row or flt(row.unallocated_amount) <= 0:
 			continue
-		entries_meta[row.entry_name] = row
+		entries_meta.setdefault(row.entry_name, row)  # //// Neoffice
 		base_amt = flt(row.unallocated_amount) * flt(row.source_exchange_rate or 1)
 		order_amt = (
 			flt(row.unallocated_amount)
 			if row.paid_from_account_currency == order_row.currency
 			else base_amt / flt(order_row.conversion_rate or 1)
 		)
-		per_order_entries.setdefault(so_name, {})[row.entry_name] = [order_amt, base_amt]
+		# //// Neoffice — beside what the receipt still holds for the order
+		bucket = per_order_entries.setdefault(so_name, {}).setdefault(row.entry_name, [0.0, 0.0])
+		bucket[0] += order_amt
+		bucket[1] += base_amt
 
 	# //// Neoffice — what a gift card paid is booked by journal, not by Payment Entry (commera_loyalty). Given the
 	# //// shape of a Payment Entry row: the refund matching of this module reads its fields by key.
