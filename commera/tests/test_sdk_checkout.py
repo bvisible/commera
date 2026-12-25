@@ -125,7 +125,11 @@ class TestSdkCheckout(IntegrationTestCase):
 		quotation = get_cart_quotation()
 		self.assertEqual(state["cart"], quotation.name)
 		self.assertEqual([(row.item_code, row.qty) for row in quotation.items], [(self.item, 2)])
-		self.assertEqual(state["billing_address"], state["shipping_address"])
+		# //// Neoffice — one address, but for the name it is sent to, which `lines` starts with
+		self.assertEqual(
+			{**state["shipping_address"], "lines": state["billing_address"]["lines"]},
+			state["billing_address"],
+		)
 		self.assertEqual(state["billing_address"]["address_line1"], "1 Billing Street")
 		self.assertEqual(
 			frappe.db.get_value("Dynamic Link", {"parent": quotation.customer_address}, "link_name"),

@@ -72,6 +72,13 @@ class TestTheNameTyped(test_sdk_checkout.TestSdkCheckout):
 		self.assertEqual(self.read_account(cart), before)
 		self.assertEqual(cart.customer_name, "Marie Rochat")
 
+	def test_the_checkout_says_who_receives_it(self):
+		frappe.set_user(self.shopper)
+		for sent_to, name in ((None, "Marie Rochat"), (GIFT, "Lou Berger")):
+			state = checkout.set_addresses(OWN, sent_to)
+			self.assertEqual(state["shipping_address"]["lines"][0], name)
+			self.assertNotIn(name, state["billing_address"]["lines"])
+
 	def test_one_address_for_both_keeps_the_name_typed(self):
 		cart = self.send_to(GIFT)
 

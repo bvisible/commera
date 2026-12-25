@@ -10,6 +10,7 @@ from commera.api.admin import discounts as admin_discounts
 from commera.api.admin import gift_cards as admin_cards
 from commera.cart_charges import get_order_charge_lines
 from commera.commera_loyalty import cards, ledger
+from commera.compat import make_sales_invoice
 from commera.discounts.neo_pricing import is_typed_at_the_desk, take_shop_coupon
 from commera.notifications import get_order_totals
 from commera.patches import close_coupon_codes_to_commera_admin
@@ -52,7 +53,7 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 			as_dict=True,
 		)
 
-	def desk_order(self, lines: dict[str, int], coupon: str | None = None):
+	def desk_order(self, lines: dict[str, int], coupon: str | None = None, typed: dict | None = None):
 		company = frappe.db.get_single_value("Commera Settings", "company")
 		order = frappe.new_doc("Sales Order")
 		order.update(
@@ -65,7 +66,8 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 			}
 		)
 		for item_code, qty in lines.items():
-			order.append("items", {"item_code": item_code, "qty": qty, "warehouse": self.warehouse})
+			line = {"item_code": item_code, "qty": qty, "warehouse": self.warehouse, **(typed or {})}
+			order.append("items", line)
 		with as_role("sales_manager"):
 			order.insert()
 		return order
@@ -120,6 +122,47 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 		self.assertFalse(order.coupon_code, "the ERP's own engine does not apply it a second time")
 		self.assertEqual(flt(cart.grand_total, 2), flt(order.grand_total, 2))
 		self.assertEqual(flt(order.grand_total, 2), flt(SHIRT_RATE * 2 * 0.9, 2))
+
+	def test_a_price_typed_at_the_desk_keeps_its_discount_to_the_invoice(self):
+		"""An article without a price in the list: the second save took the discount off a list price of 0, and billed 0.00."""
+		on_the_shirt = [{"role": "Applies To", "target_type": "Item", "target": self.shirt}]
+		self.save(
+			code="zz-typed",
+			discount_type="Amount Off Products",
+			applies_to="Specific Products",
+			targets=on_the_shirt,
+		)
+		coupon = self.get_coupon("ZZ-TYPED").name
+
+		def billed(doc):
+			return flt(doc.items[0].rate, 2), flt(doc.items[0].custom_code_discount, 2), flt(doc.net_total, 2)
+
+		for listed in (SHIRT_RATE, 0):
+			if not listed:
+				frappe.db.delete("Item Price", {"item_code": self.shirt})
+			with self.subTest(listed=listed):
+				order = self.desk_order({self.shirt: 2}, coupon=coupon, typed={"rate": 75})
+				self.assertEqual(billed(order), (67.5, 7.5, 135))
+				with as_role("sales_manager"):
+					for _time in range(2):
+						order = frappe.get_doc("Sales Order", order.name).save()
+						self.assertEqual(billed(order), (67.5, 7.5, 135))
+					order.submit()
+				self.assertEqual(billed(order), (67.5, 7.5, 135))
+				with as_role("accountant"):
+					invoice = make_sales_invoice(order.name)
+					invoice.insert()
+					invoice.save()
+				self.assertEqual(billed(invoice), (67.5, 7.5, 135))
+				# The code taken off gives back the price typed; 0 typed gives the article away, code or not.
+				other = self.desk_order({self.shirt: 2}, coupon=coupon, typed={"rate": 75})
+				other.custom_discount_codes = ""
+				gift = self.desk_order({self.shirt: 2}, coupon=coupon, typed={"rate": 75})
+				all_of_it = {"discount_percentage": 100, "discount_amount": listed} if listed else {}
+				gift.items[0].update({"rate": 0, **all_of_it})  # what the form of the ERP sends
+				with as_role("sales_manager"):
+					self.assertEqual(billed(other.save()), (75, 0, 150))
+					self.assertEqual([billed(gift.save()) for _time in range(2)], [(0, 0, 0)] * 2)
 
 	def test_another_companys_order_is_not_priced_by_the_shop(self):
 		shop = frappe.db.get_single_value(

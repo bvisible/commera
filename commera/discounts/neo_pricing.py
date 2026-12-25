@@ -49,9 +49,27 @@ def is_typed_at_the_desk(doc) -> bool:
 def before_the_codes(doc):
 	"""Before a document loses its codes, to be given them again."""
 	take_shop_coupon(doc)
+	drop_codes_of_gifts(doc)
 	document_shares.share_copied_discount(doc)
 	if document_shares.is_on_lines(doc):
 		doc.custom_code_order_discount = 0  # not in the total: nothing to take off it
+
+
+# Upstream counts from the list price, as in a cart. At the desk an article without one is sold at the price typed: counted
+# from 0, the second save billed it 0.00.
+def get_rate_before_codes(item) -> float:
+	if listed := flt(item.rate_with_margin) or flt(item.price_list_rate):
+		return listed - flt(item.discount_amount)
+	return flt(item.rate) + flt(item.custom_code_discount)
+
+
+def drop_codes_of_gifts(doc):
+	"""0 typed on a line that was sold gives it away: what the code had taken off is not put back on it."""
+	saved = doc.get_doc_before_save() if is_typed_at_the_desk(doc) else None
+	sold = {row.name for row in saved.items if flt(row.rate)} if saved else ()
+	for item in doc.items:
+		if item.name in sold and not flt(item.rate):
+			item.update({"custom_code_discount": 0, "custom_discount": None})
 
 
 # A shop code typed in the ERP's "Coupon Code" field joins the shop's codes.

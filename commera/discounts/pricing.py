@@ -62,7 +62,7 @@ def remove_code_discounts(doc, method=None):
 	for item in doc.items:
 		if flt(item.get("custom_code_discount")):
 			item.discount_amount = max(flt(item.discount_amount) - flt(item.custom_code_discount), 0)
-			item.rate = (flt(item.rate_with_margin) or flt(item.price_list_rate)) - item.discount_amount
+			item.rate = neo_pricing.get_rate_before_codes(item)  # //// Neoffice — a price may be typed
 		if not keep_lines:
 			item.custom_code_discount = 0
 			item.custom_discount = None
