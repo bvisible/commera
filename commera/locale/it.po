@@ -45321,7 +45321,10 @@ msgctxt "Unit of measure"
 msgid "pieces"
 msgstr "pezzi"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "set"
 msgstr "set"
@@ -45331,7 +45334,10 @@ msgctxt "Unit of measure"
 msgid "sets"
 msgstr "set"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "pack"
 msgstr "pack"
@@ -45471,3 +45477,20 @@ msgstr "Sconto per pagamento anticipato"
 #, python-brace-format
 msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
 msgstr "Questo importo sottrae lo sconto per pagamento anticipato, ma la società {0} non ha « {1} » per registrarlo: lo imposti prima."
+
+#. //// Neoffice
+msgid "Serial numbers are switched off in the stock settings. Leave the serial number empty."
+msgstr "I numeri di serie sono disattivati nelle impostazioni di magazzino. Lasci vuoto il numero di serie."
+
+#. //// Neoffice
+msgid "Complete your payment methods"
+msgstr "Completi i suoi metodi di pagamento"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "Your former shop also took {0}. Buyers cannot pay this way until you complete it."
+msgstr "Il suo vecchio negozio accettava anche {0}. Gli acquirenti non possono pagare in questo modo finché non li completa."
+
+#. //// Neoffice
+msgid "Open payments"
+msgstr "Apri i pagamenti"

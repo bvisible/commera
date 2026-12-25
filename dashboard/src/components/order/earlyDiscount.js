@@ -26,8 +26,9 @@ export function amountChoices(order) {
   const name = offer.percent
     ? __('With the discount of {0}%', [offer.percent], 'Early payment')
     : __('With the discount', null, 'Early payment')
+  const until = shortDate(offer.until) // apart: a call among the values hides the context from the catalogue
   return [
     { amount: orderDueAmount(order), name: __('The whole amount', null, 'Early payment'), until: '' },
-    { amount: offer.amount, name, until: __('until {0}', [shortDate(offer.until)], 'Early payment') },
+    { amount: offer.amount, name, until: __('until {0}', [until], 'Early payment') },
   ]
 }

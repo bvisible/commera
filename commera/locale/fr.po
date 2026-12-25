@@ -44785,22 +44785,34 @@ msgctxt "Unit of measure"
 msgid "pieces"
 msgstr "pièces"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "set"
 msgstr "set"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "sets"
 msgstr "sets"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "pack"
 msgstr "pack"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "packs"
 msgstr "packs"
@@ -44815,12 +44827,18 @@ msgctxt "Unit of measure"
 msgid "boxes"
 msgstr "boîtes"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "carton"
 msgstr "carton"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/quantities.py
+#, fuzzy
 msgctxt "Unit of measure"
 msgid "cartons"
 msgstr "cartons"
