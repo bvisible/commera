@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 import frappe
 from frappe.utils.data import flt
 
+from commera.api.admin.fulfilment import record_payment
 from commera.checkout import lines_at_zero, neo_payments
 from commera.checkout_state import CheckoutPriceChangedError
 from commera.commera_b2b.offline import ACCOUNT, CHOICE_FIELD, place_offline_order
@@ -17,9 +18,11 @@ from commera.sdk import checkout
 from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests import test_loyalty_points as loyalty
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_checkout_charges import ShippingRuleTestCase
 from commera.tests.test_gift_cards import make_card
 from commera.tests.test_sdk_checkout import BILLING_ADDRESS
+from commera.tests.test_swiss_payments import ensure_bank_account
 
 try:
 	from frappe.tests.roles import as_role
@@ -68,6 +71,7 @@ class LinesAtZeroCase(ShippingRuleTestCase):
 		total = state["summary"]["total"]
 		session = checkout.start_payment(method if total else "", total, state["version"])
 		order = checkout.complete(session["reference_id"])["order"]
+		self.order = order["name"]
 		return {**self.rates("Sales Order", order["name"]), "total": flt(order["grand_total"])}
 
 	def create_code(self, **values) -> str:
@@ -114,6 +118,25 @@ class TestTheAddressGivenAgain(LinesAtZeroCase):
 	def test_an_article_keeps_its_price(self):
 		self.fill(self.item)
 		self.assert_kept(100, 100)
+
+	def test_the_order_is_paid_and_billed_at_the_price_of_the_cart(self):
+		self.fill(self.item, self.other)
+		for _time in range(2):
+			state = self.give_the_address()
+		prices = {self.item: 100, self.other: 60}
+		self.assertEqual(self.place(state), {**prices, "total": 160})
+		with patch.object(hooks, "COMPANY", self.company):
+			ensure_bank_account()
+		with acting_as("client_admin"):
+			payment = record_payment(self.order, 160, "Bank transfer")["payment_entry"]
+		frappe.set_user("Administrator")
+		payment = frappe.get_doc("Payment Entry", payment)
+		self.assertEqual([row.reference_doctype for row in payment.references], ["Sales Invoice"])
+		invoice = frappe.get_doc("Sales Invoice", payment.references[0].reference_name)
+		self.assertEqual(self.rates("Sales Invoice", invoice.name), prices)
+		self.assertEqual(
+			(payment.received_amount, invoice.grand_total, invoice.outstanding_amount), (160, 160, 0)
+		)
 
 	def test_a_rule_of_the_erp_keeps_its_share(self):
 		self.make_erp_rule(10)
