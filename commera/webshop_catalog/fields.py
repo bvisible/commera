@@ -623,6 +623,14 @@ def place_in_chain(doctype: str, fields: list[dict]) -> list[dict]:
 	]
 
 
+def takes_fields(doctype: str) -> bool:
+	"""//// Neoffice — whether the site has this DocType and all it links to: without them Frappe refuses any new field."""
+	if not frappe.db.exists("DocType", doctype):
+		return False
+	links = frappe.get_all("DocField", {"parent": doctype, "fieldtype": "Link"}, pluck="options")
+	return all(frappe.db.exists("DocType", target) for target in set(links) if target)
+
+
 def install_fields(*names):
 	"""Create or update the named parts' fields (every part's when none is named); safe to run again."""
 	fields_by_doctype = {
@@ -636,7 +644,7 @@ def install_fields(*names):
 		)
 		for doctype, fields in get_fields(*names).items()
 		# //// Neoffice — Website Profile is the theme's: a site without it gets no field, and no crash.
-		if frappe.db.exists("DocType", doctype)
+		if takes_fields(doctype)
 	}
 	# //// Neoffice — read before the field is made: a column already there holds the merchant's own choices.
 	switch_comes = any(
