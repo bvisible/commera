@@ -168,7 +168,7 @@ def set_cart_context(context, commera_settings):
 		and not context.cart_needs_refresh
 		and is_priced_in(cart_quotation, MarketPrices.current())
 	):
-		_sale, compare_at = MarketPrices.current().get_base_rates([item.item_code for item in items])
+		compare_at = MarketPrices.current().get_shown_rates([i.item_code for i in items])[1]  # //// Neoffice
 		for item in items:
 			item["default_price"] = compare_at.get(item.item_code)
 	context.items = items

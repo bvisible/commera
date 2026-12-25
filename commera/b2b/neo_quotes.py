@@ -44,6 +44,7 @@ from commera.sdk.cart import validate_market_prices
 from commera.shipping.audience import are_delivered_alike
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.pricing import has_rule_options
+from commera.webshop_catalog.shown_prices import without_messages
 from commera.webshop_catalog.storefront import get_on_request_item_codes
 
 
@@ -147,6 +148,29 @@ def price_request_lines(quotation, prices, on_request: set[str]):
 	quotation.items = [row for row in lines if row.item_code not in on_request]
 	price_regular_lines(quotation, prices)
 	quotation.items = lines
+
+
+# Upstream asks ERPNext for no rule here: the page said 90, the cart too, and the request started at 100.
+def set_request_values(quotation):
+	"""The ERP's rules are taken off as in a cart, and then left out: from here on the price is the one the merchant writes. An
+	article a rule gives is theirs to add, and a price on request stays theirs to say."""
+	kept = {"order_type": quotation.order_type, "ignore_pricing_rule": 1}
+	quotation.update({"order_type": "Shopping Cart", "ignore_pricing_rule": 0})
+	asked = list(quotation.items)
+	on_request = [row for row in asked if not flt(row.price_list_rate)]
+	with without_messages():
+		quotation.run_method("set_missing_values")
+		quotation.calculate_taxes_and_totals()
+	quotation.update({**kept, "pricing_rules": []})
+	quotation.items = asked
+	for row in asked:
+		row.pricing_rules = None
+		# ERPNext 15 would add the margin of the rule again to whatever price the merchant writes.
+		if row.margin_type:
+			row.update({"margin_type": None, "margin_rate_or_amount": 0})
+			upstream.apply_line_rate(row, row.rate)
+	for row in on_request:
+		row.update(dict.fromkeys(("price_list_rate", "rate", "discount_percentage", "discount_amount"), 0))
 
 
 # A visitor's cart is known by their browser's key, which the request itself does not keep.

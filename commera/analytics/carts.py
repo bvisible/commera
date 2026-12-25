@@ -121,7 +121,7 @@ def get_goods_amount(lines, stamp: str | None) -> float:
 
 	market = MarketPrices.of(get_localization().market)
 	prices = market.for_buyer(get_buyer_customer(), shop.get_price_list_of(stamp), stamp)
-	sale, compare_at = prices.get_base_rates(list({line.item_code for line in lines}))
+	sale, compare_at = prices.get_shown_rates(list({line.item_code for line in lines}))
 	card, amount = get_card_item(), 0.0
 	for line in lines:
 		if card and line.item_code == card:

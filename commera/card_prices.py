@@ -17,6 +17,7 @@ from commera.base_prices import (
 	is_valid_on,
 	public_rates_query,
 )
+from commera.webshop_catalog.shown_prices import take_off_in_sql  # //// Neoffice
 
 
 def get_card_price(size_rates: list[tuple[float | None, float | None]]) -> dict:
@@ -67,7 +68,8 @@ def card_prices_query(
 	"""One row per product (`parent`) with get_card_price's effective, sale and default prices.
 	Only `products` (names or a name subquery) are aggregated. A product with no priced size has no row."""
 	# //// Neoffice — `personal` keeps the price agreed with a buyer on a product on request
-	sizes = size_prices_query(sale_price_list, compare_at_price_list, products, personal).as_("sizes")
+	sizes = size_prices_query(sale_price_list, compare_at_price_list, products, personal)
+	sizes = take_off_in_sql(sizes, sale_price_list, compare_at_price_list, personal).as_("sizes")
 	sale, compare_at, size_price = (
 		Field("sale", table=sizes),
 		Field("compare_at", table=sizes),

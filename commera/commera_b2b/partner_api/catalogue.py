@@ -210,5 +210,5 @@ def prices_for(customer: str, shop_name: str | None, codes: list[str]) -> tuple[
 	lists = MarketPrices.of(None).for_buyer(
 		frappe.get_cached_doc("Customer", customer), shop.get_price_list(), shop_name or None
 	)
-	sale, compare_at = lists.get_base_rates(codes)
+	sale, compare_at = lists.get_shown_rates(codes)
 	return {code: lists.price(sale.get(code), compare_at.get(code)) for code in codes}, lists.currency

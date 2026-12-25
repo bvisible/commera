@@ -473,6 +473,11 @@ has_permission = {
 
 extend_doctype_class = {
 	"Shipment": ["commera.shipping.labelled_shipment.LabelledShipment"],  # Swiss Post labels
+	# One price from the page to the invoice, whatever a rule of the ERP reads on the way (web_cart.py)
+	"Quotation": ["commera.doc_events.web_cart.WebCart"],
+	"Sales Order": ["commera.doc_events.web_cart.PaidOrder"],
+	"Delivery Note": ["commera.doc_events.web_cart.PaidPrices"],
+	"Sales Invoice": ["commera.doc_events.web_cart.PaidPrices"],
 }
 override_whitelisted_methods = {
 	# The old shop's quick order fills the shop's cart, not the old one (old_shop_quick_order.py), and its grid shows a

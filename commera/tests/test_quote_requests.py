@@ -28,6 +28,7 @@ from commera.b2b import (
 	quote_access,
 	quote_party,
 	quote_print,
+	quote_request_page,
 	quote_requests,
 	quote_settings,
 	quotes,
@@ -44,6 +45,7 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 )
 from commera.core import COD_PAYMENT_MODE, _create_party_for_user, get_party
 from commera.guest import GUEST_CART_COOKIE
+from commera.storefront_cache import bump_epochs
 from commera.tests import test_b2b_quotes, test_cart_checkout
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.test_admin_orders import ensure_fiscal_year
@@ -372,6 +374,70 @@ class TestWhatIsWritten(QuoteRequestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "2,000"):
 			self.ask(note=typed + "x")
 
+	def test_it_starts_at_the_price_of_the_page_with_the_offers_of_the_erp_taken_off(self):
+		group = frappe.db.get_value("Item", self.item, "item_group")
+		rule = {"doctype": "Pricing Rule", "apply_on": "Item Group", "item_groups": [{"item_group": group}]}
+		rule |= {
+			"selling": 1,
+			"currency": frappe.db.get_value("Price List", self.sale_price_list, "currency"),
+		}
+		share = {"price_or_product_discount": "Price", "rate_or_discount": "Discount Percentage"}
+		given = {"price_or_product_discount": "Product", "same_item": 1, "free_qty": 1, "min_qty": 1}
+		# ERPNext keeps one rule of two that do not say they add up
+		share |= {"apply_multiple_pricing_rules": 1, "priority": "1"}
+		given |= {"apply_multiple_pricing_rules": 1, "priority": "2"}
+		frappe.db.set_value("Pricing Rule", {"disable": 0}, "disable", 1)
+		for title, values in (("ZZ share", {**share, "discount_percentage": 25}), ("ZZ given", given)):
+			frappe.get_doc({**rule, "title": title, **values}).insert(ignore_permissions=True)
+		bump_epochs("prices", "discounts", immediate=True)
+
+		with self.browser():
+			self.assertEqual(quote_request_page.describe_product(self.item, 1)["rate"], 18)
+		quotation = self.ask()
+
+		[row] = quotation.items
+		self.assertEqual((row.price_list_rate, row.rate, row.amount), (24, 18, 216))
+		# from then on the price is the merchant's: no rule changes it when they save
+		self.assertEqual((quotation.order_type, quotation.ignore_pricing_rule), ("Sales", 1))
+		self.assertEqual((row.pricing_rules or "", quotation.pricing_rules), ("", []))
+		row.qty = 3
+		quotation.save(ignore_permissions=True)
+		self.assertEqual(quotation.items[0].rate, 18)
+
+	def test_a_visitor_is_quoted_as_the_customer_the_shop_will_make_of_them(self):
+		club = {"doctype": "Customer Group", "customer_group_name": "ZZ Club of the shop"}
+		club = frappe.get_doc(club).insert(ignore_permissions=True).name
+		self.take_off(applicable_for="Customer Group", customer_group=club)
+		for group, rate in ((None, 24), (club, 18)):
+			with patch.object(shop, "get_new_account_group", return_value=group):
+				with self.browser():
+					self.assertEqual(quote_request_page.describe_product(self.item, 1)["rate"], rate)
+				[row] = self.ask().items
+				self.assertEqual(row.rate, rate)
+
+	def test_the_margin_of_a_rule_is_not_added_to_the_price_the_merchant_writes(self):
+		margin = {"discount_percentage": 0, "margin_type": "Amount", "margin_rate_or_amount": 5}
+		self.take_off(**margin)
+		quotation = self.ask()
+		self.assertEqual(quotation.items[0].rate, 29)
+		self.send(quotation, rate=20)
+		self.assertEqual((quotation.items[0].rate, quotation.items[0].amount), (20, 240))
+
+	def take_off(self, **values):
+		"""25 % off the product, or what `values` say."""
+		rule = {
+			"doctype": "Pricing Rule",
+			"title": "ZZ offer",
+			"selling": 1,
+			"price_or_product_discount": "Price",
+		}
+		rule |= {"rate_or_discount": "Discount Percentage", "discount_percentage": 25}
+		rule |= {"items": [{"item_code": self.item}], **values}
+		rule["currency"] = frappe.db.get_value("Price List", self.sale_price_list, "currency")
+		frappe.db.set_value("Pricing Rule", {"disable": 0}, "disable", 1)
+		frappe.get_doc(rule).insert(ignore_permissions=True)
+		bump_epochs("prices", "discounts", immediate=True)
+
 	def test_a_refusal_says_why_as_it_was_typed(self):
 		quotation = self.ask()
 		key = self.send(quotation)
@@ -395,6 +461,16 @@ class TestAPriceOnRequest(QuoteRequestCase):
 		self.assertEqual(flt(quotation.items[0].price_list_rate), 0)
 		mail = next(mail for mail in self.mails if mail.email == "quote_requested")
 		self.assertNotIn("24.0", frappe.as_json(mail.args))
+
+	def test_a_rule_of_the_erp_does_not_say_it_either(self):
+		rule = {"doctype": "Pricing Rule", "title": "ZZ price", "selling": 1, "rate_or_discount": "Rate"}
+		rule |= {"price_or_product_discount": "Price", "rate": 19, "items": [{"item_code": self.item}]}
+		rule["currency"] = frappe.db.get_value("Price List", self.sale_price_list, "currency")
+		frappe.get_doc(rule).insert(ignore_permissions=True)
+
+		[row] = self.ask().items
+
+		self.assertEqual((flt(row.price_list_rate), flt(row.rate)), (0, 0))
 
 	def test_the_merchant_reads_that_a_price_is_missing(self):
 		quotation = self.ask()

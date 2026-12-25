@@ -6,7 +6,7 @@ from frappe import _
 from frappe.query_builder.functions import IfNull
 from frappe.utils.data import add_days, date_diff, flt, nowdate
 
-from commera import customer_language, shop  # //// Neoffice — see apply_market, and several shops (shop.py)
+from commera import customer_language, neo_core, shop  # //// Neoffice — see apply_market, and shop.py
 from commera.base_prices import is_valid_on
 from commera.cart_taxes import apply_market_taxes
 from commera.commera_loyalty.product import price_gift_card_lines  # //// Neoffice
@@ -23,6 +23,7 @@ def apply_market(quotation, prices: MarketPrices):
 	is_priced = is_priced_in(quotation, prices)
 	switched = get_market_handle(quotation) != prices.handle
 	move_to_today(quotation)
+	neo_core.set_buyer_ranks(quotation)  # //// Neoffice — a rule of the ERP for resellers reaches their cart
 	quotation.set(MARKET_FIELD, prices.handle)
 	if not prices.wholesale:
 		quotation.commera_b2b_po_no = None
@@ -81,7 +82,7 @@ def price_regular_lines(quotation, prices: MarketPrices, *, set_all_prices: bool
 	batched = fetch_batched_line_prices(quotation, unpriced_items, prices)
 	for item in unpriced_items:
 		price_list, rate = get_line_price(quotation, item, prices, batched=batched)
-		if price_list and (set_all_prices or price_list != prices.sale_price_list):
+		if price_list and (set_all_prices or neo_core.is_new(item, price_list, prices)):  # //// Neoffice
 			item.price_list_rate = rate
 			item.rate = 0
 
@@ -155,7 +156,7 @@ def get_line_price(
 			needs_erpnext = any(
 				row.customer
 				or (row.packing_unit and flt(row.packing_unit) > 0)
-				or (not uom_not_dep and (row.uom or "") not in ("", uom) and uom != stock_uom)
+				or (not uom_not_dep and row.uom != uom and uom != stock_uom)  # //// Neoffice
 				for row in matching
 			)
 			if not needs_erpnext:

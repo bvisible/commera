@@ -32,7 +32,7 @@ def get_cart_prices(
 ) -> dict[str, tuple[float | None, float | None]]:
 	"""(compare-at, price) by item code, read in one query."""
 	prices = prices or MarketPrices.current()
-	sale, compare_at = prices.get_base_rates(item_codes)
+	sale, compare_at = prices.get_shown_rates(item_codes)  # //// Neoffice — see shown_prices.py
 	result = {}
 	for item_code in item_codes:
 		price = prices.price(sale.get(item_code), compare_at.get(item_code))

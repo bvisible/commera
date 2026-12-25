@@ -8,6 +8,7 @@ from frappe.query_builder import DocType
 from frappe.utils import cint, create_batch, cstr, flt
 from pypika.terms import Field
 
+from commera import guest_gates
 from commera import utils as upstream
 from commera.store_config import IN_CLAUSE_CHUNK_SIZE
 
@@ -19,6 +20,29 @@ def finite_price(value) -> float | None:
 		return None
 	number = flt(value)
 	return number if math.isfinite(number) else None
+
+
+# The filter that carries the pages the search index found for the words typed (search/engine_limits.match_first).
+FOUND = "found_by_the_index"
+
+
+def get_found(filters: dict):
+	"""The condition of those pages; None when the index was not asked for them."""
+	if FOUND not in filters:
+		return None
+	return DocType("Style Attribute Variant").name.isin(filters[FOUND] or [""])
+
+
+def read_bounds(filters: dict) -> tuple[float | None, float | None]:
+	return finite_price(filters.get("min_price")), finite_price(filters.get("max_price"))
+
+
+def read_list_filters(filters: dict | None, sort_by: str = "default") -> tuple[dict | None, str]:
+	"""The filters and the order of a list for this reader: none on a price the shop does not show them, and the pages the
+	index finds for their words where only the database knows the prices."""
+	from commera.search.engine_limits import match_first
+
+	return match_first(*guest_gates.strip_price_oracles(filters, sort_by))
 
 
 def word_condition(word):

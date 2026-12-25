@@ -43,6 +43,11 @@ class TestNeofficeHooks(unittest.TestCase):
 		self.assertNotIn("Razorpay Gateway Settings", hooks.commera_hooks["payment_connectors"])
 		self.assertNotIn("Commera Discount", hooks.doc_events)
 
+	def test_no_hook_is_declared_twice(self):
+		"""The second one replaces the first, and what the first named no longer runs."""
+		declared = re.findall(r"^([a-z_]+) = ", Path(neoffice_hooks.__file__).read_text(), re.M)
+		self.assertEqual([name for name in set(declared) if declared.count(name) > 1], [])
+
 	def test_every_hook_of_ours_names_something_that_exists(self):
 		for path in _dotted_paths(
 			[neoffice_hooks._own_hooks(), neoffice_hooks.RUN_FIRST, neoffice_hooks.RUN_BEFORE]

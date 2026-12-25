@@ -45,8 +45,8 @@ from commera.sdk.types import (
 )
 
 # //// Neoffice — get_price_range is read with the discount tranches, see get_price_facet.
+from commera.search import engine_limits  # //// Neoffice — see list_products
 from commera.search.facets import get_listing_facet_counts
-from commera.search.price_markets import rates_by_item_code
 from commera.search.record_builder import sizes_for_variants
 from commera.search.typeahead import get_typeahead as get_search_typeahead
 from commera.shop_data import translate_categories
@@ -136,7 +136,7 @@ def read_items(item_codes: list[str]) -> dict[str, CatalogItem]:
 
 	listed_items = get_listed_items(found_codes)
 	prices = MarketPrices.current()
-	sale_rates, compare_at_rates = prices.get_base_rates(found_codes)
+	sale_rates, compare_at_rates = prices.get_shown_rates(found_codes)  # //// Neoffice — see shown_prices.py
 	units = get_sales_units(found_codes)
 	warehouse = get_ecommerce_warehouse()
 	# get_available_stocks reads a missing warehouse as one literally named "website_warehouse".
@@ -226,6 +226,7 @@ def list_products(
 		**({"max_price": high} if (high := finite_price(max_price)) is not None else {}),
 	}
 
+	filters, sort = engine_limits.match_first(filters, sort)  # //// Neoffice — the index sorts by the lists
 	with memoize_public_rates():
 		from commera import utils as commera_utils
 
@@ -313,7 +314,7 @@ def get_recommendations(handle: str, limit: int = 8) -> list[ProductCard]:
 			return get_product_cards(get_recommended_products(product_variant, limit=norm_limit))
 
 	# //// Neoffice — prices of this buyer alone, a reseller's or not: computed for them, never cached.
-	if not handle or norm_limit > 12 or MarketPrices.current().personal:
+	if not handle or norm_limit > 12 or MarketPrices.current().for_one_buyer:
 		return _compute()
 	from commera.storefront_cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
 
@@ -415,8 +416,8 @@ def get_price_facet(sale_price_list: str | None, compare_at_price_list: str | No
 
 	return get_epoch_cached(
 		"price_facet",
-		# //// Neoffice — several shops: each has its own range.
-		(sale_price_list or "", compare_at_price_list or "", shop.get_cache_suffix()),
+		# //// Neoffice — several shops, and a buyer the ERP's rules name: each has its own range.
+		(sale_price_list, compare_at_price_list, shop.get_cache_suffix(), MarketPrices.current().cache_key),
 		("catalog", "prices"),
 		_compute,
 		ttl=FACETS_CACHE_SECONDS,
@@ -717,9 +718,7 @@ def get_variants(prices: MarketPrices, sizes: list[dict]) -> list[dict]:
 			for size in sizes
 		]
 	item_codes = [size["item_code"] for size in sizes]
-	compare_at_rates, sale_rates, _sale_ends = rates_by_item_code(
-		item_codes, prices.compare_at_price_list, prices.sale_price_list
-	)
+	sale_rates, compare_at_rates = prices.get_shown_rates(item_codes)  # //// Neoffice — see shown_prices.py
 	units = get_sales_units(item_codes)
 	return [
 		get_variant(

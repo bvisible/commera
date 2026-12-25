@@ -45,6 +45,7 @@ from commera.webshop_catalog import (
 	discount_facet,  # //// Neoffice — see get_product_base_query
 	occasions,  # //// Neoffice — see filtered_products_query
 	promotion,  # //// Neoffice — see get_product_base_query
+	shown_prices,  # //// Neoffice — see set_card_prices
 	sold_units,  # //// Neoffice — see filtered_products_query
 	stock_filter,  # //// Neoffice — see filtered_products_query
 	tag_facet,  # //// Neoffice — see filtered_products_query
@@ -134,7 +135,7 @@ def get_product_list_with_total(
 	from commera.search.engine_cache import get_search_engine
 
 	# //// Neoffice — no price filter and no price sort for a visitor of a shop that hides its prices.
-	filters, sort_by = guest_gates.strip_price_oracles(filters, sort_by)
+	filters, sort_by = neo_utils.read_list_filters(filters, sort_by)
 	if product_list is not None or search_query.use_qb_fallback(filters):
 		return get_product_list_qb_with_total(
 			filters, product_list, page, page_length, sort_by, include_total=include_total
@@ -254,6 +255,8 @@ def get_product_list_qb_with_total(
 			imgs = images_by_variant.get(row["name"], {})
 			row["image"] = imgs.get("image")
 			row["hover_image"] = imgs.get("hover_image")
+	if priced_in_sql and shown_prices.are_changed():  # //// Neoffice — see set_card_prices
+		cards = set_card_prices(cards)
 	shaped = _shape_product_cards(cards if priced_in_sql else set_card_prices(cards), prices_live=True)
 	return shaped, total
 
@@ -266,7 +269,8 @@ def set_card_prices(cards):
 	if not cards:
 		return cards
 	prices = MarketPrices.current()
-	if getattr(frappe.local, "commera_public_rates_cache", None) is not None:
+	# //// Neoffice — where the ERP's rules lower a price, its cents are rounded as the cart rounds them, never by SQL.
+	if getattr(frappe.local, "commera_public_rates_cache", None) is not None or shown_prices.are_changed():
 		from commera.search.record_builder import sizes_for_variants
 
 		unsized = [card["name"] for card in cards if card.get("sizes") is None]
@@ -276,7 +280,7 @@ def set_card_prices(cards):
 			for card in cards
 		]
 		item_codes = [size["item_code"] for sizes in card_sizes for size in sizes]
-		sale_rates, compare_at_rates = prices.get_base_rates(item_codes) if item_codes else ({}, {})
+		sale_rates, compare_at_rates = prices.get_shown_rates(item_codes) if item_codes else ({}, {})
 		for card, sizes in zip(cards, card_sizes, strict=True):
 			size_rates = [
 				(sale_rates.get(size["item_code"]), compare_at_rates.get(size["item_code"])) for size in sizes
@@ -361,7 +365,7 @@ def get_total_product_count(filters=None, product_list=None):
 	from commera.search.engine_cache import get_search_engine
 
 	# //// Neoffice — the count must not tell what a price filter would have left.
-	filters, _sort = guest_gates.strip_price_oracles(filters)
+	filters, _sort = neo_utils.read_list_filters(filters)
 	if product_list is None and not search_query.use_qb_fallback(filters):
 		return search_query.read_or_fall_back(
 			lambda: get_search_engine().search_count(filters),
@@ -423,20 +427,8 @@ def get_product_base_query(
 		# discounts is on sale too (webshop_catalog/promotion.py).
 		discounted = discounted | promotion.variant_is_promoted(style_attribute_variant)
 		query = query.where(discounted)
-	# //// Neoffice — a discount tranche ("20 % or more", webshop_catalog/discount_facet.py): the price cut the card
-	# shows, or a Pricing Rule that takes off as much for one piece.
-	if tranche := discount_facet.asked_percent(filters):
-		from commera.card_prices import card_discount_percent
-
-		query = query.where(
-			(card_discount_percent(card) >= tranche)
-			| promotion.variant_is_promoted(style_attribute_variant, at_least=tranche)
-		)
-	# //// Neoffice — the bounds go through finite_price (above).
-	low, high = (
-		neo_utils.finite_price(filters.get("min_price")),
-		neo_utils.finite_price(filters.get("max_price")),
-	)
+	query = discount_facet.narrow(query, card, filters)  # //// Neoffice — a discount tranche ("20 % or more")
+	low, high = neo_utils.read_bounds(filters)  # //// Neoffice
 	if low:
 		query = query.where(card.effective_price >= low)
 	if high:
@@ -508,7 +500,8 @@ def filtered_products_query(
 		if filters.get("brands"):
 			query = query.where(item.brand.isin(filters["brands"]))
 		if filters.get("search"):
-			query = query.where(search_condition(filters["search"]))
+			# //// Neoffice — or the pages the index found for it (engine_limits.match_first).
+			query = query.where(neo_utils.get_found(filters) or search_condition(filters["search"]))
 	# //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py).
 	if stock_filter.is_asked(filters):
 		query = query.where(stock_filter.page_is_in_stock(style_attribute_variant))

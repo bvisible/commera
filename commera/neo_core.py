@@ -3,7 +3,7 @@
 
 import frappe.defaults
 from frappe import _
-from frappe.utils import cstr
+from frappe.utils import cstr, flt
 
 from commera import core as upstream
 from commera import shop
@@ -46,6 +46,45 @@ def count_otp_send(email: str) -> None:
 def get_new_customer_group() -> str:
 	"""The group a customer who signs up or orders joins: the one of the shop he is in, else the store's."""
 	return shop.get_new_account_group() or upstream.get_default_customer_group()
+
+
+# Added functions. A new Quotation takes the customer group and the territory the site gives by default, whoever buys:
+# a Pricing Rule for the resellers never reached their cart.
+def get_buyer_ranks(customer: str | None) -> dict:
+	"""The group and the territory of a buyer, for the ERP's rules: the customer's own, or for a visitor those of the
+	customer their order will make (create_party)."""
+	fields = ["customer_group", "territory"]
+	if customer:
+		return frappe.get_cached_value("Customer", customer, fields, as_dict=True) or dict.fromkeys(fields)
+	return {"customer_group": get_new_customer_group(), "territory": upstream._get_default_territory()}
+
+
+def fill_lines(quotation) -> None:
+	"""What a rule on several articles reads on every line while ERPNext has filled the first ones only: the group and the brand,
+	and the quantity in the unit of the stock, which it otherwise takes from the line it is at."""
+	from erpnext.stock.get_item_details import get_conversion_factor
+
+	for row in quotation.items:
+		if not row.item_code or row.is_free_item:
+			continue
+		item = frappe.get_cached_doc("Item", row.item_code)
+		row.item_group, row.brand = row.item_group or item.item_group, row.brand or item.brand
+		row.uom = row.uom or item.sales_uom or item.stock_uom
+		if not flt(row.conversion_factor):
+			row.conversion_factor = get_conversion_factor(row.item_code, row.uom).get("conversion_factor")
+		row.stock_qty = flt(row.qty) * flt(row.conversion_factor)
+
+
+def is_new(row, price_list: str, prices) -> bool:
+	"""Upstream leaves the sale list to ERPNext, which reads it once it has weighed its rules: one from an amount compared a new
+	line with 0. A line another app sells at 0 keeps its 0."""
+	return price_list != prices.sale_price_list or row.price_list_rate is None
+
+
+def set_buyer_ranks(quotation) -> None:
+	"""A visitor who asks for a quote is a Lead: they read the prices of the page as a visitor."""
+	customer = quotation.party_name if quotation.quotation_to == "Customer" else None
+	quotation.update(get_buyer_ranks(customer))
 
 
 # Added function. Frappe 16 makes a user's Contact when the user is saved; our Frappe 15 only

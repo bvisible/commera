@@ -345,7 +345,7 @@ def _cached_section_products(key_parts, compute_fn):
 	from commera.storefront_cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
 
 	# //// Neoffice — prices of this buyer alone, a reseller's or not: computed for them, never cached.
-	if get_editor_preview() or MarketPrices.current().personal:
+	if get_editor_preview() or MarketPrices.current().for_one_buyer:
 		return compute_fn()
 	return get_epoch_cached(
 		"section_products",

@@ -51,13 +51,14 @@ class TestDiscountTranches(PromotionCase):
 		self.assertEqual(self.reach(50), {self.variant.name})
 		self.assertEqual(self.reach(20), {self.variant.name, self.second.name})
 
-	def test_a_rule_that_takes_an_amount_or_waits_for_pieces_is_no_tranche(self):
+	def test_a_rule_that_waits_for_pieces_is_no_tranche_and_an_amount_is_the_cut_of_the_card(self):
+		self.make_rule([self.second_size], min_qty=5, discount_percentage=50)
+		self.assertEqual(self.reach(50), set())
+
 		self.make_rule(
 			self.size_item_codes, rate_or_discount="Discount Amount", discount_amount=5, discount_percentage=0
 		)
-		self.make_rule(self.size_item_codes, min_qty=5, discount_percentage=50)
-
-		self.assertEqual(self.reach(50), set())
+		self.assertEqual(self.reach(50), {self.variant.name})  # 9 less 5, the first price 10 struck through
 
 	def test_the_boxes_offer_the_tranches_something_reaches_each_with_its_count(self):
 		page = catalog.list_products(page_size=48)

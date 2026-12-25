@@ -131,7 +131,7 @@ def price_sizes(sizes, prices):
 		):
 			row.update(unit=unit, sale_rate=None, compare_at_rate=None, price=None, compare_at_price=None)
 		return
-	sale, compare_at = prices.get_base_rates(item_codes)
+	sale, compare_at = prices.get_shown_rates(item_codes)  # //// Neoffice — see shown_prices.py
 	units = get_sales_units(item_codes)
 	for row in sizes:
 		item_code = row["item_code"]

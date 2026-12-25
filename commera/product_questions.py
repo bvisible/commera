@@ -269,7 +269,7 @@ def get_public_price(item_code: str, stamp: str | None = None) -> dict:
 		listed = next((row for row in shop_catalogue.get_shops() if row.name == name), None)
 		prices = prices.for_shop(listed.price_list) if listed else prices
 	codes = get_codes(item_code)
-	sale, compare_at = prices.get_base_rates(codes)
+	sale, compare_at = prices.get_shown_rates(codes)
 	found = [prices.price(sale.get(code), compare_at.get(code)) for code in codes]
 	return {
 		"amount": min((price for price in found if price is not None), default=None),

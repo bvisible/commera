@@ -7,22 +7,17 @@ import frappe
 from frappe.utils.data import flt
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
-from commera.b2b.neo_settings import (  # //// Neoffice
-	get_buyer_customer,
-	get_default_wholesale_list,
-	get_own_list,
-	is_reseller,
-	sells_in,
-)
+from commera.b2b.neo_settings import get_buyer_customer  # //// Neoffice
 from commera.base_prices import get_public_rates
-from commera.commera_b2b.customer_list import get_customer_list  # //// Neoffice
 from commera.localization.markets import PRIMARY_MARKET, Market
+from commera.localization.neo_prices import ReaderPrices  # //// Neoffice
 from commera.localization.resolver import get_localization
 from commera.utils import get_store_currency
+from commera.webshop_catalog.shown_prices import get_cache_part  # //// Neoffice
 
 
 @dataclass(frozen=True)
-class MarketPrices:
+class MarketPrices(ReaderPrices):  # //// Neoffice — for_buyer, for_shop and the prices shown (neo_prices.py)
 	# The handle of the market priced in. Lists and currency alone may match another market's.
 	handle: str
 	# The store's lists and currency: the primary market, or a market with no lists of its own.
@@ -33,30 +28,13 @@ class MarketPrices:
 	wholesale: bool = False
 	# //// Neoffice — prices of this buyer alone: no shared cache and no search index holds them.
 	personal: bool = False
+	customer: str | None = None  # //// Neoffice — who reads them, for the ERP's rules that name a customer
 
 	@classmethod
 	def current(cls) -> "MarketPrices":
 		# //// Neoffice — the buyer's own list, else the shop's, else a reseller's default wholesale list.
 		base = cls.of(get_localization().market)
 		return base.for_buyer(get_buyer_customer(), shop.get_price_list())
-
-	def for_buyer(self, customer, shop_list: str | None, stamp: str | None = None) -> "MarketPrices":
-		"""//// Neoffice — one order of price lists for the page, the cart and its document."""
-		own = get_own_list(self.currency, customer)
-		if not is_reseller(customer, stamp):
-			if not own:
-				return self.for_shop(shop_list)
-			if own == self.sale_price_list:
-				return self
-			return MarketPrices(self.handle, False, own, None, self.currency, personal=True)
-		name = own or (shop_list if sells_in(shop_list, self.currency) else None)
-		# //// Neoffice — a list of their own in another currency leaves them at the public price, as upstream does.
-		if not name and not get_customer_list(customer):
-			name = get_default_wholesale_list(self.currency)
-		if not name:
-			return self
-		# Public compare-at prices would silently make missing wholesale items purchasable at retail.
-		return MarketPrices(self.handle, False, name, None, self.currency, wholesale=True, personal=True)
 
 	@classmethod
 	def of(cls, market: Market | None) -> "MarketPrices":
@@ -70,20 +48,11 @@ class MarketPrices:
 		handle = market.handle if market else PRIMARY_MARKET
 		return cls(handle, True, settings.sale_price_list, settings.default_price_list, get_store_currency())
 
-	def for_shop(self, price_list: str | None) -> "MarketPrices":
-		"""//// Neoffice — the shop's own list as the public price, if it sells in this currency."""
-		if not price_list or price_list == self.sale_price_list:
-			return self
-		fields = ["enabled", "selling", "currency"]
-		listed = frappe.db.get_value("Price List", price_list, fields, as_dict=True)
-		if not listed or not listed.enabled or not listed.selling or listed.currency != self.currency:
-			return self
-		return MarketPrices(self.handle, False, price_list, None, self.currency)
-
 	@property
 	def cache_key(self) -> str:
 		"""Part of the key of any cache that holds prices or filters by them."""
-		return f"{self.sale_price_list}|{self.compare_at_price_list}"
+		# //// Neoffice — a buyer the ERP's rules name reads prices of their own.
+		return f"{self.sale_price_list}|{self.compare_at_price_list}{get_cache_part(self)}"
 
 	def price(self, sale: float | None, compare_at: float | None) -> float | None:
 		"""The sale rate, else the compare-at rate as the full price. None when neither list prices the
