@@ -18,7 +18,7 @@ const metaOf = (row) => [row.answered && sayRefused(row.answered), originOf(row.
 </script>
 
 <template>
-  <NeoDrawer v-model:open="open" small :eyebrow="__('Business account requests')" :title="__('Refused requests')">
+  <NeoDrawer v-model:open="open" :eyebrow="__('Business account requests')" :title="__('Refused requests')">
     <p v-if="read.error && !read.data" class="neo-note">
       <span class="min-w-0 flex-1">{{ errorMessage(read.error) }}</span>
       <Button :label="__('Try again')" variant="ghost" @click="read.reload()" />
@@ -33,5 +33,8 @@ const metaOf = (row) => [row.answered && sayRefused(row.answered), originOf(row.
       </span>
       <button type="button" class="neo-textlink shrink-0" @click="emit('pick', row.key)">{{ __('See the request') }}</button>
     </div>
+    <template #rail>
+      <p class="neo-help m-0 pe-8">{{ __('A refused request opens no account. You can still accept it.') }}</p>
+    </template>
   </NeoDrawer>
 </template>

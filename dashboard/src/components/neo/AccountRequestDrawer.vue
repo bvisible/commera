@@ -120,6 +120,14 @@ const answer = computed(() => {
       ready: !known.value.kept_out,
     }
   }
+  // A visitor's account opens all the same, and the window says what is left to do: a customer's has nothing else to give.
+  if (!isVisitor.value && !detail.value.has_list && chosen.value && !chosen.value.price_list) {
+    return {
+      label: __('Accept', null, 'A business account request'),
+      note: __('{0} has no price list yet. Give it one in Settings › Wholesale, or choose another group.', [chosen.value.group]),
+      ready: false,
+    }
+  }
   const note = isVisitor.value
     ? __('Accepting creates the customer and their account, and sends them the e-mail to choose a password.')
     : __('Their account exists already. Accepting gives them the prices of their group and tells them by e-mail.')
@@ -293,7 +301,7 @@ const left = computed(() => (done.value.waiting === 1 ? __('1 request left to an
       <p class="neo-eyebrow neo-section !mt-0"><span class="neo-num">{{ sections.who }}</span>{{ __('Who asks') }}</p>
       <dl class="neo-field-grid neo-field-grid--facts m-0">
         <div v-for="[label, value] in who" :key="label" class="neo-row justify-between">
-          <dt class="neo-line__meta">{{ label }}</dt>
+          <dt class="neo-line__meta shrink-0">{{ label }}</dt>
           <dd class="m-0 min-w-0 text-end text-base-medium [overflow-wrap:anywhere]" dir="auto">{{ value }}</dd>
         </div>
       </dl>

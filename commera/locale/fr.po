@@ -42486,3 +42486,12 @@ msgstr "Une photo, un texte et un titre propres à chaque produit en vente."
 #: dashboard/src/components/neo/GoogleReadyCard.vue
 msgid "See the products"
 msgstr "Voir les produits"
+
+#: dashboard/src/components/neo/AccountRequestDrawer.vue
+#, python-brace-format
+msgid "{0} has no price list yet. Give it one in Settings › Wholesale, or choose another group."
+msgstr "{0} n'a pas encore de liste de prix. Créez-en une dans Réglages › Grossiste, ou choisissez un autre groupe."
+
+#: dashboard/src/components/neo/RefusedRequestsDrawer.vue
+msgid "A refused request opens no account. You can still accept it."
+msgstr "Une demande refusée n'ouvre aucun compte. Vous pouvez toujours l'accepter."

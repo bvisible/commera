@@ -123,6 +123,19 @@ class TestACustomerWhoAsks(RequestCase):
 		self.mail.assert_not_called()
 		self.assertEqual(self.status(customer), "Pending")
 
+	def test_the_window_knows_whose_price_list_makes_the_answer_possible(self):
+		self.group_priced(OTHERS, None)
+		alone = api.get_account_request(f"customer:{self.a_customer_asks(customer_group=OTHERS)}")
+		self.assertFalse(alone["has_list"])
+		self.assertIsNone(next(row["price_list"] for row in alone["groups"] if row["group"] == OTHERS))
+
+		frappe.db.set_value("Customer", alone["customer"], "default_price_list", self.hotel_list)
+		frappe.clear_document_cache("Customer", alone["customer"])
+
+		self.assertTrue(api.get_account_request(alone["key"])["has_list"])
+		answer = api.accept_account_request(alone["key"], customer_group=OTHERS)
+		self.assertEqual(answer["request"]["state"], "accepted")
+
 	def test_a_refusal_keeps_its_reason_from_the_customer(self):
 		customer = self.a_customer_asks()
 		key = f"customer:{customer}"
