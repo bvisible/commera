@@ -53,6 +53,9 @@ def follow_website_item(product: str) -> dict:
 		report = sync_product(product)
 		shop_sheet.refresh(product)
 		return report
+	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
+		# Another write held the same rows: Frappe 15 drops a job stopped by the base, and runs this error alone again.
+		raise frappe.RetryBackgroundJobError from error
 	finally:
 		# Run in place (a migrate, a test), the rest of the request keeps its own user.
 		frappe.set_user(user)
