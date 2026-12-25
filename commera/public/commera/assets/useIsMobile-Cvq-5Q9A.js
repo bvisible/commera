@@ -1,1 +1,0 @@
-import{p as e}from"./context-D9Pwv5gL.js";var t=`(max-width: 639.98px)`;function n(e,t){return e===`mobile`?t:!!e}function r(){return e(t)}export{r as n,n as t};
