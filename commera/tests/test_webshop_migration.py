@@ -40,9 +40,12 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 		]
 		for doctype in cls.created_tables:
 			frappe.db.sql_ddl(f"create table `tab{doctype}` ({COMMON_COLUMNS}, {WEBSHOP_TABLES[doctype]})")
-		cls.added_category_columns = not frappe.db.has_column("Item Group", "route")
-		if cls.added_category_columns:
-			frappe.db.sql_ddl("alter table `tabItem Group` add route varchar(140), add show_in_website int")
+		# //// Neoffice — upstream adds both columns or none; a site with Commera alone has show_in_website without route.
+		cls.added_category_columns = []
+		for column, kind in (("route", "varchar(140)"), ("show_in_website", "int")):
+			if not frappe.db.has_column("Item Group", column):
+				frappe.db.sql_ddl(f"alter table `tabItem Group` add {column} {kind}")
+				cls.added_category_columns.append(column)
 		cls.clear_schema_cache()
 
 	@classmethod
@@ -53,8 +56,8 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 	@classmethod
 	def tearDownClass(cls):
 		frappe.db.rollback()
-		if cls.added_category_columns:
-			frappe.db.sql_ddl("alter table `tabItem Group` drop route, drop show_in_website")
+		for column in cls.added_category_columns:  # //// Neoffice
+			frappe.db.sql_ddl(f"alter table `tabItem Group` drop {column}")
 		for doctype in cls.created_tables:
 			frappe.db.sql_ddl(f"drop table `tab{doctype}`")
 		cls.clear_schema_cache()
