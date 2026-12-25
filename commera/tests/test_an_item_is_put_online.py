@@ -12,7 +12,7 @@ from commera.roles import COMMERA_ADMIN
 from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import put_online, shop_listing, website_items
 
-# What putting an item online may write on it: the webshop's own mark, and the date the write leaves.
+# What may change on it: the mark the webshop writes as long as it is installed, and the date that write leaves.
 MARKS = ("published_in_website", "modified", "modified_by")
 
 
@@ -305,7 +305,10 @@ class TestMakeWebsiteItem(PutOnlineCase):
 			frappe.throw("No slideshow")
 
 		frappe.clear_messages()
-		with patch.object(put_online, "get_item_images", side_effect=refuse), patch.object(frappe, "log_error"):
+		with (
+			patch.object(put_online, "get_item_images", side_effect=refuse),
+			patch.object(frappe, "log_error"),
+		):
 			self.assertIsNone(put_online.make_slideshow(frappe.get_doc("Item", self.plain), self.plain))
 		self.assertEqual(frappe.get_message_log(), [])
 

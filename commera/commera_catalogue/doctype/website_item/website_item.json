@@ -1,0 +1,632 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "naming_series",
+ "creation": "2021-02-09 21:06:14.441698",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "web_item_name",
+  "route",
+  "has_variants",
+  "variant_of",
+  "published",
+  "sold",
+  "exclude_from_google_shopping",
+  "is_gift_card",
+  "column_break_3",
+  "item_code",
+  "item_name",
+  "item_group",
+  "stock_uom",
+  "brand",
+  "item_condition",
+  "condition_grade",
+  "condition_of_item",
+  "condition_details",
+  "section_break_qjfe",
+  "description",
+  "display_section",
+  "website_image",
+  "website_image_alt",
+  "alt_ai_assisted",
+  "image_focus",
+  "column_break_13",
+  "slideshow",
+  "videos",
+  "thumbnail",
+  "has_video",
+  "stock_information_section",
+  "website_warehouse",
+  "column_break_24",
+  "on_backorder",
+  "warehouse_sources_mode",
+  "additional_warehouse_sources",
+  "section_break_17",
+  "short_description",
+  "web_long_description",
+  "description_ai_assisted",
+  "website_specifications",
+  "copy_from_item_group",
+  "display_additional_information_section",
+  "show_tabbed_section",
+  "tabs",
+  "recommended_items_section",
+  "recommended_items",
+  "offers_section",
+  "offers",
+  "section_break_6",
+  "seo_score_html",
+  "ranking",
+  "set_meta_tags",
+  "seo_title",
+  "seo_description",
+  "seo_ai_assisted",
+  "seo_ai_assisted_on",
+  "seo_preview",
+  "no_product_identifier",
+  "seo_score",
+  "seo_score_checked_on",
+  "seo_score_details",
+  "seo_missing",
+  "seo_google_status",
+  "column_break_22",
+  "website_item_groups",
+  "advanced_display_section",
+  "website_content"
+ ],
+ "fields": [
+  {
+   "fieldname": "column_break_13",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Show a slideshow at the top of the page",
+   "fieldname": "slideshow",
+   "fieldtype": "Link",
+   "label": "Slideshow",
+   "options": "Website Slideshow"
+  },
+  {
+   "description": "Played from the gallery: a YouTube or Vimeo address, or a file the shop hosts. The catalogue tile shows a play badge.",
+   "fieldname": "videos",
+   "fieldtype": "Table",
+   "label": "Videos",
+   "options": "Website Item Video"
+  },
+  {
+   "fieldname": "column_break_22",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "WEB-ITM-.####",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Naming Series",
+   "no_copy": 1,
+   "options": "WEB-ITM-.####",
+   "print_hide": 1
+  },
+  {
+   "description": "Website display name",
+   "fetch_from": "item_code.item_name",
+   "fetch_if_empty": 1,
+   "fieldname": "web_item_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Website Item Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Route",
+   "no_copy": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "has_variants",
+   "fetch_from": "item_code.has_variants",
+   "fieldname": "has_variants",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Has Variants",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "variant_of",
+   "fetch_from": "item_code.variant_of",
+   "fieldname": "variant_of",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "in_standard_filter": 1,
+   "label": "Variant Of",
+   "options": "Item",
+   "read_only": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "published",
+   "fieldtype": "Check",
+   "label": "Published"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.item_condition && doc.item_condition != 'New'",
+   "description": "Set from the stock: a used unit with nothing left is withdrawn from the catalogue, and its page sends visitors to the new model.",
+   "fieldname": "sold",
+   "fieldtype": "Check",
+   "label": "Sold",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Keeps this product out of the Google Merchant Center feed.",
+   "fieldname": "exclude_from_google_shopping",
+   "fieldtype": "Check",
+   "label": "Exclude from Google Shopping"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_gift_card",
+   "fieldtype": "Check",
+   "label": "Is Gift Card",
+   "read_only": 1,
+   "depends_on": "eval:doc.is_gift_card==1",
+   "description": "Automatically set when this item is selected as gift card template in Webshop Settings"
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item Code",
+   "options": "Item",
+   "read_only_depends_on": "eval:!doc.__islocal",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "item_code.item_name",
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "item_code.item_group",
+   "fieldname": "item_group",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item Group",
+   "options": "Item Group",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "item_code.stock_uom",
+   "fieldname": "stock_uom",
+   "fieldtype": "Link",
+   "label": "Stock UOM",
+   "options": "UOM",
+   "read_only": 1
+  },
+  {
+   "depends_on": "brand",
+   "fetch_from": "item_code.brand",
+   "fieldname": "brand",
+   "fieldtype": "Link",
+   "label": "Brand",
+   "options": "Brand",
+   "search_index": 1
+  },
+  {
+   "fieldname": "item_condition",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Condition",
+   "options": "New\nRefurbished\nSecond-hand",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "eval:doc.item_condition && doc.item_condition != 'New'",
+   "fieldname": "condition_grade",
+   "fieldtype": "Select",
+   "label": "Condition Grade",
+   "options": "\nLike New\nVery Good\nGood\nFair",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.item_condition && doc.item_condition != 'New'",
+   "fieldname": "condition_of_item",
+   "fieldtype": "Link",
+   "label": "Used Unit Of",
+   "options": "Item",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.item_condition && doc.item_condition != 'New'",
+   "fieldname": "condition_details",
+   "fieldtype": "Small Text",
+   "label": "Condition Details",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_qjfe",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fetch_from": "item_code.description",
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "Item Description",
+   "read_only": 1
+  },
+  {
+   "fieldname": "display_section",
+   "fieldtype": "Section Break",
+   "label": "Display Images"
+  },
+  {
+   "description": "Item Image (if not slideshow)",
+   "fieldname": "website_image",
+   "fieldtype": "Attach Image",
+   "hidden": 1,
+   "in_preview": 1,
+   "label": "Website Image",
+   "print_hide": 1
+  },
+  {
+   "description": "Image Alternative Text",
+   "fieldname": "website_image_alt",
+   "fieldtype": "Data",
+   "label": "Image Description"
+  },
+  {
+   "default": "0",
+   "depends_on": "alt_ai_assisted",
+   "description": "Set when Nora's proposals filled the pictures' descriptions: the merchant read and kept each one.",
+   "fieldname": "alt_ai_assisted",
+   "fieldtype": "Check",
+   "label": "Picture descriptions written with AI assistance",
+   "read_only": 1
+  },
+  {
+   "default": "Center",
+   "depends_on": "website_image",
+   "description": "Where the image anchors when 'Product Image Fit' is set to Cover in Webshop Settings. Pick the area that must stay visible when the image is cropped.",
+   "fieldname": "image_focus",
+   "fieldtype": "Select",
+   "label": "Image Focus",
+   "options": "Center\nTop\nBottom\nLeft\nRight\nTop Left\nTop Right\nBottom Left\nBottom Right"
+  },
+  {
+   "fieldname": "thumbnail",
+   "fieldtype": "Data",
+   "label": "Thumbnail",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "has_video",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Has Video",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stock_information_section",
+   "fieldtype": "Section Break",
+   "label": "Stock Information"
+  },
+  {
+   "description": "Show Stock availability based on this warehouse.",
+   "fieldname": "website_warehouse",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Website Warehouse",
+   "options": "Warehouse"
+  },
+  {
+   "fieldname": "column_break_24",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Indicate that Item is available on backorder and not usually pre-stocked",
+   "fieldname": "on_backorder",
+   "fieldtype": "Check",
+   "label": "On Backorder"
+  },
+  {
+   "default": "Auto",
+   "description": "Multi-warehouse: Auto follows Webshop Settings (auto-enabled sources with stock), Custom lists sources below, Off keeps this item single-warehouse.",
+   "fieldname": "warehouse_sources_mode",
+   "fieldtype": "Select",
+   "label": "Warehouse Sources Mode",
+   "options": "Auto\nCustom\nOff"
+  },
+  {
+   "depends_on": "eval:doc.warehouse_sources_mode === 'Custom'",
+   "fieldname": "additional_warehouse_sources",
+   "fieldtype": "Table",
+   "label": "Additional Warehouse Sources",
+   "options": "Website Item Warehouse Source"
+  },
+  {
+   "fieldname": "section_break_17",
+   "fieldtype": "Section Break",
+   "label": "Display Information"
+  },
+  {
+   "description": "Short Description for List View",
+   "fieldname": "short_description",
+   "fieldtype": "Small Text",
+   "label": "Short Website Description"
+  },
+  {
+   "fieldname": "web_long_description",
+   "fieldtype": "Text Editor",
+   "label": "Website Description"
+  },
+  {
+   "default": "0",
+   "depends_on": "description_ai_assisted",
+   "description": "Set when Nora's proposal filled the description: Google Shopping is told so (structured_description, trained_algorithmic_media).",
+   "fieldname": "description_ai_assisted",
+   "fieldtype": "Check",
+   "label": "Description written with AI assistance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "website_specifications",
+   "fieldtype": "Table",
+   "label": "Website Specifications",
+   "options": "Item Website Specification"
+  },
+  {
+   "fieldname": "copy_from_item_group",
+   "fieldtype": "Button",
+   "label": "Copy From Item Group"
+  },
+  {
+   "fieldname": "display_additional_information_section",
+   "fieldtype": "Section Break",
+   "label": "Display Additional Information"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_tabbed_section",
+   "fieldtype": "Check",
+   "label": "Add Section with Tabs"
+  },
+  {
+   "depends_on": "show_tabbed_section",
+   "fieldname": "tabs",
+   "fieldtype": "Table",
+   "label": "Tabs",
+   "options": "Website Item Tabbed Section"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "recommended_items_section",
+   "fieldtype": "Section Break",
+   "label": "Recommended Items"
+  },
+  {
+   "fieldname": "recommended_items",
+   "fieldtype": "Table",
+   "label": "Recommended/Similar Items",
+   "options": "Recommended Items"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "offers_section",
+   "fieldtype": "Section Break",
+   "label": "Offers"
+  },
+  {
+   "fieldname": "offers",
+   "fieldtype": "Table",
+   "label": "Offers to Display",
+   "options": "Website Offer"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "section_break_6",
+   "fieldtype": "Section Break",
+   "label": "Search and SEO"
+  },
+  {
+   "fieldname": "seo_score_html",
+   "fieldtype": "HTML",
+   "label": "SEO score"
+  },
+  {
+   "description": "Items with higher ranking will be shown higher",
+   "fieldname": "ranking",
+   "fieldtype": "Int",
+   "label": "Ranking"
+  },
+  {
+   "fieldname": "set_meta_tags",
+   "fieldtype": "Button",
+   "label": "Set Meta Tags"
+  },
+  {
+   "fieldname": "seo_title",
+   "fieldtype": "Data",
+   "label": "Title for search engines",
+   "description": "About 60 characters show in Google's results. Empty: the product's name and brand."
+  },
+  {
+   "fieldname": "seo_description",
+   "fieldtype": "Small Text",
+   "label": "Description for search engines",
+   "description": "About 160 characters show in Google's results. Empty: the start of the product's description."
+  },
+  {
+   "fieldname": "seo_ai_assisted",
+   "fieldtype": "Check",
+   "label": "Written with AI assistance",
+   "read_only": 1,
+   "description": "Set when a proposal from Nora filled these fields: the merchant decides, the document remembers."
+  },
+  {
+   "fieldname": "seo_ai_assisted_on",
+   "fieldtype": "Datetime",
+   "label": "Written with AI assistance on",
+   "read_only": 1,
+   "depends_on": "seo_ai_assisted"
+  },
+  {
+   "fieldname": "seo_preview",
+   "fieldtype": "HTML",
+   "label": "Google preview"
+  },
+  {
+   "default": "0",
+   "description": "Own manufacture, made to measure, one of a kind: no barcode exists for it. Google asks no GTIN of such a product, and the SEO score does not count it.",
+   "fieldname": "no_product_identifier",
+   "fieldtype": "Check",
+   "label": "No barcode exists for this product"
+  },
+  {
+   "fieldname": "seo_score",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "in_list_view": 1,
+   "label": "SEO score",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "seo_score_checked_on",
+   "fieldtype": "Datetime",
+   "hidden": 1,
+   "label": "SEO score checked on",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "seo_score_details",
+   "fieldtype": "JSON",
+   "hidden": 1,
+   "label": "SEO score details",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "seo_missing",
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "SEO criteria missing",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "seo_google_status",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Google Shopping status",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "List this Item in multiple groups on the website.",
+   "fieldname": "website_item_groups",
+   "fieldtype": "Table",
+   "label": "Website Item Groups",
+   "options": "Website Item Group"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "advanced_display_section",
+   "fieldtype": "Section Break",
+   "label": "Advanced Display Content"
+  },
+  {
+   "description": "You can use any valid Bootstrap 4 markup in this field. It will be shown on your Item Page.",
+   "fieldname": "website_content",
+   "fieldtype": "HTML Editor",
+   "label": "Website Content"
+  }
+ ],
+ "has_web_view": 1,
+ "image_field": "website_image",
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "make_attachments_public": 1,
+ "modified": "2026-12-24 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera Catalogue",
+ "name": "Website Item",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Website Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "web_item_name, item_code, item_group",
+ "show_name_in_global_search": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "web_item_name",
+ "track_changes": 1
+}

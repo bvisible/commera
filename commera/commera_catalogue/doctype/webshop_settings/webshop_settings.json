@@ -1,0 +1,1637 @@
+{
+ "actions": [],
+ "creation": "2021-02-10 17:13:39.139103",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "tab_general",
+  "general_settings_section",
+  "products_per_page",
+  "column_break_cysa",
+  "default_view_type",
+  "default_product_sort",
+  "enable_infinite_scroll",
+  "display_settings_section",
+  "hide_variants",
+  "enable_variants",
+  "show_price",
+  "hide_currency_symbol_in_shop",
+  "column_break_9",
+  "login_required_to_view_products",
+  "show_stock_availability",
+  "show_quantity_in_website",
+  "allow_items_not_in_stock",
+  "column_break_13",
+  "show_apply_coupon_code_in_website",
+  "show_contact_us_button",
+  "show_attachments",
+  "product_image_section",
+  "product_image_fit",
+  "filters_in_drawer",
+  "product_image_aspect_ratio",
+  "tab_filters",
+  "filter_categories_section",
+  "enable_field_filters",
+  "filter_fields",
+  "enable_attribute_filters",
+  "filter_attributes",
+  "enable_tag_filters",
+  "enable_price_filter",
+  "enable_stock_filter",
+  "stock_filter_default_checked",
+  "shop_by_category_section",
+  "slideshow",
+  "category_order_section",
+  "category_order_html",
+  "tab_cart",
+  "section_break_18",
+  "company",
+  "price_list",
+  "compare_at_price_list",
+  "enabled",
+  "store_page_docs",
+  "column_break_21",
+  "default_customer_group",
+  "quotation_series",
+  "allow_non_website_items_in_cart_quotation",
+  "checkout_settings_section",
+  "enable_checkout",
+  "enable_checkout_page",
+  "enable_guest_cart",
+  "guest_customer",
+  "open_account_at_once",
+  "show_price_in_quotation",
+  "column_break_27",
+  "save_quotations_as_draft",
+  "quotation_terms",
+  "checkout_cgv",
+  "payment_gateway_account",
+  "payment_success_url",
+  "activate_b2b_checkout",
+  "b2b_customer_group",
+  "payment_methods_section",
+  "payment_methods",
+  "multi_warehouse_section",
+  "enable_multi_warehouse",
+  "column_break_mw",
+  "enable_supplier_procurement",
+  "procurement_mode",
+  "reserve_stock_on_receipt",
+  "delivery_holiday_list",
+  "warehouse_sources_section",
+  "warehouse_sources",
+  "tab_features",
+  "add_ons_section",
+  "enable_wishlist",
+  "column_break_22",
+  "enable_reviews",
+  "column_break_23",
+  "enable_recommendations",
+  "enable_frequently_bought_together",
+  "gift_cards_section",
+  "enable_gift_cards",
+  "gift_card_template",
+  "enable_custom_amount",
+  "gift_card_amounts",
+  "number_of_valid_months",
+  "gift_card_notification",
+  "loyalty_program_section",
+  "enable_loyalty_points",
+  "loyalty_program",
+  "show_loyalty_points_for_guests",
+  "column_break_loyalty",
+  "loyalty_points_conversion_text",
+  "loyalty_points_earned_text",
+  "guest_display_settings_section",
+  "hide_price_for_guest",
+  "redirect_on_action",
+  "tab_store",
+  "store_contact_section",
+  "store_address",
+  "store_contact_column",
+  "store_phone",
+  "store_email",
+  "store_hours_section",
+  "store_hours",
+  "store_closures",
+  "store_hours_note",
+  "store_holidays_section",
+  "store_holiday_country",
+  "store_holiday_region",
+  "store_holidays_column",
+  "store_holiday_list",
+  "store_holidays_help",
+  "tab_assistant",
+  "assistant_section",
+  "enable_assistant",
+  "assistant_name",
+  "assistant_welcome",
+  "assistant_offline_message",
+  "assistant_column_look",
+  "assistant_position",
+  "assistant_color",
+  "assistant_status",
+  "assistant_knowledge_section",
+  "assistant_knowledge",
+  "assistant_llm_section",
+  "assistant_llm_base_url",
+  "assistant_llm_api_key",
+  "assistant_column_llm",
+  "assistant_llm_model",
+  "assistant_llm_timeout",
+  "assistant_llm_priority",
+  "assistant_limits_section",
+  "assistant_guest_daily_limit",
+  "assistant_user_daily_limit",
+  "assistant_max_simultaneous_answers",
+  "assistant_retention_days",
+  "assistant_column_limits",
+  "assistant_monthly_token_cap",
+  "assistant_token_price",
+  "assistant_escalation_section",
+  "assistant_escalation_channel",
+  "assistant_support_email",
+  "assistant_weekly_digest",
+  "assistant_column_escalation",
+  "assistant_helpdesk_team",
+  "assistant_samples_section",
+  "assistant_collect_samples",
+  "assistant_consent_text",
+  "assistant_history_days",
+  "assistant_sample_retention_days",
+  "tab_emails",
+  "abandoned_cart_section",
+  "enable_abandoned_cart_emails",
+  "abandoned_cart_delays",
+  "abandoned_cart_template",
+  "column_break_abandoned",
+  "abandoned_cart_incentive_step",
+  "abandoned_cart_discount_percentage",
+  "abandoned_cart_coupon_validity_days",
+  "follow_up_section",
+  "enable_purchase_follow_ups",
+  "follow_up_audience",
+  "column_break_follow_up",
+  "follow_up_status",
+  "follow_up_note",
+  "tab_google_shopping",
+  "product_identifiers_section",
+  "show_product_identifiers",
+  "product_identifiers_column",
+  "search_supplier_references",
+  "google_feed_section",
+  "enable_google_feed",
+  "google_feed_include_second_hand",
+  "google_feed_column",
+  "google_feed_token",
+  "google_feed_attribute_map",
+  "google_feed_report_section",
+  "google_feed_generated_on",
+  "google_feed_report",
+  "tab_reseller_catalogue",
+  "product_sheet_section",
+  "enable_product_sheet",
+  "reseller_catalogue_section",
+  "enable_reseller_catalogue",
+  "reseller_catalogue_groups",
+  "enable_partner_api",
+  "catalogue_credit_text",
+  "catalogue_new_days",
+  "tab_advanced",
+  "sitemap_section",
+  "sitemap_info",
+  "column_break_sitemap",
+  "sitemap_last_generated",
+  "regenerate_sitemap",
+  "indexnow_section",
+  "enable_indexnow",
+  "column_break_indexnow",
+  "indexnow_key",
+  "maintenance_mode_section",
+  "maintenance_website",
+  "maintenance_webshop",
+  "allow_system_users_during_maintenance",
+  "redirect_to_login",
+  "column_break_maintenance",
+  "maintenance_message",
+  "maintenance_end_time",
+  "promise_section",
+  "free_shipping_from",
+  "delivery_delay",
+  "promise_column",
+  "return_days",
+  "promise_note",
+  "trust_badges_section",
+  "trust_items"
+ ],
+ "fields": [
+  {
+   "fieldname": "tab_general",
+   "fieldtype": "Tab Break",
+   "label": "General"
+  },
+  {
+   "fieldname": "tab_filters",
+   "fieldtype": "Tab Break",
+   "label": "Filters & Categories"
+  },
+  {
+   "fieldname": "tab_cart",
+   "fieldtype": "Tab Break",
+   "label": "Cart & Checkout"
+  },
+  {
+   "fieldname": "tab_features",
+   "fieldtype": "Tab Break",
+   "label": "Features"
+  },
+  {
+   "fieldname": "tab_store",
+   "fieldtype": "Tab Break",
+   "label": "Store"
+  },
+  {
+   "fieldname": "store_contact_section",
+   "fieldtype": "Section Break",
+   "label": "Where the store is"
+  },
+  {
+   "description": "As it should read on the opening-hours page and in the assistant's answers",
+   "fieldname": "store_address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "store_contact_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "store_phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "store_email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "description": "One row per opening period: a day with a lunch break has two rows. Shown on /store-hours, in the opening-hours block, and told by the assistant.",
+   "fieldname": "store_hours_section",
+   "fieldtype": "Section Break",
+   "label": "Opening Hours"
+  },
+  {
+   "fieldname": "store_hours",
+   "fieldtype": "Table",
+   "label": "Opening Hours",
+   "options": "Store Opening Hours"
+  },
+  {
+   "description": "Holidays, inventory, a move: the day counts as closed whatever the weekly hours say",
+   "fieldname": "store_closures",
+   "fieldtype": "Table",
+   "label": "Exceptional Closures",
+   "options": "Store Closure"
+  },
+  {
+   "description": "For example: closed on public holidays",
+   "fieldname": "store_hours_note",
+   "fieldtype": "Small Text",
+   "label": "Note under the hours"
+  },
+  {
+   "fieldname": "store_holidays_section",
+   "fieldtype": "Section Break",
+   "label": "Public Holidays",
+   "description": "Closes the shop automatically on the public holidays where it stands. Fetched from openholidaysapi.org and kept in a Holiday List."
+  },
+  {
+   "fieldname": "store_holiday_country",
+   "fieldtype": "Data",
+   "label": "Country",
+   "default": "CH",
+   "length": 2,
+   "description": "Two-letter country code, CH for Switzerland."
+  },
+  {
+   "fieldname": "store_holiday_region",
+   "fieldtype": "Select",
+   "label": "Canton / Region",
+   "description": "Cantonal holidays differ: Valais closes on Saint Joseph's day, Geneva does not. Leave empty to keep only the nationwide ones."
+  },
+  {
+   "fieldname": "store_holidays_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "store_holiday_list",
+   "fieldtype": "Link",
+   "label": "Holiday List",
+   "options": "Holiday List",
+   "description": "Where the fetched holidays are stored. Edit it on the desk to add or remove a day."
+  },
+  {
+   "fieldname": "store_holidays_help",
+   "fieldtype": "HTML"
+  },
+  {
+   "fieldname": "tab_assistant",
+   "fieldtype": "Tab Break",
+   "label": "Assistant"
+  },
+  {
+   "fieldname": "assistant_section",
+   "fieldtype": "Section Break",
+   "label": "Shop Assistant"
+  },
+  {
+   "default": "0",
+   "description": "A chat bubble on every page of the shop: products at their selling price, opening hours, and the signed-in customer's orders, invoices and quotations",
+   "fieldname": "enable_assistant",
+   "fieldtype": "Check",
+   "label": "Enable the shop assistant"
+  },
+  {
+   "default": "Nora",
+   "depends_on": "enable_assistant",
+   "fieldname": "assistant_name",
+   "fieldtype": "Data",
+   "label": "Assistant name"
+  },
+  {
+   "depends_on": "enable_assistant",
+   "description": "Empty: a default greeting, with the customer's first name when signed in",
+   "fieldname": "assistant_welcome",
+   "fieldtype": "Small Text",
+   "label": "Welcome message"
+  },
+  {
+   "depends_on": "enable_assistant",
+   "description": "Shown when the assistant cannot answer: model unreachable, daily limit or monthly cap reached. The store's opening status and a form to leave a message to the team follow it. Empty: a default sentence.",
+   "fieldname": "assistant_offline_message",
+   "fieldtype": "Small Text",
+   "label": "Unavailable message"
+  },
+  {
+   "fieldname": "assistant_column_look",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Bottom right",
+   "depends_on": "enable_assistant",
+   "fieldname": "assistant_position",
+   "fieldtype": "Select",
+   "label": "Position",
+   "options": "Bottom right\nBottom left"
+  },
+  {
+   "depends_on": "enable_assistant",
+   "description": "Empty: the theme's primary colour",
+   "fieldname": "assistant_color",
+   "fieldtype": "Color",
+   "label": "Bubble colour"
+  },
+  {
+   "fieldname": "assistant_status",
+   "fieldtype": "HTML",
+   "label": "This month"
+  },
+  {
+   "depends_on": "enable_assistant",
+   "fieldname": "assistant_knowledge_section",
+   "fieldtype": "Section Break",
+   "label": "What the assistant should know"
+  },
+  {
+   "description": "Delivery, returns, payment, warranty, anything the assistant must be able to answer. Plain text; it is read by the model, not shown as is.",
+   "fieldname": "assistant_knowledge",
+   "fieldtype": "Text",
+   "label": "Knowledge"
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "enable_assistant",
+   "fieldname": "assistant_llm_section",
+   "fieldtype": "Section Break",
+   "label": "Language model"
+  },
+  {
+   "description": "OpenAI-compatible endpoint, e.g. https://host/v1. Empty: Nora's model of this instance.",
+   "fieldname": "assistant_llm_base_url",
+   "fieldtype": "Data",
+   "label": "API base URL"
+  },
+  {
+   "fieldname": "assistant_llm_api_key",
+   "fieldtype": "Password",
+   "label": "API key"
+  },
+  {
+   "fieldname": "assistant_column_llm",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Empty: the default model of the endpoint",
+   "fieldname": "assistant_llm_model",
+   "fieldtype": "Data",
+   "label": "Model"
+  },
+  {
+   "default": "25",
+   "fieldname": "assistant_llm_timeout",
+   "fieldtype": "Int",
+   "label": "Timeout (seconds)"
+  },
+  {
+   "description": "Empty or 0: not sent. For a model shared with the team's own use that serves requests by priority (vLLM): the higher the number, the later the visitors are served. An endpoint without that scheduling refuses the field.",
+   "fieldname": "assistant_llm_priority",
+   "fieldtype": "Int",
+   "label": "Priority of the visitors' requests"
+  },
+  {
+   "depends_on": "enable_assistant",
+   "fieldname": "assistant_limits_section",
+   "fieldtype": "Section Break",
+   "label": "Limits and usage"
+  },
+  {
+   "default": "20",
+   "fieldname": "assistant_guest_daily_limit",
+   "fieldtype": "Int",
+   "label": "Messages per day, visitor"
+  },
+  {
+   "default": "100",
+   "fieldname": "assistant_user_daily_limit",
+   "fieldtype": "Int",
+   "label": "Messages per day, signed-in customer"
+  },
+  {
+   "description": "Answers the assistant gives at the same moment, whoever asks. Each one holds one of the shop's web workers while the model answers. Empty: what the web workers can spare, keeping more than half of them for the shop (1 on a bench with 3 workers).",
+   "fieldname": "assistant_max_simultaneous_answers",
+   "fieldtype": "Int",
+   "label": "Answers at the same moment"
+  },
+  {
+   "default": "90",
+   "description": "Older closed conversations are deleted by the nightly job",
+   "fieldname": "assistant_retention_days",
+   "fieldtype": "Int",
+   "label": "Keep conversations (days)"
+  },
+  {
+   "fieldname": "assistant_column_limits",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Empty: 3,000,000 tokens a month. Beyond it the assistant asks the visitor to write to the team.",
+   "fieldname": "assistant_monthly_token_cap",
+   "fieldtype": "Int",
+   "label": "Monthly token cap"
+  },
+  {
+   "description": "For the estimated cost on the usage report; what the service is billed at",
+   "fieldname": "assistant_token_price",
+   "fieldtype": "Currency",
+   "label": "Price per 1,000 tokens"
+  },
+  {
+   "depends_on": "enable_assistant",
+   "fieldname": "assistant_escalation_section",
+   "fieldtype": "Section Break",
+   "label": "Handing over to the team"
+  },
+  {
+   "description": "Channel name or id that receives the requests; empty when Raven is not used",
+   "fieldname": "assistant_escalation_channel",
+   "fieldtype": "Data",
+   "label": "Raven channel"
+  },
+  {
+   "description": "Empty: the website's email",
+   "fieldname": "assistant_support_email",
+   "fieldtype": "Data",
+   "label": "Support email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "assistant_column_escalation",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "HD Team that gets the tickets; needs the Helpdesk app",
+   "fieldname": "assistant_helpdesk_team",
+   "fieldtype": "Data",
+   "label": "Helpdesk team"
+  },
+  {
+   "fieldname": "tab_emails",
+   "fieldtype": "Tab Break",
+   "label": "Emails"
+  },
+  {
+   "fieldname": "abandoned_cart_section",
+   "fieldtype": "Section Break",
+   "label": "Abandoned Carts"
+  },
+  {
+   "default": "0",
+   "description": "Signed-in customers only: a guest cart has no address to write to",
+   "fieldname": "enable_abandoned_cart_emails",
+   "fieldtype": "Check",
+   "label": "Remind customers of an abandoned cart"
+  },
+  {
+   "default": "1,24,72",
+   "depends_on": "enable_abandoned_cart_emails",
+   "description": "One email per delay, comma separated",
+   "fieldname": "abandoned_cart_delays",
+   "fieldtype": "Data",
+   "label": "Reminders (hours after the last change)"
+  },
+  {
+   "depends_on": "enable_abandoned_cart_emails",
+   "fieldname": "abandoned_cart_template",
+   "fieldtype": "Link",
+   "label": "Email Template",
+   "options": "Email Template"
+  },
+  {
+   "fieldname": "column_break_abandoned",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "enable_abandoned_cart_emails",
+   "description": "Empty: no coupon, ever. The literature says not before the second email; your call.",
+   "fieldname": "abandoned_cart_incentive_step",
+   "fieldtype": "Select",
+   "label": "Offer a coupon from email number",
+   "options": "\n1\n2\n3"
+  },
+  {
+   "default": "10",
+   "depends_on": "eval:doc.enable_abandoned_cart_emails && doc.abandoned_cart_incentive_step",
+   "fieldname": "abandoned_cart_discount_percentage",
+   "fieldtype": "Percent",
+   "label": "Coupon discount (%)"
+  },
+  {
+   "default": "7",
+   "depends_on": "eval:doc.enable_abandoned_cart_emails && doc.abandoned_cart_incentive_step",
+   "fieldname": "abandoned_cart_coupon_validity_days",
+   "fieldtype": "Int",
+   "label": "Coupon valid for (days)"
+  },
+  {
+   "fieldname": "follow_up_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase Follow-ups"
+  },
+  {
+   "default": "0",
+   "description": "Nothing is enrolled and nothing goes out while this is off",
+   "fieldname": "enable_purchase_follow_ups",
+   "fieldtype": "Check",
+   "label": "Send follow-up emails after a purchase"
+  },
+  {
+   "default": "Webshop customers only",
+   "depends_on": "enable_purchase_follow_ups",
+   "description": "All customers: orders and invoices from the counter or the desk enrol too, when the follow-up itself allows it",
+   "fieldname": "follow_up_audience",
+   "fieldtype": "Select",
+   "label": "Who receives them",
+   "options": "Webshop customers only\nAll customers"
+  },
+  {
+   "fieldname": "column_break_follow_up",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "follow_up_status",
+   "fieldtype": "HTML",
+   "label": "So far"
+  },
+  {
+   "fieldname": "follow_up_note",
+   "fieldtype": "HTML",
+   "label": "",
+   "options": "<p>Which purchase, how many days later, which template: <a href=\"/app/purchase-follow-up\">Purchase Follow-up</a>. Emails go out every morning at 08:15; what a customer received shows in the customer's timeline and in <a href=\"/app/purchase-follow-up-entry\">Purchase Follow-up Entry</a>.</p>"
+  },
+  {
+   "fieldname": "tab_google_shopping",
+   "fieldtype": "Tab Break",
+   "label": "Google Shopping"
+  },
+  {
+   "description": "The EAN (GTIN) and the manufacturer's reference are always sent to Google Shopping and declared in the product page's structured data: Google needs them to recognise the product.",
+   "fieldname": "product_identifiers_section",
+   "fieldtype": "Section Break",
+   "label": "Product Identifiers"
+  },
+  {
+   "default": "1",
+   "description": "In the product page's characteristics. A search for a code only finds a page whose text says it; switch it off if you would rather not make price comparison easy.",
+   "fieldname": "show_product_identifiers",
+   "fieldtype": "Check",
+   "label": "Show the EAN and the Manufacturer's Reference on the Product Page"
+  },
+  {
+   "fieldname": "product_identifiers_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "A customer who types a supplier's reference whole, in the site's search or in the quick order, finds the product. The reference is never shown, nor sent to Google.",
+   "fieldname": "search_supplier_references",
+   "fieldtype": "Check",
+   "label": "Find a Product by its Supplier's Reference"
+  },
+  {
+   "description": "Each site's product feed for Google Merchant Center, written every night and served at /feeds/google.xml?token=… on the site's domain. A site that hides its prices from visitors, or serves business accounts only, has none.",
+   "fieldname": "google_feed_section",
+   "fieldtype": "Section Break",
+   "label": "Product Feed"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_google_feed",
+   "fieldtype": "Check",
+   "label": "Enable the Google Shopping Feed"
+  },
+  {
+   "default": "1",
+   "depends_on": "enable_google_feed",
+   "fieldname": "google_feed_include_second_hand",
+   "fieldtype": "Check",
+   "label": "Send Second-hand Units"
+  },
+  {
+   "fieldname": "google_feed_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "enable_google_feed",
+   "description": "Part of the feed's address: whoever does not know it gets nothing.",
+   "fieldname": "google_feed_token",
+   "fieldtype": "Data",
+   "label": "Feed Token",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "enable_google_feed",
+   "description": "One per line, \"attribute = color\": color, size, material, pattern, gender or age_group. The common names (Couleur, Taille, Farbe, Size…) are recognised without it.",
+   "fieldname": "google_feed_attribute_map",
+   "fieldtype": "Small Text",
+   "label": "Variant Attributes"
+  },
+  {
+   "depends_on": "enable_google_feed",
+   "fieldname": "google_feed_report_section",
+   "fieldtype": "Section Break",
+   "label": "Last Feed"
+  },
+  {
+   "fieldname": "google_feed_generated_on",
+   "fieldtype": "Datetime",
+   "label": "Written On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "google_feed_report",
+   "fieldtype": "Small Text",
+   "label": "Report",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tab_advanced",
+   "fieldtype": "Tab Break",
+   "label": "Advanced"
+  },
+  {
+   "fieldname": "general_settings_section",
+   "fieldtype": "Section Break",
+   "label": "General Settings"
+  },
+  {
+   "fieldname": "gift_cards_section",
+   "fieldtype": "Section Break",
+   "label": "Gift Cards"
+  },
+  {
+   "default": "6",
+   "fieldname": "products_per_page",
+   "fieldtype": "Int",
+   "label": "Products per Page"
+  },
+  {
+   "default": "Grid",
+   "description": "Choose the default display type for products",
+   "fieldname": "default_view_type",
+   "fieldtype": "Select",
+   "label": "Default View Type",
+   "options": "Grid\nList"
+  },
+  {
+   "default": "relevance",
+   "description": "Choose the default sort order for products",
+   "fieldname": "default_product_sort",
+   "fieldtype": "Select",
+   "label": "Default Product Sort Order",
+   "options": "relevance\nprice_low_to_high\nprice_high_to_low\nnew_arrivals\nrating"
+  },
+  {
+   "default": "0",
+   "description": "Replace pagination with infinite scroll - automatically load more products when scrolling",
+   "fieldname": "enable_infinite_scroll",
+   "fieldtype": "Check",
+   "label": "Enable Infinite Scroll"
+  },
+  {
+   "fieldname": "filter_categories_section",
+   "fieldtype": "Section Break",
+   "label": "Filter Options"
+  },
+  {
+   "default": "0",
+   "fieldname": "hide_variants",
+   "fieldtype": "Check",
+   "label": "Hide Variants"
+  },
+  {
+   "default": "0",
+   "description": "The field filters will also work as categories in the <b>Shop by Category</b> page.",
+   "fieldname": "enable_field_filters",
+   "fieldtype": "Check",
+   "label": "Enable Field Filters (Categories)"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_attribute_filters",
+   "fieldtype": "Check",
+   "label": "Enable Attribute Filters"
+  },
+  {
+   "depends_on": "enable_field_filters",
+   "fieldname": "filter_fields",
+   "fieldtype": "Table",
+   "label": "Website Item Fields",
+   "options": "Website Filter Field"
+  },
+  {
+   "depends_on": "enable_attribute_filters",
+   "fieldname": "filter_attributes",
+   "fieldtype": "Table",
+   "label": "Attributes",
+   "options": "Website Attribute"
+  },
+  {
+   "default": "0",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enable Shopping Cart"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.enable_checkout && doc.enable_checkout_page",
+   "description": "Allow non-logged users to create cart",
+   "fieldname": "enable_guest_cart",
+   "fieldtype": "Check",
+   "label": "Enable Guest Cart"
+  },
+  {
+   "depends_on": "enable_guest_cart",
+   "description": "Default customer used for guest cart",
+   "fieldname": "guest_customer",
+   "fieldtype": "Link",
+   "label": "Guest Customer",
+   "mandatory_depends_on": "enable_guest_cart",
+   "options": "Customer"
+  },
+  {
+   "default": "1",
+   "description": "A customer who creates an account in the shop is signed in straight away and can order. The welcome email then confirms the address; an order paid on account is held until then. An address the shop already knows, and a site for business accounts only, keep the confirmation first.",
+   "fieldname": "open_account_at_once",
+   "fieldtype": "Check",
+   "label": "Open a new account at once"
+  },
+  {
+   "depends_on": "doc.enabled",
+   "fieldname": "store_page_docs",
+   "fieldtype": "HTML"
+  },
+  {
+   "fieldname": "display_settings_section",
+   "fieldtype": "Section Break",
+   "label": "Display Settings"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_attachments",
+   "fieldtype": "Check",
+   "label": "Show Public Attachments"
+  },
+  {
+   "fieldname": "product_image_section",
+   "fieldtype": "Section Break",
+   "label": "Product Image Display"
+  },
+  {
+   "default": "Contain",
+   "description": "How the image fills the product card. 'Cover' crops to fill without distortion; 'Contain' keeps the whole image visible with padding.",
+   "fieldname": "product_image_fit",
+   "fieldtype": "Select",
+   "label": "Product Image Fit",
+   "options": "Contain\nCover"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.enable_field_filters || doc.enable_attribute_filters",
+   "description": "Hide the filter sidebar on wide screens too: the products take the whole width and a Filters button opens the sidebar as a drawer, as on a phone.",
+   "fieldname": "filters_in_drawer",
+   "fieldtype": "Check",
+   "label": "Filters in a Drawer on Every Screen"
+  },
+  {
+   "default": "1/1",
+   "depends_on": "eval:doc.product_image_fit == \"Cover\"",
+   "description": "Aspect ratio (width/height) of product cards. Only applied when fit is Cover. Examples: 1/1 (square), 3/4 (portrait), 4/3 (landscape).",
+   "fieldname": "product_image_aspect_ratio",
+   "fieldtype": "Data",
+   "label": "Product Card Aspect Ratio"
+  },
+  {
+   "description": "Control currency symbol display in the webshop. If empty, uses the global ERPNext setting. 'Yes' hides the symbol, 'No' shows it.",
+   "fieldname": "hide_currency_symbol_in_shop",
+   "fieldtype": "Select",
+   "label": "Hide Currency Symbol in Shop",
+   "options": "\nYes\nNo"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_price",
+   "fieldtype": "Check",
+   "label": "Show Price"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_stock_availability",
+   "fieldtype": "Check",
+   "label": "Show Stock Availability"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_variants",
+   "fieldtype": "Check",
+   "label": "Enable Variant Selection"
+  },
+  {
+   "fieldname": "column_break_13",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_contact_us_button",
+   "fieldtype": "Check",
+   "label": "Show Contact Us Button"
+  },
+  {
+   "default": "0",
+   "depends_on": "show_stock_availability",
+   "fieldname": "show_quantity_in_website",
+   "fieldtype": "Check",
+   "label": "Show Stock Quantity"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_apply_coupon_code_in_website",
+   "fieldtype": "Check",
+   "label": "Show Apply Coupon Code"
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_items_not_in_stock",
+   "fieldtype": "Check",
+   "label": "Allow items not in stock to be added to cart"
+  },
+  {
+   "fieldname": "section_break_18",
+   "fieldtype": "Section Break",
+   "label": "Shopping Cart"
+  },
+  {
+   "depends_on": "enabled",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Company",
+   "mandatory_depends_on": "eval: doc.enabled === 1",
+   "options": "Company",
+   "remember_last_selected_value": 1
+  },
+  {
+   "depends_on": "enabled",
+   "description": "Prices will not be shown if Price List is not set",
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "label": "Price List",
+   "mandatory_depends_on": "eval: doc.enabled === 1",
+   "options": "Price List"
+  },
+  {
+   "depends_on": "enabled",
+   "description": "Optional. The list a struck-through \"was\" price is compared against, e.g. an MRP. Leave empty to show discounts from Pricing Rules only.",
+   "fieldname": "compare_at_price_list",
+   "fieldtype": "Link",
+   "label": "Compare-at Price List",
+   "options": "Price List"
+  },
+  {
+   "fieldname": "column_break_21",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "enabled",
+   "fieldname": "default_customer_group",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Default Customer Group",
+   "mandatory_depends_on": "eval: doc.enabled === 1",
+   "options": "Customer Group"
+  },
+  {
+   "depends_on": "enabled",
+   "fieldname": "quotation_series",
+   "fieldtype": "Select",
+   "label": "Quotation Series",
+   "mandatory_depends_on": "eval: doc.enabled === 1"
+  },
+  {
+   "depends_on": "enabled",
+   "fieldname": "checkout_settings_section",
+   "fieldtype": "Section Break",
+   "label": "Checkout Settings"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_checkout",
+   "fieldtype": "Check",
+   "label": "Enable Checkout"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_checkout",
+   "description": "If enabled, customers will be redirected to a dedicated checkout page instead of showing address and terms in cart",
+   "fieldname": "enable_checkout_page",
+   "fieldtype": "Check",
+   "label": "Enable Checkout Page"
+  },
+  {
+   "default": "Orders",
+   "depends_on": "eval:doc.enable_checkout && !doc.enable_checkout_page",
+   "description": "After payment completion redirect user to selected page.",
+   "fieldname": "payment_success_url",
+   "fieldtype": "Select",
+   "label": "Payment Success Url",
+   "mandatory_depends_on": "enable_checkout",
+   "options": "\nOrders\nInvoices\nMy Account"
+  },
+  {
+   "depends_on": "eval:doc.enable_checkout",
+   "fieldname": "payment_gateway_account",
+   "fieldtype": "Link",
+   "label": "Payment Gateway Account",
+   "mandatory_depends_on": "enable_checkout",
+   "options": "Payment Gateway Account"
+  },
+  {
+   "depends_on": "eval:doc.enable_checkout_page",
+   "fieldname": "payment_methods_section",
+   "fieldtype": "Section Break",
+   "label": "Payment Methods"
+  },
+  {
+   "depends_on": "eval:doc.enable_checkout_page",
+   "description": "Path to the payment template. If left empty, the default template in webshop/templates/payments will be used. To use a template from another app, specify the path starting with 'apps/myapp/...' (e.g., apps/myapp/templates/payments/custom.html)",
+   "fieldname": "payment_methods",
+   "fieldtype": "Table",
+   "label": "Payment Methods",
+   "options": "Webshop Payment Method"
+  },
+  {
+   "fieldname": "column_break_27",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval: doc.enable_checkout == 0",
+   "fieldname": "save_quotations_as_draft",
+   "fieldtype": "Check",
+   "label": "Save Quotations as Draft"
+  },
+  {
+   "depends_on": "eval:doc.enable_checkout",
+   "description": "Default Terms and Conditions for all quotations generated from the webshop",
+   "fieldname": "quotation_terms",
+   "fieldtype": "Link",
+   "label": "Terms and Conditions for Quotations",
+   "options": "Terms and Conditions"
+  },
+  {
+   "depends_on": "eval:doc.enable_checkout",
+   "description": "General Terms and Conditions (GTC) to be displayed on the checkout page",
+   "fieldname": "checkout_cgv",
+   "fieldtype": "Link",
+   "label": "Terms and conditions for Checkout",
+   "options": "Terms and Conditions"
+  },
+  {
+   "depends_on": "enable_field_filters",
+   "fieldname": "shop_by_category_section",
+   "fieldtype": "Section Break",
+   "label": "Shop by Category"
+  },
+  {
+   "fieldname": "slideshow",
+   "fieldtype": "Link",
+   "label": "Slideshow",
+   "options": "Website Slideshow"
+  },
+  {
+   "fieldname": "category_order_section",
+   "fieldtype": "Section Break",
+   "label": "Category Display Order"
+  },
+  {
+   "fieldname": "category_order_html",
+   "fieldtype": "HTML",
+   "label": "Category Order"
+  },
+  {
+   "fieldname": "add_ons_section",
+   "fieldtype": "Section Break",
+   "label": "Core Features"
+  },
+  {
+   "default": "0",
+   "description": "Allow customers to purchase gift cards",
+   "fieldname": "enable_gift_cards",
+   "fieldtype": "Check",
+   "label": "Enable Gift Cards"
+  },
+  {
+   "depends_on": "enable_gift_cards",
+   "fieldname": "gift_card_template",
+   "fieldtype": "Link",
+   "label": "Model Gift Card",
+   "mandatory_depends_on": "enable_gift_cards",
+   "options": "Website Item"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_gift_cards",
+   "description": "Allow customers to enter a custom amount for gift cards",
+   "fieldname": "enable_custom_amount",
+   "fieldtype": "Check",
+   "label": "Enable Custom Amount"
+  },
+  {
+   "depends_on": "enable_gift_cards",
+   "description": "Define the available amounts for gift cards",
+   "fieldname": "gift_card_amounts",
+   "fieldtype": "Table",
+   "label": "Available Amounts",
+   "options": "Gift Card Amount"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_gift_cards",
+   "description": "If 0, no expiry date",
+   "fieldname": "number_of_valid_months",
+   "fieldtype": "Int",
+   "label": "Number of valid months",
+   "length": 2,
+   "mandatory_depends_on": "enable_gift_cards"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_wishlist",
+   "fieldtype": "Check",
+   "label": "Enable Wishlist"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_reviews",
+   "fieldtype": "Check",
+   "label": "Enable Reviews and Ratings"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.show_price",
+   "fieldname": "hide_price_for_guest",
+   "fieldtype": "Check",
+   "label": "Hide Price for Guest"
+  },
+  {
+   "fieldname": "column_break_9",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "guest_display_settings_section",
+   "fieldtype": "Section Break",
+   "label": "Guest Display Settings"
+  },
+  {
+   "description": "Link to redirect Guest on actions that need login such as add to cart, wishlist, etc. <b>E.g.: /login</b>",
+   "fieldname": "redirect_on_action",
+   "fieldtype": "Data",
+   "label": "Redirect on Action"
+  },
+  {
+   "fieldname": "column_break_22",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_23",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_recommendations",
+   "fieldtype": "Check",
+   "label": "Enable Recommendations"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_frequently_bought_together",
+   "fieldtype": "Check",
+   "label": "Enable Frequently Bought Together"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval: doc.enable_checkout == 0",
+   "fieldname": "show_price_in_quotation",
+   "fieldtype": "Check",
+   "label": "Show Price in Quotation"
+  },
+  {
+   "default": "0",
+   "fieldname": "login_required_to_view_products",
+   "fieldtype": "Check",
+   "label": "Login Required to View Products"
+  },
+  {
+   "depends_on": "enable_gift_cards",
+   "fieldname": "gift_card_notification",
+   "fieldtype": "Link",
+   "label": "Gift card notification",
+   "options": "Notification"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.enable_checkout && doc.enable_checkout_page",
+   "fieldname": "activate_b2b_checkout",
+   "fieldtype": "Check",
+   "label": "Activate B2B checkout"
+  },
+  {
+   "depends_on": "activate_b2b_checkout",
+   "fieldname": "b2b_customer_group",
+   "fieldtype": "Table MultiSelect",
+   "label": "B2B Customer Group",
+   "mandatory_depends_on": "activate_b2b_checkout",
+   "options": "B2B Customer Group"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_tag_filters",
+   "fieldtype": "Check",
+   "label": "Enable Tag Filters"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_price_filter",
+   "fieldtype": "Check",
+   "label": "Enable Price Filter"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_stock_filter",
+   "fieldtype": "Check",
+   "label": "Enable Stock Filter"
+  },
+  {
+   "default": "1",
+   "depends_on": "enable_stock_filter",
+   "fieldname": "stock_filter_default_checked",
+   "fieldtype": "Check",
+   "label": "Stock Filter Checked by Default"
+  },
+  {
+   "default": "0",
+   "depends_on": "enabled",
+   "fieldname": "allow_non_website_items_in_cart_quotation",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Allow Non Website Items in Cart Quotation"
+  },
+  {
+   "fieldname": "column_break_cysa",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "loyalty_program_section",
+   "fieldtype": "Section Break",
+   "label": "Loyalty Program"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_loyalty_points",
+   "fieldtype": "Check",
+   "label": "Show Loyalty Points on Shop"
+  },
+  {
+   "depends_on": "enable_loyalty_points",
+   "fieldname": "loyalty_program",
+   "fieldtype": "Link",
+   "label": "Loyalty Program",
+   "mandatory_depends_on": "enable_loyalty_points",
+   "options": "Loyalty Program"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_loyalty_points",
+   "fieldname": "show_loyalty_points_for_guests",
+   "fieldtype": "Check",
+   "label": "Show Loyalty Points for Guests"
+  },
+  {
+   "fieldname": "column_break_loyalty",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "{points} points = {amount}",
+   "depends_on": "enable_loyalty_points",
+   "fieldname": "loyalty_points_conversion_text",
+   "fieldtype": "Data",
+   "label": "Points Conversion Text"
+  },
+  {
+   "default": "Earn {points} points with this purchase",
+   "depends_on": "enable_loyalty_points",
+   "description": "Use {points} for points count and {value} for monetary value",
+   "fieldname": "loyalty_points_earned_text",
+   "fieldtype": "Data",
+   "label": "Points Earned Text"
+  },
+  {
+   "fieldname": "sitemap_section",
+   "fieldtype": "Section Break",
+   "label": "Sitemap Settings"
+  },
+  {
+   "fieldname": "sitemap_info",
+   "fieldtype": "HTML",
+   "options": "<p>The sitemap is automatically generated and cached for 6 hours. You can access it at:</p><ul><li><a href=\"/sitemap_index.xml\" target=\"_blank\">/sitemap_index.xml</a> - Main sitemap index</li><li><a href=\"/sitemap.xml\" target=\"_blank\">/sitemap.xml</a> - All content</li><li><a href=\"/sitemap_products.xml\" target=\"_blank\">/sitemap_products.xml</a> - Products only</li><li><a href=\"/sitemap_categories.xml\" target=\"_blank\">/sitemap_categories.xml</a> - Categories only</li><li><a href=\"/sitemap_brands.xml\" target=\"_blank\">/sitemap_brands.xml</a> - Brands only</li><li><a href=\"/sitemap_blog.xml\" target=\"_blank\">/sitemap_blog.xml</a> - Blog posts only</li><li><a href=\"/sitemap_pages.xml\" target=\"_blank\">/sitemap_pages.xml</a> - Pages only</li></ul>"
+  },
+  {
+   "fieldname": "column_break_sitemap",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sitemap_last_generated",
+   "fieldtype": "Datetime",
+   "label": "Last Generated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "regenerate_sitemap",
+   "fieldtype": "Button",
+   "label": "Regenerate Sitemap Now",
+   "options": "regenerate_sitemap"
+  },
+  {
+   "description": "IndexNow tells Bing, Yandex, Seznam, Naver and a few other engines which product pages changed, instead of waiting for their next visit. Google does not take part.",
+   "fieldname": "indexnow_section",
+   "fieldtype": "Section Break",
+   "label": "Search Engine Notifications"
+  },
+  {
+   "default": "0",
+   "description": "Every ten minutes, the pages of the products published, withdrawn or repriced since the last run are sent, for each site open to search engines.",
+   "fieldname": "enable_indexnow",
+   "fieldtype": "Check",
+   "label": "Notify Search Engines of Changes"
+  },
+  {
+   "fieldname": "column_break_indexnow",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "enable_indexnow",
+   "description": "Served at the root of every site, in a file named after it: the engines read it before trusting a notification.",
+   "fieldname": "indexnow_key",
+   "fieldtype": "Data",
+   "label": "IndexNow Key",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "maintenance_mode_section",
+   "fieldtype": "Section Break",
+   "label": "Maintenance Mode"
+  },
+  {
+   "default": "0",
+   "description": "Enable maintenance mode for the entire website",
+   "fieldname": "maintenance_website",
+   "fieldtype": "Check",
+   "label": "Maintenance Mode - Website"
+  },
+  {
+   "default": "0",
+   "description": "Enable maintenance mode for webshop features only (requires Website maintenance to be enabled)",
+   "fieldname": "maintenance_webshop",
+   "fieldtype": "Check",
+   "label": "Maintenance Mode - Webshop"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.maintenance_website || doc.maintenance_webshop",
+   "description": "Redirect directly to login page instead of showing maintenance page",
+   "fieldname": "redirect_to_login",
+   "fieldtype": "Check",
+   "label": "Redirect to Login"
+  },
+  {
+   "default": "We are currently performing maintenance. We'll be back soon!",
+   "depends_on": "eval:doc.maintenance_website || doc.maintenance_webshop",
+   "fieldname": "maintenance_message",
+   "fieldtype": "Small Text",
+   "label": "Maintenance Message"
+  },
+  {
+   "fieldname": "column_break_maintenance",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.maintenance_website || doc.maintenance_webshop",
+   "description": "Optional: When maintenance is expected to end",
+   "fieldname": "maintenance_end_time",
+   "fieldtype": "Datetime",
+   "label": "Expected End Time"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.maintenance_website || doc.maintenance_webshop",
+   "description": "Allow users with System Manager or Website Manager roles to access the site during maintenance",
+   "fieldname": "allow_system_users_during_maintenance",
+   "fieldtype": "Check",
+   "label": "Allow System Users During Maintenance"
+  },
+  {
+   "fieldname": "promise_section",
+   "fieldtype": "Section Break",
+   "label": "Shopping Promises",
+   "description": "Printed on every product page under the buy button. A Website Profile can override them for its site."
+  },
+  {
+   "fieldname": "free_shipping_from",
+   "fieldtype": "Currency",
+   "label": "Free Shipping From",
+   "description": "The order amount from which delivery is free. Empty: no such promise."
+  },
+  {
+   "fieldname": "delivery_delay",
+   "fieldtype": "Data",
+   "label": "Delivery Time",
+   "description": "As the customer reads it, e.g. 2-4 working days."
+  },
+  {
+   "fieldname": "promise_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "return_days",
+   "fieldtype": "Int",
+   "label": "Return Period (days)"
+  },
+  {
+   "fieldname": "promise_note",
+   "fieldtype": "Data",
+   "label": "Extra Promise",
+   "description": "One more line, e.g. pick-up in store within the hour."
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "trust_badges_section",
+   "fieldtype": "Section Break",
+   "label": "Trust Badges"
+  },
+  {
+   "description": "Shown in the product page buy box, under the Add to Cart button. Icon defaults to a check mark.",
+   "fieldname": "trust_items",
+   "fieldtype": "Table",
+   "label": "Trust Items",
+   "options": "Webshop Trust Item"
+  },
+  {
+   "description": "Multi-warehouse feature: expose several stock sources per product, with labels, lead times and supplier procurement.",
+   "fieldname": "multi_warehouse_section",
+   "fieldtype": "Section Break",
+   "label": "Multi-Warehouse Stock"
+  },
+  {
+   "default": "0",
+   "description": "Products can display and sell from several stock sources (below). Off: historical single-warehouse behaviour.",
+   "fieldname": "enable_multi_warehouse",
+   "fieldtype": "Check",
+   "label": "Enable Multi-Warehouse Stock"
+  },
+  {
+   "fieldname": "column_break_mw",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_multi_warehouse",
+   "description": "Order lines sourced from a supplier warehouse prepare a draft Purchase Order (stacked per supplier) or a Material Request on order submission.",
+   "fieldname": "enable_supplier_procurement",
+   "fieldtype": "Check",
+   "label": "Prepare Supplier Orders"
+  },
+  {
+   "default": "Purchase Order",
+   "depends_on": "enable_supplier_procurement",
+   "description": "Purchase Order: one draft per supplier, new webshop orders stack into it. Material Request: submitted requests, consolidate them into Purchase Orders with the native \"Get Items From\" button.",
+   "fieldname": "procurement_mode",
+   "fieldtype": "Select",
+   "label": "Procurement Mode",
+   "options": "Purchase Order\nMaterial Request"
+  },
+  {
+   "depends_on": "enable_multi_warehouse",
+   "fieldname": "warehouse_sources_section",
+   "fieldtype": "Section Break",
+   "label": "Warehouse Sources"
+  },
+  {
+   "description": "Order matters: first source that covers the requested quantity is preselected. The item's own Website Warehouse is always shown first.",
+   "fieldname": "warehouse_sources",
+   "fieldtype": "Table",
+   "label": "Warehouse Sources",
+   "options": "Webshop Warehouse Source"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_supplier_procurement",
+   "description": "Uses ERPNext stock reservation: when the Purchase Receipt is submitted, the goods are reserved for the customer order that triggered the purchase. Enabling this sets the two matching Stock Settings. Note: a Sales Order holding reserved stock cannot be picked through a Pick List — deliver it with a Delivery Note (or release the reservation).",
+   "fieldname": "reserve_stock_on_receipt",
+   "fieldtype": "Check",
+   "label": "Reserve Received Goods for the Customer Order"
+  },
+  {
+   "depends_on": "enable_multi_warehouse",
+   "description": "Public holidays skipped when counting business days for delivery estimates. Empty: Saturdays and Sundays only.",
+   "fieldname": "delivery_holiday_list",
+   "fieldtype": "Link",
+   "label": "Delivery Holiday List",
+   "options": "Holiday List"
+  },
+  {
+   "fieldname": "tab_reseller_catalogue",
+   "fieldtype": "Tab Break",
+   "label": "Reseller Catalogue"
+  },
+  {
+   "fieldname": "enable_reseller_catalogue",
+   "fieldtype": "Check",
+   "label": "Enable the Reseller Catalogue",
+   "default": "0",
+   "description": "Lets the customers of the groups below set up their brand (logo, colours, contact details, markup) and make catalogues and product sheets in their own name. Off, nothing is offered to anyone and nothing changes on this site."
+  },
+  {
+   "fieldname": "reseller_catalogue_groups",
+   "fieldtype": "Table MultiSelect",
+   "label": "Customer Groups Allowed",
+   "options": "Reseller Catalogue Group",
+   "depends_on": "eval:doc.enable_reseller_catalogue || doc.enable_partner_api",
+   "description": "A group covers its sub-groups. Leave empty and nobody is offered the catalogue or the integration."
+  },
+  {
+   "fieldname": "enable_partner_api",
+   "fieldtype": "Check",
+   "label": "Enable the Integration (API for resellers)",
+   "default": "0",
+   "description": "Lets the customers of the groups above ask for an API access on their Integration page, and, once your team has approved it, make a key that reads the catalogue at their price and places orders. Off, the Integration page is not offered and every key stops working at once; the catalogue is not affected."
+  },
+  {
+   "fieldname": "catalogue_credit_text",
+   "fieldtype": "Data",
+   "label": "Credit Line on Reseller Catalogues",
+   "depends_on": "enable_reseller_catalogue",
+   "description": "Printed on every catalogue a reseller makes, and the reseller cannot remove it. Leave empty for none: the catalogue is then entirely the reseller's own."
+  },
+  {
+   "fieldname": "catalogue_new_days",
+   "fieldtype": "Int",
+   "label": "Days a Product Is a New Arrival on Reseller Catalogues",
+   "default": "0",
+   "depends_on": "enable_reseller_catalogue",
+   "description": "A product published on the shop in the last days carries a New arrival tag on the catalogues the resellers make. 0, the default: no tag."
+  },
+  {
+   "default": "0",
+   "description": "Off by default: nothing is sent until you switch it on. Once a week, the questions visitors asked that the assistant could not answer, to the support email.",
+   "fieldname": "assistant_weekly_digest",
+   "fieldtype": "Check",
+   "label": "Mail the unanswered questions every week"
+  },
+  {
+   "depends_on": "enable_assistant",
+   "fieldname": "assistant_samples_section",
+   "fieldtype": "Section Break",
+   "label": "Improving the service"
+  },
+  {
+   "default": "0",
+   "description": "Off by default, and nothing is kept longer while it is off. When on, the full conversations are kept for the time set below instead of the retention of the Limits section, and anonymised pairs of question and answer from visitors who were not signed in are kept to improve the service. You read the history in Shop Assistant Conversation. Switch it on only once your privacy policy says so; the visitors are told by the sentence below.",
+   "fieldname": "assistant_collect_samples",
+   "fieldtype": "Check",
+   "label": "Keep the history and anonymised samples of conversations"
+  },
+  {
+   "depends_on": "assistant_collect_samples",
+   "description": "Shown to visitors under the message field. Empty: \"Conversations are kept, and anonymised excerpts may be used to improve the service.\"",
+   "fieldname": "assistant_consent_text",
+   "fieldtype": "Small Text",
+   "label": "Sentence shown to the visitor"
+  },
+  {
+   "depends_on": "assistant_collect_samples",
+   "description": "Empty: 365 days",
+   "fieldname": "assistant_sample_retention_days",
+   "fieldtype": "Int",
+   "label": "Keep samples (days)"
+  },
+  {
+   "depends_on": "assistant_collect_samples",
+   "description": "Empty: 730 days (two years). The conversations handed to the team are never purged.",
+   "fieldname": "assistant_history_days",
+   "fieldtype": "Int",
+   "label": "Keep conversations while the history is kept (days)"
+  },
+  {
+   "fieldname": "product_sheet_section",
+   "fieldtype": "Section Break",
+   "label": "Product Sheet"
+  },
+  {
+   "fieldname": "enable_product_sheet",
+   "fieldtype": "Check",
+   "label": "Offer the Product Sheet",
+   "default": "0",
+   "description": "Adds a button to each product page that gives the visitor a PDF sheet of the product: photographs, price, availability, the shop's promises, characteristics and a QR code to the page. It says what the page says. Off, the page is unchanged."
+  },
+  {
+   "fieldname": "reseller_catalogue_section",
+   "fieldtype": "Section Break",
+   "label": "Reseller Catalogue"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-24 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera Catalogue",
+ "name": "Webshop Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Desk User"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

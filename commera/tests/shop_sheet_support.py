@@ -10,13 +10,8 @@ from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.fields import install_fields
 
 SHEETS = (
-	"Website Item Video",
-	"Website Item Tabbed Section",
-	"Website Offer",
 	"Website Item Group",
-	"Recommended Items",
 	"Item Collection",
-	"Website Item",
 )
 CONDITION_FIELDS = (
 	("item_condition", "Select", "New\nRefurbished\nSecond-hand", "description"),

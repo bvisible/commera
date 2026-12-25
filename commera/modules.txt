@@ -4,8 +4,8 @@ Shop Themes
 Discounts
 Shipping
 Commera Payment Gateways
-# //// Neoffice — the Swiss gateways and the offline payments of the shop
+# //// Neoffice — the Swiss gateways and offline payments, the gift cards, the types of the Website Item
+Commera Catalogue
 Commera Swiss Payments
 Commera B2B
-# //// Neoffice — gift cards of the shop
 Commera Loyalty

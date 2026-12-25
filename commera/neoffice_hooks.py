@@ -269,6 +269,8 @@ doc_events = {
 		"on_trash": "commera.storefront_cache.bump_catalog",
 	},
 	"Item": {
+		# The form offers to put the item online, or to go and see it there
+		"onload": "commera.webshop_catalog.put_online.tell_the_form",
 		# Its Website Item takes its name, its group… once the webshop is gone
 		"on_update": "commera.webshop_catalog.item_sync.on_item_update",
 		# An item merged into another: its page and all that leads to it follow the product kept

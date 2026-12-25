@@ -30,7 +30,19 @@ from commera.tests.test_admin_product_media import DOT
 from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.item_fields import WRITTEN
 
-PASSING = ("modified", "modified_by", "creation", "owner", "name", "idx", "_comments", "_user_tags", "parent")
+# `published_in_website` is written by the webshop as long as it is installed, never by us.
+PASSING = (
+	"published_in_website",
+	"modified",
+	"modified_by",
+	"creation",
+	"owner",
+	"name",
+	"idx",
+	"_comments",
+	"_user_tags",
+	"parent",
+)
 PARCEL = {"weight_per_unit", "weight_uom", "length", "width", "height", "dimensions_uom"}
 # What each gesture may write on the Item; one that is not here writes nothing.
 MOVES = {
@@ -42,8 +54,6 @@ MOVES = {
 	"sheet barcodes": {"barcodes"},
 	"sheet lead_time_days": {"lead_time_days"},
 	"sheet condition": {"item_condition"},
-	"publish": {"published_in_website"},
-	"take offline": {"published_in_website"},
 	"restock": {"safety_stock"},
 	"parcel": PARCEL,
 	"archive": {"disabled"},

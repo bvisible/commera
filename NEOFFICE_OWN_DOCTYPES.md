@@ -10,6 +10,7 @@ without its doctype.
 
 | Doctype | Why the ERP has none |
 | --- | --- |
+| `B2B Customer Group` | From `webshop`, with its rows. Child table: the customer groups the shop treats as resellers, in its settings. ERPNext's `Customer Group` has no mark that says so. |
 | `Commera Cart Record` | A `Commera Cart` is used again after an order and a visitor's is deleted after 30 days: carts cannot be counted afterwards. One row a cart keeps the day it began, its amount and the quotation it became. The ERP only knows a cart once it is a `Quotation`. |
 | `Commera Catalogue Access` | The exception of one customer: catalogues given to them alone, or cut, with who decided and when. The rule itself is on the `Customer Group`; the ERP holds nothing per customer. |
 | `Commera Catalogue Choice` | Child table of a reseller's catalogue or feed: a product, a category or a brand, taken in or left out. No table of the ERP mixes the three with an exclusion. |
@@ -30,16 +31,30 @@ without its doctype.
 | `Commera Reseller Feed` | A product feed at a secret address, of which only the hash is kept, at a reseller's own prices. The ERP publishes no feed for one customer. |
 | `Commera Reseller Markup` | Child table: a reseller's margin on a product, a category or a brand. `Pricing Rule` sets what we charge; this is what the reseller charges their own customers, and it never enters our books. |
 | `Commera Reseller Profile` | A reseller's brand (name, logo, colours, contact) and margins, on their catalogues only. A `Customer` says who we sell to, and is not theirs to write. |
-| `Commera Return Request` | What a buyer asks to send back and what the store answered. It writes no stock, no credit note and no money; the return itself is the ERP's `Customer Return`, which only exists once the goods are counted. |
 | `Commera Return Request Item` | Child table: a delivered line, the quantity asked back and the reason. The lines of a return delivery note would book the stock before the store has said yes. |
+| `Commera Return Request` | What a buyer asks to send back and what the store answered. It writes no stock, no credit note and no money; the return itself is the ERP's `Customer Return`, which only exists once the goods are counted. |
 | `Commera Shop Link` | Child table: the shops a payment or delivery method is offered in. The theme's `Website Item Site` links to `Website Profile`, a doctype missing on a site without the theme, where Commera still installs: the name is text here. |
 | `Commera Shop Listing` | **To settle.** Child table of one field, the shops that sell a page. `Commera Shop Link` holds the same single field, under another name. |
 | `Commera Trust Item` | Child table: a promise shown under the buy button, an icon and a label. Neither Frappe nor ERPNext has one; the former shop's goes with `webshop`. |
+| `Gift Card Amount` | From `webshop`, with its rows. Child table: the amounts a gift card was sold for in the former shop, read once by the takeover. |
 | `On Account Payment Settings` | Upstream asks each payment method for a settings doctype of its own (`payment_connectors`). It says who may pay on an invoice; the terms stay the ERP's `Payment Terms Template`. |
 | `Pay at Pickup Payment Settings` | Upstream asks each payment method for a settings doctype of its own (`payment_connectors`). One switch: an order collected in store may be paid there. |
 | `PayPal Gateway Settings` | Upstream asks each payment method for a settings doctype of its own (`payment_connectors`). The `PayPal Settings` of the payments app hold the user, password and signature of PayPal's former API; ours is Orders v2, with a client id, a secret and a webhook. |
 | `Payrexx Gateway Settings` | Upstream asks each payment method for a settings doctype of its own (`payment_connectors`). One switch: the credentials stay in the payments app. |
+| `Recommended Items` | From `webshop`, with its rows. Child table: the products a merchant shows beside another. ERPNext's `Item Alternative` says what replaces an item, not what goes with it. |
+| `Reseller Catalogue Group` | From `webshop`, with its rows. Child table: the categories a reseller's catalogue may hold, in the settings of the former shop. |
+| `Store Closure` | From `webshop`, with its rows. Child table: the days a store is closed, as its visitors read them. ERPNext's `Holiday List` is the staff's calendar. |
+| `Store Opening Hours` | From `webshop`, with its rows. Child table: a store's hours, day by day, as its visitors and Google read them. The ERP keeps none. |
 | `Swiss Post Shipping Settings` | Upstream asks each carrier for a settings doctype of its own. It names the accounts the shop uses, the size of its labels and the prices of a merchant's contract; the accounts themselves stay in `SwissPost Barcode Settings` and `SwissPost Webstamp Settings`. |
 | `Transfer Before Shipping Payment Settings` | Upstream asks each payment method for a settings doctype of its own (`payment_connectors`). It says who may pay by transfer and what they read; the terms and the mode stay the ERP's. |
 | `Twint Gateway Settings` | Upstream asks each payment method for a settings doctype of its own (`payment_connectors`). One switch: the credentials stay in the payments app. |
 | `Wallee Gateway Settings` | Upstream asks each payment method for a settings doctype of its own (`payment_connectors`). One switch: the credentials stay in the payments app. |
+| `Webshop Payment Method` | From `webshop`, with its rows. Child table: the ways to pay the former shop offered, and to whom, read by the takeover. |
+| `Webshop Settings` | From `webshop`, with its values: the stock sources of the shop, its suppliers' orders, and the choices of the former shop the takeover reads. The type keeps its name, because the ERP and the theme read it. |
+| `Webshop Trust Item` | From `webshop`, with its rows. Child table: the promises of the former shop, read by the takeover, which writes them as `Commera Trust Item`. |
+| `Webshop Warehouse Source` | From `webshop`, with its rows. Child table: a warehouse the shop sells from, with its label, its lead time and its supplier. ERPNext's `Warehouse` says nothing of a delay or of who sees it. |
+| `Website Item Tabbed Section` | From `webshop`, with its rows. Child table: the tabs of a product's page, a title and a text. |
+| `Website Item Video` | From `webshop`, with its rows. Child table: a product's videos. The `Item` has no table for them. |
+| `Website Item Warehouse Source` | From `webshop`, with its rows. Child table: the warehouses one product is sold from, when they are not the shop's. |
+| `Website Item` | From `webshop`, with its table and its rows: what the shop says of an item, so that the `Item` of the ERP holds nothing of the shop. ERPNext gave the type to `webshop` in its version 14. |
+| `Website Offer` | From `webshop`, with its rows. Child table: an offer told on a product's page. ERPNext's `Pricing Rule` changes a price; this only says something. |

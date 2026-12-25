@@ -41,5 +41,4 @@ WRITTEN = {
 	"width": "read by the Shipping Rules",
 	"height": "read by the Shipping Rules",
 	"dimensions_uom": "read by the Shipping Rules",
-	"published_in_website": "the ERP's one trace of the shop: the item is online",
 }

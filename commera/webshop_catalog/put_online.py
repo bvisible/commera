@@ -243,6 +243,12 @@ def make_product(product: str) -> None:
 	importer.add_to_item_group_collections(created)
 
 
+def tell_the_form(doc, method=None) -> None:
+	"""Item onload: whether the shop sells it, read on its Website Item. The Item itself holds nothing of the shop."""
+	online = {"item_code": doc.name, "published": 1}
+	doc.set_onload("is_online", bool(frappe.db.exists("Website Item", online)))
+
+
 def get_shop_place(item_code: str) -> dict:
 	"""Where the item is in the shop: its Website Item, and its product's screen for who may open it."""
 	from commera.roles import is_commera_admin

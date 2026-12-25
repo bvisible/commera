@@ -349,8 +349,8 @@ class TestAUsedUnitSoldLeavesTheShop(PromiseCase):
 	"""A8: the webshop marks a used unit sold without saving the Website Item."""
 
 	def test_its_product_follows_the_flag(self):
-		if not frappe.db.exists("DocType", "Website Item"):
-			self.skipTest("used units are the webshop's")
+		if "webshop" not in frappe.get_installed_apps():
+			self.skipTest("the webshop marks its used units")
 		if not frappe.get_meta("Website Item").has_field("item_condition"):
 			self.skipTest("this webshop keeps no used units")
 		from webshop.webshop.utils import used_items

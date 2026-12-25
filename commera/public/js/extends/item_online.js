@@ -15,7 +15,7 @@ frappe.ui.form.on('Item', {
 			else frappe.msgprint(__('Website Item not found'));
 		};
 
-		if (frm.doc.published_in_website) {
+		if (frm.doc.__onload?.is_online) {
 			frm.add_custom_button(__('View Website Item'), async () => {
 				open_in_shop(
 					await frappe.xcall('commera.api.admin.put_online.get_shop_place', { item_code: frm.doc.name }),

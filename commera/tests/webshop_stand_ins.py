@@ -1,11 +1,10 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The webshop's doctypes as minimal stand-ins, for a bench without the webshop app. A doctype that exists
-is left alone (a real webshop), and only the stand-ins made here are dropped again."""
+"""The types that leave with the webshop, as minimal stand-ins, for a bench without the app. One that exists is left alone
+(a real webshop), and only the stand-ins made here are dropped again. Those of the shop itself are Commera's own."""
 
 import frappe
 
 from commera import guest_gates
-from commera.roles import add_commera_roles
 
 MODULE = "Commera Ecommerce"
 AUTONAMES = {
@@ -21,25 +20,7 @@ NAMING_RULES = {
 
 # name -> (is_child, is_single, fields). Children come before their parents.
 STAND_INS = {
-	"Website Item Video": (
-		True,
-		False,
-		[
-			("source", "Select", "YouTube\nVimeo\nHosted file"),
-			("url", "Data", None),
-			("file", "Attach", None),
-			("title", "Data", None),
-			("poster", "Attach Image", None),
-		],
-	),
-	"Website Item Tabbed Section": (True, False, [("label", "Data", None), ("content", "Text Editor", None)]),
-	"Website Offer": (
-		True,
-		False,
-		[("offer_title", "Data", None), ("offer_subtitle", "Data", None), ("offer_details", "Text", None)],
-	),
 	"Website Item Group": (True, False, [("item_group", "Link", "Item Group")]),
-	"Recommended Items": (True, False, [("website_item", "Data", None)]),
 	"Cross Sell Offer": (
 		False,
 		False,
@@ -57,7 +38,6 @@ STAND_INS = {
 			("valid_upto", "Date", None),
 		],
 	),
-	"Webshop Trust Item": (True, False, [("label", "Data", None), ("icon", "Data", None)]),
 	"Wishlist Item": (True, False, [("item_code", "Link", "Item")]),
 	"Wishlist": (False, False, [("user", "Link", "User"), ("items", "Table", "Wishlist Item")]),
 	"Item Review": (
@@ -74,62 +54,6 @@ STAND_INS = {
 	),
 	# neoffice_theme's doctype: the shop's own collections (a season, a range).
 	"Item Collection": (False, False, [("collection_name", "Data", None)]),
-	"Website Item": (
-		False,
-		False,
-		[
-			("web_item_name", "Data", None),
-			("item_name", "Data", None),
-			("route", "Data", None),
-			("published", "Check", None),
-			("sold", "Check", None),
-			("item_code", "Link", "Item"),
-			("variant_of", "Link", "Item"),
-			("item_group", "Link", "Item Group"),
-			("brand", "Link", "Brand"),
-			("website_warehouse", "Link", "Warehouse"),
-			("description", "Text Editor", None),
-			("short_description", "Small Text", None),
-			("web_long_description", "Text Editor", None),
-			("website_content", "Text Editor", None),
-			("website_image", "Attach Image", None),
-			("thumbnail", "Data", None),
-			("website_image_alt", "Data", None),
-			("image_focus", "Data", None),
-			("neo_collection", "Link", "Item Collection"),
-			("slideshow", "Link", "Website Slideshow"),
-			("neoffice_video_url", "Data", None),
-			("item_condition", "Data", None),
-			("condition_grade", "Data", None),
-			("is_gift_card", "Check", None),
-			("exclude_from_google_shopping", "Check", None),
-			("ranking", "Int", None),
-			("seo_title", "Data", None),
-			("seo_description", "Small Text", None),
-			("show_tabbed_section", "Check", None),
-			("on_backorder", "Check", None),
-			("videos", "Table", "Website Item Video"),
-			("tabs", "Table", "Website Item Tabbed Section"),
-			("offers", "Table", "Website Offer"),
-			("website_specifications", "Table", "Item Website Specification"),
-			("website_item_groups", "Table", "Website Item Group"),
-			("recommended_items", "Table", "Recommended Items"),
-		],
-	),
-	# The amounts a gift card is sold for: a child table of the settings, as in the real webshop.
-	"Gift Card Amount": (True, False, [("amount", "Currency", None)]),
-	"Webshop Payment Method": (
-		True,
-		False,
-		[
-			("payment_gateway_account", "Link", "Payment Gateway Account"),
-			("only_customer_group", "Link", "Customer Group"),
-			("settlement", "Select", "Online\nTransfer before shipping\nOn account"),
-			("payment_terms_template", "Link", "Payment Terms Template"),
-			("mode_of_payment", "Link", "Mode of Payment"),
-			("restrict_payment_methods", "Data", None),
-		],
-	),
 	# The ways to pay the old shop knew: its gateways, the Stripe account and the pay-on-invoice settings.
 	"Payment Gateway": (
 		False,
@@ -167,82 +91,8 @@ STAND_INS = {
 			("min_age", "Int", None),
 		],
 	),
-	"Webshop Settings": (
-		False,
-		True,
-		[
-			("company", "Link", "Company"),
-			("price_list", "Link", "Price List"),
-			("compare_at_price_list", "Link", "Price List"),
-			("default_warehouse", "Link", "Warehouse"),
-			("enabled", "Check", None),
-			("show_price", "Check", None),
-			("hide_price_for_guest", "Check", None),
-			("login_required_to_view_products", "Check", None),
-			("maintenance_webshop", "Check", None),
-			("maintenance_website", "Check", None),
-			("maintenance_message", "Small Text", None),
-			("maintenance_end_time", "Datetime", None),
-			("redirect_to_login", "Check", None),
-			("allow_system_users_during_maintenance", "Check", None),
-			("enable_checkout", "Check", None),
-			("allow_items_not_in_stock", "Check", None),
-			("search_supplier_references", "Check", None),
-			("trust_items", "Table", "Webshop Trust Item"),
-			("free_shipping_from", "Currency", None),
-			("delivery_delay", "Data", None),
-			("return_days", "Int", None),
-			("promise_note", "Small Text", None),
-			("slideshow", "Link", "Website Slideshow"),
-			("product_image_fit", "Data", None),
-			("product_image_aspect_ratio", "Data", None),
-			("enable_reviews", "Check", None),
-			("enable_wishlist", "Check", None),
-			("enable_infinite_scroll", "Check", None),
-			("enable_stock_filter", "Check", None),
-			("stock_filter_default_checked", "Check", None),
-			("products_per_page", "Int", None),
-			("enable_custom_amount", "Check", None),
-			("enable_loyalty_points", "Check", None),
-			("loyalty_program", "Link", "Loyalty Program"),
-			("show_loyalty_points_for_guests", "Check", None),
-			("number_of_valid_months", "Int", None),
-			("gift_card_notification", "Link", "Notification"),
-			("gift_card_amounts", "Table", "Gift Card Amount"),
-			("enable_google_feed", "Check", None),
-			("google_feed_token", "Data", None),
-			("google_feed_include_second_hand", "Check", None),
-			("payment_methods", "Table", "Webshop Payment Method"),
-			# //// Neoffice — what the migration reads of the old shop's rules (migration.get_shop_rules)
-			("enable_guest_cart", "Check", None),
-			("guest_customer", "Data", None),
-			("default_customer_group", "Link", "Customer Group"),
-			("hide_currency_symbol_in_shop", "Select", "\nYes\nNo"),
-			(
-				"default_product_sort",
-				"Select",
-				"\nrelevance\nprice_low_to_high\nprice_high_to_low\nnew_arrivals\nrating",
-			),
-			("enable_field_filters", "Check", None),
-			("enable_attribute_filters", "Check", None),
-			("enable_tag_filters", "Check", None),
-			("enable_price_filter", "Check", None),
-			("filters_in_drawer", "Check", None),
-			("procurement_mode", "Select", "Purchase Order\nMaterial Request"),
-			("delivery_holiday_list", "Link", "Holiday List"),
-		],
-	),
 }
-# The old shop's switches that start ON: a stand-in that left them empty would read as a merchant who switched them off.
-STAND_IN_DEFAULTS = {
-	("Website Item", "published"),
-	("Webshop Settings", "show_price"),
-	("Webshop Settings", "enable_field_filters"),
-	("Webshop Settings", "enable_attribute_filters"),
-	("Webshop Settings", "enable_tag_filters"),
-	("Webshop Settings", "enable_price_filter"),
-	("Webshop Settings", "enable_stock_filter"),
-}
+THEME_FIELDS = {"neo_collection": ("Link", "Item Collection"), "neoffice_video_url": ("Data", None)}
 
 
 def ensure(names=None) -> list[str]:
@@ -271,7 +121,6 @@ def ensure(names=None) -> list[str]:
 						"label": fieldname.replace("_", " ").title(),
 					}
 					| ({"options": options} if options else {})
-					| ({"default": "1"} if (name, fieldname) in STAND_IN_DEFAULTS else {})
 					for fieldname, fieldtype, options in fields
 				],
 				"permissions": [{"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1}],
@@ -279,16 +128,28 @@ def ensure(names=None) -> list[str]:
 		)
 		doc.insert(ignore_permissions=True)
 		created.append(name)
-	if "Website Item" in created:
-		# The right the shop's admin has on every Website Item is given where the type is.
-		add_commera_roles()
+	created += ensure_theme_fields()
 	forget_what_was_read()
 	return created
+
+
+def ensure_theme_fields() -> list[str]:
+	"""What neoffice_theme puts on the Website Item, on a bench without the theme."""
+	meta, made = frappe.get_meta("Website Item"), []
+	for fieldname, (fieldtype, options) in THEME_FIELDS.items():
+		if meta.has_field(fieldname) or (options and not frappe.db.exists("DocType", options)):
+			continue
+		field = {"dt": "Website Item", "fieldname": fieldname, "fieldtype": fieldtype, "options": options}
+		field["label"] = fieldname.replace("_", " ").title()
+		made.append(frappe.get_doc({"doctype": "Custom Field", **field}).insert(ignore_permissions=True).name)
+	return made
 
 
 def drop(created: list[str]):
 	"""Remove what `ensure` made, parents before children."""
 	frappe.db.rollback()
+	for name in frappe.get_all("Custom Field", {"name": ("in", created or [""])}, pluck="name"):
+		frappe.delete_doc("Custom Field", name, force=True, ignore_permissions=True)
 	for name in reversed(list(STAND_INS)):
 		if name in created and frappe.db.exists("DocType", name):
 			frappe.delete_doc("DocType", name, force=True, ignore_permissions=True)

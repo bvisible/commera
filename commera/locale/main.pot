@@ -47662,6 +47662,1500 @@ msgstr ""
 
 #: commera/guest_gates.py
 msgid "Your order was not placed."
+
+msgid "Website Item"
+msgstr ""
+
+msgid "Show a slideshow at the top of the page"
+msgstr ""
+
+msgid ""
+"Played from the gallery: a YouTube or Vimeo address, or a file the shop "
+"hosts. The catalogue tile shows a play badge."
+msgstr ""
+
+msgid "Naming Series"
+msgstr ""
+
+msgid "Website Item Name"
+msgstr ""
+
+msgid "Website display name"
+msgstr ""
+
+msgid "Has Variants"
+msgstr ""
+
+msgid "Variant Of"
+msgstr ""
+
+msgid "Keeps this product out of the Google Merchant Center feed."
+msgstr ""
+
+msgid "Is Gift Card"
+msgstr ""
+
+msgid ""
+"Automatically set when this item is selected as gift card template in "
+"Webshop Settings"
+msgstr ""
+
+msgid "Stock UOM"
+msgstr ""
+
+msgid "Like New"
+msgstr ""
+
+msgid "Very Good"
+msgstr ""
+
+msgid "Good"
+msgstr ""
+
+msgid "Fair"
+msgstr ""
+
+msgid "Item Description"
+msgstr ""
+
+msgid "Display Images"
+msgstr ""
+
+msgid "Website Image"
+msgstr ""
+
+msgid "Item Image (if not slideshow)"
+msgstr ""
+
+msgid "Image Description"
+msgstr ""
+
+msgid "Image Alternative Text"
+msgstr ""
+
+msgid "Picture descriptions written with AI assistance"
+msgstr ""
+
+msgid ""
+"Set when Nora's proposals filled the pictures' descriptions: the merchant"
+" read and kept each one."
+msgstr ""
+
+msgid ""
+"Where the image anchors when 'Product Image Fit' is set to Cover in "
+"Webshop Settings. Pick the area that must stay visible when the image is "
+"cropped."
+msgstr ""
+
+msgid "Top"
+msgstr ""
+
+msgid "Top Left"
+msgstr ""
+
+msgid "Has Video"
+msgstr ""
+
+msgid "Stock Information"
+msgstr ""
+
+msgid "Website Warehouse"
+msgstr ""
+
+msgid "Show Stock availability based on this warehouse."
+msgstr ""
+
+msgid "On Backorder"
+msgstr ""
+
+msgid "Indicate that Item is available on backorder and not usually pre-stocked"
+msgstr ""
+
+msgid "Warehouse Sources Mode"
+msgstr ""
+
+msgid ""
+"Multi-warehouse: Auto follows Webshop Settings (auto-enabled sources with"
+" stock), Custom lists sources below, Off keeps this item single-"
+"warehouse."
+msgstr ""
+
+msgid "Additional Warehouse Sources"
+msgstr ""
+
+msgid "Display Information"
+msgstr ""
+
+msgid "Short Website Description"
+msgstr ""
+
+msgid "Short Description for List View"
+msgstr ""
+
+msgid "Website Description"
+msgstr ""
+
+msgid "Description written with AI assistance"
+msgstr ""
+
+msgid ""
+"Set when Nora's proposal filled the description: Google Shopping is told "
+"so (structured_description, trained_algorithmic_media)."
+msgstr ""
+
+msgid "Website Specifications"
+msgstr ""
+
+msgid "Copy From Item Group"
+msgstr ""
+
+msgid "Display Additional Information"
+msgstr ""
+
+msgid "Add Section with Tabs"
+msgstr ""
+
+msgid "Tabs"
+msgstr ""
+
+msgid "Recommended/Similar Items"
+msgstr ""
+
+msgid "Offers to Display"
+msgstr ""
+
+msgid "Search and SEO"
+msgstr ""
+
+msgid "SEO score"
+msgstr ""
+
+msgid "Items with higher ranking will be shown higher"
+msgstr ""
+
+msgid "Set Meta Tags"
+msgstr ""
+
+msgid ""
+"About 60 characters show in Google's results. Empty: the product's name "
+"and brand."
+msgstr ""
+
+msgid ""
+"About 160 characters show in Google's results. Empty: the start of the "
+"product's description."
+msgstr ""
+
+msgid "Written with AI assistance"
+msgstr ""
+
+msgid ""
+"Set when a proposal from Nora filled these fields: the merchant decides, "
+"the document remembers."
+msgstr ""
+
+msgid "Written with AI assistance on"
+msgstr ""
+
+msgid "Google preview"
+msgstr ""
+
+msgid "No barcode exists for this product"
+msgstr ""
+
+msgid ""
+"Own manufacture, made to measure, one of a kind: no barcode exists for "
+"it. Google asks no GTIN of such a product, and the SEO score does not "
+"count it."
+msgstr ""
+
+msgid "SEO score checked on"
+msgstr ""
+
+msgid "SEO score details"
+msgstr ""
+
+msgid "SEO criteria missing"
+msgstr ""
+
+msgid "Google Shopping status"
+msgstr ""
+
+msgid "Website Item Groups"
+msgstr ""
+
+msgid "List this Item in multiple groups on the website."
+msgstr ""
+
+msgid "Advanced Display Content"
+msgstr ""
+
+msgid "Website Content"
+msgstr ""
+
+msgid ""
+"You can use any valid Bootstrap 4 markup in this field. It will be shown "
+"on your Item Page."
+msgstr ""
+
+msgid "Website Item Warehouse Source"
+msgstr ""
+
+msgid "Must be listed as a Warehouse Source in Webshop Settings."
+msgstr ""
+
+msgid "Website Item Tabbed Section"
+msgstr ""
+
+msgid "Website Item Video"
+msgstr ""
+
+msgid "Hosted file"
+msgstr ""
+
+msgid ""
+"The page's address as copied from the browser (watch, youtu.be, shorts, "
+"vimeo.com/...)"
+msgstr ""
+
+msgid ""
+"An MP4 (H.264) or WebM file attached to this site; keep it short, it is "
+"served by the shop itself"
+msgstr ""
+
+msgid "Poster Image"
+msgstr ""
+
+msgid ""
+"Shown in the gallery before the video plays. Empty: YouTube's own "
+"thumbnail, the first frame of a hosted file"
+msgstr ""
+
+msgid "More Information"
+msgstr ""
+
+msgid "Website Item Image"
+msgstr ""
+
+msgid "Website Item Thumbnail"
+msgstr ""
+
+msgid "Website Offer"
+msgstr ""
+
+msgid "Offer Title"
+msgstr ""
+
+msgid "Offer Subtitle"
+msgstr ""
+
+msgid "Offer Details"
+msgstr ""
+
+msgid "Webshop Settings"
+msgstr ""
+
+msgid "Filters & Categories"
+msgstr ""
+
+msgid "Cart & Checkout"
+msgstr ""
+
+msgid "Where the store is"
+msgstr ""
+
+msgid "As it should read on the opening-hours page and in the assistant's answers"
+msgstr ""
+
+msgid "Opening Hours"
+msgstr ""
+
+msgid ""
+"One row per opening period: a day with a lunch break has two rows. Shown "
+"on /store-hours, in the opening-hours block, and told by the assistant."
+msgstr ""
+
+msgid "Exceptional Closures"
+msgstr ""
+
+msgid ""
+"Holidays, inventory, a move: the day counts as closed whatever the weekly"
+" hours say"
+msgstr ""
+
+msgid "Note under the hours"
+msgstr ""
+
+msgid "For example: closed on public holidays"
+msgstr ""
+
+msgid "Public Holidays"
+msgstr ""
+
+msgid ""
+"Closes the shop automatically on the public holidays where it stands. "
+"Fetched from openholidaysapi.org and kept in a Holiday List."
+msgstr ""
+
+msgid "Two-letter country code, CH for Switzerland."
+msgstr ""
+
+msgid "Canton / Region"
+msgstr ""
+
+msgid ""
+"Cantonal holidays differ: Valais closes on Saint Joseph's day, Geneva "
+"does not. Leave empty to keep only the nationwide ones."
+msgstr ""
+
+msgid ""
+"Where the fetched holidays are stored. Edit it on the desk to add or "
+"remove a day."
+msgstr ""
+
+msgid "Shop Assistant"
+msgstr ""
+
+msgid "Enable the shop assistant"
+msgstr ""
+
+msgid ""
+"A chat bubble on every page of the shop: products at their selling price,"
+" opening hours, and the signed-in customer's orders, invoices and "
+"quotations"
+msgstr ""
+
+msgid "Assistant name"
+msgstr ""
+
+msgid "Welcome message"
+msgstr ""
+
+msgid "Empty: a default greeting, with the customer's first name when signed in"
+msgstr ""
+
+msgid "Unavailable message"
+msgstr ""
+
+msgid ""
+"Shown when the assistant cannot answer: model unreachable, daily limit or"
+" monthly cap reached. The store's opening status and a form to leave a "
+"message to the team follow it. Empty: a default sentence."
+msgstr ""
+
+msgid "Bubble colour"
+msgstr ""
+
+msgid "Empty: the theme's primary colour"
+msgstr ""
+
+msgid "What the assistant should know"
+msgstr ""
+
+msgid "Knowledge"
+msgstr ""
+
+msgid ""
+"Delivery, returns, payment, warranty, anything the assistant must be able"
+" to answer. Plain text; it is read by the model, not shown as is."
+msgstr ""
+
+msgid "Language model"
+msgstr ""
+
+msgid "API base URL"
+msgstr ""
+
+msgid ""
+"OpenAI-compatible endpoint, e.g. https://host/v1. Empty: Nora's model of "
+"this instance."
+msgstr ""
+
+msgid "API key"
+msgstr ""
+
+msgid "Empty: the default model of the endpoint"
+msgstr ""
+
+msgid "Priority of the visitors' requests"
+msgstr ""
+
+msgid ""
+"Empty or 0: not sent. For a model shared with the team's own use that "
+"serves requests by priority (vLLM): the higher the number, the later the "
+"visitors are served. An endpoint without that scheduling refuses the "
+"field."
+msgstr ""
+
+msgid "Limits and usage"
+msgstr ""
+
+msgid "Messages per day, visitor"
+msgstr ""
+
+msgid "Messages per day, signed-in customer"
+msgstr ""
+
+msgid "Answers at the same moment"
+msgstr ""
+
+msgid ""
+"Answers the assistant gives at the same moment, whoever asks. Each one "
+"holds one of the shop's web workers while the model answers. Empty: what "
+"the web workers can spare, keeping more than half of them for the shop (1"
+" on a bench with 3 workers)."
+msgstr ""
+
+msgid "Keep conversations (days)"
+msgstr ""
+
+msgid "Older closed conversations are deleted by the nightly job"
+msgstr ""
+
+msgid "Monthly token cap"
+msgstr ""
+
+msgid ""
+"Empty: 3,000,000 tokens a month. Beyond it the assistant asks the visitor"
+" to write to the team."
+msgstr ""
+
+msgid "Price per 1,000 tokens"
+msgstr ""
+
+msgid "For the estimated cost on the usage report; what the service is billed at"
+msgstr ""
+
+msgid "Handing over to the team"
+msgstr ""
+
+msgid "Raven channel"
+msgstr ""
+
+msgid ""
+"Channel name or id that receives the requests; empty when Raven is not "
+"used"
+msgstr ""
+
+msgid "Support email"
+msgstr ""
+
+msgid "Empty: the website's email"
+msgstr ""
+
+msgid "Helpdesk team"
+msgstr ""
+
+msgid "HD Team that gets the tickets; needs the Helpdesk app"
+msgstr ""
+
+msgid "Abandoned Carts"
+msgstr ""
+
+msgid "Remind customers of an abandoned cart"
+msgstr ""
+
+msgid "Signed-in customers only: a guest cart has no address to write to"
+msgstr ""
+
+msgid "Reminders (hours after the last change)"
+msgstr ""
+
+msgid "One email per delay, comma separated"
+msgstr ""
+
+msgid "Offer a coupon from email number"
+msgstr ""
+
+msgid ""
+"Empty: no coupon, ever. The literature says not before the second email; "
+"your call."
+msgstr ""
+
+msgid "Coupon discount (%)"
+msgstr ""
+
+msgid "Coupon valid for (days)"
+msgstr ""
+
+msgid "Purchase Follow-ups"
+msgstr ""
+
+msgid "Send follow-up emails after a purchase"
+msgstr ""
+
+msgid "Nothing is enrolled and nothing goes out while this is off"
+msgstr ""
+
+msgid "Who receives them"
+msgstr ""
+
+msgid ""
+"All customers: orders and invoices from the counter or the desk enrol "
+"too, when the follow-up itself allows it"
+msgstr ""
+
+msgid "Webshop customers only"
+msgstr ""
+
+msgid "All customers"
+msgstr ""
+
+msgid "So far"
+msgstr ""
+
+msgid "Product Identifiers"
+msgstr ""
+
+msgid ""
+"The EAN (GTIN) and the manufacturer's reference are always sent to Google"
+" Shopping and declared in the product page's structured data: Google "
+"needs them to recognise the product."
+msgstr ""
+
+msgid "Show the EAN and the Manufacturer's Reference on the Product Page"
+msgstr ""
+
+msgid ""
+"In the product page's characteristics. A search for a code only finds a "
+"page whose text says it; switch it off if you would rather not make price"
+" comparison easy."
+msgstr ""
+
+msgid "Find a Product by its Supplier's Reference"
+msgstr ""
+
+msgid ""
+"A customer who types a supplier's reference whole, in the site's search "
+"or in the quick order, finds the product. The reference is never shown, "
+"nor sent to Google."
+msgstr ""
+
+msgid "Product Feed"
+msgstr ""
+
+msgid ""
+"Each site's product feed for Google Merchant Center, written every night "
+"and served at /feeds/google.xml?token=… on the site's domain. A site that"
+" hides its prices from visitors, or serves business accounts only, has "
+"none."
+msgstr ""
+
+msgid "Part of the feed's address: whoever does not know it gets nothing."
+msgstr ""
+
+msgid "Variant Attributes"
+msgstr ""
+
+msgid ""
+"One per line, \"attribute = color\": color, size, material, pattern, "
+"gender or age_group. The common names (Couleur, Taille, Farbe, Size…) are"
+" recognised without it."
+msgstr ""
+
+msgid "Last Feed"
+msgstr ""
+
+msgid "Written On"
+msgstr ""
+
+msgid "Report"
+msgstr ""
+
+msgid "Gift Cards"
+msgstr ""
+
+msgid "Products per Page"
+msgstr ""
+
+msgid "Default View Type"
+msgstr ""
+
+msgid "Choose the default display type for products"
+msgstr ""
+
+msgid "Default Product Sort Order"
+msgstr ""
+
+msgid "Choose the default sort order for products"
+msgstr ""
+
+msgid "relevance"
+msgstr ""
+
+msgid "price_low_to_high"
+msgstr ""
+
+msgid "price_high_to_low"
+msgstr ""
+
+msgid "new_arrivals"
+msgstr ""
+
+msgid "rating"
+msgstr ""
+
+msgid "Enable Infinite Scroll"
+msgstr ""
+
+msgid ""
+"Replace pagination with infinite scroll - automatically load more "
+"products when scrolling"
+msgstr ""
+
+msgid "Filter Options"
+msgstr ""
+
+msgid "Hide Variants"
+msgstr ""
+
+msgid "Enable Field Filters (Categories)"
+msgstr ""
+
+msgid ""
+"The field filters will also work as categories in the <b>Shop by "
+"Category</b> page."
+msgstr ""
+
+msgid "Enable Attribute Filters"
+msgstr ""
+
+msgid "Website Item Fields"
+msgstr ""
+
+msgid "Enable Shopping Cart"
+msgstr ""
+
+msgid "Enable Guest Cart"
+msgstr ""
+
+msgid "Allow non-logged users to create cart"
+msgstr ""
+
+msgid "Guest Customer"
+msgstr ""
+
+msgid "Default customer used for guest cart"
+msgstr ""
+
+msgid "Open a new account at once"
+msgstr ""
+
+msgid ""
+"A customer who creates an account in the shop is signed in straight away "
+"and can order. The welcome email then confirms the address; an order paid"
+" on account is held until then. An address the shop already knows, and a "
+"site for business accounts only, keep the confirmation first."
+msgstr ""
+
+msgid "Display Settings"
+msgstr ""
+
+msgid "Show Public Attachments"
+msgstr ""
+
+msgid "Product Image Display"
+msgstr ""
+
+msgid "Product Image Fit"
+msgstr ""
+
+msgid ""
+"How the image fills the product card. 'Cover' crops to fill without "
+"distortion; 'Contain' keeps the whole image visible with padding."
+msgstr ""
+
+msgid "Contain"
+msgstr ""
+
+msgid "Filters in a Drawer on Every Screen"
+msgstr ""
+
+msgid ""
+"Hide the filter sidebar on wide screens too: the products take the whole "
+"width and a Filters button opens the sidebar as a drawer, as on a phone."
+msgstr ""
+
+msgid "Product Card Aspect Ratio"
+msgstr ""
+
+msgid ""
+"Aspect ratio (width/height) of product cards. Only applied when fit is "
+"Cover. Examples: 1/1 (square), 3/4 (portrait), 4/3 (landscape)."
+msgstr ""
+
+msgid "Hide Currency Symbol in Shop"
+msgstr ""
+
+msgid ""
+"Control currency symbol display in the webshop. If empty, uses the global"
+" ERPNext setting. 'Yes' hides the symbol, 'No' shows it."
+msgstr ""
+
+msgid "Show Price"
+msgstr ""
+
+msgid "Show Stock Availability"
+msgstr ""
+
+msgid "Enable Variant Selection"
+msgstr ""
+
+msgid "Show Contact Us Button"
+msgstr ""
+
+msgid "Show Stock Quantity"
+msgstr ""
+
+msgid "Show Apply Coupon Code"
+msgstr ""
+
+msgid "Allow items not in stock to be added to cart"
+msgstr ""
+
+msgid "Shopping Cart"
+msgstr ""
+
+msgid "Prices will not be shown if Price List is not set"
+msgstr ""
+
+msgid ""
+"Optional. The list a struck-through \"was\" price is compared against, "
+"e.g. an MRP. Leave empty to show discounts from Pricing Rules only."
+msgstr ""
+
+msgid "Default Customer Group"
+msgstr ""
+
+msgid "Quotation Series"
+msgstr ""
+
+msgid "Checkout Settings"
+msgstr ""
+
+msgid "Enable Checkout"
+msgstr ""
+
+msgid "Enable Checkout Page"
+msgstr ""
+
+msgid ""
+"If enabled, customers will be redirected to a dedicated checkout page "
+"instead of showing address and terms in cart"
+msgstr ""
+
+msgid "Payment Success Url"
+msgstr ""
+
+msgid "After payment completion redirect user to selected page."
+msgstr ""
+
+msgid "Payment Gateway Account"
+msgstr ""
+
+msgid "Payment Methods"
+msgstr ""
+
+msgid ""
+"Path to the payment template. If left empty, the default template in "
+"webshop/templates/payments will be used. To use a template from another "
+"app, specify the path starting with 'apps/myapp/...' (e.g., "
+"apps/myapp/templates/payments/custom.html)"
+msgstr ""
+
+msgid "Save Quotations as Draft"
+msgstr ""
+
+msgid "Terms and Conditions for Quotations"
+msgstr ""
+
+msgid "Default Terms and Conditions for all quotations generated from the webshop"
+msgstr ""
+
+msgid "Terms and conditions for Checkout"
+msgstr ""
+
+msgid "General Terms and Conditions (GTC) to be displayed on the checkout page"
+msgstr ""
+
+msgid "Shop by Category"
+msgstr ""
+
+msgid "Category Display Order"
+msgstr ""
+
+msgid "Category Order"
+msgstr ""
+
+msgid "Core Features"
+msgstr ""
+
+msgid "Enable Gift Cards"
+msgstr ""
+
+msgid "Allow customers to purchase gift cards"
+msgstr ""
+
+msgid "Model Gift Card"
+msgstr ""
+
+msgid "Enable Custom Amount"
+msgstr ""
+
+msgid "Allow customers to enter a custom amount for gift cards"
+msgstr ""
+
+msgid "Available Amounts"
+msgstr ""
+
+msgid "Define the available amounts for gift cards"
+msgstr ""
+
+msgid "Number of valid months"
+msgstr ""
+
+msgid "If 0, no expiry date"
+msgstr ""
+
+msgid "Enable Wishlist"
+msgstr ""
+
+msgid "Enable Reviews and Ratings"
+msgstr ""
+
+msgid "Guest Display Settings"
+msgstr ""
+
+msgid "Redirect on Action"
+msgstr ""
+
+msgid ""
+"Link to redirect Guest on actions that need login such as add to cart, "
+"wishlist, etc. <b>E.g.: /login</b>"
+msgstr ""
+
+msgid "Enable Recommendations"
+msgstr ""
+
+msgid "Enable Frequently Bought Together"
+msgstr ""
+
+msgid "Show Price in Quotation"
+msgstr ""
+
+msgid "Login Required to View Products"
+msgstr ""
+
+msgid "Gift card notification"
+msgstr ""
+
+msgid "Activate B2B checkout"
+msgstr ""
+
+msgid "B2B Customer Group"
+msgstr ""
+
+msgid "Enable Tag Filters"
+msgstr ""
+
+msgid "Enable Price Filter"
+msgstr ""
+
+msgid "Enable Stock Filter"
+msgstr ""
+
+msgid "Stock Filter Checked by Default"
+msgstr ""
+
+msgid "Allow Non Website Items in Cart Quotation"
+msgstr ""
+
+msgid "Show Loyalty Points on Shop"
+msgstr ""
+
+msgid "Show Loyalty Points for Guests"
+msgstr ""
+
+msgid "Points Conversion Text"
+msgstr ""
+
+msgid "Points Earned Text"
+msgstr ""
+
+#, python-brace-format
+msgid "Use {points} for points count and {value} for monetary value"
+msgstr ""
+
+msgid "Sitemap Settings"
+msgstr ""
+
+msgid "Last Generated"
+msgstr ""
+
+msgid "Regenerate Sitemap Now"
+msgstr ""
+
+msgid "Search Engine Notifications"
+msgstr ""
+
+msgid ""
+"IndexNow tells Bing, Yandex, Seznam, Naver and a few other engines which "
+"product pages changed, instead of waiting for their next visit. Google "
+"does not take part."
+msgstr ""
+
+msgid "Notify Search Engines of Changes"
+msgstr ""
+
+msgid ""
+"Every ten minutes, the pages of the products published, withdrawn or "
+"repriced since the last run are sent, for each site open to search "
+"engines."
+msgstr ""
+
+msgid ""
+"Served at the root of every site, in a file named after it: the engines "
+"read it before trusting a notification."
+msgstr ""
+
+msgid "Maintenance Mode"
+msgstr ""
+
+msgid "Maintenance Mode - Website"
+msgstr ""
+
+msgid "Enable maintenance mode for the entire website"
+msgstr ""
+
+msgid "Maintenance Mode - Webshop"
+msgstr ""
+
+msgid ""
+"Enable maintenance mode for webshop features only (requires Website "
+"maintenance to be enabled)"
+msgstr ""
+
+msgid "Redirect to Login"
+msgstr ""
+
+msgid "Redirect directly to login page instead of showing maintenance page"
+msgstr ""
+
+msgid "Expected End Time"
+msgstr ""
+
+msgid "Optional: When maintenance is expected to end"
+msgstr ""
+
+msgid "Allow System Users During Maintenance"
+msgstr ""
+
+msgid ""
+"Allow users with System Manager or Website Manager roles to access the "
+"site during maintenance"
+msgstr ""
+
+msgid "Shopping Promises"
+msgstr ""
+
+msgid ""
+"Printed on every product page under the buy button. A Website Profile can"
+" override them for its site."
+msgstr ""
+
+msgid "Free Shipping From"
+msgstr ""
+
+msgid "The order amount from which delivery is free. Empty: no such promise."
+msgstr ""
+
+msgid "As the customer reads it, e.g. 2-4 working days."
+msgstr ""
+
+msgid "Return Period (days)"
+msgstr ""
+
+msgid "Extra Promise"
+msgstr ""
+
+msgid "One more line, e.g. pick-up in store within the hour."
+msgstr ""
+
+msgid "Trust Badges"
+msgstr ""
+
+msgid ""
+"Shown in the product page buy box, under the Add to Cart button. Icon "
+"defaults to a check mark."
+msgstr ""
+
+msgid "Multi-Warehouse Stock"
+msgstr ""
+
+msgid ""
+"Multi-warehouse feature: expose several stock sources per product, with "
+"labels, lead times and supplier procurement."
+msgstr ""
+
+msgid "Enable Multi-Warehouse Stock"
+msgstr ""
+
+msgid ""
+"Products can display and sell from several stock sources (below). Off: "
+"historical single-warehouse behaviour."
+msgstr ""
+
+msgid "Prepare Supplier Orders"
+msgstr ""
+
+msgid ""
+"Order lines sourced from a supplier warehouse prepare a draft Purchase "
+"Order (stacked per supplier) or a Material Request on order submission."
+msgstr ""
+
+msgid "Procurement Mode"
+msgstr ""
+
+msgid ""
+"Purchase Order: one draft per supplier, new webshop orders stack into it."
+" Material Request: submitted requests, consolidate them into Purchase "
+"Orders with the native \"Get Items From\" button."
+msgstr ""
+
+msgid "Warehouse Sources"
+msgstr ""
+
+msgid ""
+"Order matters: first source that covers the requested quantity is "
+"preselected. The item's own Website Warehouse is always shown first."
+msgstr ""
+
+msgid "Reserve Received Goods for the Customer Order"
+msgstr ""
+
+msgid ""
+"Uses ERPNext stock reservation: when the Purchase Receipt is submitted, "
+"the goods are reserved for the customer order that triggered the "
+"purchase. Enabling this sets the two matching Stock Settings. Note: a "
+"Sales Order holding reserved stock cannot be picked through a Pick List —"
+" deliver it with a Delivery Note (or release the reservation)."
+msgstr ""
+
+msgid "Delivery Holiday List"
+msgstr ""
+
+msgid ""
+"Public holidays skipped when counting business days for delivery "
+"estimates. Empty: Saturdays and Sundays only."
+msgstr ""
+
+msgid "Reseller Catalogue"
+msgstr ""
+
+msgid "Enable the Reseller Catalogue"
+msgstr ""
+
+msgid ""
+"Lets the customers of the groups below set up their brand (logo, colours,"
+" contact details, markup) and make catalogues and product sheets in their"
+" own name. Off, nothing is offered to anyone and nothing changes on this "
+"site."
+msgstr ""
+
+msgid "Customer Groups Allowed"
+msgstr ""
+
+msgid ""
+"A group covers its sub-groups. Leave empty and nobody is offered the "
+"catalogue or the integration."
+msgstr ""
+
+msgid "Enable the Integration (API for resellers)"
+msgstr ""
+
+msgid ""
+"Lets the customers of the groups above ask for an API access on their "
+"Integration page, and, once your team has approved it, make a key that "
+"reads the catalogue at their price and places orders. Off, the "
+"Integration page is not offered and every key stops working at once; the "
+"catalogue is not affected."
+msgstr ""
+
+msgid "Credit Line on Reseller Catalogues"
+msgstr ""
+
+msgid ""
+"Printed on every catalogue a reseller makes, and the reseller cannot "
+"remove it. Leave empty for none: the catalogue is then entirely the "
+"reseller's own."
+msgstr ""
+
+msgid "Days a Product Is a New Arrival on Reseller Catalogues"
+msgstr ""
+
+msgid ""
+"A product published on the shop in the last days carries a New arrival "
+"tag on the catalogues the resellers make. 0, the default: no tag."
+msgstr ""
+
+msgid "Mail the unanswered questions every week"
+msgstr ""
+
+msgid ""
+"Off by default: nothing is sent until you switch it on. Once a week, the "
+"questions visitors asked that the assistant could not answer, to the "
+"support email."
+msgstr ""
+
+msgid "Improving the service"
+msgstr ""
+
+msgid "Keep the history and anonymised samples of conversations"
+msgstr ""
+
+msgid ""
+"Off by default, and nothing is kept longer while it is off. When on, the "
+"full conversations are kept for the time set below instead of the "
+"retention of the Limits section, and anonymised pairs of question and "
+"answer from visitors who were not signed in are kept to improve the "
+"service. You read the history in Shop Assistant Conversation. Switch it "
+"on only once your privacy policy says so; the visitors are told by the "
+"sentence below."
+msgstr ""
+
+msgid "Sentence shown to the visitor"
+msgstr ""
+
+msgid ""
+"Shown to visitors under the message field. Empty: \"Conversations are "
+"kept, and anonymised excerpts may be used to improve the service.\""
+msgstr ""
+
+msgid "Keep samples (days)"
+msgstr ""
+
+msgid "Empty: 365 days"
+msgstr ""
+
+msgid "Keep conversations while the history is kept (days)"
+msgstr ""
+
+msgid ""
+"Empty: 730 days (two years). The conversations handed to the team are "
+"never purged."
+msgstr ""
+
+msgid "Product Sheet"
+msgstr ""
+
+msgid "Offer the Product Sheet"
+msgstr ""
+
+msgid ""
+"Adds a button to each product page that gives the visitor a PDF sheet of "
+"the product: photographs, price, availability, the shop's promises, "
+"characteristics and a QR code to the page. It says what the page says. "
+"Off, the page is unchanged."
+msgstr ""
+
+msgid "Webshop Warehouse Source"
+msgstr ""
+
+msgid "Display Label"
+msgstr ""
+
+msgid ""
+"Shown to shoppers instead of the warehouse name (e.g. \"Store\", "
+"\"Supplier stock\"). Translatable through the Translation doctype."
+msgstr ""
+
+msgid "Auto-enable when in stock"
+msgstr ""
+
+msgid ""
+"Every published Website Item with stock in this source displays it "
+"automatically (no per-item setup). Uncheck to only show it on items that "
+"list this source explicitly."
+msgstr ""
+
+msgid "Stock Basis"
+msgstr ""
+
+msgid ""
+"Warehouse Bin reads real ERPNext stock. Item Field reads a numeric custom"
+" field on Item (e.g. a synced supplier stock) without creating any valued"
+" stock."
+msgstr ""
+
+msgid "Warehouse Bin"
+msgstr ""
+
+msgid "Item Field"
+msgstr ""
+
+msgid "Item Stock Field"
+msgstr ""
+
+msgid "Fieldname on Item holding the quantity, e.g. neo_supplier_stock."
+msgstr ""
+
+msgid "Supplier Source"
+msgstr ""
+
+msgid ""
+"Ordered quantities from this source feed the supplier procurement flow "
+"(draft Purchase Order or Material Request)."
+msgstr ""
+
+msgid ""
+"Purchase Orders are grouped under this supplier. Falls back to the item's"
+" default supplier when empty."
+msgstr ""
+
+msgid "Receiving Warehouse"
+msgstr ""
+
+msgid ""
+"Where the goods physically arrive (target warehouse of the Purchase "
+"Order). Defaults to the item's website warehouse."
+msgstr ""
+
+msgid "Delivery Lead Time"
+msgstr ""
+
+msgid "Lead Time Mode"
+msgstr ""
+
+msgid ""
+"Fixed: constant number of business days. Periodic: supplier orders leave "
+"on a schedule (e.g. end of month), the estimate accounts for the next "
+"departure."
+msgstr ""
+
+msgid "Periodic"
+msgstr ""
+
+msgid "Lead Time (business days)"
+msgstr ""
+
+msgid "Supplier Order Leaves"
+msgstr ""
+
+msgid "End of Month"
+msgstr ""
+
+msgid "Day of Month"
+msgstr ""
+
+msgid "Order Weekday"
+msgstr ""
+
+msgid "Order Day of Month"
+msgstr ""
+
+msgid "1 to 28."
+msgstr ""
+
+msgid "Receipt Lead (business days)"
+msgstr ""
+
+msgid "Business days between the supplier order departure and the goods arriving."
+msgstr ""
+
+msgid "Handling (business days)"
+msgstr ""
+
+msgid "Business days to prepare and ship after the goods arrived."
+msgstr ""
+
+msgid "Visible On"
+msgstr ""
+
+msgid ""
+"Multi-site: restrict this source to B2B (reseller) sites or to public "
+"sites. Single-site instances always show it."
+msgstr ""
+
+msgid "Gift Card Amount"
+msgstr ""
+
+msgid "Webshop Payment Method"
+msgstr ""
+
+msgid "Offered To"
+msgstr ""
+
+msgid ""
+"Offer this method only to that customer group <b>and its sub-groups</b>. "
+"Leave empty to offer it to everyone. Add the same gateway on several "
+"rows, one per group, when a group must get its own payment terms — a "
+"group buying on account at 30 days and another at 2% within 10 days are "
+"two rows of the same method.<br><br>The field is <b>not</b> called "
+"customer_group on purpose: Frappe fills a Link field of that name with "
+"the session default at insert time, so \"empty means everyone\" could "
+"never happen."
+msgstr ""
+
+msgid "Settlement"
+msgstr ""
+
+msgid ""
+"<b>Online</b>: the shopper is handed to the gateway and the order follows"
+" the payment.<br><b>Transfer before shipping</b>: the order is placed and"
+" waits. A payment request carrying the QR bill is raised on it; no "
+"invoice is issued until the money arrives.<br><b>On account</b>: the "
+"order is placed and shipped, and invoiced on the terms above."
+msgstr ""
+
+msgid "Transfer before shipping"
+msgstr ""
+
+msgid "Payment Terms Template"
+msgstr ""
+
+msgid "Mode of Payment"
+msgstr ""
+
+msgid ""
+"Written on the payment request raised for an offline settlement, so the "
+"payment entry lands on the right account. Bank transfer, for instance."
+msgstr ""
+
+msgid "Use Payment Intent"
+msgstr ""
+
+msgid ""
+"Leave unchecked until this method has been proven on this site. "
+"Unchecked, it takes exactly the path it has always taken."
+msgstr ""
+
+msgid "Restrict Payment Methods"
+msgstr ""
+
+msgid ""
+"Comma-separated provider codes, e.g. <code>twint</code> or "
+"<code>visa,mastercard</code>. Leave empty to offer everything the account"
+" allows. Lets one gateway serve several tiles: name a second Payment "
+"Gateway Account after the same provider and restrict it here, and the "
+"shopper gets a TWINT tile and a card tile that both settle through it. "
+"Ignored by gateways that cannot filter."
+msgstr ""
+
+msgid "Render Payment Page Inline"
+msgstr ""
+
+msgid ""
+"Show the payment page inside the checkout instead of sending the shopper "
+"away. Suits card entry, which is a form. Leave off for methods that hand "
+"over to an app — TWINT switches to the phone, and it cannot do that from "
+"inside a frame."
+msgstr ""
+
+msgid "Webshop Trust Item"
+msgstr ""
+
+msgid "Store Closure"
+msgstr ""
+
+msgid "Reason shown to customers"
+msgstr ""
+
+msgid "Store Opening Hours"
+msgstr ""
+
+msgid "Opens"
+msgstr ""
+
+msgid "Closes"
+msgstr ""
+
+msgid "Reseller Catalogue Group"
+msgstr ""
+
+msgid ""
+"Not called customer_group on purpose: Frappe fills a Link field of that "
+"name with the session default at insert time, which would allow a group "
+"nobody chose."
+msgstr ""
+
+#, python-brace-format
+msgid "Warehouse Source row #{0}: warehouse {1} is listed twice"
+msgstr ""
+
+#, python-brace-format
+msgid "Warehouse Source row #{0}: field {1} does not exist on Item"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Warehouse Source row #{0}: field {1} must be numeric (Int or Float), not "
+"{2}"
+msgstr ""
+
+#, python-brace-format
+msgid "Warehouse Source row #{0}: Order Day of Month must be between 1 and 28"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Multi-warehouse: enabled \"Allow Item to Be Added Multiple Times in a "
+"Transaction\" in {0}"
+msgstr ""
+
+msgid ""
+"Stock reservation is not available in this ERPNext version; received "
+"goods will not be reserved."
+msgstr ""
+
+#, python-brace-format
+msgid "Multi-warehouse: enabled {0} in Stock Settings"
+msgstr ""
+
+msgid "Item Code is required"
+msgstr ""
+
+msgid "Mandatory"
+msgstr ""
+
+#, python-brace-format
+msgid "Website Item already exists against Item {0}"
+msgstr ""
+
+#, python-brace-format
+msgid "Website Image {0} attached to Item {1} cannot be found"
+msgstr ""
+
+msgid "Website Image should be a public file or website URL"
+msgstr ""
+
+msgid "Not Published"
+msgstr ""
+
+msgid "Please select at least one Website Item"
+msgstr ""
+
+msgid "No warehouse source is configured in Webshop Settings"
+msgstr ""
+
+msgid "Warehouse Source"
+msgstr ""
+
+msgid "Show this source on the selected items"
+msgstr ""
+
+msgid "Stop showing it on the selected items"
+msgstr ""
+
+msgid ""
+"Sets the items to \"Custom\" mode: they display exactly the sources "
+"listed on them, ignoring the auto-enable switch."
+msgstr ""
+
+msgid "Updating stock sources..."
+msgstr ""
+
+#, python-brace-format
+msgid "{0} item(s) updated"
 msgstr ""
 
 #: dashboard/src/components/home/NeoTakeover.vue
