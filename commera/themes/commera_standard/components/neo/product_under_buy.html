@@ -11,7 +11,7 @@ product, page, variant, section, quote, quoted, asks, for_sale. -#}
 {# A quantity the cart would refuse, whatever the stock: the most units of a line (Commera Settings). #}
 <p x-cloak x-show="at_line_limit" aria-live="polite" class="mt-2 text-base text-ink-gray-6">{{ _("You can add at most {0} of an item.").format(get_max_line_quantity()) }}</p>
 {# Free delivery, the delay, the returns, and what the merchant promises. #}
-{{ promises(product, page, section.blocks, "mt-4 md:mt-5") }}
+{{ promises(product, page, variant, section.blocks, "mt-4 md:mt-5") }}
 {# The way to ask, for the size shown (components/product_questions.html holds the panel it opens). #}
 {# A page that asks for a quote has this door under its button (question_link). #}
 {% if asks and not quoted %}

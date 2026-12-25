@@ -73,25 +73,28 @@
 {% endif %}
 {% endmacro %}
 
-{% macro promise(name, text, strong=false) %}
-<li class="flex items-center gap-[11px]">{{ icon(name, "size-[17px] shrink-0") }}<span{% if strong %} class="font-medium"{% endif %}><bdi>{{ text }}</bdi></span></li>
+{% macro promise(name, text, strong=false, attributes="") %}
+<li{{ attributes }} class="flex items-center gap-[11px]">{{ icon(name, "size-[17px] shrink-0") }}<span{% if strong %} class="font-medium"{% endif %}><bdi>{{ text }}</bdi></span></li>
 {% endmacro %}
 
 {# The icons a merchant picks for a promise, under the names the editor gives them. #}
 {% set promise_icons = {"check_mark": "check", "shield": "shield", "delivery_truck": "truck", "clock": "clock", "return_arrow": "rotate_ccw", "shop_front": "store", "parcel": "package", "heart": "heart", "star": "star"} %}
 
 {# Free delivery, the delay, the returns, then what the merchant adds: trust items and blocks of the section. #}
-{% macro promises(product, page, blocks, class) %}
+{% macro promises(product, page, variant, blocks, class) %}
 {# Nothing is delivered or returned once every unit of the page is sold. #}
 {% set gone = page.sizes and page.sizes.values() | selectattr("sold") | list | length == page.sizes | length %}
 {% set all_used = page.used and page.used | length == page.sizes | length %}
 {% set trust = product.trust or {} %}
 {% set own = blocks | selectattr("type", "equalto", "promise") | list %}
+{# The shop's delay is that of what it holds: a supplier's stock says its own above, and a sold-out size leaves nowhere. #}
+{% set held = not variant or variant.price_on_request or (variant.available and not page.sizes[variant.id].to_order) %}
+{% set while_held = ' x-show="!to_order && (!variant || variant.available || variant.price_on_request)"' ~ ("" if held else ' style="display: none"') %}
 {% if not gone and ((page.free_delivery_from and not all_used) or trust or own) %}
 <ul class="flex flex-col gap-2.5 text-[14px] leading-normal text-ink-gray-7 {{ class }}">
 	{% if page.free_delivery_from and not all_used %}{{ promise("truck", _("Free delivery from {0}").format(commera.format.money_html(page.free_delivery_from, product.currency)), strong=true) }}{% endif %}
 	{# A used unit says it in one line, with the truck: the sum for a free delivery is a promise of the new products. #}
-	{% if trust.delivery_delay and all_used %}{{ promise("truck", (_("Delivery in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e) }}{% elif trust.delivery_delay %}{{ promise("clock", (_("Delivered to you in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e) }}{% endif %}
+	{% if trust.delivery_delay and all_used %}{{ promise("truck", (_("Delivery in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e) }}{% elif trust.delivery_delay %}{{ promise("clock", (_("Delivered to you in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e, attributes=while_held) }}{% endif %}
 	{% if trust.return_days %}{{ promise("rotate_ccw", _("Returns within {0} days").format(trust.return_days) | e) }}{% endif %}
 	{% for item in trust.get("items") or [] %}{{ promise(item.icon, item.label | e) }}{% endfor %}
 	{% for block in own if block.settings.text %}

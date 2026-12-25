@@ -254,6 +254,27 @@ class TestSoldOutHtml(SoldOutCase):
 		self.assertRegex(html, r'!to_order && !added" style="display: none">Add to cart</span>')
 		self.assertRegex(self.render(), r'!to_order && !added">Add to cart</span>')
 
+	def test_the_delay_of_the_shop_is_said_only_of_what_it_holds(self):
+		frappe.db.set_single_value("Commera Settings", "custom_delivery_delay", "2 to 4 working days")
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		held = {"available": True, "backorder": False, "quantity_available": 5}
+		ordered = {"available": True, "backorder": True, "quantity_available": None}
+		sold_out = {"available": False, "backorder": False, "quantity_available": 0}
+
+		for stock, is_said in ((held, True), (ordered, False), (sold_out, False)):
+			with self.subTest(stock):
+				product = self.get_product(selected_variant_id=self.first)
+				for size in product["variants"]:
+					size.update(stock)
+
+				html = self.render(product)
+
+				line = html[: html.index("Delivered to you in 2 to 4 working days")].rpartition("<li")[2]
+				# It follows the size and the stock the shopper picks, and is right before the script runs.
+				self.assertIn('x-show="!to_order && ', line)
+				self.assertEqual("display: none" not in line, is_said)
+
 	def test_who_asks_for_a_price_reads_when_the_shop_answers(self):
 		self.take_no_request()
 		contact = {"email": "shop@example.test", "phone": None}
