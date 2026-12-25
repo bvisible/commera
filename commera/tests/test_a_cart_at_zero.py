@@ -10,6 +10,11 @@ from commera.tests import ignore_erp_rule_options
 from commera.tests.test_checkout_charges import SHIPPING_AMOUNT, ShippingRuleTestCase
 from commera.tests.test_sdk_checkout import BILLING_ADDRESS
 
+try:
+	from frappe.tests.roles import as_role
+except ImportError:  # upstream Frappe, which the second CI lane runs, has no personas
+	from contextlib import nullcontext as as_role
+
 TOO_MUCH = {"rate_or_discount": "Discount Amount", "discount_amount": 150}
 ALL_OF_IT = {"rate_or_discount": "Discount Percentage", "discount_percentage": 100}
 
@@ -55,9 +60,11 @@ class TestACartAtZero(ShippingRuleTestCase):
 		if made:
 			return frappe.get_doc("Sales Invoice", made[0])
 		if order.docstatus == 0:
-			order.submit()
-		invoice = make_sales_invoice(order.name).insert(ignore_permissions=True)
-		return frappe.get_doc("Sales Invoice", invoice.name).save(ignore_permissions=True)
+			with as_role("sales_user"):
+				frappe.get_doc("Sales Order", order.name).submit()
+		with as_role("accountant"):
+			invoice = make_sales_invoice(order.name).insert()
+			return frappe.get_doc("Sales Invoice", invoice.name).save()
 
 	def rates(self, doc) -> dict:
 		return {row.item_code: row.rate for row in doc.items}
@@ -118,10 +125,11 @@ class TestACartAtZero(ShippingRuleTestCase):
 	def test_a_discount_a_colleague_types_stops_there_too(self):
 		self.fill(self.item, self.other)
 		frappe.set_user("Administrator")
-		cart = frappe.get_doc("Quotation", self.cart)
-		given = next(row for row in cart.items if row.item_code == self.item)
-		given.update({"discount_amount": 150, "rate": -50})
-		cart.save()
+		with as_role("sales_user"):
+			cart = frappe.get_doc("Quotation", self.cart)
+			given = next(row for row in cart.items if row.item_code == self.item)
+			given.update({"discount_amount": 150, "rate": -50})
+			cart.save()
 		self.assertEqual((self.rates(cart), cart.grand_total), ({self.item: 0, self.other: 60}, 60))
 		self.save_again({self.item: 0, self.other: 60})
 
@@ -130,14 +138,16 @@ class TestACartAtZero(ShippingRuleTestCase):
 		frappe.db.delete("Item Price", {"item_code": reduction})
 		self.fill(self.item)
 		frappe.set_user("Administrator")
-		cart = frappe.get_doc("Quotation", self.cart)
-		cart.append("items", {"item_code": reduction, "qty": 1, "rate": -20})
-		cart.save()
+		with as_role("sales_user"):
+			cart = frappe.get_doc("Quotation", self.cart)
+			cart.append("items", {"item_code": reduction, "qty": 1, "rate": -20})
+			cart.save()
 		self.assertEqual(cart.grand_total, 80)
 		self.save_again({self.item: 100, reduction: -20})
 
 	def save_again(self, rates):
 		frappe.set_user("Administrator")
-		for _time in range(3):
-			cart = frappe.get_doc("Quotation", self.cart).save()
-			self.assertEqual(self.rates(cart), rates)
+		with as_role("sales_user"):
+			for _time in range(3):
+				cart = frappe.get_doc("Quotation", self.cart).save()
+				self.assertEqual(self.rates(cart), rates)
