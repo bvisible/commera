@@ -13,6 +13,7 @@ from frappe.utils import flt
 
 from commera import neo_core
 from commera.cart_prices import MARKET_FIELD, get_document_prices, price_regular_lines
+from commera.doc_events import given_lines
 from commera.doc_events.cart_totals import CartTotals
 
 # {what is made of an order: the link to it on the lines}
@@ -68,7 +69,13 @@ class WebCart(PaidOrder):
 	def before_validate(self):
 		# Read as received: the part of the codes leaves the amount next (discounts/pricing.py).
 		self.flags.commera_discount_typed = is_transaction_discount_changed(self)
+		given_lines.mark_gifts(self)
 		super().before_validate()
+
+	def on_update(self):
+		if above := getattr(super(), "on_update", None):
+			above()
+		given_lines.note_gifts(self)
 
 	def set_missing_item_details(self, for_validate=False):
 		if not self.get(MARKET_FIELD):

@@ -8,6 +8,7 @@ from frappe.utils.data import cstr, flt
 
 from commera.cart_charges import get_charge_amount
 from commera.cart_prices import describe_items
+from commera.checkout import lines_at_zero
 from commera.commera_b2b.customizations import VIA_API_FIELD
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart_meta
@@ -19,6 +20,11 @@ from commera.plugin_events import get_listed_items
 from commera.webshop_catalog.website_items import get_variants_off_sale
 
 CLOSED_PAYMENT_READ_SECONDS = 5  # see may_ask_again
+
+
+def validate_lines(quotation) -> None:
+	refuse_withdrawn([row.item_code for row in quotation.items if not row.is_free_item])
+	lines_at_zero.refuse_lost_prices(quotation)
 
 
 def refuse_withdrawn(item_codes) -> None:
