@@ -463,6 +463,10 @@ button.neo-pick:focus-visible {
   font-weight: 700;
 }
 
+.neo-pick:has(input:disabled) :is(.neo-pick__name, .neo-pick__price) {
+  color: var(--ink-gray-5);
+}
+
 .neo-pick__price {
   flex: none;
   font-variant-numeric: tabular-nums;

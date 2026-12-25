@@ -30,17 +30,25 @@ def get_worth(order, amount: float, due: float) -> float:
 	offer, amount = read_offer(order, due), flt(amount, order.precision("grand_total"))
 	if not offer or amount != offer["amount"]:
 		return amount
-	if not frappe.get_cached_value("Company", order.company, "default_discount_account"):
-		label = frappe.get_meta("Company").get_translated_label("default_discount_account")
-		message = _(
-			"This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
-		)
-		frappe.throw(message.format(order.company, label))
+	if offer["refused"]:
+		frappe.throw(offer["refused"])
 	return due
 
 
+def get_refusal(company: str) -> str | None:
+	"""Why a discount cannot be booked: ERPNext has no account to put it on."""
+	if frappe.get_cached_value("Company", company, "default_discount_account"):
+		return None
+	label = frappe.get_meta("Company").get_translated_label("default_discount_account")
+	message = _(
+		"This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
+	)
+	return message.format(company, label)
+
+
 def read_offer(order, due: float) -> dict | None:
-	"""The amount that settles the order today, the discount it takes off and its last day. None when no discount runs."""
+	"""The amount that settles the order today, the discount it takes off, its last day, and why it cannot be booked if so.
+	None when no discount runs."""
 	papers = find_papers(order, due) if due > 0 else []
 	if not papers:
 		return None
@@ -55,6 +63,7 @@ def read_offer(order, due: float) -> dict | None:
 		"discount": flt(discount, papers[0].precision("grand_total")),
 		"percent": (rates.pop() or None) if len(rates) == 1 else None,
 		"until": min(getdate(term.discount_date) for term in terms),
+		"refused": get_refusal(order.company),
 	}
 
 
