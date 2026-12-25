@@ -876,6 +876,7 @@ class TestWaysToPayAnInvoice(InvoiceCase):
 		for field in ("disabled", "is_frozen"):
 			with self.subTest(field):
 				frappe.db.set_value("Customer", invoice.customer, field, 1)
+				frappe.clear_messages()  # « no roles enabled », of a user the decor made
 				self.assertEqual(self.methods(invoice), [])
 				self.assertEqual(frappe.local.message_log, [])
 				frappe.db.set_value("Customer", invoice.customer, field, 0)
