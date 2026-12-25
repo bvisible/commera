@@ -447,7 +447,11 @@ class TestSdk(IntegrationTestCase):
 		order_names = [self.make_store_order().name for _ in range(3)]
 		orders.get_orders(order_names[:1])
 
-		with self.assertQueryCount(17):
+		# //// Neoffice — 18, upstream reads 17: one read finds the unpaid orders whose goods all came back
+		# //// (orders/unpaid_returns.py), and it is one for a page too, which the first count proves.
+		with self.assertQueryCount(18):
+			orders.get_orders(order_names[:1])
+		with self.assertQueryCount(18):
 			page = orders.get_orders([*order_names, "ZZ-NO-SUCH-ORDER"])
 
 		self.assertEqual(sorted(page), sorted(order_names))
