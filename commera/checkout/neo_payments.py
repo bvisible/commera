@@ -10,6 +10,7 @@ from commera.cart_charges import get_charge_amount
 from commera.cart_prices import describe_items
 from commera.commera_b2b.customizations import VIA_API_FIELD
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY
+from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart_meta
 from commera.commera_loyalty.cart import is_paid_by_gift_card
 from commera.commera_loyalty.orders import get_amount_paid_by_card
 from commera.commera_loyalty.points import is_paid_by_points
@@ -23,15 +24,32 @@ CLOSED_PAYMENT_READ_SECONDS = 5  # see may_ask_again
 def refuse_withdrawn(item_codes) -> None:
 	"""Refuse to sell what the shop took off sale while it waited in a cart: a product unpublished, a size of it unticked.
 	Upstream judges a line when it is added, and a visitor's cart: the cart of an account kept the product, and sold it. An item
-	no page carries (a line the seller wrote on the buyer's quotation) was never withdrawn; one whose page is a draft is refused
-	with the rest, and one whose page was deleted goes through."""
+	no page carries (a line the seller wrote on the buyer's quotation) was never withdrawn, unless it waits in the cart; one whose
+	page is a draft is refused with the rest."""
 	codes = [cstr(item_code) for item_code in item_codes if item_code]
 	filters = {"parenttype": "Style Attribute Variant", "item_code": ("in", codes)}
 	carried = {cstr(code) for code in frappe.get_all("Color Size Item", filters, pluck="item_code")}
 	for_sale = get_listed_items(codes, sellable_only=True) - get_variants_off_sale(codes)
-	if withdrawn := carried - for_sale:
+	if withdrawn := carried - for_sale | find_withdrawn_in_the_cart(set(codes) - carried):
 		message = _("{0} is no longer for sale. Remove it from your cart to check out.")
 		frappe.throw(message.format(describe_items(withdrawn)), title=_("Not Available"))
+
+
+def find_withdrawn_in_the_cart(item_codes: set) -> set:
+	"""Of items without a page, those the buyer put in the cart while one sold them: the page was deleted since, or the size
+	unticked in a shop taken over, whose page then loses its row. The cart is asked and not the quotation, made at the checkout
+	and made again later: a page may be deleted days before it. What a seller wrote is not in the cart."""
+	cart = get_session_cart_meta(["name", "creation"]) if item_codes else None
+	if not cart:
+		return set()
+	lines = {"parent": cart.name, "item_code": ("in", list(item_codes))}
+	waiting = {cstr(code) for code in frappe.get_all("Commera Cart Line", lines, pluck="item_code")}
+	if not waiting:
+		return set()
+	filters = {"deleted_doctype": "Style Attribute Variant", "creation": (">=", cart.creation)}
+	pages = [frappe.parse_json(data) for data in frappe.get_all("Deleted Document", filters, pluck="data")]
+	deleted = {cstr(size.get("item_code")) for page in pages for size in page.get("sizes") or []}
+	return waiting & (deleted | get_variants_off_sale(list(waiting)))
 
 
 # What a gift card or the shopper's points paid in full has no gateway to choose (commera_loyalty).

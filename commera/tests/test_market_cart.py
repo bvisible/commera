@@ -5,6 +5,7 @@ from frappe.utils.data import today
 
 from commera.api.payments import generate_quotation_for_cart
 from commera.cart_prices import MARKET_FIELD, get_document_prices, is_priced_in
+from commera.checkout import neo_payments  # //// Neoffice
 from commera.checkout.payments import open_checkout, validate_cart_market
 from commera.checkout_state import (
 	CheckoutPriceChangedError,
@@ -242,10 +243,23 @@ class TestMarketCheckout(MarketCartTestCase):
 	# //// Neoffice — a product taken off sale while it waited in the cart of an account was still sold.
 	def test_checkout_refuses_what_was_withdrawn_since_it_went_into_the_cart(self):
 		kept, *others = (
-			self.item(label) for label in ("CHECKOUTKEPT", "CHECKOUTOFFLINE", "CHECKOUTUNTICKED")
+			self.item(label)
+			for label in (
+				"CHECKOUTKEPT",
+				"CHECKOUTDELETED",
+				"CHECKOUTOFFLINE",
+				"CHECKOUTUNTICKED",
+				"CHECKOUTROW",
+			)
 		)
+		ways = (
+			self.delete_the_page,  # first: no quotation is made yet, the cart waits alone
+			self.unpublish,
+			self.untick_the_size,
+			self.untick_the_size_of_a_shop_taken_over,
+		)  # //// Neoffice — the last two may skip the test
 		self.sign_in_shopper()
-		for withdrawn, withdraw in zip(others, (self.unpublish, self.untick_the_size), strict=True):
+		for withdrawn, withdraw in zip(others, ways, strict=True):  # //// Neoffice
 			with self.subTest(withdraw.__name__):
 				self.add(kept, withdrawn)
 				withdraw(withdrawn)
@@ -257,9 +271,23 @@ class TestMarketCheckout(MarketCartTestCase):
 				cart_sdk.remove_lines([gone])
 				validate_cart_market(generate_quotation_for_cart({}))
 
+	# //// Neoffice — added: a seller's line of an article whose page is long gone.
+	def test_checkout_sells_a_line_the_buyer_did_not_put_in_the_cart(self):
+		kept, sold_by_hand = self.item("CHECKOUTKEPT"), self.item("CHECKOUTBYHAND")
+		self.sign_in_shopper()
+		self.add(kept)
+		self.delete_the_page(sold_by_hand)
+
+		neo_payments.refuse_withdrawn([kept, sold_by_hand])
+
 	def unpublish(self, item_code):
 		page = frappe.db.get_value("Color Size Item", {"item_code": item_code}, "parent")
 		frappe.db.set_value("Style Attribute Variant", page, "is_published", 0)
+
+	# //// Neoffice — added
+	def delete_the_page(self, item_code):
+		page = frappe.db.get_value("Color Size Item", {"item_code": item_code}, "parent")
+		frappe.delete_doc("Style Attribute Variant", page, ignore_permissions=True)
 
 	def untick_the_size(self, item_code):
 		"""The merchant unticks one size: the page stays online for the others."""
@@ -272,6 +300,12 @@ class TestMarketCheckout(MarketCartTestCase):
 			row = frappe.get_doc({"doctype": "Website Item", "item_code": code, "published": published})
 			row.name = f"ZZ-{frappe.generate_hash(length=10)}"
 			row.db_insert()
+
+	# //// Neoffice — added
+	def untick_the_size_of_a_shop_taken_over(self, item_code):
+		"""A job then takes its row off the page."""
+		self.untick_the_size(item_code)
+		frappe.db.delete("Color Size Item", {"item_code": item_code})
 
 	def test_a_regular_only_line_keeps_its_rate_and_adds_no_sale_price(self):
 		regular_only = self.get_item_code(self.make_priced_variant("CHECKOUTREGULAR", default_rate=100))
