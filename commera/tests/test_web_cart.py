@@ -138,7 +138,11 @@ class TestOnePriceToTheInvoice(ShownPriceCase):
 		frappe.set_user("Administrator")
 		self.other = self.size_item_codes[0]
 		self.named = self.set_group_and_brand()
-		frappe.db.set_value("Item", self.other, "item_group", self.named["group"]["item_groups"][0])
+		# With a brand, as most articles have: ERPNext then takes the group of the line as it is written.
+		brand = {"doctype": "Brand", "brand": f"ZZ Other {self.suffix}"}
+		brand = frappe.get_doc(brand).insert(ignore_permissions=True).name
+		group = self.named["group"]["item_groups"][0]
+		frappe.db.set_value("Item", self.other, {"item_group": group, "brand": brand})
 		frappe.clear_document_cache("Item", self.other)
 
 	def fill(self, **quantities) -> frappe.model.document.Document:

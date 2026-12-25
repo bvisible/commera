@@ -72,7 +72,8 @@ def fill_lines(quotation) -> None:
 		if not row.item_code or row.is_free_item:
 			continue
 		item = frappe.get_cached_doc("Item", row.item_code)
-		row.item_group, row.brand = row.item_group or item.item_group, row.brand or item.brand
+		# Never what a new line says: Frappe gives it the group the site proposes, which ERPNext trusts beside a brand.
+		row.item_group, row.brand = item.item_group, item.brand
 		row.uom = row.uom or item.sales_uom or item.stock_uom
 		if not flt(row.conversion_factor):
 			row.conversion_factor = get_conversion_factor(row.item_code, row.uom).get("conversion_factor")
