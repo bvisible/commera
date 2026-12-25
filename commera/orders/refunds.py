@@ -10,10 +10,7 @@ from frappe.query_builder.functions import Coalesce, NullIf
 from frappe.utils import cstr, flt, sha256_hash
 from pypika.terms import Criterion, ExistsCriterion, Function
 
-from commera import (  # //// Neoffice — refunds: the per-order money lock (see cancel_shopper_order)
-	refunds,
-	telemetry,
-)
+from commera import refunds, telemetry  # //// Neoffice — refunds: the per-order money lock
 from commera.cart_charges import get_charge_amount
 from commera.commera_b2b.customizations import (
 	SALES_ORDER_FIELD,  # //// Neoffice — see submit_refund_payment_entry
@@ -753,6 +750,8 @@ def get_refund_status(
 
 	precision = frappe.get_precision("Sales Order", "grand_total", order.currency)
 	payable_total = flt(get_charge_amount(order), precision)
+	if refunds.keeps_nothing(order):  # //// Neoffice — what was paid in excess goes back too
+		payable_total = max(payable_total, sum(row["amount"] for row in payments))
 	if captures is None:
 		captures = read_matching_receipts([row["entry"] for row in payments])
 		references = {key[0] for key in captures if key[0]}

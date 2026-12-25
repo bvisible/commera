@@ -15,6 +15,7 @@ import { compactMoney, count, initialOf, money, shortDate } from '../../data/for
 import { __ } from '../../data/translation'
 import { ia } from '../../ia/store'
 import { orderRoute, productRoute } from '../../ia/routes'
+import { moneyToGiveBack } from './moneyToGiveBack' //// Neoffice
 
 // get_overview carries no bestsellers or revenue trend, so two more calls add them.
 const overviewRequest = useAdminRead('orders.get_overview')
@@ -50,6 +51,7 @@ const attention = computed(() => {
   const needsAttentionCount = overview.value.needs_attention_total
   const toFulfilCount = toFulfil?.value ?? 0
   return [
+    ...moneyToGiveBack(overview.value.to_give_back), //// Neoffice — on cancelled orders
     {
       count: toFulfilCount,
       icon: 'lucide-package-open',
@@ -115,7 +117,8 @@ const revenueByMonth = computed(() => revenueRequest.data?.months ?? [])
     <section v-else-if="attention.length" class="mt-6">
       <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Needs attention') }}</h2>
       <div class="mt-2 divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-1">
-        <div v-for="row in attention" :key="row.title" class="flex items-center gap-3 px-4 py-3">
+        <!-- //// Neoffice — `to` as the key: one buyer may have two orders of the same amount -->
+        <div v-for="row in attention" :key="row.to" class="flex items-center gap-3 px-4 py-3">
           <span class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-gray-2 text-ink-gray-6">
             <span :class="[row.icon, 'size-4']" aria-hidden="true" />
           </span>

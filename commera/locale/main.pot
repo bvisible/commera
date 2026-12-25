@@ -49477,3 +49477,39 @@ msgstr ""
 #: commera/neo_core.py
 msgid "This address is also used by another account: please contact us to change it."
 msgstr ""
+
+#. //// Neoffice
+#, python-brace-format
+msgid "This order is cancelled: {0} to give back to {1}."
+msgstr ""
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} to give back to {1}"
+msgstr ""
+
+#. //// Neoffice
+#, python-brace-format
+msgid "Cancelled order {0}"
+msgstr ""
+
+#. //// Neoffice
+msgid "Open order"
+msgstr ""
+
+#. //// Neoffice
+msgid "More cancelled orders have money to give back"
+msgstr ""
+
+#. //// Neoffice
+msgid "They show up here as you settle those above."
+msgstr ""
+
+#. //// Neoffice
+msgid "Closed orders"
+msgstr ""
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} may already have given it back: reconcile it in ERPNext."
+msgstr ""

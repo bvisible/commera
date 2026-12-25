@@ -15,7 +15,6 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt, get_datetime, now_datetime, time_diff_in_seconds
 
-from commera.core import get_recipient_name
 from commera.shipping.providers import PROFILE_DOCTYPE
 
 APP = "swisspost_barcode"
@@ -371,25 +370,18 @@ def get_stamp(account: str, service: str, *, fresh: bool = False) -> dict:
 	return stamp
 
 
-def get_company_line(destination: dict) -> str:
-	"""The title of an address, when it names somebody: the checkout titles one « Shop Shipping Address - … », which was
-	printed on the label."""
-	title = cstr(destination.get("company_name")).strip()
-	return title if get_recipient_name({"address_title": title}) == title else ""
-
-
 def get_parcel_recipient(destination: dict) -> str:
-	"""Who receives the parcel, on the one line its label has for a name."""
-	return get_company_line(destination) or cstr(destination.get("contact_name")).strip()
+	"""Who receives the parcel, on the one line its label has for a name: shipping/utils.py reads it on the address."""
+	return cstr(destination.get("contact_name")).strip()
 
 
 def get_recipient(destination: dict) -> dict:
-	"""The address a stamp prints, from what a shipment gives its carrier (shipping/utils.py)."""
-	person = cstr(destination.get("contact_name")).strip()
-	company = get_company_line(destination)
+	"""The address a stamp prints, from what a shipment gives its carrier (shipping/utils.py). It cuts a name at 35 characters:
+	the company has its own line."""
+	company = cstr(destination.get("company_name")).strip()
 	return {
-		"recipient_company": company if company.casefold() != person.casefold() else "",
-		"recipient_name": person,
+		"recipient_company": company,
+		"recipient_name": get_parcel_recipient(destination).removeprefix(f"{company}, "),
 		"recipient_street": destination.get("line1"),
 		"recipient_zip": destination.get("pincode"),
 		"recipient_city": destination.get("city"),

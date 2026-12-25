@@ -10,6 +10,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.tests import IntegrationTestCase
 from frappe.utils.jinja import get_jenv
 
+from commera.checkout.addresses import add_party_address
 from commera.localization import street
 from commera.localization.address_states import get_address_format, get_state_codes
 from commera.plugin_events import read_shipping_addresses
@@ -121,6 +122,28 @@ class TestSwissAddress(IntegrationTestCase):
 		self.assertEqual(changed["street_line"], "Rue du Midi 12a")
 		cleared = account.save_address({"name": address["name"], "house_number": ""})
 		self.assertEqual((cleared["house_number"], cleared["street_line"]), ("", "Rue du Midi"))
+
+	def test_the_checkout_finds_the_address_whose_number_is_apart(self):
+		"""It sends « Rue du Midi 10 » on one line, and erpnextswiss has moved the number when the same is typed again."""
+		address = frappe.get_doc("Address", self.make_address()["name"])
+		customer = address.links[0].link_name
+		typed = {
+			"city": address.city,
+			"po_box": address.pincode,
+			"state": address.state,
+			"country": address.country,
+			"phone_number": address.phone,
+			"email": address.email_id,
+		}
+
+		def file(line):
+			return add_party_address(customer, {**typed, "full_address": line}, "Billing").name
+
+		for line in ("Rue du Midi 10", "rue du midi, 10"):
+			self.assertEqual(file(line), address.name)
+		for line in ("Rue du Midi 12", "Rue du Midi"):
+			self.assertNotEqual(file(line), address.name, line)
+		self.assertEqual(self.make_address()["name"], address.name, "from the account, in two fields")
 
 	def test_a_site_without_the_field_keeps_the_number_in_the_street_line(self):
 		with patch.object(street, "has_house_number_field", return_value=False):

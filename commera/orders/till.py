@@ -176,6 +176,13 @@ def pick_session(capture, offered: list[dict]) -> str | None:
 	return names[0] if len(names) == 1 else None
 
 
+def read_choice(till_session: str | None, tills_shown: str | list | None) -> dict | None:
+	"""What the refund's window answers. A caller that showed no till leaves the choice to the server."""
+	if till_session or tills_shown is not None:
+		return {"session": till_session, "seen": frappe.parse_json(tills_shown or [])}
+	return None
+
+
 def offer_give_back(order_id: str, receipt: str) -> dict | None:
 	"""What the refund's window says of the tills: those that can give this money back, and the one it leaves unless the merchant says otherwise.
 	With none, why: `others` are open under other accounts, or his own does not take this mode (`lacking`). None when no till is concerned."""

@@ -1,4 +1,4 @@
-//// Neoffice — added file (no upstream equivalent): the payment card of an order: nothing to pay, and how it was paid.
+//// Neoffice — added file (no upstream equivalent): the cards of an order: nothing to pay, how it was paid, who it is sent to.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as Vue from 'vue'
@@ -77,4 +77,13 @@ test('the way an order was paid is said in the language of the merchant', () => 
     assert.match(text, /Virement/)
     assert.doesNotMatch(text, /Bank transfer/)
   }
+})
+
+test('an order sent to somebody else names them above the address, and the buyer stays the customer', () => {
+  const sent = { grand_total: 80, customer: 'Marie Rochat', shipping_address: '2 Gift Street\n1003 Lausanne' }
+  const gift = readRail({ ...sent, recipient: 'Lou Berger' })
+
+  assert.match(gift, /Lou Berger 2 Gift Street 1003 Lausanne/)
+  assert.match(gift, /Marie Rochat/)
+  assert.doesNotMatch(readRail(sent), /Lou Berger/)
 })

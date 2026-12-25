@@ -123,6 +123,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Data",
 			"label": "Sales Order",
 			"read_only": 1,
+			"search_index": 1,  # the page of an order and the merchant's home look for its payments
 			"no_copy": 1,
 			"print_hide": 1,
 			"depends_on": f"eval:doc.{SALES_ORDER_FIELD}",

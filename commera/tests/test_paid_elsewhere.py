@@ -8,12 +8,14 @@ from frappe.utils.data import add_years, getdate
 
 from commera.api.admin.customers import get_customer, get_customers
 from commera.api.admin.orders import get_customer_summary, get_orders
+from commera.api.orders import create_refund_payment_entry
 from commera.compat import make_sales_invoice, make_sales_return
 from commera.orders.invoicing import create_sales_invoice
 from commera.refunds import settle
 from commera.tests import test_admin_customers as customers
 from commera.tests.test_admin_customers import CASH_ACCOUNT, GATEWAY, ITEM_RATE, make_webshop_order, pay_for
 from commera.tests.test_admin_orders import acting_as
+from commera.tests.test_money_to_give_back import reconcile
 
 
 class TestPaidElsewhere(IntegrationTestCase):
@@ -59,6 +61,20 @@ class TestPaidElsewhere(IntegrationTestCase):
 		self.assertEqual(profile["paid_orders"], 2)
 		self.assertAlmostEqual(profile["average_order"], ITEM_RATE * 1.5)
 		self.assertEqual(self.unpaid_orders(), [], "paid, and still asked for")
+
+	def test_a_part_refunded_and_reconciled_is_spent_as_before(self):
+		"""ERPNext takes the refund off the receipt: the order read as half paid, and the refund was taken off a second time."""
+		order = make_webshop_order(self.customer, self.item_code, qty=2, submit=True, payment_mode=GATEWAY)
+		receipt = self.pay_ahead(order)
+		with acting_as("client_admin"):
+			refund = frappe.get_doc("Payment Entry", create_refund_payment_entry(order.name, ITEM_RATE / 2))
+		self.assertAlmostEqual(self.read_both()[0]["spent"], ITEM_RATE * 1.5)
+		self.assertEqual(self.unpaid_orders(), [])
+
+		reconcile(receipt, refund, self.customer, receipt.paid_from)
+
+		self.assertAlmostEqual(self.read_both()[0]["spent"], ITEM_RATE * 1.5)
+		self.assertEqual(self.unpaid_orders(), [])
 
 	def test_the_money_moved_to_the_invoice_is_counted_once(self):
 		order = make_webshop_order(self.customer, self.item_code, qty=2, submit=True, payment_mode=GATEWAY)

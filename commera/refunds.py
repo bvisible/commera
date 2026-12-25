@@ -30,6 +30,7 @@ from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
+from commera.orders.reconciled import take_off_reconciled  # //// Neoffice
 from commera.orders.returned_delivery import restore_delivery_rows
 from commera.plugin_events import on_sales_order_cancel, on_sales_order_stock_reservation
 from commera.shop_notices import in_team_language
@@ -101,6 +102,11 @@ def order_money_lock(order_id: str, wait: float = 0):
 def is_cancelled(order) -> bool:
 	"""Cancelled for the shop: the document is, or a credit note undid it and ERPNext closed the order."""
 	return cint(order.get("docstatus")) == 2 or order.get("custom_ecommerce_status") == "Cancelled"
+
+
+def keeps_nothing(order) -> bool:
+	"""Cancelled before any invoice: all the money received for it is the customer's, whatever the order was worth."""
+	return order.docstatus == 2 and not get_invoices(order.name)
 
 
 def get_order_documents(order_id: str) -> list[str]:
@@ -655,7 +661,8 @@ def get_loose_payments(order) -> list:
 			row.amount = -flt(row.unallocated_amount)
 		else:
 			row.amount = max(flt(row.unallocated_amount) - flt(row.get(FREED_AMOUNT_FIELD)), 0)
-	return [row for row in rows if abs(row.amount) > CENT]
+	# //// Neoffice — a payment out keeps its whole amount once reconciled: it was loose for ever, and held every refund.
+	return [row for row in take_off_reconciled("Payment Entry", rows) if abs(row.amount) > CENT]
 
 
 def note_freed_money(order_id: str) -> float:
@@ -699,7 +706,7 @@ def get_loose_journals(order) -> list:
 		.where(line.reference_type.isnull() | (line.reference_type == ""))
 		.groupby(line.parent)
 	).run(as_dict=True)
-	rows = [row for row in rows if abs(flt(row.amount)) > CENT]
+	rows = [row for row in take_off_reconciled("Journal Entry", rows) if abs(flt(row.amount)) > CENT]
 	accounts = get_card_accounts()
 	if not (rows and accounts):
 		return rows
@@ -844,8 +851,11 @@ def get_credit_to_give(order_id: str, full: bool = True) -> float:
 def get_refunded_apart(order_id: str) -> float:
 	filters = {SALES_ORDER_FIELD: order_id, "payment_type": "Pay", "docstatus": 1}
 	filters["unallocated_amount"] = [">", 0]
-	amounts = frappe.get_all("Payment Entry", filters=filters, pluck="unallocated_amount")
-	return sum(flt(amount) for amount in amounts)
+	rows = frappe.get_all("Payment Entry", filters=filters, fields=["name", "unallocated_amount"])
+	for row in rows:
+		row.amount = -flt(row.unallocated_amount)
+	# //// Neoffice — one reconciled is off the note, or off the receipt, already: it was taken off a second time.
+	return -sum(row.amount for row in take_off_reconciled("Payment Entry", rows))
 
 
 def require_credit(order_id: str, amount: float, full: bool):

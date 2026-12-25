@@ -11,6 +11,7 @@ from frappe import _
 from frappe.contacts.doctype.address.address import get_company_address
 from frappe.utils.data import cint, cstr, flt, get_time, getdate, now_datetime
 
+from commera.checkout.recipients import describe_recipient  # //// Neoffice
 from commera.commera_b2b.offline import OFFLINE_METHODS  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads
 from commera.localization import street  # //// Neoffice
@@ -452,6 +453,7 @@ def build_label_order_context(
 		"company_name": cstr(company_name or ""),
 		"company_address": cstr(company_address or ""),
 		"customer": cstr(order.customer_name or order.customer or ""),
+		**describe_recipient(order),  # //// Neoffice — the parcel is for the name typed
 		"shipping_address": cstr(shipping_address or ""),
 		"phone": cstr(phone or ""),
 		"currency": cstr(order.currency or ""),

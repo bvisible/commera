@@ -44723,6 +44723,42 @@ msgstr "Votre ancienne boutique acceptait aussi {0}. Les acheteurs ne pourront p
 msgid "Open payments"
 msgstr "Ouvrir les moyens de paiement"
 
+#. //// Neoffice
+#, python-brace-format
+msgid "This order is cancelled: {0} to give back to {1}."
+msgstr "Cette commande est annulée : {0} à rendre à {1}."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} to give back to {1}"
+msgstr "{0} à rendre à {1}"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "Cancelled order {0}"
+msgstr "Commande annulée {0}"
+
+#. //// Neoffice
+msgid "Open order"
+msgstr "Ouvrir la commande"
+
+#. //// Neoffice
+msgid "More cancelled orders have money to give back"
+msgstr "D'autres commandes annulées ont des montants à rendre"
+
+#. //// Neoffice
+msgid "They show up here as you settle those above."
+msgstr "Elles apparaîtront ici au fur et à mesure que vous réglerez celles ci-dessus."
+
+#. //// Neoffice
+msgid "Closed orders"
+msgstr "Commandes clôturées"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} may already have given it back: reconcile it in ERPNext."
+msgstr "Le paiement {0} a peut-être déjà rendu l'argent : rapprochez-le dans ERPNext."
+
 #: commera/webshop_catalog/quantities.py
 #, python-brace-format
 msgid "per {0}"

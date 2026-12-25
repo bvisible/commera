@@ -15,11 +15,8 @@ from commera.cart_charges import (
 	set_charges,
 )
 from commera.cart_prices import get_document_market
-from commera.cart_taxes import (  # //// Neoffice — see save_quotation_address
-	apply_address_tax_category,
-	apply_market_taxes,
-	clear_address_taxes,
-)
+from commera.cart_taxes import apply_address_tax_category, apply_market_taxes, clear_address_taxes  # ////
+from commera.checkout import recipients  # //// Neoffice
 from commera.checkout_hooks import apply_plugin_fees
 from commera.checkout_state import (
 	fix_payment_schedule_dates,
@@ -62,8 +59,6 @@ from commera.utils import (
 )
 
 ADDRESS_KINDS = ("billing_address", "shipping_address")
-COLLECTOR_FIELDS = ("commera_pickup_person", "commera_pickup_phone")  # //// Neoffice — see set_collector
-MAX_PHONE_LENGTH = 40  # //// Neoffice
 
 
 def save_guest_cart(
@@ -159,7 +154,7 @@ def save_quotation_address(quotation, address: dict, *, guarded: bool = False, i
 		validate_store_pickup(address.get("store_pickup_warehouse"))
 		quotation.custom_store = address.get("store_pickup_warehouse")
 		quotation.custom_is_store_pickup = True
-		set_collector(quotation, address)  # //// Neoffice — who comes for it
+		recipients.set_collector(quotation, address, save_contact_details)  # //// Neoffice — who comes for it
 		# A delivery option picked before store pickup would otherwise still be charged at payment time.
 		clear_delivery_option(quotation, recalculate=False)
 		set_billing_identity(quotation, address.get("billing_identity"))
@@ -180,7 +175,7 @@ def save_quotation_address(quotation, address: dict, *, guarded: bool = False, i
 		return get_address_saved_response(quotation) if include_response else None
 	quotation.custom_is_store_pickup = False
 	quotation.custom_store = ""
-	quotation.update(dict.fromkeys(COLLECTOR_FIELDS, ""))  # //// Neoffice
+	quotation.update(dict.fromkeys(recipients.COLLECTOR_FIELDS, ""))  # //// Neoffice
 	validate_guest_address_is_new(quotation, address)
 	validate_saved_addresses_belong_to_party(quotation, address)
 	validate_address_countries(quotation, address)
@@ -218,28 +213,13 @@ def save_quotation_address(quotation, address: dict, *, guarded: bool = False, i
 	if needs_pre_calc:
 		fill_missing_totals(quotation)
 	set_charges(quotation, recalculate=has_fee_hooks)
-	save_contact_details(quotation, address)
+	# //// Neoffice — an account that sends to somebody else keeps its own phone.
+	save_contact_details(quotation, recipients.leave_out_their_phones(quotation.party_name, address))
 	save_cart_quotation(quotation)
 	quotation.flags.commera_charges_fresh = True
 	record_checkout_activity(email=quotation.contact_email, quotation=quotation)
 
 	return get_address_saved_response(quotation) if include_response else None
-
-
-# //// Neoffice — added function: upstream asks for no name, the shop did not know who stands at its counter, and a guest
-# //// was a customer named after his e-mail.
-def set_collector(quotation, address: dict):
-	"""Who comes for the order, in `billing_address`. Said by nobody, what the cart already knows stays."""
-	person = address.get("billing_address") or {}
-	first_name = cstr(person.get("first_name")).strip()
-	if not first_name:
-		return
-	last_name, phone = cstr(person.get("last_name")).strip(), cstr(person.get("phone_number")).strip()
-	validate_user_names(first_name, last_name)
-	names = " ".join(name for name in (first_name, last_name) if name)
-	quotation.update(dict(zip(COLLECTOR_FIELDS, (names, phone[:MAX_PHONE_LENGTH]), strict=True)))
-	# The holder of an account may send somebody else: neither that person's name nor phone is the account's.
-	save_contact_details(quotation, address if quotation.custom_guest_cart_key else {})
 
 
 def needs_totals_refresh(quotation) -> bool:
@@ -408,11 +388,13 @@ def set_gst_details(quotation, pickup_warehouse: str | None = None):
 
 
 def add_billing_address(party_name, address):
-	return add_party_address(party_name, address.get("billing_address", {}), "Billing")
+	return add_party_address(party_name, recipients.named(party_name, address, "Billing"), "Billing")  # ////
 
 
 def add_shipping_address(party_name, address):
-	return add_party_address(party_name, address.get("shipping_address", {}), "Shipping")
+	return add_party_address(
+		party_name, recipients.named(party_name, address, "Shipping"), "Shipping"
+	)  # ////
 
 
 def add_party_address(party_name, address: dict, address_type: str):
@@ -428,6 +410,8 @@ def add_party_address(party_name, address: dict, address_type: str):
 		"email_id": address.get("email"),
 	}
 	values.update(get_plugin_address_values(address))
+	if title := address.get("address_title"):  # //// Neoffice — see add_billing_address
+		values["address_title"] = title
 	return add_customer_address(party_name, values)
 
 
@@ -475,10 +459,7 @@ def get_party_address(party_name: str, values: dict) -> str | None:
 		["Dynamic Link", "link_doctype", "=", "Customer"],
 		["Dynamic Link", "link_name", "=", party_name],
 	]
-	# //// Neoffice — the filters join Dynamic Link: Frappe 16 qualifies a bare order_by column, Frappe 15 leaves it ambiguous (MySQL 1052).
-	matches = frappe.get_all(
-		"Address", filters=filters, pluck="name", order_by="`tabAddress`.creation desc", limit=1
-	)
+	matches = recipients.find_address(filters, party_name)  # //// Neoffice — with the names it may carry
 	return matches[0] if matches else None
 
 

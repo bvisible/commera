@@ -16,6 +16,7 @@ from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
 from commera.catalog.publish import get_unpublishable_options
+from commera.checkout.recipients import describe_recipient  # //// Neoffice
 from commera.commera_b2b.offline import PICKUP  # //// Neoffice — see is_awaiting_payment
 from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
 from commera.core import latest_committed_reads
@@ -23,10 +24,7 @@ from commera.discounts.allocations import get_allocations, get_discount_rows, ge
 from commera.list_query import get_list_order_by  # //// Neoffice — two imports left with neo_orders.py
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
-from commera.orders import (  # //// Neoffice — the label, the pickup, the buyers' returns
-	pickup,
-	store_returns,
-)
+from commera.orders import pickup, store_returns  # //// Neoffice — the label, the pickup, the returns
 from commera.orders.invoicing import build_order_invoices_query
 from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
@@ -42,6 +40,7 @@ from commera.orders.lifecycle import (
 	read_order,
 	read_order_lifecycles,
 )
+from commera.orders.money_to_give_back import list_for_the_home  # //// Neoffice
 from commera.orders.neo_lifecycle import (  # //// Neoffice
 	is_pickup,
 	owes_no_delivery,
@@ -496,6 +495,7 @@ def get_order(sales_order: str):
 		"refunded_on": refunds[-1]["date"] if refunds else None,
 		"refunds": refunds,
 		"shipping_address": shipping_address,
+		**(describe_recipient(order) if shipping_address else {}),  # //// Neoffice — a gift for somebody else
 		"company_name": company_name,
 		"company_address": company_address,
 		"po_no": order.po_no or None,
@@ -775,6 +775,7 @@ def get_overview(order_status: str | None = None):
 		"running_low_total": running_low["total"],
 		"needs_attention": unpublishable[:OVERVIEW_PANEL_LENGTH],
 		"needs_attention_total": len(unpublishable),
+		"to_give_back": list_for_the_home(),  # //// Neoffice — on cancelled orders
 	}
 
 

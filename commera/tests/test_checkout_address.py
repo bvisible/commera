@@ -28,6 +28,8 @@ class TestCheckoutAddress(IntegrationTestCase):
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
 		frappe.local.lang = "ar"
 		payload = self.checkout_payload()
+		# //// Neoffice — the buyer's own name: another one would title the address (checkout/recipients.py)
+		frappe.db.set_value("Customer", self.customer, "customer_name", "ZZ Shopper")
 		for kind, create in (("Billing", add_billing_address), ("Shipping", add_shipping_address)):
 			with self.subTest(kind=kind):
 				address = create(self.customer, payload)

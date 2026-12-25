@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What the printed invoice says of the money received."""
+"""What the printed invoice says of the money received, and of who is billed."""
 
 import json
 
@@ -7,7 +7,23 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from commera.account_papers import CENT, read_refunded_notes
+from commera.checkout.recipients import describe_recipient, is_same
 from commera.orders.neo_payments import read_credited_whole, read_note_journals
+
+
+# One address for both carries the name typed for the delivery, and the invoice is the customer's.
+def bill_the_customer(addresses: dict, doc) -> dict:
+	customer, address = doc.get("customer_name"), addresses["billing"] or addresses["shipping"]
+	if doc.get("customer_address") not in (None, "", doc.get("shipping_address_name")):
+		return addresses  # a billing address of its own keeps the name typed for it
+	if not address or not customer or is_same(address["name"], customer):
+		return addresses
+	return {**addresses, "billing": {**address, "name": customer}}
+
+
+def get_delivery_phone(delivery_note) -> str | None:
+	"""The phone typed beside the name the parcel is for: it was printed with the buyer's."""
+	return describe_recipient(delivery_note)["recipient_phone"] or delivery_note.contact_mobile
 
 
 # Upstream says « Paid in full » and « refunded » of any balance at zero: a credit note taken off an unpaid

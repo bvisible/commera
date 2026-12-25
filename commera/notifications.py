@@ -15,6 +15,7 @@ from commera.branding import get_configured_brand_assets
 from commera.cart_charges import (  # //// Neoffice — tax_label: the VAT lines' rate alone
 	get_charge_amount,
 )
+from commera.checkout.recipients import read_name  # //// Neoffice — not « Shop Shipping Address - … »
 from commera.commera_b2b.offline import (  # //// Neoffice
 	TRANSFER,
 	get_order_print_format,
@@ -836,6 +837,7 @@ def get_order_addresses(sales_order) -> dict:
 		if address_names
 		else ()
 	)
+	titles = {key: read_name(title, sales_order.customer) for key, title in titles.items()}  # //// Neoffice
 	shipping_lines = get_address_lines(sales_order.shipping_address)
 	shipping = (
 		{

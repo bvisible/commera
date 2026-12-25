@@ -1031,9 +1031,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	)
 	recipient_name = None
 	if not is_limited and not is_store_pickup and order.get("shipping_address"):
-		recipient_name = cstr(
-			order.get("customer_name") or order["shipping_address"].get("address_title") or ""
-		)
+		recipient_name = ours.name_recipient(order)  # //// Neoffice — the name typed for it first
 
 	view = {  # //// Neoffice — completed under it
 		"order": order,
