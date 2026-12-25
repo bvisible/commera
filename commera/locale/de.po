@@ -36823,8 +36823,8 @@ msgid "View the order"
 msgstr "Bestellung ansehen"
 
 #: commera/themes/commera_standard/pages/account/invoices.html
-msgid "before {0}"
-msgstr "vor {0}"
+msgid "due by {0}"
+msgstr "bis {0}"
 
 #: commera/themes/commera_standard/pages/account/invoices.html
 msgid "to pay by {0}"

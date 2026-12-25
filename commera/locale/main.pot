@@ -49292,3 +49292,7 @@ msgstr ""
 #, python-brace-format
 msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
 msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "due by {0}"
+msgstr ""
