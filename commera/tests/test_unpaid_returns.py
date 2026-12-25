@@ -1,6 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
 """An order nobody paid whose goods came back, and a bill credited to be written again: what the shop and the buyer read."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -13,8 +15,10 @@ from commera.orders.payments import read_paid_orders
 from commera.refunds import settle
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import orders as sdk_orders
+from commera.shop_themes import neo_orders_view, orders_view
 from commera.shop_themes.neo_orders_view import is_payable
 from commera.shop_themes.orders_view import build_order_detail_view
+from commera.shop_themes.pickup_view import PICKUP, READY
 from commera.tests import test_return_credit_notes as credit_notes
 from commera.tests.test_account_papers import join_portal
 from commera.tests.test_admin_orders import ITEM_RATE, acting_as
@@ -103,6 +107,45 @@ class TestUnpaidReturns(IntegrationTestCase):
 		self.assertIsNone(view["documents"]["pay_url"])
 		steps = [(step["key"], step["state"]) for step in view["stepper"]]
 		self.assertEqual(steps, [("delivered", "done"), ("returned", "done")], "no money is to go back")
+
+	def test_the_buyer_is_asked_for_what_was_kept(self):
+		"""One unit of two back: the shop read what the other one costs, and the buyer « Pay on delivery » for both."""
+		for mode, paid, asked_under in (
+			("COD", 0, "cod_due_amount"),
+			(PICKUP, 0, "due_in_store"),
+			("Stripe", ITEM_RATE / 4, "left_to_pay"),
+		):
+			with self.subTest(mode):
+				order, bill, delivery_note = self.sell(paid=paid)
+				order.db_set({"owner": make_website_user(), "custom_ecommerce_payment_mode": mode})
+				join_portal(order.customer, order.owner)
+				self.bring_back(delivery_note)
+				self.assertEqual(self.read_payment(order)[1], ITEM_RATE - paid)
+
+				frappe.set_user(order.owner)
+				told = build_order_detail_view(order.name)["payment_summary"]
+				frappe.set_user("Administrator")
+				self.assertEqual(told[asked_under], owed_on(bill))
+				self.assertEqual(told["left_to_pay"], ITEM_RATE - paid)
+
+	def test_the_list_asks_at_the_counter_for_what_was_kept(self):
+		"""The other unit still waits at the shop: the list asked the whole again, and the page half of it."""
+		order, _bill, delivery_note = self.sell()
+		self.bring_back(delivery_note)
+		row = {"name": order.name, "currency": order.currency, "grand_total": order.grand_total}
+		row["stage"] = {"pickup": True}
+		line = neo_orders_view.say_next_step(row, {"key": READY}, {}, "at_pickup", 0.0, 0)
+		self.assertIn(orders_view.format_money_plain(ITEM_RATE, order.currency), line)
+
+	def test_a_rest_under_a_cent_is_nothing(self):
+		order, _bill, _delivery_note = self.sell()
+		order.db_set({"owner": make_website_user(), "custom_ecommerce_payment_mode": PICKUP})
+		join_portal(order.customer, order.owner)
+		frappe.set_user(order.owner)
+		almost_all = {order.name: 2 * ITEM_RATE - 1e-9}
+		with patch.object(neo_orders_view, "read_credited_off", return_value=almost_all):
+			told = build_order_detail_view(order.name)["payment_summary"]
+		self.assertEqual((told["left_to_pay"], told["due_in_store"]), (0.0, 0.0))
 
 	def test_the_shipping_kept_on_the_invoice_is_still_awaited(self):
 		"""Paid at the door: the parcel came back unpaid, its shipping is still due."""

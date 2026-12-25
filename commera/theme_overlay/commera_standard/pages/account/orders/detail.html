@@ -379,7 +379,7 @@
 					<div class="text-md text-ink-gray-7" data-order-paid><bdi>{% if v.payment_summary.paid_in_store %}{{ (_("Paid in store on {0}").format(day) if day else _("Paid in store")) | e }}{% elif method and day %}{{ _("Paid by {0} on {1}").format(method, day) | e }}{% elif method %}{{ _("Paid by {0}").format(method) | e }}{% elif day %}{{ _("Paid on {0}").format(day) | e }}{% else %}{{ _("Paid") }}{% endif %}</bdi></div>
 					{% elif v.payment_summary.state_key == "partially_paid" %}
 					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ _("Partly paid") }}{% if v.payment_summary.method %} · <bdi class="font-normal text-ink-gray-7">{{ v.payment_summary.method | e }}</bdi>{% endif %}</p>
-					<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("{0} paid · {1} remaining").format("<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html(v.payment_summary.paid_amount, order.currency) ~ "</bdi>", "<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html([v.total_amount - v.payment_summary.paid_amount, 0] | max, order.currency) ~ "</bdi>") }}</p>
+					<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("{0} paid · {1} remaining").format("<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html(v.payment_summary.paid_amount, order.currency) ~ "</bdi>", "<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html(v.payment_summary.left_to_pay, order.currency) ~ "</bdi>") }}</p>
 					{% else %}
 					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ v.payment_summary.label | e }}</p>
 					{% endif %}

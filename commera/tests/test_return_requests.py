@@ -427,6 +427,22 @@ class TestTheOrderPage(ReturnCase):
 			with patch.object(page, "build_order_detail_view", return_value=view):
 				self.assertEqual(asks in self.render(), shown, due)
 
+	def test_an_order_refunded_opens_in_the_language_of_the_buyer(self):
+		"""The day of the refund, already written for the page, was read back as a date: « 25 décembre 2026 » is none."""
+		invoice = bill(self.order)
+		pay(invoice)
+		self.ask(qty=2)
+		self.bring_back(qty=2)
+		frappe.set_user("Administrator")
+		pay(frappe.get_doc("Sales Invoice", self.get_request().credit_note))
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		for language in ("en", "fr"):
+			frappe.local.lang = language
+			view = self.view()
+			self.assertEqual(view["payment_summary"]["state_key"], "refunded", language)
+			self.assertTrue(view["stepper"][-1]["date"], language)
+			self.assertIn(view["stepper"][-1]["date"], self.render(), language)
+
 	def test_the_page_offers_the_return_until_the_last_day(self):
 		view = self.view()
 		self.assertIn(str(add_days(now_datetime(), 29).year), view["return_label"])

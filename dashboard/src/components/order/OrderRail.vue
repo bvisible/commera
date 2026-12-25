@@ -27,10 +27,10 @@ const payments = computed(() => props.order.payments ?? [])
 const refunds = computed(() => props.order.refunds ?? [])
 const due = computed(() => orderDueAmount(props.order))
 const paid = computed(() => Number(props.order.paid_amount) || 0)
-//// Neoffice — nobody paid an order at 0: upstream wrote « Paid in full », the server words what settled it.
+//// Neoffice — nobody paid an order at 0, or sent back unpaid: upstream wrote « Paid in full », the server words it.
 const settledLabel = computed(() => {
   const state = props.order.payment_state
-  return (!paid.value && state?.key === 'paid' && state.label) || __('Paid in full')
+  return (!paid.value && ['paid', 'not_charged'].includes(state?.key) && state.label) || __('Paid in full')
 })
 
 /** One payment covering the order with no refunds reads as a single quiet line. */
@@ -61,8 +61,7 @@ const customerSubline = computed(() => {
   return summary.spent > 0 ? __('{0} · {1} spent', [line, moneyIn(summary.spent, summary.currency)]) : line
 })
 
-//// Neoffice — the way of paying is a word of the shop: upstream wrote it in English in every language.
-const paymentLine = (payment) => `${__(payment.method)} · ${whenTime(payment.at)}`
+const paymentLine = (payment) => `${__(payment.method)} · ${whenTime(payment.at)}` //// Neoffice — upstream: always in English
 
 const { copy } = useClipboard({ legacy: true })
 async function copyText(text, label) {
@@ -153,8 +152,7 @@ function copyFullAddress() {
             :key="payment.id"
             class="flex justify-between gap-2 border-t border-outline-gray-2 pt-1.5"
           >
-            <!-- //// Neoffice — the same word as above, in the language of the merchant. -->
-            <dt class="min-w-0 truncate text-ink-gray-6">{{ payment.reference || __(payment.method) }}</dt>
+            <dt class="min-w-0 truncate text-ink-gray-6">{{ payment.reference || __(payment.method) }}</dt><!-- //// Neoffice -->
             <dd class="tabular-nums text-ink-gray-8">{{ money(payment.amount) }}</dd>
           </div>
         </template>
@@ -171,8 +169,7 @@ function copyFullAddress() {
           <li v-for="payment in payments" :key="payment.id" class="flex items-start gap-2">
             <span class="lucide-circle-check mt-0.5 size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
             <div class="min-w-0 flex-1">
-              <!-- //// Neoffice — the same word, in the language of the merchant. -->
-              <p class="text-sm text-ink-gray-8">{{ __(payment.method) }}</p>
+              <p class="text-sm text-ink-gray-8">{{ __(payment.method) }}</p><!-- //// Neoffice — see paymentLine -->
               <p class="truncate text-sm text-ink-gray-5">
                 {{ whenTime(payment.at) }}<template v-if="payment.reference"> · {{ payment.reference }}</template>
               </p>
@@ -213,8 +210,8 @@ function copyFullAddress() {
           <span v-if="due > 0" class="text-base font-medium text-ink-amber-7">
             {{ order.is_cod || order.pickup ? __('To collect') : __('Still due') }}<!-- //// Neoffice — pickup -->
           </span>
-          <span v-else-if="refunds.length" class="text-base font-medium text-ink-gray-7">
-            {{ __('Net payment') }}
+          <span v-else-if="refunds.length || order.payment_state?.key === 'not_charged'" class="text-base font-medium text-ink-gray-7">
+            {{ refunds.length ? __('Net payment') : settledLabel }}<!-- //// Neoffice — sent back unpaid -->
           </span>
           <span v-else class="inline-flex items-center gap-1.5 text-base font-medium text-ink-green-7">
             <span class="lucide-circle-check size-4 text-ink-green-6" aria-hidden="true" />{{ settledLabel }}<!-- //// Neoffice — see settledLabel -->
