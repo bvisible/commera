@@ -21,6 +21,21 @@ def put_first(choices) -> list[dict]:
 	)
 
 
+def get_unused(groups: list[str]) -> set[str]:
+	"""Those that hold no item and no sub-category: a merchant may well sell what sits in ERPNext's own "Products"."""
+	filled = frappe.get_all(
+		"Item",
+		filters={"item_group": ["in", groups]},
+		pluck="item_group",
+		distinct=True,
+		order_by="item_group",  # the usual order would read every item instead of the index
+	)
+	parents = frappe.get_all(
+		"Item Group", filters={"parent_item_group": ["in", groups]}, pluck="parent_item_group", distinct=True
+	)
+	return {*groups} - {*filled, *parents}
+
+
 def open_item_group(name: str) -> None:
 	"""A category gets sub-categories through its document, as in the ERP."""
 	group = frappe.get_doc("Item Group", name)
