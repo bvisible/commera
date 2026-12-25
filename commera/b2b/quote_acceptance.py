@@ -27,6 +27,7 @@ from commera.checkout_state import validate_cart_is_not_in_checkout
 from commera.core import system_user_session
 from commera.localization import street
 from commera.localization.address_states import normalize_phone, normalize_state
+from commera.neo_core import is_also_somebody_elses
 from commera.shipping.audience import are_delivered_alike
 
 ADDRESS_FIELDS = ("address_line1", "address_line2", "city", "state", "pincode", "country", "phone")
@@ -193,6 +194,8 @@ def forget_typed_address(quotation, name: str) -> None:
 	if made_by != "Administrator" or get_datetime(made_on) <= get_datetime(quotation.creation):
 		return
 	if quote_destination.is_asked_elsewhere(quotation, name):
+		return
+	if is_also_somebody_elses(name, quotation.quotation_to, quotation.party_name):
 		return
 	frappe.db.savepoint("typed_address")
 	try:

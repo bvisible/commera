@@ -9,6 +9,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import cint
 from frappe.utils.jinja import get_jenv
 
+from commera.api.users import delete_user_address
+from commera.core import get_party
 from commera.sdk import account
 from commera.shop_themes.template_overlay import find_drawn
 from commera.shop_themes.theme_resolver import get_theme_environment
@@ -118,6 +120,58 @@ class TestAccountAddressBook(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.assertFalse(cint(frappe.db.get_value("Address", theirs["name"], "is_shipping_address")))
 		self.assertTrue(frappe.db.exists("Address", theirs["name"]))
+
+	def tie(self, address, doctype, name):
+		"""The office ties the address to one more party. Written beside it: a company refuses the links of another party."""
+		row = {"doctype": "Dynamic Link", "parenttype": "Address", "parentfield": "links", "parent": address}
+		frappe.get_doc({**row, "link_doctype": doctype, "link_name": name, "idx": 2}).db_insert()
+
+	def test_an_address_that_is_also_of_somebody_else_is_read_not_changed(self):
+		# A supplier often bears the name of the customer it also is.
+		namesake = {"doctype": "Supplier", "supplier_name": get_party(self.shopper).name}
+		supplier = frappe.get_doc(namesake).insert(ignore_permissions=True, ignore_mandatory=True)
+		for doctype, name in (
+			("Customer", get_party(self.other).name),
+			("Supplier", supplier.name),
+			("Company", frappe.db.get_value("Company", {}, "name")),
+			("Warehouse", frappe.db.get_value("Warehouse", {"is_group": 0}, "name")),
+		):
+			with self.subTest(doctype=doctype):
+				shared = self.save(self.shopper, **HOME)["name"]
+				self.tie(shared, doctype, name)
+				frappe.set_user(self.shopper)
+				fields = ["address_line1", "is_shipping_address", "modified"]
+				before = frappe.db.get_value("Address", shared, fields)
+				for act in (
+					lambda: account.save_address({"name": shared, "address_line1": "Rue Elsewhere 1"}),
+					lambda: account.save_address({"name": shared, "is_shipping_address": 1}),
+					lambda: account.delete_address(shared),
+					lambda: delete_user_address(shared),
+				):
+					with self.assertRaisesRegex(frappe.ValidationError, "contact us"):
+						act()
+				self.assertEqual(frappe.db.get_value("Address", shared, fields), before)
+				self.assertIn(shared, [row["name"] for row in account.list_addresses()])
+				frappe.db.delete(
+					"Dynamic Link", {"parent": shared, "link_doctype": doctype, "link_name": name}
+				)
+				account.delete_address(shared)
+				self.assertFalse(frappe.db.exists("Address", shared))
+
+	def test_the_address_of_the_lead_they_were_is_theirs_to_change(self):
+		"""A visitor who asks for a quote is a Lead, and ERPNext leaves the Lead on the address of the customer it became."""
+		lead = frappe.get_doc({"doctype": "Lead", "lead_name": "ZZ Address"}).insert(ignore_permissions=True)
+		mine = self.save(self.shopper, **HOME)["name"]
+		self.tie(mine, "Lead", lead.name)
+		# The database finds a customer whatever the case of the link, and so does the rule.
+		link = {"parent": mine, "link_doctype": "Customer"}
+		frappe.db.set_value("Dynamic Link", link, "link_name", get_party(self.shopper).name.upper())
+
+		frappe.set_user(self.shopper)
+		saved = account.save_address({"name": mine, "address_line1": "Rue du Lac 3"})
+		self.assertIn("Rue du Lac", saved["address_line1"])
+		account.delete_address(mine)
+		self.assertFalse(frappe.db.exists("Address", mine))
 
 	def test_the_checkout_names_the_preferred_addresses(self):
 		addresses = [

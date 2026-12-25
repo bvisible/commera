@@ -2317,6 +2317,10 @@ msgstr "Bougies"
 msgid "Cannot connect to {0}: {1}"
 msgstr "Impossible de se connecter à {0} : {1}"
 
+#: commera/neo_core.py
+msgid "This address is also used by another account: please contact us to change it."
+msgstr "Cette adresse est aussi utilisée par un autre compte : contactez-nous pour la modifier."
+
 #: commera/api/users.py:14
 msgid "Cannot delete address"
 msgstr "Impossible de supprimer l'adresse"

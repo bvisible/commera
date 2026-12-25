@@ -970,6 +970,18 @@ class TestAQuotePaidByItsLink(QuoteRequestCase):
 		self.quotation.reload()
 		self.assertIn("14 Model Street", self.quotation.shipping_address)
 
+	def test_one_typed_again_stays_where_the_office_tied_it_to_somebody_else(self):
+		typed, theirs = self.quotation.shipping_address_name, frappe.db.get_value("Company", {}, "name")
+		row = {"doctype": "Dynamic Link", "parenttype": "Address", "parentfield": "links", "parent": typed}
+		frappe.get_doc({**row, "link_doctype": "Company", "link_name": theirs, "idx": 2}).db_insert()
+		with self.browser():
+			quotes_api.set_quote_address(
+				self.quotation.name, ADDRESS | {"address_line1": "14 Model Street"}, key=self.key
+			)
+		self.quotation.reload()
+		self.assertNotEqual(self.quotation.shipping_address_name, typed)
+		self.assertTrue(frappe.db.exists("Address", typed))
+
 	def test_paid_by_card_it_is_an_order_of_the_new_customer(self):
 		expected = 21 * 12 + 18
 		started = self.start(GATEWAY, expected_total=expected)

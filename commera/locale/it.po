@@ -2509,6 +2509,10 @@ msgstr "Candele"
 msgid "Cannot connect to {0}: {1}"
 msgstr "Impossibile connettersi a {0}: {1}"
 
+#: commera/neo_core.py
+msgid "This address is also used by another account: please contact us to change it."
+msgstr "Questo indirizzo è usato anche da un altro account: ci contatti per modificarlo."
+
 #: commera/api/users.py:14
 msgid "Cannot delete address"
 msgstr "Impossibile eliminare l'indirizzo"

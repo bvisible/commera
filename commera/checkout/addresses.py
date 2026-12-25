@@ -46,7 +46,11 @@ from commera.item_price_guard import skip_auto_item_price
 from commera.localization.address_countries import AddressCountries
 from commera.localization.address_states import normalize_phone, normalize_state
 from commera.neo_cart_charges import has_nothing_to_ship  # //// Neoffice
-from commera.neo_core import get_guest_customer, get_or_create_user_contact  # //// Neoffice
+from commera.neo_core import (  # //// Neoffice
+	get_guest_customer,
+	get_or_create_user_contact,
+	validate_address_is_theirs_alone,
+)
 from commera.plugin_events import get_handlers, get_plugin_fieldnames
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address  # //// Neoffice
 from commera.shipping.pricing import has_rule_options  # //// Neoffice
@@ -489,6 +493,7 @@ def delete_shopper_address(address_id: str):
 	if not is_shoppers_address(address_id):
 		frappe.throw(_("Cannot delete address"))
 
+	validate_address_is_theirs_alone(address_id)  # //// Neoffice — see neo_core
 	address_doc = frappe.get_doc("Address", address_id)
 
 	try:
