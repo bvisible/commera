@@ -93,6 +93,7 @@ const actions = computed(() => [
     <div class="flex flex-col gap-5">
       <p class="m-0 text-p-base text-ink-gray-7">
         {{ __('The products and the cart close. The home page, the pages and the contact stay open, and so do the payments and the quotes under way.') }}
+        {{ __('The reminders of the carts and the “back in stock” alerts wait until the shop opens again.') }}
       </p>
       <div v-if="several && !isChange" class="flex flex-col items-start gap-1.5">
         <span class="neo-line__name">{{ __('Which shop') }}</span>

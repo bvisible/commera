@@ -175,12 +175,9 @@ def recover_single_checkout(name: str, sales_order_name: str):
 	checkout = frappe.get_doc(ABANDONED_CHECKOUT_DOCTYPE, name, for_update=True)
 	if checkout.status not in OPEN_STATUSES:
 		return
-	# //// Neoffice — a deleted account leaves its link on the cart, as in the sweep: closing it must not fail on it.
-	checkout.flags.ignore_links = True
 	set_checkout_recovered(checkout, sales_order_name)
 	emit_order_placed_event(checkout, sales_order_name)
-	# //// Neoffice — Quest has no event to wake or end the wait of the reminder: the order ends it itself.
-	# //// Neoffice — Frappe 16's engine does it by the event above.
+	# //// Neoffice — Quest has no event to end the wait of the reminder, as Frappe 16's engine has above.
 	end_quest_waits(checkout.name, by_order=True)
 
 

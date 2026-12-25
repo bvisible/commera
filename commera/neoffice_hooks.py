@@ -482,6 +482,7 @@ scheduler_events = {
 		"*/5 * * * *": [
 			"commera.indexnow_sending.send_changes",
 			"commera.closure.open_due_shops",  # a shop closed until an hour opens by itself
+			"commera.abandoned_checkout.neo_closed_shop.start_again",  # what was left in it is then reminded
 		]
 	},
 	"hourly": [

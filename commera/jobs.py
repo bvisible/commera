@@ -71,7 +71,7 @@ def notify_users_if_item_in_stock(item_code):
 	)
 	if not user_subscriptions:
 		return
-	shops = restock.get_shops(item_code)  # //// Neoffice — the shop each one asked in
+	user_subscriptions = list(shops := restock.get_shops(item_code))  # //// Neoffice — the open shops
 
 	# //// Neoffice — the link opens on the size that is back, not on the page's first one.
 	path = restock.get_path(

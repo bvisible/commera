@@ -12,7 +12,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
-from commera.abandoned_checkout import tracker
+from commera import closure
+from commera.abandoned_checkout import neo_closed_shop, tracker
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE
 from commera.automation import quest_flows
 from commera.automation.engine import quest_is_installed
@@ -72,9 +73,6 @@ class TestQuestReminderWaits(IntegrationTestCase):
 
 	def abandon_a_checkout(self):
 		"""A checkout the sweep has just found idle: the reminder run is born and waits for its hour."""
-		from quest_automations import jobs
-		from quest_automations.store import Store
-
 		checkout = frappe.get_doc(
 			{
 				"doctype": CHECKOUT,
@@ -85,8 +83,15 @@ class TestQuestReminderWaits(IntegrationTestCase):
 			}
 		)
 		checkout.insert(ignore_permissions=True, ignore_mandatory=True)
+		return self.find_it_idle(checkout.name)
+
+	def find_it_idle(self, name: str):
+		from quest_automations import jobs
+		from quest_automations.store import Store
+
+		before = {run["id"] for run in Store().runs(self.flow)}
 		with patch("frappe.enqueue") as enqueue:
-			self.assertTrue(tracker.transition_checkout_to_abandoned(checkout.name))
+			self.assertTrue(tracker.transition_checkout_to_abandoned(name))
 		payloads = [
 			call.kwargs["payload"]
 			for call in enqueue.call_args_list
@@ -95,9 +100,10 @@ class TestQuestReminderWaits(IntegrationTestCase):
 		self.assertEqual(len(payloads), 1)
 		with patch.object(jobs, "wake"):
 			jobs.receive_document(payloads[0])
-		runs = [run for run in Store().runs(self.flow) if run["input"]["name"] == checkout.name]
+		runs = [run for run in Store().runs(self.flow) if run["input"]["name"] == name]
+		runs = [run["id"] for run in runs if run["id"] not in before]
 		self.assertEqual(len(runs), 1)
-		return frappe.get_doc(CHECKOUT, checkout.name), runs[0]["id"]
+		return frappe.get_doc(CHECKOUT, name), runs[0]
 
 	def make_order(self) -> str:
 		"""The row the checkout links to when an order closes it, written as it is: no numbering or masters needed."""
@@ -129,6 +135,18 @@ class TestQuestReminderWaits(IntegrationTestCase):
 		run = load(run_id, True)
 		run.update(status="waiting", due=time.time() + 3600)
 		put(run_id, "Run", run, run["workflow_id"])
+
+	def end_the_wait(self, run_id: str):
+		"""The hour has come: the worker takes the run to its next step, as the person who published the flow."""
+		from quest_automations.core.graph import process
+		from quest_automations.store import Store, load, put
+
+		run = load(run_id, True)
+		run.update(status="running", due=time.time())
+		put(run_id, "Run", run, run["workflow_id"])
+		frappe.set_user(run["run_as"])
+		process(run, Store())
+		frappe.set_user("Administrator")
 
 	def status_of(self, run_id: str) -> str:
 		from quest_automations.store import Store
@@ -193,3 +211,29 @@ class TestQuestReminderWaits(IntegrationTestCase):
 			tracker.cancel_pending_waits(checkout.name)
 
 		self.assertEqual(self.status_of(run_id), "succeeded")
+
+	def test_a_shop_closed_meanwhile_ends_the_wait_and_its_opening_starts_another(self):
+		from quest_automations.store import Store
+
+		checkout, run_id = self.abandon_a_checkout()
+		self.put_to_wait(run_id)
+		closed = frappe._dict(by=closure.EVERY_SHOP, message="", ends=None)
+
+		with (
+			patch.object(closure, "find", return_value=closed),
+			patch("commera.notifications.deliver_customer_email") as deliver,
+		):
+			self.end_the_wait(run_id)
+			neo_closed_shop.start_again()
+			self.assertEqual(frappe.db.get_value(CHECKOUT, checkout.name, "status"), "Abandoned")
+		deliver.assert_not_called()
+		run = Store().run(run_id)
+		self.assertEqual((run["status"], run["error"]), ("canceled", neo_closed_shop.WHY))
+		said = {row["name"]: row["error_summary"] for row in quest_flows.runs(self.flow, 0, 20)["runs"]}
+		self.assertEqual(said[run_id], neo_closed_shop.say_why())
+
+		with patch.object(closure, "find", return_value=None):
+			neo_closed_shop.start_again()
+		self.assertEqual(frappe.db.get_value(CHECKOUT, checkout.name, "status"), "In Progress")
+		_checkout, again = self.find_it_idle(checkout.name)
+		self.assertEqual((self.status_of(again), self.status_of(run_id)), ("queued", "canceled"))

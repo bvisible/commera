@@ -2392,6 +2392,10 @@ msgstr ""
 msgid "An order was placed."
 msgstr ""
 
+#: commera/abandoned_checkout/neo_closed_shop.py:20
+msgid "The shop of this cart is closed: no reminder leaves until it opens again."
+msgstr ""
+
 #. Description of the 'Published' (Check) field in DocType 'Shop Web Page'
 #: commera/commera_ecommerce/doctype/shop_web_page/shop_web_page.json:23
 msgid "An unpublished page is a 404 for shoppers; a System Manager can still preview it."
@@ -47630,6 +47634,10 @@ msgstr ""
 
 #: dashboard/src/components/neo/CloseShopDialog.vue:96
 msgid "Which shop"
+msgstr ""
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:96
+msgid "The reminders of the carts and the “back in stock” alerts wait until the shop opens again."
 msgstr ""
 
 #: dashboard/src/components/neo/CloseShopDialog.vue:103

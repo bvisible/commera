@@ -29616,6 +29616,10 @@ msgstr "Der Warenkorb wartet nicht mehr auf seine Erinnerung."
 msgid "An order was placed."
 msgstr "Eine Bestellung wurde aufgegeben."
 
+#: commera/abandoned_checkout/neo_closed_shop.py:20
+msgid "The shop of this cart is closed: no reminder leaves until it opens again."
+msgstr "Der Shop dieses Warenkorbs ist geschlossen: Bis er wieder öffnet, wird keine Erinnerung verschickt."
+
 msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
 msgstr "Der Shop {0} wird von {1} genannt. Entfernen Sie ihn zuerst von dort: Eine Zahlungsart oder eine Liefermöglichkeit, die keinen Shop nennt, wird in jedem Shop angeboten."
 
@@ -44858,6 +44862,10 @@ msgstr "Die Produkte und der Warenkorb werden geschlossen. Startseite, Seiten un
 #: dashboard/src/components/neo/CloseShopDialog.vue:96
 msgid "Which shop"
 msgstr "Welcher Shop"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:96
+msgid "The reminders of the carts and the “back in stock” alerts wait until the shop opens again."
+msgstr "Die Erinnerungen zu den Warenkörben und die Benachrichtigungen «wieder auf Lager» warten, bis der Shop wieder öffnet."
 
 #: dashboard/src/components/neo/CloseShopDialog.vue:103
 msgid "The {0} shops"

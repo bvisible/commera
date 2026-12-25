@@ -155,6 +155,17 @@ def find(profile=None, with_its_site: bool = True) -> dict | None:
 	return None
 
 
+def get_profile_of(stamp: str | None):
+	"""The record of the shop a document was made in. One of the main shop names none."""
+	name = stamp or shop.get_default_name()
+	return frappe.get_cached_doc(PROFILE, name) if name and frappe.db.exists(PROFILE, name) else None
+
+
+def is_shop_closed(stamp: str | None) -> bool:
+	"""Asked of a document rather than of a visitor: a job that writes to a shopper is no request of any shop."""
+	return find(get_profile_of(stamp)) is not None
+
+
 def get_shops_sold_offline() -> list[dict]:
 	"""The websites said offline whose former shop still sells: this shop would open closed on them, and nobody decided it.
 	Their merchant puts each one online, or closes its shop, before the takeover (migration.check_ready)."""

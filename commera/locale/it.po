@@ -29691,6 +29691,10 @@ msgstr "Il carrello non attende più il suo promemoria."
 msgid "An order was placed."
 msgstr "È stato effettuato un ordine."
 
+#: commera/abandoned_checkout/neo_closed_shop.py:20
+msgid "The shop of this cart is closed: no reminder leaves until it opens again."
+msgstr "Il negozio di questo carrello è chiuso: nessun promemoria parte finché non riapre."
+
 msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
 msgstr "Il negozio online {0} è citato da {1}. Lo rimuova prima da lì: un metodo di pagamento o un'opzione di consegna che non cita alcun negozio viene proposto in ogni negozio."
 
@@ -44904,6 +44908,10 @@ msgstr "I prodotti e il carrello si chiudono. La pagina iniziale, le pagine e il
 #: dashboard/src/components/neo/CloseShopDialog.vue:96
 msgid "Which shop"
 msgstr "Quale negozio"
+
+#: dashboard/src/components/neo/CloseShopDialog.vue:96
+msgid "The reminders of the carts and the “back in stock” alerts wait until the shop opens again."
+msgstr "I promemoria dei carrelli e gli avvisi «di nuovo disponibile» restano in attesa finché il negozio non riapre."
 
 #: dashboard/src/components/neo/CloseShopDialog.vue:103
 msgid "The {0} shops"
