@@ -44,6 +44,21 @@ test('the exact amount less the discount leaves nothing; any other amount is a p
   assert.match(collectionHint(order, '100', money), /200\.00 left/)
 })
 
+test('an amount is read to the cent, as the server reads it', () => {
+  assert.equal(collectionHint(order, '294.004', money), collectionHint(order, '294', money))
+})
+
+test('a discount the books cannot take says why, before the click, and is not picked', () => {
+  const refused = { ...order, early_discount: { ...order.early_discount, refused: 'No account for the discount.' } }
+  const [whole, less] = amountChoices(refused)
+  assert.deepEqual([Boolean(whole.refused), less.refused, less.until], [false, true, 'No account for the discount.'])
+  assert.equal(collectionHint(refused, '294', money), 'No account for the discount.')
+  assert.equal(leftAfter(refused, 294), 6)
+  assert.equal(amountChoices(order)[1].refused, false)
+  const choice = readFileSync(new URL('../../src/components/order/EarlyDiscountChoice.vue', import.meta.url), 'utf8')
+  assert.match(choice, /:disabled="disabled \|\| choice\.refused"/)
+})
+
 for (const [end, rules] of Object.entries(UPSTREAM_WORDS)) {
   test(`every line changed at build time in ${end} is still there`, () => {
     const missed = []

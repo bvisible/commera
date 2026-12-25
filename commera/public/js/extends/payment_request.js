@@ -33,19 +33,26 @@ function ask_what_arrived(frm, { due, currency, early_discount: offer }) {
 	}
 	const less = format_currency(offer.amount, currency);
 	const until = frappe.datetime.str_to_user(offer.until);
+	const says =
+		frappe.utils.escape_html(offer.refused || "") ||
+		__("With the discount, {0} settles this order until {1}. Otherwise it owes {2}.", [less, until, whole]);
 	const dialog = new frappe.ui.Dialog({
 		title: __("How much arrived?"),
 		size: "small",
 		fields: [
 			{
 				fieldtype: "HTML",
-				options: `<p>${__("With the discount, {0} settles this order until {1}. Otherwise it owes {2}.", [less, until, whole])}</p>`,
+				options: `<p>${says}</p>`,
 			},
 		],
 		primary_action_label: __("Received {0}", [whole]),
 		primary_action: () => book(due),
-		secondary_action_label: __("Received {0}", [less]),
-		secondary_action: () => book(offer.amount),
+		...(offer.refused
+			? {}
+			: {
+					secondary_action_label: __("Received {0}", [less]),
+					secondary_action: () => book(offer.amount),
+			  }),
 	});
 	const book = (amount) => {
 		dialog.hide();

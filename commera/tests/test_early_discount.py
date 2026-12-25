@@ -169,13 +169,16 @@ class TestEarlyDiscount(DiscountCase):
 
 	def test_the_page_offers_the_two_amounts_until_the_last_day(self):
 		until = add_days(getdate(), 10)
-		self.assertEqual(self.read_offer(), {"amount": 294, "discount": 6, "percent": 2, "until": until})
+		offer = {"amount": 294, "discount": 6, "percent": 2, "until": until, "refused": None}
+		self.assertEqual(self.read_offer(), offer)
 		self.record(294)
 		self.assertIsNone(self.read_offer())
 
 	def test_a_company_without_an_account_for_its_discounts(self):
 		frappe.db.set_value("Company", COMPANY, "default_discount_account", None)
 		label = frappe.get_meta("Company").get_translated_label("default_discount_account")
+		# Said before the amount is picked, in the windows of the shop and of the desk
+		self.assertIn(label, self.read_offer()["refused"])
 		with self.assertRaisesRegex(frappe.ValidationError, label):
 			self.record(294)
 		self.assertFalse(frappe.db.exists("Sales Invoice Item", {"sales_order": self.order.name}))

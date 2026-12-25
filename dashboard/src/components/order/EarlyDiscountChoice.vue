@@ -22,7 +22,7 @@ const name = useId()
         type="radio"
         :name="name"
         :checked="Number(amount) === choice.amount"
-        :disabled="disabled"
+        :disabled="disabled || choice.refused"
         @change="amount = String(choice.amount)"
       />
       <span class="min-w-0 flex-1">
