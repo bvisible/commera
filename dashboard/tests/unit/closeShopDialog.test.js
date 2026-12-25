@@ -75,3 +75,17 @@ test('the words of every shop closed at once change for all of them, and which s
 test('a store with one shop is not asked which', () => {
   assert.ok(!openWindow({ ...OPEN, shops: [{ name: 'Main' }] }).says('Which shop'))
 })
+
+test('a time typed too early is refused in words, and does not leave', async () => {
+  const view = openWindow(OPEN)
+  view.press('On a date')
+  await nextTick()
+  view.find('moment').props.pick('2026-12-24 09:59:00')
+  await nextTick()
+  assert.ok(view.says('Choose a time still to come.'))
+  assert.equal(view.find('action').props.disabled, true)
+  view.find('moment').props.pick('2026-12-24 10:01:00')
+  await nextTick()
+  assert.ok(!view.says('Choose a time still to come.'))
+  assert.equal(view.find('action').props.disabled, false)
+})

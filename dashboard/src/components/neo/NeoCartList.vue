@@ -23,6 +23,10 @@ const list = {
   isInitialLoading: computed(() => Boolean(request.loading && !rows.value.length)),
   isRefreshing: computed(() => Boolean(request.loading && rows.value.length)),
   isEmpty: computed(() => !request.loading && !request.error && !rows.value.length),
+  empty: computed(() => {
+    const said = props.list.empty.value
+    return said.isSearchOnly ? { ...said, title: __('No cart matches "{0}"', [props.list.search.value]) } : said
+  }),
 }
 
 const columns = computed(() => [

@@ -47684,6 +47684,11 @@ msgstr ""
 msgid "No cart is waiting"
 msgstr ""
 
+#: dashboard/src/components/neo/NeoCartList.vue
+#, python-brace-format
+msgid "No cart matches \"{0}\""
+msgstr ""
+
 #: dashboard/src/pages/Orders.vue
 msgid "What shoppers put in their cart without ordering shows up here."
 msgstr ""
