@@ -381,6 +381,25 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
 		self.assertEqual(frappe.session.user, manager)
 
+	def test_a_job_the_base_stopped_is_asked_again(self):
+		"""Two writes at the same instant: the base stops one, and the page never took what the ERP had saved."""
+		self.publish(self.plain)
+		user = frappe.session.user
+		for stopped in (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+			with (
+				self.subTest(stopped=stopped.__name__),
+				patch.object(follow.migration, "save_journal", side_effect=stopped),
+				self.assertRaises(frappe.RetryBackgroundJobError),
+			):
+				frappe.db.savepoint("before_the_job")
+				follow.follow_website_item(self.plain)
+			self.assertEqual(frappe.session.user, user)
+			# What Frappe does before it runs the job again.
+			frappe.db.rollback(save_point="before_the_job")
+
+		follow.follow_website_item(self.plain)
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
+
 	def test_the_job_waits_for_the_save_to_be_committed(self):
 		enqueue = self.queued(item_code=self.plain, published=1)
 

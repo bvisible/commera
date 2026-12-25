@@ -14,7 +14,7 @@ without its doctype.
 | `Commera Catalogue Access` | The exception of one customer: catalogues given to them alone, or cut, with who decided and when. The rule itself is on the `Customer Group`; the ERP holds nothing per customer. |
 | `Commera Catalogue Choice` | Child table of a reseller's catalogue or feed: a product, a category or a brand, taken in or left out. No table of the ERP mixes the three with an exclusion. |
 | `Commera Condition Point` | Child table: a defect of a used unit with its picture, or a check that was done. ERPNext's `Item Website Specification` is a label and a text, with no picture and no kind. |
-| `Commera Content Translation` | Upstream's own `Content Translation`, under a name that does not collide with the theme's doctype of the same name. Not a doctype of ours by design: only its name is. |
+| `Commera Content Translation` | Upstream's own Content Translation, under a name that does not collide with the theme's doctype of the same name. Not a doctype of ours by design: only its name is. |
 | `Commera Country Link` | **To settle.** Child table of one field, the countries an invoice payment is open to. ERPNext's `Price List Country` holds the same single field. |
 | `Commera Customer Group Link` | **To settle.** Child table of one field, the customer groups a payment or delivery method is offered to. ERPNext's `POS Customer Group` and `Customer Group Item` hold the same single field. |
 | `Commera Gift Card Settings` | What the shop sells as a gift card: the item, the amounts, the validity, the drawing, the e-mail. The cards themselves are the ERP's `Coupon Code`; ERPNext has no settings for selling them. |
