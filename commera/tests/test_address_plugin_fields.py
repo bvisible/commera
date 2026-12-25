@@ -55,7 +55,11 @@ class TestCheckoutAddressPluginFields(IntegrationTestCase):
 		get_doc.assert_called_once_with("Address", "EXISTING")
 
 	def test_the_dedupe_filter_is_unchanged_with_no_plugin(self):
-		with patch("commera.checkout.addresses.frappe.get_all", return_value=[]) as get_all:
+		# //// Neoffice — on a site that keeps the house number apart, the street is compared after the query, not in it
+		with (
+			patch.object(street, "house_number_fields", return_value=()),
+			patch("commera.checkout.addresses.frappe.get_all", return_value=[]) as get_all,
+		):
 			get_party_address("Some Customer", dict(TODAYS_VALUES, address_line2=None))
 
 		self.assertEqual(
