@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cstr
 
+from commera import neo_core  # //// Neoffice
 from commera.abandoned_checkout.tracker import record_checkout_activity
 from commera.cart_charges import (
 	add_cod_charge,
@@ -46,11 +47,6 @@ from commera.item_price_guard import skip_auto_item_price
 from commera.localization.address_countries import AddressCountries
 from commera.localization.address_states import normalize_phone, normalize_state
 from commera.neo_cart_charges import has_nothing_to_ship  # //// Neoffice
-from commera.neo_core import (  # //// Neoffice
-	get_guest_customer,
-	get_or_create_user_contact,
-	validate_address_is_theirs_alone,
-)
 from commera.plugin_events import get_handlers, get_plugin_fieldnames
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address  # //// Neoffice
 from commera.shipping.pricing import has_rule_options  # //// Neoffice
@@ -122,7 +118,7 @@ def set_guest_cart_party(quotation, customer_name: str, contact_name: str, email
 def get_guest_party(email: str, *, billing_address: dict | None = None) -> tuple[str, str]:
 	"""The record an earlier guest checkout made for this email, else new ones with no User behind them."""
 	# //// Neoffice — upstream returns the customer of any Contact with this email (see core.get_guest_customer).
-	if customer_contact := get_guest_customer(email):
+	if customer_contact := neo_core.get_guest_customer(email):
 		return customer_contact
 
 	first_name = cstr((billing_address or {}).get("first_name")).strip()
@@ -264,7 +260,8 @@ def save_contact_details(quotation, address: dict):
 
 	# //// Neoffice — a cart opened by a user whose Contact the site never made (see core.get_or_create_user_contact).
 	if not quotation.contact_person:
-		quotation.contact_person = get_or_create_user_contact(quotation.contact_email, quotation.party_name)
+		party = quotation.party_name
+		quotation.contact_person = neo_core.get_or_create_user_contact(quotation.contact_email, party)
 
 	# Locked: Frappe's User.on_update enqueues create_contact, which re-saves this Contact. Right after sign-up,
 	# that job saving between this load and the save below would fail the shopper's address step.
@@ -493,7 +490,7 @@ def delete_shopper_address(address_id: str):
 	if not is_shoppers_address(address_id):
 		frappe.throw(_("Cannot delete address"))
 
-	validate_address_is_theirs_alone(address_id)  # //// Neoffice — see neo_core
+	neo_core.validate_address_is_theirs_alone(address_id)  # //// Neoffice — see neo_core
 	address_doc = frappe.get_doc("Address", address_id)
 
 	try:
