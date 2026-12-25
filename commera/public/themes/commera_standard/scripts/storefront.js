@@ -1345,7 +1345,7 @@ function checkout(config, wholesale = {}) {
 				leaving_states.delete(this);
 			}
 			if (price_changed) {
-				await this.refresh();
+				await this.refresh_with_the_cart(); // //// Neoffice — it may have lost a code
 			}
 		},
 

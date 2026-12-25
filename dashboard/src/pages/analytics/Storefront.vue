@@ -112,7 +112,9 @@ const stats = computed(() => {
       </p>
     </div>
 
+    <!-- //// Neoffice — not when the read failed: its zeros are figures, and they are false -->
     <ReportStats
+      v-if="!reportRequest.error || report"
       class="mt-5"
       :stats="stats"
       :compare="compare"

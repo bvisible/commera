@@ -6,9 +6,20 @@ from frappe import _
 from frappe.utils.data import cint, cstr
 
 from commera.orders import lifecycle as upstream
+from commera.product_options import DEFAULT_SIZE_VALUE
 
 # An order its buyer collects in store climbs the same ladder in its own words: nothing of it ships.
 PICKUP_STEP_SEQUENCE = ("confirmation_pending", "to_fulfil", "delivery_note_drafted", "delivered")
+
+
+# The size kept for a product that has none is no word for a buyer or a merchant: "One Size", in English, stood under each
+# plain item of an order. The line says none; what reads the product by its size gets the kept one back.
+def say_size(size: str | None) -> str | None:
+	return None if size == DEFAULT_SIZE_VALUE else size
+
+
+def get_kept_size(line) -> str:
+	return line.size or DEFAULT_SIZE_VALUE
 
 
 def get_drafted_orders():

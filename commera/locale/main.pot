@@ -49348,3 +49348,18 @@ msgstr ""
 #, python-brace-format
 msgid "{0} of them will make up for the points of items you returned."
 msgstr ""
+
+#: commera/checkout/neo_payments.py
+#, python-brace-format
+msgid "{0} is no longer for sale. Remove it from your cart to check out."
+msgstr ""
+
+#: commera/order_notice.py
+#, python-brace-format
+msgid "{0} cancelled order {1}: {2} to give back"
+msgstr ""
+
+#: commera/order_notice.py
+#, python-brace-format
+msgid "{0} cancelled order {1}"
+msgstr ""

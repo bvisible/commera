@@ -78,6 +78,17 @@ class TestMarketCheckoutHandoff(MarketCartTestCase):
 
 		self.assertEqual(get_checkout_url(), {"path": "/en-ae/cart/checkout"})
 
+	# //// Neoffice — the cart answered itself: « Check out » drew the same page again, and said nothing.
+	def test_a_visitor_who_must_have_an_account_is_brought_to_the_page_that_asks_for_it(self):
+		frappe.db.set_single_value("Commera Settings", "allow_guest_checkout", 0)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		self.start_checkout()
+
+		self.send(f"{STOREFRONT_CART}.get_checkout_url", cookie=self.token)
+
+		self.assertEqual(urlsplit(get_checkout_url()["path"]).path, "/cart/checkout")
+
 	def test_the_handoff_keeps_every_line(self):
 		query = self.start_checkout(qty=2, _country="AE")
 		self.send(f"{STOREFRONT_CART}.claim_checkout_cart", **query)

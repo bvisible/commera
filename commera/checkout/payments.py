@@ -454,6 +454,7 @@ def validate_cart_market(quotation):
 	# //// Neoffice — several shops: what this shop does not sell cannot be paid here.
 	refusal = _("{0} is not sold in this shop. Remove it from your cart to check out.")
 	shop.refuse_unsold(get_sold_item_codes(quotation), refusal)
+	neo_payments.refuse_withdrawn(get_sold_item_codes(quotation))
 
 
 def note_withdrawn_lines(sales_order, quotation):

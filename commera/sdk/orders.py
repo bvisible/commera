@@ -13,7 +13,7 @@ from commera.orders.lifecycle import (
 	describe_state,
 	read_orders,
 )
-from commera.orders.neo_lifecycle import refuse_without_delivery  # //// Neoffice
+from commera.orders.neo_lifecycle import get_kept_size, refuse_without_delivery  # //// Neoffice
 from commera.orders.payments import describe_payment_state, read_paid_orders
 from commera.plugin_events import read_shipping_addresses, validate_plugin_fieldnames
 from commera.refunds import is_cancelled  # //// Neoffice
@@ -59,7 +59,8 @@ def read_order_results(sales_orders: list, extra_fields, *, include_tags: bool =
 	gateway_details = get_order_gateway_details(list(orders))
 	all_lines = [line for order in orders.values() for line in order.lines]
 	size_rows = [
-		frappe._dict(item_code=line.item_code, size=line.size, parent=line._variant_parent)
+		# //// Neoffice — see get_kept_size
+		frappe._dict(item_code=line.item_code, size=get_kept_size(line), parent=line._variant_parent)
 		for line in all_lines
 		if line.item_code and line.get("_variant_parent")
 	]

@@ -156,7 +156,8 @@ def note_exceeded_limits(sales_order, breaches: list[str]):
 	if not breaches:
 		return
 	note = _("The payment was already captured, so this order keeps its discount past the limit: {0}")
-	sales_order.add_comment("Comment", escape_html(note.format(" ".join(breaches))))
+	# //// Neoffice — once each: the shop's limit and the ERP's own coupon refuse the same code in the same words.
+	sales_order.add_comment("Comment", escape_html(note.format(" ".join(dict.fromkeys(breaches)))))
 
 
 @latest_committed_reads()
