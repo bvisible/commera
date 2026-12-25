@@ -64,6 +64,15 @@ function quote_request(page) {
 			return this.asked.reduce((sum, line) => sum + line.qty, 0);
 		},
 
+		// "3 pieces". Boxes and pieces do not add up: the products are counted then, or the only one is named.
+		count_in(words) {
+			const { asked, count } = this;
+			if (!asked.some((line) => line.sold_by))
+				return (count === 1 ? words.one : words.many).replace('{0}', count);
+			if (asked.length > 1) return words.products.replace('{0}', asked.length);
+			return `${count} × ${asked[0].product?.title ?? asked[0].title}`;
+		},
+
 		// Nothing while one of the prices is for the merchant to give: a sum of the others would read as the answer.
 		get total() {
 			if (page.is_cart || this.asked.some((line) => !this.has_price(line)))
@@ -84,6 +93,8 @@ function quote_request(page) {
 
 		describe(line) {
 			const size = line.product?.variant_title;
+			if (line.sold_by)
+				return [line.sold_by.count, size].filter(Boolean).join(' · ');
 			return size ? `${line.qty} × ${size}` : `× ${line.qty}`;
 		},
 

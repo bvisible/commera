@@ -19,7 +19,12 @@ from commera.shop_themes.sections import get_page_layout, get_section_schema, ge
 from commera.webshop_catalog import restock
 from commera.webshop_catalog.photo_ground import has_white_ground
 from commera.webshop_catalog.product_bundle import describe_bundles
-from commera.webshop_catalog.quantities import get_measured_units, get_reader_locale, write_quantity
+from commera.webshop_catalog.quantities import (
+	get_measured_units,
+	get_reader_locale,
+	name_counted,
+	write_quantity,
+)
 from commera.webshop_catalog.used_units import (
 	add_defect_photos,
 	describe_used_units,
@@ -293,13 +298,13 @@ def get_low_stock(settings) -> int:
 
 def get_last_pieces(left: float, unit: str | None) -> str:
 	if unit:
-		return _("Only {0} {1} left").format(write_quantity(left), _(unit))
+		return _("Only {0} {1} left").format(write_quantity(left), name_counted(unit, left))
 	return _("Only 1 piece left") if left == 1 else _("Only {0} pieces left").format(formats.number(left))
 
 
 def get_exact_stock(left: float, unit: str | None) -> str:
 	if unit:
-		return _("In stock: {0} {1}").format(write_quantity(left), _(unit))
+		return _("In stock: {0} {1}").format(write_quantity(left), name_counted(unit, left))
 	return _("In stock: 1 piece") if left == 1 else _("In stock: {0} pieces").format(formats.number(left))
 
 

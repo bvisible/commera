@@ -210,6 +210,31 @@ test('the total of a request is silent as soon as one price is for the merchant 
 	assert.equal(request.total, null);
 });
 
+test('what is sold by the box is not counted in pieces', () => {
+	const words = {
+		one: '{0} piece',
+		many: '{0} pieces',
+		products: '{0} products',
+	};
+	const boxes = {
+		line_id: 'L3',
+		item_code: 'WINE',
+		title: 'Wine',
+		qty: 2,
+		sold_by: { unit: 'Box', count: '2 boxes', price: 'per box' },
+	};
+	const say = (...lines) =>
+		ask_page({}, { cart: { lines, currency: 'CHF' } }).form.count_in(words);
+	assert.equal(say(BENCH), '1 piece');
+	assert.equal(say(SOAP, BENCH), '13 pieces');
+	assert.equal(say(SOAP, boxes), '2 products');
+	const { form } = ask_page({ lines: [boxes] });
+	assert.equal(form.describe(boxes), '2 boxes');
+	assert.equal(form.count_in(words), '2 × Wine');
+	form.change_quantity(form.lines[0], 1);
+	assert.equal(form.count_in(words), '3 × Wine');
+});
+
 test('a line the buyer unticked in the cart is not asked for', () => {
 	const { form } = ask_page(
 		{},

@@ -16,7 +16,7 @@ from commera.product_questions import (
 	read_products,
 )
 from commera.roles import SHOP_OWNER_ROLES
-from commera.webshop_catalog.product_page import get_measured_units
+from commera.webshop_catalog.quantities import get_measured_units, name_counted
 
 PAGE_LENGTH = 20
 MAX_PAGE_LENGTH = 100
@@ -87,6 +87,7 @@ def get_question(name: str) -> dict:
 	question = get_theme().read_question(cstr(name))
 	item_code = question["item_code"]
 	product = read_products([item_code]).get(item_code)
+	quantity, unit = get_quantity(item_code), get_measured_units([item_code]).get(item_code)
 	customer = question["person"]["customer"]
 	question["headline"] = get_headline(question["text"])
 	question["product"] = product and {
@@ -97,8 +98,8 @@ def get_question(name: str) -> dict:
 		"page": product.page,
 		"route": product.route,
 		"price": get_public_price(item_code, question["site_profile"]),
-		"quantity": get_quantity(item_code),
-		"unit": get_measured_units([item_code]).get(item_code),
+		"quantity": quantity,
+		"unit": name_counted(unit, quantity or 0) if unit else None,
 	}
 	question["person"]["summary"] = get_customer_summary(customer) if customer else None
 	return question

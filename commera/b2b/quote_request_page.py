@@ -17,6 +17,7 @@ from commera.localization.address_states import get_phone_countries
 from commera.localization.market_prices import MarketPrices
 from commera.sdk import account
 from commera.sdk.lines import LineProducts
+from commera.webshop_catalog.quantities import add_units
 
 
 def describe(form) -> dict | None:
@@ -59,7 +60,7 @@ def describe_product(item_code: str, qty: int) -> dict | None:
 	rate = None
 	if item_code not in on_request and not guest_gates.hides_prices():
 		_compare_at, rate = get_cart_price(item_code)
-	return {
+	line = {
 		"item_code": item_code,
 		"qty": qty,
 		"title": frappe.get_cached_value("Item", item_code, "item_name"),
@@ -68,6 +69,8 @@ def describe_product(item_code: str, qty: int) -> dict | None:
 		"amount": None if rate is None else rate * qty,
 		"on_request": rate is None,
 	}
+	add_units([line])
+	return line
 
 
 def describe_person() -> dict:

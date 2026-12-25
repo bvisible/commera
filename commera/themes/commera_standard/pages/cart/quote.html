@@ -49,7 +49,7 @@
 			<aside x-data="{ open: false }" class="max-lg:rounded-xl max-lg:border max-lg:border-outline-gray-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-2xl lg:bg-surface-gray-1 lg:p-6">
 				<h2 class="hidden pb-3 text-[17px] font-medium leading-normal lg:block">{{ _("Your request") }}</h2>
 				<button type="button" @click="open = !open" :aria-expanded="open" aria-controls="asked-lines" class="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-3 text-start text-[14.5px] font-medium text-ink-gray-9 lg:hidden">
-					<span><span x-text="(count === 1 ? $el.dataset.one : $el.dataset.many).replace('{0}', count)" data-one="{{ _('{0} piece', context='Of a request for a quote') | e }}" data-many="{{ _('{0} pieces', context='Of a request for a quote') | e }}"></span><span x-show="total !== null">, <span class="tabular" x-html="total !== null && money(total)"></span></span></span>
+					<span><span x-text="count_in($el.dataset)" data-products="{{ _('{0} products', context='Of a request for a quote') | e }}" data-one="{{ _('{0} piece', context='Of a request for a quote') | e }}" data-many="{{ _('{0} pieces', context='Of a request for a quote') | e }}"></span><span x-show="total !== null">, <span class="tabular" x-html="total !== null && money(total)"></span></span></span>
 					<span :class="open && 'rotate-180'" class="shrink-0 transition-transform duration-200">{{ icon("down", "size-[17px]") }}</span>
 				</button>
 				<div id="asked-lines" :class="{ 'max-lg:hidden': !open }" class="max-lg:hidden max-lg:px-3.5 max-lg:pb-3.5">
@@ -69,7 +69,7 @@
 										<span class="tabular" x-text="line.qty"></span>
 										<button type="button" @click="change_quantity(line, 1)" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-3.5") }}</button>
 									</div>
-									<p class="mt-1 text-[13px] text-ink-gray-6" x-show="line.product?.variant_title"><bdi x-text="line.product?.variant_title"></bdi></p>
+									<p class="mt-1 text-[13px] text-ink-gray-6" x-show="line.product?.variant_title || line.sold_by"><bdi x-text="[line.product?.variant_title, line.sold_by?.price].filter(Boolean).join(' · ')"></bdi></p>
 									{% endif %}
 								</div>
 								{% if request_page.is_cart %}

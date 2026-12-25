@@ -45209,3 +45209,109 @@ msgstr "{0}: {1} angefragt, {2} übernommen ({3} verfügbar)"
 #: dashboard/src/components/neo/NeoRequestList.vue
 msgid "No request matches that search"
 msgstr "Keine Anfrage passt zu dieser Suche"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "piece"
+msgstr "Stück"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pieces"
+msgstr "Stück"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "set"
+msgstr "Set"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "sets"
+msgstr "Sets"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pack"
+msgstr "Pack"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "packs"
+msgstr "Packs"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "box"
+msgstr "Schachtel"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "boxes"
+msgstr "Schachteln"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "carton"
+msgstr "Karton"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "cartons"
+msgstr "Kartons"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "bottle"
+msgstr "Flasche"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "bottles"
+msgstr "Flaschen"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pair"
+msgstr "Paar"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "pairs"
+msgstr "Paar"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "day"
+msgstr "Tag"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "days"
+msgstr "Tage"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "week"
+msgstr "Woche"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "weeks"
+msgstr "Wochen"
+
+#: commera/themes/commera_standard/pages/cart/quote.html
+#, python-brace-format
+msgctxt "Of a request for a quote"
+msgid "{0} products"
+msgstr "{0} Produkte"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "night"
+msgstr "Nacht"
+
+#: commera/webshop_catalog/quantities.py
+msgctxt "Unit of measure"
+msgid "nights"
+msgstr "Nächte"

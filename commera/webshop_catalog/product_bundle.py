@@ -5,7 +5,7 @@ from frappe import _
 from frappe.utils import flt
 
 from commera.webshop_catalog.linked_items import read_linked_items
-from commera.webshop_catalog.quantities import get_measured_units, write_quantity
+from commera.webshop_catalog.quantities import get_measured_units, name_unit, write_quantity
 from commera.webshop_catalog.stock import get_bundle_parts, get_sales_unit_factors
 
 
@@ -32,7 +32,7 @@ def describe_bundles(product: dict, settings) -> dict[str, dict]:
 
 
 def write_part_quantity(qty: float, unit: str | None) -> str:
-	return f"{write_quantity(qty)} {_(unit)}" if unit else write_quantity(qty)
+	return f"{write_quantity(qty)} {name_unit(unit, qty) or unit}" if unit else write_quantity(qty)
 
 
 def describe_part(code: str, sold_units: float, item: dict | None, settings) -> dict:

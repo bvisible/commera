@@ -44,7 +44,7 @@ class TestStockLine(UnitTestCase):
 		shown = {"stock_display": "exact_quantity"}
 
 		self.assertEqual(self.say(get_size(), **shown), ("In stock: 12 pieces", "In stock: 12", "green"))
-		self.assertEqual(self.say(get_size(), "Meter", **shown)[0], "In stock: 12 Meter")
+		self.assertEqual(self.say(get_size(), "Meter", **shown)[0], "In stock: 12 m")
 		one = self.say(get_size(quantity_available=1), low_stock=0, **shown)
 		self.assertEqual(one[0], "In stock: 1 piece")
 
@@ -67,12 +67,12 @@ class TestStockLine(UnitTestCase):
 				self.assertEqual(bool(get_stock_line(size, settings).get("counted")), counted)
 
 	def test_half_a_metre_left_is_not_rounded_down_to_none(self):
-		self.assertEqual(self.say(get_size(quantity_available=0.5), "Meter")[0], "Only 0.50 Meter left")
+		self.assertEqual(self.say(get_size(quantity_available=0.5), "Meter")[0], "Only 0.50 m left")
 		self.assertEqual(
 			self.say(get_size(quantity_available=2.5), "Meter", low_stock=1, stock_display="exact_quantity")[
 				0
 			],
-			"In stock: 2.50 Meter",
+			"In stock: 2.50 m",
 		)
 
 	def test_part_of_a_piece_is_never_announced_as_none_left(self):

@@ -186,7 +186,7 @@
 </td>
 <td style="vertical-align:top">
 <p style="{{ value }};line-height:1.3;margin-top:14px">{{ item.item_name | e }}</p>
-<p style="{{ caption }};line-height:1.4;margin-top:3px">{% if item.variant %}{{ item.variant | e }}, {% endif %}{% if item.unit_text %}<span style="{{ num }}">{{ item.unit_text | e }}</span>{% else %}{{ _("qty") }} <span style="{{ num }}">{{ item.qty | e }}</span>{% endif %}{# //// Neoffice — unit_text: a quote is about the price of one (b2b/quote_emails.py) #}
+<p style="{{ caption }};line-height:1.4;margin-top:3px">{% if item.variant %}{{ item.variant | e }}, {% endif %}{% set sold_by = describe_unit(item.qty, item.uom) %}{% if item.unit_text or sold_by %}<span style="{{ num }}">{{ (item.unit_text or sold_by.count) | e }}</span>{% else %}{{ _("qty") }} <span style="{{ num }}">{{ item.qty | e }}</span>{% endif %}{# //// Neoffice — unit_text: a quote is about the price of one (b2b/quote_emails.py); what is not sold by the piece says its unit #}
 {%- if item.was_amount %}<span style="color:#258c5c;font-weight:500"> {{ _("Sale", context="Price tag") }}</span>{% endif %}</p>{# //// Neoffice — a bare « Sale » takes another app's word, a sales transaction #}
 </td>
 <td align="right" style="vertical-align:top;width:110px">

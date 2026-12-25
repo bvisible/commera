@@ -43,8 +43,8 @@
 			<h2 class="mb-5 text-3xl">{{ _("Order summary") }}</h2>
 			<ul class="flex flex-col gap-4 border-b border-outline-gray-2 pb-5">
 				<template x-for="line in details?.items ?? []" :key="line.line_id">
-					{# //// Neoffice — the line says which stock it comes from. #}
-					{{ summary_line("line.image", "line.title", "line.gift_card ? '' : line.size", "line.qty", "money(line.amount)", note="line.source_note", card="line.gift_card") }}
+					{# //// Neoffice — the line says "2 boxes", and which stock it comes from. #}
+					{{ summary_line("line.image", "line.title", "line.gift_card ? '' : [line.size, line.sold_by?.count].filter(Boolean).join(' · ')", "line.qty", "money(line.amount)", note="line.source_note", card="line.gift_card") }}
 				</template>
 			</ul>
 			<div class="tabular flex flex-col gap-3 pt-4 text-md">

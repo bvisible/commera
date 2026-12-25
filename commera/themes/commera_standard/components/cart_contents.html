@@ -51,7 +51,7 @@
 				{# //// Neoffice — the stock the line comes from, and its delay. #}
 				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.source_note"><bdi x-text="line.source_note"></bdi></p>
 				<p class="mt-1 text-base text-ink-red-7" x-show="!$store.cart.can_order(line)">{# //// Neoffice — a price asked for is not a product gone #}{{ unavailable_label() }}</p>
-				{% if not in_drawer and not as_request %}<p class="tabular text-[13px] leading-normal text-ink-gray-6" x-show="line.qty > 1 && line.available !== false"><span x-html="$store.cart.money(line.rate)"></span> {{ _("each") | e }}</p>{% endif %}
+				<p class="tabular text-[13px] leading-normal text-ink-gray-6" x-show="(line.sold_by{% if not in_drawer and not as_request %} || line.qty > 1{% endif %}) && line.available !== false">{% if not as_request %}<span x-html="$store.cart.money(line.rate)"></span> {% endif %}<span x-text="line.sold_by?.price ?? $el.dataset.each" data-each="{{ _('each') | e }}"></span></p>
 				<div class="mt-auto flex items-center justify-between pt-2">
 					<div x-show="$store.cart.can_order(line)" class="flex items-center">{# //// Neoffice — see above #}
 					{# //// Neoffice — the quantity is 36 px high, as on the board. #}
