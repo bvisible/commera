@@ -22508,8 +22508,9 @@ msgid "Bank Details for the Buyer"
 msgstr "Bankdaten für den Käufer"
 
 #: commera/public/js/extends/payment_request.js:15
-msgid "Book this payment and raise the invoice?"
-msgstr "Diese Zahlung verbuchen und die Rechnung erstellen?"
+#, python-brace-format
+msgid "Book {0} as received, and raise the invoice?"
+msgstr "{0} als eingegangen verbuchen und die Rechnung erstellen?"
 
 #: commera/public/js/extends/payment_request.js:21
 msgid "Booking the payment…"
@@ -45364,3 +45365,58 @@ msgstr "Nacht"
 msgctxt "Unit of measure"
 msgid "nights"
 msgstr "Nächte"
+
+#: dashboard/src/components/order/earlyDiscount.js
+#, python-brace-format
+msgid "Collect {0} now · the discount of {1} settles the rest"
+msgstr "Jetzt {0} kassieren · das Skonto von {1} deckt den Rest"
+
+#: dashboard/src/components/order/earlyDiscount.js
+#, python-brace-format
+msgctxt "Early payment"
+msgid "With the discount of {0}%"
+msgstr "Mit Skonto von {0} %"
+
+#: dashboard/src/components/order/earlyDiscount.js
+msgctxt "Early payment"
+msgid "With the discount"
+msgstr "Mit Skonto"
+
+#: dashboard/src/components/order/earlyDiscount.js
+msgctxt "Early payment"
+msgid "The whole amount"
+msgstr "Den ganzen Betrag"
+
+#: dashboard/src/components/order/earlyDiscount.js
+#, python-brace-format
+msgctxt "Early payment"
+msgid "until {0}"
+msgstr "bis {0}"
+
+#: dashboard/src/components/order/EarlyDiscountChoice.vue
+msgctxt "Early payment"
+msgid "Amount received"
+msgstr "Eingegangener Betrag"
+
+#: commera/public/js/extends/payment_request.js
+msgid "How much arrived?"
+msgstr "Wie viel ist eingegangen?"
+
+#: commera/public/js/extends/payment_request.js
+#, python-brace-format
+msgid "With the discount, {0} settles this order until {1}. Otherwise it owes {2}."
+msgstr "Mit Skonto begleicht {0} diese Bestellung bis {1}. Andernfalls sind {2} fällig."
+
+#: commera/public/js/extends/payment_request.js
+#, python-brace-format
+msgid "Received {0}"
+msgstr "Eingegangen: {0}"
+
+#: commera/orders/early_discount.py commera/themes/commera_standard/pages/account/invoice_payment.html
+msgid "Early payment discount"
+msgstr "Skonto"
+
+#: commera/orders/early_discount.py
+#, python-brace-format
+msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
+msgstr "Dieser Betrag zieht das Skonto ab, aber die Firma {0} hat kein « {1} » zum Verbuchen: Richten Sie es zuerst ein."

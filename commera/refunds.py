@@ -30,6 +30,7 @@ from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
+from commera.orders import early_discount
 from commera.orders.reconciled import take_off_reconciled  # //// Neoffice
 from commera.orders.returned_delivery import restore_delivery_rows
 from commera.plugin_events import on_sales_order_cancel, on_sales_order_stock_reservation
@@ -948,7 +949,10 @@ def pay_credit_notes(order_id: str, capture, amount: float, credit_note: str | N
 	entry = get_payment_entry(
 		"Sales Invoice", notes[0].name, party_amount=-first, bank_account=capture.paid_to
 	)
-	left = flt(amount - first, 2)
+	if undone := early_discount.undo(entry, order_id, flt(available - amount, 2)):
+		first = notes[0].open
+		entry.references[0].allocated_amount = -first
+	left = flt(amount + undone - first, 2)
 	for note in notes[1:]:
 		if left <= 0:
 			break

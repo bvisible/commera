@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as Vue from 'vue'
 import * as cashTender from '../../src/components/neo/cashTender.js'
+import * as earlyDiscount from '../../src/components/order/earlyDiscount.js'
 import * as pickupView from '../../src/components/order/pickupView.js'
 import { findNode, loadComponent, mount, shell } from '../helpers/mountVue.js'
 
@@ -73,7 +74,7 @@ test('money given back outside a till says why: none is open, a colleague holds 
 
 const drawer = { setup: (_props, { slots }) => () => Vue.h('div', [slots.default?.(), slots.rail?.()]) }
 
-function openHandOver({ paysThere = true, pkg = { id: 'DN-1', lines: [], created_at: '' }, counters }) {
+function openHandOver({ paysThere = true, early_discount = null, amount_due = 62, pkg = { id: 'DN-1', lines: [], created_at: '' }, counters }) {
   const asked = []
   const events = []
   const choices = {}
@@ -88,7 +89,9 @@ function openHandOver({ paysThere = true, pkg = { id: 'DN-1', lines: [], created
   })
   const HandOver = loadComponent('components/order/HandOverDrawer', {
     ...cashTender,
+    ...earlyDiscount,
     ...pickupView,
+    EarlyDiscountChoice: field('discounted'),
     Button: shell,
     Select: shell,
     Skeleton: shell,
@@ -112,10 +115,10 @@ function openHandOver({ paysThere = true, pkg = { id: 'DN-1', lines: [], created
     whenTime: String,
     __,
   })
-  const order = { name: 'ORD-1', customer: 'Lou', pickup: { pays_there: paysThere } }
+  const order = { name: 'ORD-1', customer: 'Lou', pickup: { pays_there: paysThere }, amount_due, early_discount }
   const props = Vue.reactive({ open: true, order, pkg, itemsByDetail: {} })
   const { root } = mount({ render: () => Vue.h(HandOver, { ...props, onStale: () => events.push('stale') }) })
-  return { asked, events, choices, props, button: (label) => buttonOf(root, label) }
+  return { asked, events, choices, props, button: (label) => buttonOf(root, label), text: () => textOf(root) }
 }
 
 const counter = (due, extra = {}) => ({
@@ -153,6 +156,24 @@ test('a refused payment keeps what was typed while the order still asks that muc
   button('Collect 20').props.onClick()
   await settle()
   assert.equal(choices.amount.read(), '10.00')
+})
+
+test('the amount less the discount fills the field in one click, and the window says nothing is left', async () => {
+  const early_discount = { amount: 60.76, discount: 1.24, percent: 2, until: '2020-01-04' }
+  const { asked, choices, button, text } = openHandOver({ pkg: null, early_discount, counters: [counter(62)] })
+  await settle()
+  assert.equal(choices.amount.read(), '62.00')
+  choices.method.write('card')
+  choices.amount.write('60')
+  await settle()
+  assert.match(text(), /Left to pay after this/)
+
+  choices.discounted.write('60.76')
+  await settle()
+  assert.doesNotMatch(text(), /Left to pay after this/)
+  button('Collect 60.76').props.onClick()
+  await settle()
+  assert.equal(asked.find(([method]) => method === 'fulfilment.record_payment')[1].amount, 60.76)
 })
 
 test('a window opened on goods never turns into a payment alone when the page behind it changes', async () => {

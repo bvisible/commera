@@ -49518,3 +49518,63 @@ msgstr ""
 #, python-brace-format
 msgid "{0}: items returned, points already used"
 msgstr ""
+
+#: commera/public/js/extends/payment_request.js:15
+#, python-brace-format
+msgid "Book {0} as received, and raise the invoice?"
+msgstr ""
+
+#: dashboard/src/components/order/earlyDiscount.js
+#, python-brace-format
+msgid "Collect {0} now · the discount of {1} settles the rest"
+msgstr ""
+
+#: dashboard/src/components/order/earlyDiscount.js
+#, python-brace-format
+msgctxt "Early payment"
+msgid "With the discount of {0}%"
+msgstr ""
+
+#: dashboard/src/components/order/earlyDiscount.js
+msgctxt "Early payment"
+msgid "With the discount"
+msgstr ""
+
+#: dashboard/src/components/order/earlyDiscount.js
+msgctxt "Early payment"
+msgid "The whole amount"
+msgstr ""
+
+#: dashboard/src/components/order/earlyDiscount.js
+#, python-brace-format
+msgctxt "Early payment"
+msgid "until {0}"
+msgstr ""
+
+#: dashboard/src/components/order/EarlyDiscountChoice.vue
+msgctxt "Early payment"
+msgid "Amount received"
+msgstr ""
+
+#: commera/public/js/extends/payment_request.js
+msgid "How much arrived?"
+msgstr ""
+
+#: commera/public/js/extends/payment_request.js
+#, python-brace-format
+msgid "With the discount, {0} settles this order until {1}. Otherwise it owes {2}."
+msgstr ""
+
+#: commera/public/js/extends/payment_request.js
+#, python-brace-format
+msgid "Received {0}"
+msgstr ""
+
+#: commera/orders/early_discount.py commera/themes/commera_standard/pages/account/invoice_payment.html
+msgid "Early payment discount"
+msgstr ""
+
+#: commera/orders/early_discount.py
+#, python-brace-format
+msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
+msgstr ""

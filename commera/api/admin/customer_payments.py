@@ -9,6 +9,7 @@ from pypika.terms import ExistsCriterion, Function, Term
 
 from commera.api.admin import paid_elsewhere as elsewhere  # //// Neoffice
 from commera.api.admin.orders import build_order_receipts_query
+from commera.orders.early_discount import build_undone_term  # //// Neoffice
 from commera.orders.payments import (
 	attach_refund_order,
 	build_receipt_group_total,
@@ -330,7 +331,7 @@ def refund_amount(refund, allocation, order_name, *, customers=None):
 		.where(owner_receipts.base_amount > 0)
 	)
 	return refund_allocation(
-		refund.base_paid_amount,
+		refund.base_paid_amount + build_undone_term(refund),  # //// Neoffice
 		allocation,
 		build_receipt_group_total(receipt),
 		owner=Table("refund_order").name,

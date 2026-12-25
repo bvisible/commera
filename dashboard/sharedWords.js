@@ -96,10 +96,39 @@ export const SHARED_WORDS = {
 }
 
 /** The same for a word upstream's own screens write outside their `__`, which reads it as « Neoffice » (`sayNeoffice`). */
+const EARLY_DISCOUNT = `
+import EarlyDiscountChoice from './EarlyDiscountChoice.vue'
+import { collectionHint } from './earlyDiscount'`
+
 export const UPSTREAM_WORDS = {
   '/dashboard/src/components/import/steps/SourceStep.vue': [["title: 'ERPNext'", "title: __('ERPNext')"]],
   // A price reads 12.50 and 38.00, as in the list of products: upstream's `money` is in whole francs.
   '/dashboard/src/components/import/steps/ReviewStep.vue': [['import { money } from', 'import { fullMoney as money } from']],
+  // An average is no total: 166.50 read CHF 166.
+  '/dashboard/src/pages/analytics/Revenue.vue': [
+    ['import { compactMoney, count, money } from', 'import { compactMoney, count, exactMoney, money } from'],
+    ['money(aov?.value ?? 0)', 'exactMoney(aov?.value ?? 0)'],
+  ],
+  // While a discount for an early payment runs, the window shows the two amounts, and what it settles leaves nothing due.
+  '/dashboard/src/components/order/PaymentDialog.vue': [
+    ["orderDueAmount } from './fulfilmentView'", `orderDueAmount } from './fulfilmentView'${EARLY_DISCOUNT}`],
+    [
+      '<TextInput v-model="form.amount"',
+      '<EarlyDiscountChoice v-model="form.amount" :order="order" :disabled="loading" />\n      <TextInput v-model="form.amount"',
+    ],
+    [
+      "__('Collect {0} now · {1} left', [money(Number(form.amount)), money(due - Number(form.amount))])",
+      'collectionHint(order, form.amount, money)',
+    ],
+  ],
+  '/dashboard/src/components/order/DeliverDialog.vue': [
+    ["orderDueAmount } from './fulfilmentView'", `orderDueAmount } from './fulfilmentView'${EARLY_DISCOUNT}`],
+    [
+      '<TextInput\n          v-model="amount"',
+      '<EarlyDiscountChoice v-model="amount" :order="order" :disabled="loading" />\n        <TextInput\n          v-model="amount"',
+    ],
+    ["__('Collect {0} now · {1} left', [money(Number(amount)), money(balance - Number(amount))])", 'collectionHint(order, amount, money)'],
+  ],
 }
 
 const PACKAGES = /(?:[\\/]frappe-ui[\\/]|[\\/]frappe[\\/]ui[\\/]|[\\/]@framework[\\/]ui[\\/])/

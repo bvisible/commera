@@ -25,6 +25,7 @@ from commera.list_query import get_list_order_by  # //// Neoffice — two import
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
 from commera.orders import pickup, store_returns  # //// Neoffice — the label, the pickup, the returns
+from commera.orders.early_discount import describe_payments  # //// Neoffice
 from commera.orders.invoicing import build_order_invoices_query
 from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
@@ -116,6 +117,7 @@ ORDER_ROW_FIELDS = (
 	"custom_ecommerce_payment_mode",
 	"skip_delivery_note",  # see lifecycle.owes_no_delivery
 	"custom_is_store_pickup",  # //// Neoffice — see lifecycle.is_pickup
+	"custom_ecommerce_status",  # //// Neoffice — see refunds.is_cancelled: the list said « Closed », its page « Cancelled »
 )
 
 
@@ -481,7 +483,9 @@ def get_order(sales_order: str):
 		"payable_total": payable_total(order),
 		"rounding_adjustment": flt(payable_total(order) - order.grand_total, order_precision),
 		# //// Neoffice — as get_order_due counts it: record_payment refuses another amount than its own.
-		"amount_due": max(0, flt(payable_total(order) - credited_off - paid_amount, order_precision)),
+		"amount_due": (
+			due := max(0, flt(payable_total(order) - credited_off - paid_amount, order_precision))
+		),
 		"is_cod": order.custom_ecommerce_payment_mode == "COD",
 		"payment_mode": order.custom_ecommerce_payment_mode,
 		"payment_method": describe_payment_method(order.custom_ecommerce_payment_mode),
@@ -490,7 +494,7 @@ def get_order(sales_order: str):
 		"can_record_payment": can_record_payment(order.name),
 		"returns": order_return_options(order.name, state["key"]),
 		"return_requests": return_requests["open"],  # //// Neoffice — waiting for the store
-		"payments": payments,
+		**describe_payments(order, due, payments, allocated_by_order.get(order_key)),  # //// Neoffice
 		"refunded_amount": flt(payment.refunded),
 		"refunded_on": refunds[-1]["date"] if refunds else None,
 		"refunds": refunds,

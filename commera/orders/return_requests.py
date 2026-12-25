@@ -21,6 +21,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from commera.account_papers import read_kept_credit
 from commera.cart_charges import get_charge_lines
 from commera.discounts.allocations import get_order_discount_rows
+from commera.orders.early_discount import count_sent
 from commera.orders.return_window import get_return_period
 from commera.shop_notices import in_team_language, ring
 
@@ -409,12 +410,13 @@ def read_money(request) -> dict:
 		.join(entry)
 		.on(entry.name == reference.parent)
 		.select(reference.allocated_amount, entry.posting_date, entry.mode_of_payment)
+		.select(entry.received_amount, entry.total_allocated_amount)
 		.where(reference.reference_doctype == "Sales Invoice")
 		.where(reference.reference_name == request.credit_note)
 		.where(entry.docstatus == 1)
 		.orderby(entry.posting_date)
 	).run(as_dict=True)
-	refunded = sum(abs(flt(row.allocated_amount)) for row in payments)
+	refunded = sum(count_sent(row, row.allocated_amount) for row in payments)
 	return {
 		"credit_note": request.credit_note,
 		"amount": abs(flt(credit.rounded_total) or flt(credit.grand_total)),

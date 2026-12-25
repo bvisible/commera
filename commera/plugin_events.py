@@ -17,6 +17,7 @@ from commera import neo_plugin_events  # //// Neoffice
 from commera.automation.events import emit_commerce_event
 from commera.discounts.allocations import get_allocations
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
+from commera.orders.early_discount import count_sent  # //// Neoffice
 from commera.push import HANDLER as PUSH_HANDLER
 from commera.push import has_devices
 from commera.sdk import API_VERSION, STORE_ORDER_TYPE, as_plugin_user
@@ -695,7 +696,7 @@ def get_referenced_order_amounts(payment_entry) -> dict | None:
 	invoice_amounts = defaultdict(float)
 	for reference in payment_entry.references:
 		# A refund against a credit note allocates a negative amount.
-		allocated_amount = abs(flt(reference.allocated_amount))
+		allocated_amount = count_sent(payment_entry, reference.allocated_amount)  # //// Neoffice
 		if reference.reference_doctype == "Sales Order":
 			order_amounts[reference.reference_name] += allocated_amount
 		elif reference.reference_doctype == "Sales Invoice":

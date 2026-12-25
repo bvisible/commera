@@ -4,7 +4,6 @@
 
 # //// Neoffice — get_default_bank_cash_account comes from commera.frappe15 below: ERPNext 15's journal entry has no fetch_balance.
 import frappe
-from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.accounts.general_ledger import get_debit_credit_allowance
 from frappe import _
 from frappe.query_builder import Order
@@ -17,6 +16,7 @@ from commera.compat import make_sales_invoice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.frappe15 import get_default_bank_cash_account  # //// Neoffice — ERPNext 15 has no fetch_balance
 from commera.item_price_guard import skip_auto_item_price
+from commera.orders.early_discount import book_discount, get_payment_entry, get_worth  # //// Neoffice
 from commera.orders.payment_modes import resolve_mode_of_payment, resolve_receipt
 from commera.paid_checkout import keep_accepted_addresses
 from commera.plugin_events import STORE_ORDER_TYPE, fire_event
@@ -44,10 +44,6 @@ def create_sales_invoice(
 	return sales_invoice
 
 
-# //// Neoffice — see create_payment_entry.
-AFTER_ANY_DISCOUNT = "9999-12-31"
-
-
 def create_payment_entry(sales_invoice, payment_mode: str, paid_amount: float, reference_no: str | None):
 	"""`paid_amount` is what the gateway charged, in the invoice currency."""
 	receipt = convert_invoice_amount(sales_invoice, paid_amount, sales_invoice.party_account_currency)
@@ -67,11 +63,7 @@ def create_payment_entry(sales_invoice, payment_mode: str, paid_amount: float, r
 		party_amount=outstanding if is_settled else min(receipt, outstanding),
 		bank_account=bank.get("account"),
 		bank_amount=convert_invoice_amount(sales_invoice, paid_amount, bank.get("account_currency")),
-		# //// Neoffice — the gateway charged the whole amount. Before the date of an early payment discount, ERPNext
-		# //// takes it off the receipt and books a loss for money that did arrive.
-		reference_date=AFTER_ANY_DISCOUNT,
 	)
-	payment_entry.reference_date = getdate()  # //// Neoffice — the day of the receipt, see above
 	set_payment_receipt(payment_entry, sales_invoice, paid_amount, is_settled)
 	payment_entry.mode_of_payment = mode_of_payment
 	if reference_no:
@@ -235,12 +227,13 @@ def book_order_payment(
 		}
 	elif cstr(method).strip().lower() in (till.CARD, till.TWINT):
 		mode_of_payment = till.guess_mode(cstr(method).strip().lower(), order.company)
+	worth = get_worth(order, paid_amount, due)  # //// Neoffice — with the discount taken in time
 	# //// Neoffice — a transfer order waits On Hold, which ERPNext refuses to invoice (commera_b2b).
 	with transfer_hold_lifted(order):
-		invoice = ensure_sales_invoice(order, paid_amount)
+		invoice = ensure_sales_invoice(order, worth)
 		# //// Neoffice — the mode and the till's session, see above.
 		pe = submit_order_payment_entry(
-			order, invoice, paid_amount, display_method, mode_of_payment=mode_of_payment, counted=counted
+			order, invoice, worth, display_method, paid_amount, mode_of_payment, counted
 		)
 
 	log_fulfilment_event(
@@ -329,7 +322,7 @@ def submit_order_payment_entry(
 	invoices,
 	paid_amount: float,
 	display_method: str,
-	*,
+	received: float | None = None,  # //// Neoffice — less than `paid_amount`: a discount settles the rest
 	mode_of_payment: str | None = None,  # //// Neoffice — named by the merchant at the counter
 	counted: dict | None = None,  # //// Neoffice — what makes a till count this payment (orders/till.py)
 ):
@@ -352,6 +345,7 @@ def submit_order_payment_entry(
 				party_amount=convert_invoice_amount(invoice, share, invoice.party_account_currency),
 				bank_account=account,
 				bank_amount=convert_invoice_amount(invoice, share, account_currency),
+				with_discount=(received or paid_amount) < paid_amount,  # //// Neoffice
 			)
 			if payment_entry is None:
 				payment_entry = part
@@ -360,9 +354,11 @@ def submit_order_payment_entry(
 				payment_entry.received_amount += part.received_amount
 				for reference in part.references:
 					payment_entry.append("references", reference.as_dict())
+				payment_entry.extend("deductions", [d.as_dict() for d in part.deductions])  # //// Neoffice
 			remaining = flt(remaining - share, 6)
 		if remaining > 0.000001 or payment_entry is None:
 			frappe.throw(_("Outstanding invoices cannot cover this payment."))
+		book_discount(payment_entry, received, paid_amount)  # //// Neoffice
 		payment_entry.mode_of_payment = mode
 		payment_entry.reference_no = order.name
 		payment_entry.reference_date = getdate()

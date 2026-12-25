@@ -493,6 +493,9 @@ override_whitelisted_methods = {
 	# wholesale buyer the prices that cart charges.
 	"webshop.webshop.quick_order.api.add_lines": "commera.old_shop_quick_order.add_lines",
 	"webshop.webshop.quick_order.api.get_matrix": "commera.old_shop_quick_order.get_matrix",
+	# « Payment received », which the old shop also draws on a request and on an order: one rule for the money, and
+	# ERPNext's own takes a discount off whatever arrived.
+	"webshop.webshop.shopping_cart.offline_payment.settle": "commera.commera_b2b.offline.settle",
 }
 
 # The journal of the partner API's calls is kept 30 days (commera_b2b/partner_api/journal.py)

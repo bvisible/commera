@@ -8,6 +8,7 @@ from frappe.query_builder.functions import Sum
 from frappe.utils.data import cstr, flt
 
 from commera.commera_loyalty.returns import GIVES_BACK
+from commera.orders import early_discount
 from commera.orders.unpaid_returns import less_billed_again
 
 
@@ -182,25 +183,34 @@ def read_note_journals(notes: list[str]) -> dict[str, list[set[str]]]:
 	return journals
 
 
+def get_credited_off(order) -> float:
+	return read_credited_off([order.name]).get(order.name, 0.0)
+
+
 def read_credited_off(
 	order_names: list[str], *, own: bool = False, whole: bool | None = None
 ) -> dict[str, float]:
-	"""{order: what credit notes took off its invoices}: the buyer owes that much less. `own`, `whole`: read_taken_off."""
+	"""{order: what credit notes took off its invoices}: the buyer owes that much less. `own`, `whole`: read_taken_off.
+	Without them, the discounts given for an early payment too."""
 	names = [cstr(name) for name in order_names if name]
 	if not names:
 		return {}
 	billed = {"sales_order": ["in", names], "docstatus": 1}
 	invoices = frappe.get_all("Sales Invoice Item", billed, pluck="parent", distinct=True)
 	taken = read_taken_off(invoices, own=own, whole=whole)
+	# A receipt may still point at the order itself: nothing was billed when the money came.
+	discounts = {} if own else early_discount.read_taken([*invoices, *names])
+	for name in set(invoices) & set(discounts):
+		taken[name] = taken.get(name, 0.0) + discounts.pop(name)
 	if not taken:
-		return {}
+		return discounts
 	rows = frappe.get_all(
 		"Sales Invoice Item",
 		filters={"parent": ["in", list(taken)]},
 		fields=["parent", "sales_order", "base_net_amount"],
 	)
 	# An invoice of several orders shares it by its lines, as read_orders_payments_batch shares its payments.
-	credited = {}
+	credited = dict(discounts)
 	for name, worth in taken.items():
 		lines = [row for row in rows if row.parent == name]
 		total = sum(abs(flt(row.base_net_amount)) for row in lines)
