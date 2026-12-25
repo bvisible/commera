@@ -3,6 +3,7 @@
 them as Frappe 16 does (see commera/frappe15.py)."""
 
 import frappe
+from frappe.desk.doctype.todo.todo import ToDo
 from frappe.tests import IntegrationTestCase
 
 
@@ -100,3 +101,44 @@ class TestListFieldsAsDicts(IntegrationTestCase):
 		self.assertTrue(rows)
 		self.assertIn("last", rows[0])
 		self.assertIn("total", rows[0])
+
+
+class Mixin:
+	def said_by_the_mixin(self):
+		return "mixed in"
+
+
+class OtherMixin:
+	def said_by_the_other(self):
+		return "mixed in too"
+
+
+class ToDoOnFrappe15(Mixin, ToDo):
+	"""What an app declares for Frappe 15, beside the hook of Frappe 16 that names `Mixin`."""
+
+
+class TestAClassMixedInTwice(IntegrationTestCase):
+	"""The CRM extends Data Import by `extend_doctype_class` for Frappe 16 and by `override_doctype_class` for Frappe 15. Commera
+	brings the first hook to Frappe 15: both played, and no Data Import could be read or saved (maintenance#4297)."""
+
+	def controller(self, override, *mixins):
+		from frappe.model.document import import_controller
+
+		here = __name__ + "."
+		hooks = {
+			"override_doctype_class": {"ToDo": [here + override]} if override else {},
+			"extend_doctype_class": {"ToDo": [here + mixin for mixin in mixins]},
+		}
+		with self.patch_hooks(hooks):
+			return import_controller("ToDo")
+
+	def test_a_class_its_app_already_mixed_in_is_not_added_again(self):
+		self.assertIs(self.controller("ToDoOnFrappe15", "Mixin"), ToDoOnFrappe15)
+
+	def test_the_class_of_another_app_is_still_added(self):
+		controller = self.controller("ToDoOnFrappe15", "Mixin", "OtherMixin")
+		self.assertTrue(issubclass(controller, ToDoOnFrappe15) and issubclass(controller, OtherMixin))
+
+	def test_a_class_named_by_the_new_hook_alone_is_added(self):
+		controller = self.controller(None, "Mixin")
+		self.assertEqual(controller({"doctype": "ToDo"}).said_by_the_mixin(), "mixed in")
