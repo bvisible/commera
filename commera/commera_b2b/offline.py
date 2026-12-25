@@ -4,13 +4,13 @@
 A transfer order waits On Hold with a Payment Request until the money is in; an account order ships normally.
 """
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from urllib.parse import urlencode
 
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _, _lt
-from frappe.utils.data import cint, flt
+from frappe.utils.data import cint, flt, getdate
 
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.core import system_user_session
@@ -235,23 +235,68 @@ def set_order_payment_terms(sales_order, method: str, quotation=None):
 
 
 def take_order_terms(invoice, method=None):
-	"""Sales Invoice before_validate: a new invoice of an account order falls due as the order said."""
-	orders = list({row.sales_order for row in invoice.items if row.sales_order})
-	if not orders or invoice.get("is_return") or not invoice.is_new():
+	"""Sales Invoice before_validate: a new invoice of an account order falls due as the order said, and one of a store order
+	keeps the discount for an early payment its buyer read on it, unless an accountant chose other terms."""
+	from erpnext.accounts.party import get_payment_terms_template
+
+	from commera.orders.early_discount import get_templates_with_discount
+	from commera.plugin_events import STORE_ORDER_TYPE
+
+	names = list({row.sales_order for row in invoice.items if row.sales_order})
+	if not names or invoice.get("is_return") or not invoice.is_new():
 		return
-	templates = frappe.get_all(
+	orders = frappe.get_all(
 		"Sales Order",
 		filters={
-			"name": ("in", orders),
-			"custom_ecommerce_payment_mode": ACCOUNT,
+			"name": ("in", names),
+			"order_type": STORE_ORDER_TYPE,
 			"payment_terms_template": ("is", "set"),
 		},
-		pluck="payment_terms_template",
+		fields=["payment_terms_template as template", "custom_ecommerce_payment_mode as mode"],
 	)
-	if len(set(templates)) == 1:
-		invoice.payment_terms_template = templates[0]
+	given, kept = get_templates_with_discount([order.template for order in orders]), set()
+	# An invoice of several orders gives a discount when all of them do.
+	alike = len(orders) == len(names) and len({order.template for order in orders}) == 1
+	if given and alike:
+		usual = get_payment_terms_template(invoice.customer, "Customer", invoice.company)
+		chosen = invoice.payment_terms_template
+		if not has_typed_terms(invoice, usual, names):
+			kept = given & {chosen} if chosen and chosen != usual else given
+	templates = {
+		order.template
+		for order in orders
+		if order.template in kept or (order.mode == ACCOUNT and (alike or order.template not in given))
+	}
+	if len(templates) == 1:
+		invoice.payment_terms_template = templates.pop()
 		invoice.set("payment_schedule", [])
 		invoice.due_date = None
+
+
+def has_typed_terms(invoice, usual: str | None, orders: list[str]) -> bool:
+	"""An accountant wrote the terms of this new invoice: neither ERPNext fills them so by itself, nor do its orders."""
+	from erpnext.controllers.accounts_controller import get_payment_term_details
+
+	def read(schedule) -> list[tuple]:
+		days = ((getdate(row.due_date), row.discount_date and getdate(row.discount_date)) for row in schedule)
+		kinds = ((flt(row.discount), row.discount_type if row.discount else "") for row in schedule)
+		parts = zip(kinds, (flt(row.invoice_portion) for row in schedule), strict=True)
+		return sorted(map(str, zip(days, parts, strict=True)))
+
+	today = invoice.posting_date or getdate()
+	filled = [] if usual else [frappe._dict(due_date=today, invoice_portion=100)]
+	if invoice.payment_terms_template:
+		template = frappe.get_cached_doc("Payment Terms Template", invoice.payment_terms_template)
+		filled = [get_payment_term_details(term, today) for term in template.terms]
+	fields = ["parent", "due_date", "discount_date", "invoice_portion", "discount", "discount_type"]
+	theirs = frappe.get_all(
+		"Payment Schedule", {"parenttype": "Sales Order", "parent": ["in", orders]}, fields
+	)
+	if not (written := read(invoice.payment_schedule)):
+		days = {getdate(), getdate(today), *(getdate(row.due_date) for row in [*filled, *theirs])}
+		return bool(invoice.due_date) and getdate(invoice.due_date) not in days
+	told = [read([row for row in theirs if row.parent == order]) for order in orders]
+	return written not in (read(filled), *told)
 
 
 def hold_for_payment(sales_order):
@@ -390,9 +435,11 @@ def link_transfer_request(payment_entry, method=None):
 	if payment_entry.payment_type != "Receive":
 		return
 	for row in payment_entry.references:
-		if row.get("payment_request") or not (order := get_referenced_order(row)):
+		# The one whose button was pressed: an order may ask for a deposit and for the rest apart.
+		clicked = frappe.flags.settled_request
+		if (row.get("payment_request") and not clicked) or not (order := get_referenced_order(row)):
 			continue
-		if not (request := get_open_request(order)):
+		if not (request := clicked or get_open_request(order)):
 			continue
 		# ERPNext refuses more than the request still asks.
 		outstanding = frappe.db.get_value("Payment Request", request, "outstanding_amount")
@@ -492,20 +539,95 @@ def read_paid_orders(payment_entry) -> list[str]:
 
 
 @frappe.whitelist(methods=["POST"])
-def settle(payment_request: str):
-	"""Book the money of a transfer order from its Payment Request: ERPNext's own "Set as Paid"
-	fails on an order On Hold."""
+def settle(payment_request: str, amount: float | None = None):
+	"""Book the money of a transfer order from its Payment Request, as the page of the order does: ERPNext's own "Set as
+	Paid" fails on an order On Hold, and takes any discount off whatever arrived. `amount`: what the request asks unless said."""
+	from commera.orders.invoicing import book_order_payment, get_order_due
+	from commera.orders.payment_modes import TRANSFER_METHOD
+	from commera.orders.payments import can_record_payment
+
+	request = get_request_to_settle(payment_request)
+	order = get_transfer_order(request)
+	# Who sells may say the transfer arrived, though they write no Payment Entry of their own.
+	with nullcontext() if order and can_record_payment(order.name) else system_user_session():
+		if order:
+			due = get_order_due(order)
+			arrived = read_asked(request, order, due) if amount is None else flt(amount)
+			frappe.flags.settled_request = request.name  # see link_transfer_request
+			try:
+				book_order_payment(order.name, arrived, TRANSFER_METHOD, due)
+			finally:
+				frappe.flags.settled_request = None
+		else:
+			settle_as_erpnext(request, amount)
+	return {"status": frappe.db.get_value("Payment Request", payment_request, "status")}
+
+
+def settle_as_erpnext(request, amount: float | None = None):
+	"""The request of an order that awaits no transfer: ERPNext's own « Set as Paid », for all that arrived."""
+	from commera.orders.early_discount import keep_whole
+
+	if amount is not None:
+		asked = flt(request.outstanding_amount)
+		if flt(amount) <= 0:
+			frappe.throw(_("Payment amount must be greater than zero."))
+		if flt(amount) > asked:
+			frappe.throw(_("Payment amount cannot exceed the due balance of {0}.").format(asked))
+		request.outstanding_amount = flt(amount)
+	rate = frappe.db.get_value(request.reference_doctype, request.reference_name, "conversion_rate")
+	if request.reference_doctype == "Sales Order":
+		order = frappe.get_doc("Sales Order", request.reference_name)
+		if order.status == "On Hold":  # ERPNext bills none
+			order.update_status("Draft")
+	draw = request.create_payment_entry
+
+	def draw_whole(submit=True):
+		entry = draw(submit=False)
+		keep_whole(entry, 1 if entry.paid_from_account_currency == entry.company_currency else rate)
+		if submit:
+			entry.insert(ignore_permissions=True)
+			entry.submit()
+		return entry
+
+	request.create_payment_entry = draw_whole
+	request.set_as_paid()
+
+
+def get_request_to_settle(name: str):
 	frappe.only_for((*SETTLING_ROLES, COMMERA_ADMIN))
-	request = frappe.get_doc("Payment Request", payment_request)
+	request = frappe.get_doc("Payment Request", name)
 	if request.docstatus != 1:
 		frappe.throw(_("This payment request is not submitted."))
 	if request.status == "Paid":
 		frappe.throw(_("This payment request is already settled."))
-	if request.reference_doctype == "Sales Order":
-		order = frappe.get_doc("Sales Order", request.reference_name)
-		if order.status == "On Hold":
-			order.update_status("Draft")
+	return request
 
-	with system_user_session():
-		request.set_as_paid()
-	return {"status": frappe.db.get_value("Payment Request", payment_request, "status")}
+
+def read_asked(request, order, due: float) -> float:
+	"""What the request still asks for, in the currency of the order: a deposit asks for less than the order owes."""
+	asked = flt(request.outstanding_amount)
+	if request.party_account_currency and request.party_account_currency != order.currency:
+		asked /= flt(order.conversion_rate) or 1
+	return due if not asked or asked > due - 0.02 else flt(asked, order.precision("grand_total"))
+
+
+def get_transfer_order(request):
+	if request.reference_doctype != "Sales Order":
+		return None
+	order = frappe.get_doc("Sales Order", request.reference_name)
+	return order if order.custom_ecommerce_payment_mode == TRANSFER else None
+
+
+@frappe.whitelist(methods=["GET"])
+def read_request(payment_request: str) -> dict:
+	"""What the window of « Payment received » offers: all that is due, and what settles it with its discount."""
+	from commera.orders.early_discount import read_offer
+	from commera.orders.invoicing import get_order_due
+
+	request = get_request_to_settle(payment_request)
+	if not (order := get_transfer_order(request)):
+		return {"due": flt(request.outstanding_amount), "currency": request.currency, "early_discount": None}
+	due = get_order_due(order)
+	asked = read_asked(request, order, due)
+	offer = read_offer(order, due) if asked == due else None
+	return {"due": asked, "currency": order.currency, "early_discount": offer}

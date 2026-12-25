@@ -16,6 +16,7 @@ from commera.notifications import (
 	send_order_email,
 )
 from commera.orders import till  # //// Neoffice
+from commera.orders.early_discount import get_worth  # //// Neoffice
 from commera.orders.invoicing import (
 	ensure_sales_invoice,
 	get_order_due,
@@ -574,14 +575,13 @@ def deliver_package(
 	if is_cod:  # //// Neoffice — `collected` was checked above
 		due = get_order_due(order)
 		if due > 0:
-			invoice = ensure_sales_invoice(order, collection_amount if collected != "no" else 0)
+			worth = get_worth(order, collection_amount, due) if collected != "no" else 0  # //// Neoffice
+			invoice = ensure_sales_invoice(order, worth)
 			if collected in till.METHODS:  # //// Neoffice — see above
 				is_cash = collected == till.CASH
-				display_method = _("Cash on delivery") if is_cash else till.get_method_label(collected)
+				label = _("Cash on delivery") if is_cash else till.get_method_label(collected)
 				mode = None if is_cash else till.guess_mode(collected, order.company)
-				submit_order_payment_entry(
-					order, invoice, collection_amount, display_method, mode_of_payment=mode
-				)
+				submit_order_payment_entry(order, invoice, worth, label, collection_amount, mode)  # ////
 				how = {till.CASH: _("in cash"), till.CARD: _("by card"), till.TWINT: _("by TWINT")}[collected]
 				log_fulfilment_event(
 					order.name,

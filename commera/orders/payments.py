@@ -19,7 +19,7 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_pa
 )
 from commera.core import COD_PAYMENT_MODE
 from commera.doc_events.payment_entry import is_manual_refund_gateway, read_gateway_requests
-from commera.orders import neo_payments, reconciled  # //// Neoffice
+from commera.orders import early_discount, neo_payments, reconciled  # //// Neoffice
 from commera.orders.packages import locking_reads, payable_total
 from commera.orders.unpaid_returns import find_given_back, never_charged  # //// Neoffice
 from commera.roles import is_commera_admin
@@ -49,6 +49,7 @@ def payment_read_scope():
 	return frappe.qb.from_(payment).select(payment.name).where(payment.name.isnull())
 
 
+@early_discount.less_discounts  # //// Neoffice
 def read_orders_payments_batch(
 	order_names: list[str],
 	orders: dict | list | None = None,

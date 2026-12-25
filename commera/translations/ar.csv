@@ -4975,7 +4975,7 @@ Priced by the ERP shipping rule {0},مسعّرة حسب قاعدة الشحن ER
 {0} out of 5 stars,{0} من 5 نجوم
 Comment (optional),التعليق (اختياري)
 Bank Details for the Buyer,بيانات الحساب البنكي للمشتري
-Book this payment and raise the invoice?,هل تريد تسجيل هذه الدفعة وإصدار الفاتورة؟
+"Book {0} as received, and raise the invoice?",هل تريد تسجيل {0} كمبلغ مستلم وإصدار الفاتورة؟
 Booking the payment…,جارٍ تسجيل الدفعة…
 Choose your payment method on the checkout page.,اختر طريقة الدفع في صفحة إتمام الطلب.
 Empty: every customer. Filled: this group and its sub-groups.,فارغ: كل العملاء. مملوء: هذه المجموعة ومجموعاتها الفرعية.
@@ -9166,3 +9166,14 @@ More cancelled orders have money to give back,طلبات ملغاة أخرى ل�
 They show up here as you settle those above.,تظهر هنا بعد أن تسوّي الطلبات الموجودة أعلاه.,
 Closed orders,الطلبات المغلقة,
 {0} may already have given it back: reconcile it in ERPNext.,ربما يكون الدفع {0} قد ردّ المبلغ بالفعل: قم بمطابقته في ERPNext.,
+Collect {0} now · the discount of {1} settles the rest,تحصيل {0} الآن · خصم الدفع المبكر البالغ {1} يغطي الباقي,
+With the discount of {0}%,مع خصم الدفع المبكر بنسبة {0}%,Early payment
+With the discount,مع خصم الدفع المبكر,Early payment
+The whole amount,المبلغ كاملاً,Early payment
+until {0},حتى {0},Early payment
+Amount received,المبلغ المستلم,Early payment
+How much arrived?,ما المبلغ الذي وصل؟,
+"With the discount, {0} settles this order until {1}. Otherwise it owes {2}.",مع خصم الدفع المبكر، يسدّد {0} هذا الطلب حتى {1}. وإلا فإن المستحق هو {2}.,
+Received {0},تم استلام {0},
+Early payment discount,خصم الدفع المبكر,
+"This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first.",هذا المبلغ يطرح خصم الدفع المبكر، لكن الشركة {0} لا تملك « {1} » لتسجيله: يرجى ضبطه أولاً.,

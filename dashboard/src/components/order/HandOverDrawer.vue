@@ -6,6 +6,7 @@ import { Button, Select, Skeleton, TabButtons, TextInput } from 'frappe-ui'
 import CashTender from '../neo/CashTender.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import TillPicks from '../neo/TillPicks.vue'
+import EarlyDiscountChoice from './EarlyDiscountChoice.vue'
 import PickupLines from './PickupLines.vue'
 import { readAmount, toCents, writeAmount } from '../neo/cashTender'
 import { createAdminCaller } from '../../data/adminCaller'
@@ -13,6 +14,7 @@ import { newRequestKey, wasAborted } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { bareMoney, fullMoney } from '../../data/format'
 import { __ } from '../../data/translation'
+import { leftAfter } from './earlyDiscount'
 import { whenTime } from './fulfilmentView'
 import { AT_THE_COUNTER, CASH, LATER, TRANSFER, keepSession, methodOptions, noTillText, planPayment, tillParams } from './pickupView'
 
@@ -151,7 +153,7 @@ const facts = computed(() => {
     [__('Order total'), total],
     [__('Already paid'), total - dueCents.value],
   ]
-  const left = dueCents.value - (pays.value ? amount.value : 0)
+  const left = pays.value ? toCents(leftAfter(props.order, amount.value / 100, dueCents.value / 100)) : dueCents.value
   if (left > 0 && (held.value || pays.value)) rows.push([__('Left to pay after this', null, 'Store pickup'), left])
   return rows.map(([label, cents]) => ({ label, value: bareMoney(cents / 100) }))
 })
@@ -214,6 +216,7 @@ async function confirm() {
 
       <template v-if="asksMoney">
         <template v-if="!held">
+          <EarlyDiscountChoice v-model="typedAmount" :order="order" :disabled="isSaving" class="mb-4" />
           <label class="neo-part !mt-0" for="pickup-amount">{{ __('Amount to collect') }}</label>
           <TextInput
             id="pickup-amount"

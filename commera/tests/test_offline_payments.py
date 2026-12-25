@@ -775,6 +775,17 @@ class TestOfflineSettlement(OfflineCase):
 		self.assertEqual(payment_request_of(order.name).status, "Paid")
 		self.assertNotEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
 
+	# //// Neoffice — an order typed at the desk names no way of paying of the shop: held, its request settles all the same.
+	def test_the_button_books_the_money_of_another_order_on_hold(self):
+		_result, order = self.check_out(TRANSFER)
+		request = payment_request_of(order.name).name
+		frappe.db.set_value("Sales Order", order.name, "custom_ecommerce_payment_mode", None)
+
+		frappe.set_user(make_staff())
+		self.assertEqual(offline.settle(request)["status"], "Paid")
+
+		self.assertNotEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
+
 	def test_a_buyer_cannot_settle_their_own_request(self):
 		_result, order = self.check_out(TRANSFER)
 		request = payment_request_of(order.name).name

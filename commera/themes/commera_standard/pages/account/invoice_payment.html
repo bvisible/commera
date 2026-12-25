@@ -109,6 +109,10 @@
 				<dt class="min-w-0 text-ink-gray-6">{{ _("Already paid") }}</dt>
 				<dd class="tabular shrink-0 whitespace-nowrap" x-html="signed_money(-invoice.paid)"></dd>
 			</div>
+			<div x-cloak x-show="invoice.discount > 0" class="flex justify-between gap-3" data-early-discount>
+				<dt class="min-w-0 text-ink-gray-6">{{ _("Early payment discount") }}</dt>
+				<dd class="tabular shrink-0 whitespace-nowrap" x-html="signed_money(-invoice.discount)"></dd>
+			</div>
 			<div x-cloak x-show="invoice.credited_off > 0" class="flex justify-between gap-3" data-credited-off>
 				<dt class="min-w-0 text-ink-gray-6">{{ _("Credit note", context="Invoice") }}</dt>
 				<dd class="tabular shrink-0 whitespace-nowrap" x-html="signed_money(-invoice.credited_off)"></dd>

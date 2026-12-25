@@ -41,6 +41,7 @@ from commera.commera_swiss_payments.twint_account import paid_to
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.localization import url
 from commera.localization.formatter import Formatter
+from commera.orders.early_discount import read_taken
 from commera.orders.invoicing import create_payment_entry, get_order_due
 from commera.orders.neo_payments import read_taken_off
 from commera.orders.payment_modes import create_advance_entry
@@ -212,6 +213,7 @@ def describe_invoice(name: str) -> dict:
 	overdue = bool(get_overdue([invoice]))
 	due = get_amount_due(invoice) if payable else 0.0
 	taken_off = flt(read_taken_off([name], own=True).get(name), 2)
+	discount = flt(read_taken([name]).get(name), 2)
 	total = flt(invoice.rounded_total) or flt(invoice.grand_total)
 	return {
 		"name": invoice.name,
@@ -221,7 +223,8 @@ def describe_invoice(name: str) -> dict:
 		"is_credit_note": bool(cint(invoice.is_return)),
 		"currency": invoice.currency,
 		"total": abs(total),
-		"paid": max(flt(total - due - taken_off, 2), 0.0),
+		"paid": max(flt(total - due - taken_off - discount, 2), 0.0),
+		"discount": discount,
 		"credited_off": taken_off,
 		"due": due,
 		"is_payable": payable,

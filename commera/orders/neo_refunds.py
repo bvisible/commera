@@ -9,6 +9,7 @@ from commera import refunds
 from commera.cart_charges import get_charge_amount
 from commera.core import latest_committed_reads, system_user_session
 from commera.discounts.neo_usage import release_discount_uses
+from commera.orders import early_discount
 from commera.orders import refunds as upstream
 from commera.orders.payments import can_record_payment, require_payment_permission
 from commera.orders.status import update_sales_order_ecommerce_status
@@ -308,7 +309,7 @@ def is_full_refund(order_id: str, amount: float, capture, gateway_requests=None)
 		order, capture.paid_from_account_currency
 	)
 	# the full-refund test counts in the receipt's currency, which is the books'.
-	to_bring_in = get_charge_amount(order) * conversion
+	to_bring_in = (get_charge_amount(order) - early_discount.read_order_discount(order_id)) * conversion
 	refundable = flt(status["refundable_amount"]) * conversion
 	refunded = flt(status["amount_refunded"]) * conversion
 	return flt(refundable - amount, 2) <= 0 and flt(to_bring_in - refunded - amount, 2) <= refunds.TOLERANCE

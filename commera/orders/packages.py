@@ -449,6 +449,8 @@ def build_label_order_context(
 	phone: str | None,
 ) -> dict:
 	"""Order-level fields rendered on or driving COD collection for every shipping label."""
+	from commera.orders.neo_payments import get_credited_off  # //// Neoffice — it asks for no more
+
 	return {
 		"company_name": cstr(company_name or ""),
 		"company_address": cstr(company_address or ""),
@@ -460,7 +462,7 @@ def build_label_order_context(
 		"is_cod": bool(order.custom_ecommerce_payment_mode == COD_PAYMENT_MODE),
 		"grand_total": payable_total(order),
 		"total": flt(order.total),
-		"paid_amount": flt(paid_amount),
+		"paid_amount": flt(paid_amount) + get_credited_off(order),  # //// Neoffice
 		"pending_packages": sum(1 for pkg in packages if pkg["status"] != "delivered"),
 		"unfulfilled_units": sum(flt(line["qty"]) for line in unfulfilled_lines),
 	}
