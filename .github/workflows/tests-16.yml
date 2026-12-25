@@ -39,7 +39,8 @@ jobs:
       erpnext_bootstrap: false
       switch_on_keys: commera_active
       also_compile: frappe
-      tests_timeout_minutes: 240
+      # as tests.yml: 240 minutes no longer hold the whole suite
+      tests_timeout_minutes: 345
       test_args: ${{ inputs.test_args || '' }}
       lane: ${{ inputs.test_args && 'suite-16-part' || 'suite-16' }}
     secrets: inherit
