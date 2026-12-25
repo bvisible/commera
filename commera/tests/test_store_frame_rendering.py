@@ -88,6 +88,7 @@ class TestStoreFrameRendering(StoreFrameTestCase):
 		frappe.clear_document_cache(SETTINGS, SETTINGS)
 		context = build_base_context(None)
 
+		# //// Neoffice — upstream compares with the app name it reads: here the site's own name, set above
 		self.assertEqual(context.shop_name, "Maison ZZ")
 
 	def test_the_navbar_preview_shows_the_header_in_the_preview_language(self):
