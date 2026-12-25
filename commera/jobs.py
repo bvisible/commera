@@ -182,13 +182,12 @@ def delete_old_draft_quotations():
 		if quotation in paying:
 			continue
 		try:
-			former = cart_records.get_former_cart(
-				quotation
-			)  # //// Neoffice — the former shop's carts still count
+			former = cart_records.get_former_cart(quotation)  # //// Neoffice — the former carts still count
 			frappe.delete_doc("Quotation", quotation)
 			cart_records.keep_former_cart(quotation, former)  # //// Neoffice
 		except Exception as e:
-			frappe.log_error(title=frappe._("Error in deleting the quotation {0}: {1}").format(quotation, e))
+			# //// Neoffice — upstream's title holds the reason: past 140 characters it is refused, and the job stops there.
+			frappe.log_error(title="Error in deleting an old draft cart", message=f"{quotation}: {e}")
 
 
 # //// Neoffice — the window is a parameter: the daily run below asks about older payments.
