@@ -17,6 +17,7 @@ from frappe.utils.data import flt
 from commera.checkout_state import get_opening_page
 from commera.commera_payment_gateways.lost_refunds import REFUND, UNANSWERED
 from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
+from commera.shop_name import get_shop_details
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
 CONFIRMATION_PATH = "/account/orders/confirmation"
@@ -108,9 +109,7 @@ class IntentGateway(PaymentGatewayBase):
 		return CheckoutSession(session_id=intent["intent_name"], redirect_url=url)
 
 	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
-		shop = frappe.db.get_single_value(
-			"Website Settings", "app_name"
-		) or frappe.defaults.get_global_default("company")
+		shop = get_shop_details().name
 		return {
 			"description": frappe.flags.commera_payment_label or _("Order at {0}").format(shop),
 			"language": (frappe.local.lang or "en")[:2],

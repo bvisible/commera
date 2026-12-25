@@ -79,13 +79,16 @@ class TestStoreFrameRendering(StoreFrameTestCase):
 			f'text-lg text-ink-gray-8 hover:bg-surface-gray-3"><bdi>{ESCAPED_NAME}</bdi> <span', html
 		)
 
-	def test_the_starter_falls_back_to_the_app_name_without_a_store_name(self):
+	def test_the_starter_falls_back_to_the_sites_name_without_a_store_name(self):
+		# //// Neoffice — upstream: the app name, whatever it is; the software's name is never the shop's (shop_name.py)
+		frappe.db.set_single_value("Website Settings", "app_name", "Maison ZZ")
+		frappe.clear_document_cache("Website Settings", "Website Settings")
+		self.addCleanup(frappe.clear_document_cache, "Website Settings", "Website Settings")
 		frappe.db.set_single_value(SETTINGS, "store_name", "")
 		frappe.clear_document_cache(SETTINGS, SETTINGS)
 		context = build_base_context(None)
 
-		self.assertTrue(context.app_name)
-		self.assertEqual(context.shop_name, context.app_name)
+		self.assertEqual(context.shop_name, "Maison ZZ")
 
 	def test_the_navbar_preview_shows_the_header_in_the_preview_language(self):
 		html = self.render_preview(navbar_editor_preview, lang="ar")

@@ -13,6 +13,7 @@ import commera.sdk
 from commera.localization import get_localization, get_request_path, get_route_path, url
 from commera.localization.routing import localize_path
 from commera.neoffice_templates import ask_for_lib  # //// Neoffice — see read_template_source
+from commera.shop_name import get_shop_details  # //// Neoffice — upstream: store_frame
 from commera.shop_themes import schedule, template_overlay  # //// Neoffice — see render, find_theme_file
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	get_render_theme_context,
@@ -23,7 +24,6 @@ from commera.shop_themes.jinja_helpers import get_shop_theme_settings
 from commera.shop_themes.route_patterns import has_language_group
 from commera.shop_themes.storefront_header import render_storefront_header
 from commera.shop_themes.theme_records import find_record, get_record, is_record_path
-from commera.store_frame import get_shop_details
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see find_theme_page
 
 # page_renderer runs before every built-in renderer: a segment missing here is a route hijack, not a 404.

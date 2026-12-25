@@ -167,3 +167,10 @@ def change_shop() -> None:
 
 	bump_epochs(*DOMAINS)
 	clear_website_cache()
+
+
+def get_waiting_payments() -> list[str]:
+	"""The former shop's ways to pay that the merchant has still to complete."""
+	from commera.webshop_catalog.payment_methods import get_waiting
+
+	return get_waiting()

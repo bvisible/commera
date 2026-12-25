@@ -66,7 +66,7 @@ OPEN_STOREFRONT_API_METHODS = frozenset(
 def get_store_name() -> str:
 	return (
 		frappe.get_cached_doc(SETTINGS_DOCTYPE).store_name
-		or frappe.get_cached_doc("Website Settings").app_name
+		or neo_storefront_access.get_unnamed_shop_name()  # //// Neoffice — upstream: the app name
 		or ""
 	)
 

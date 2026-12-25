@@ -35,7 +35,7 @@ const swatches = computed(() => [props.store.primaryColor, null, null])
   <div class="relative flex h-36 items-center justify-center overflow-hidden rounded-4 bg-surface-gray-1" aria-hidden="true">
     <span class="absolute bottom-6 h-3 w-40 rounded-full bg-surface-gray-4 opacity-60 blur-md" />
 
-    <template v-if="kind === 'payments'">
+    <template v-if="['payments', 'old_payments'].includes(kind)"><!-- //// Neoffice — old_payments -->
       <div
         class="absolute h-[4.5rem] w-[7.25rem] -translate-x-6 -translate-y-2 -rotate-[8deg] rounded-5 bg-surface-gray-3 shadow-sm transition-transform duration-300 ease-out-strong motion-reduce:transition-none group-hover:-translate-x-8 group-hover:-rotate-[13deg]"
       />

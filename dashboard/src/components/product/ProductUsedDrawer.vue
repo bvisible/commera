@@ -5,7 +5,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, FormControl, toast, useFileUpload } from 'frappe-ui'
 import NeoDrawer from '../neo/NeoDrawer.vue'
-import { newRequestKey, trySubmit, useAdminAction } from '../../data/api'
+import { newRequestKey, trySubmit, useAdminAction, useAdminRead } from '../../data/api'
 import { exactMoney, symbolFor } from '../../data/format'
 import { hasPrice, priceInputs } from '../../data/product'
 import { isOfKind, notOfKind } from '../../data/productMedia'
@@ -50,12 +50,14 @@ const wasTried = ref(false)
 let requestKey = ''
 
 const shops = ref([])
+const choices = useAdminRead('product_sheet.get_used_unit_choices', { immediate: false })
 watch(open, async (isOpen) => {
   if (!isOpen) return
   Object.assign(form, blank())
   wasTried.value = false
   thing.value = ''
   requestKey = newRequestKey()
+  choices.reload()
   const { data } = await callListings('get_product_shops', { item_code: props.product.id })
   shops.value = data?.shops ?? []
 })
@@ -239,7 +241,7 @@ async function cancel() {
           <template #prefix><span class="text-base text-ink-gray-6">{{ symbolFor() }}</span></template>
         </FormControl>
         <FormControl v-model="form.guarantee" type="select" :label="__('Guarantee')" :options="GUARANTEES" />
-        <FormControl v-model="form.serial" :label="__('Serial number')" autocapitalize="off" spellcheck="false" />
+        <FormControl v-if="choices.data?.serial_number" v-model="form.serial" :label="__('Serial number')" autocapitalize="off" spellcheck="false" />
       </div>
 
       <p id="used-contents" class="neo-eyebrow neo-section">{{ __('What is in the box') }}</p>

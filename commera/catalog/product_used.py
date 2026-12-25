@@ -118,6 +118,10 @@ def get_new_item(item_code: str):
 def refuse_taken_serial(serial_no: str | None) -> None:
 	"""Said with the product that holds it: the stock names the item being made, which the seller never saw."""
 	serial_no = cstr(serial_no).strip()
+	if serial_no and not stock_receipt.takes_serial_numbers():
+		frappe.throw(
+			_("Serial numbers are switched off in the stock settings. Leave the serial number empty.")
+		)
 	if held_by := serial_no and frappe.db.get_value("Serial No", serial_no, "item_code"):
 		title = frappe.get_cached_value("Item", held_by, "item_name")
 		frappe.throw(

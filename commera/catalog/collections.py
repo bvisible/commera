@@ -10,8 +10,8 @@ from frappe.utils.nestedset import get_root_of
 from pypika.analytics import Count as WindowCount
 from pypika.terms import ExistsCriterion, PseudoColumn
 
+from commera import own_categories  # //// Neoffice — see save_category
 from commera.catalog.variants import get_variant_names
-from commera.category_tree import take_vat_type  # //// Neoffice — see save_category
 from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
 from commera.list_query import get_condition_values
 from commera.product_collections import (
@@ -98,8 +98,7 @@ def save_category(title: str, top_level: bool = False, gst_hsn_code: str | None 
 	category.custom_displayname = title
 	if top_level and gst_hsn_code:
 		category.gst_hsn_code = gst_hsn_code
-	# //// Neoffice — the category is born with its VAT type and accounts (see take_vat_type).
-	take_vat_type(category)
+	own_categories.take_vat_type(category)  # //// Neoffice — born with its VAT type and accounts
 	category.insert()
 	return {"name": category.name}
 

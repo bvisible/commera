@@ -65,6 +65,7 @@ from commera.webshop_catalog import (
 	trust,
 	website_items,
 )
+from commera.webshop_catalog.category_repair import repair_item_groups  # //// Neoffice
 
 # //// Neoffice — "shipping": the shop's Shipping Rules become its delivery options; "payments": its ways to pay.
 STEPS = (
@@ -208,6 +209,8 @@ def run_steps(steps=None, codes=None) -> dict:
 	if opens:
 		takeover.mark_start(journal)  # //// Neoffice — the shop stays closed until its products are there
 	try:
+		if codes is None:
+			repair_item_groups()  # //// Neoffice — a damaged tree hides the merchant's categories
 		included, left_out = get_included_products(codes)
 		for step in STEPS:
 			if steps and step not in steps:
@@ -314,9 +317,7 @@ def run_settings(journal, included, left_out) -> dict:
 	if count := copy_trust_items(journal):
 		done["custom_trust_items"] = count
 	if card := copy_gift_card_settings(journal, webshop):
-		done["gift_card_item"] = card["gift_card_item"]
-		if "gift_card_price" in card:
-			done["gift_card_price"] = card["gift_card_price"]
+		done.update({key: card[key] for key in ("gift_card_item", "gift_card_price") if key in card})
 	if points := copy_loyalty_settings(journal, webshop):
 		done.update(points)
 	if shown := stock_display.copy_stock_display(journal, webshop):
@@ -545,6 +546,15 @@ def copy_indexnow_settings(journal: dict) -> dict:
 def copy_gift_card_settings(journal: dict, webshop: dict) -> dict:
 	"""The old shop's gift card (item, amounts, validity, e-mail), where Commera has no card item yet."""
 	settings = frappe.get_doc(CARD_SETTINGS)
+	if "gift_card_settings" in journal:
+		# Taken over already: what the merchant did with it since is his. Only a price still at zero is set.
+		from commera.commera_loyalty.doctype.commera_gift_card_settings.commera_gift_card_settings import (
+			ensure_price,
+		)
+
+		item = settings.gift_card_item
+		smallest = min(settings.get_amounts() or [1])
+		return note_card_prices(journal, item, lambda: ensure_price(item, smallest)) if item else {}
 	if settings.gift_card_item or not frappe.get_meta("Website Item").has_field("is_gift_card"):
 		return {}
 	item = frappe.db.get_value("Website Item", {"is_gift_card": 1, "published": 1}, "item_code")
@@ -561,22 +571,28 @@ def copy_gift_card_settings(journal: dict, webshop: dict) -> dict:
 		"notification": webshop.get("gift_card_notification"),
 	}
 	journal["gift_card_settings"] = {fieldname: settings.get(fieldname) for fieldname in wanted}
-	known = set(frappe.get_all("Item Price", filters={"item_code": item}, pluck="name"))
 	settings.update(wanted)
 	try:
-		settings.save(ignore_permissions=True)
+		return {**wanted, **note_card_prices(journal, item, lambda: settings.save(ignore_permissions=True))}
+	except Exception:
+		if frappe.db.get_single_value(CARD_SETTINGS, "gift_card_item") != item:
+			del journal["gift_card_settings"]  # refused before it was written: nothing to take back
+		raise
+
+
+def note_card_prices(journal: dict, item: str, change) -> dict:
+	"""Do `change`, which may price the card, and note the prices it made or raised, even if it fails after."""
+	priced = {"filters": {"item_code": item}, "fields": ["name", "price_list_rate"]}
+	known = {row.name: flt(row.price_list_rate) for row in frappe.get_all("Item Price", **priced)}
+	try:
+		change()
 	finally:
-		# Saving the card item prices it when the shop has none: noted even if the save fails after, to be taken back.
-		made = [
-			name
-			for name in frappe.get_all("Item Price", filters={"item_code": item}, pluck="name")
-			if name not in known
-		]
-		if made:
-			journal.setdefault("settings_rows", {}).setdefault("gift_card_price", []).extend(made)
-	if made:
-		wanted = {**wanted, "gift_card_price": frappe.db.get_value("Item Price", made[0], "price_list_rate")}
-	return wanted
+		now = {row.name: flt(row.price_list_rate) for row in frappe.get_all("Item Price", **priced)}
+		moved = {name: rate for name, rate in now.items() if known.get(name) != rate}
+		noted = journal.setdefault("gift_card_prices", {}) if moved else {}
+		for name, rate in moved.items():
+			noted[name] = {"old": noted.get(name, {"old": known.get(name)})["old"], "written": rate}
+	return {"gift_card_price": next(iter(moved.values()))} if moved else {}
 
 
 def copy_page_size(journal: dict, webshop: dict) -> str | None:
@@ -1928,6 +1944,13 @@ def undo_settings(journal: dict) -> dict:
 	frappe.db.delete(TRACKING_SCRIPT, {"name": ["in", rows.get("tracking", [])]})  # //// Neoffice
 	frappe.db.delete("Return Reason", {"name": ["in", rows.get("return_reasons", [])]})  # //// Neoffice
 	prices = remove_documents({"Item Price": rows.get("gift_card_price", [])}, ("Item Price",))
+	for name, price in journal.pop("gift_card_prices", {}).items():
+		if flt(frappe.db.get_value("Item Price", name, "price_list_rate")) != flt(price["written"]):
+			continue  # changed since by the merchant
+		if price["old"] is None:
+			prices += remove_documents({"Item Price": [name]}, ("Item Price",))
+		else:
+			frappe.db.set_value("Item Price", name, "price_list_rate", price["old"])
 	if analytics := journal.pop(
 		"analytics_settings", None
 	):  # //// Neoffice — the measurement id copied from the site

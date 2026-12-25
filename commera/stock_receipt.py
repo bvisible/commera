@@ -3,9 +3,17 @@
 
 import frappe
 from frappe import _
-from frappe.utils.data import cstr, flt
+from frappe.utils.data import cint, cstr, flt
 
 from commera.webshop_catalog.stock import get_receiving_warehouse
+
+
+def takes_serial_numbers() -> bool:
+	"""ERPNext 16 refuses a serial number on an item until the stock settings allow it; ERPNext 15 always takes one."""
+	field = "enable_serial_and_batch_no_for_item"
+	if not frappe.get_meta("Stock Settings").has_field(field):
+		return True
+	return bool(cint(frappe.db.get_single_value("Stock Settings", field)))
 
 
 def receive(

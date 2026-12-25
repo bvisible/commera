@@ -17,6 +17,7 @@ from commera.neo_core import offers_cash_on_delivery  # //// Neoffice
 from commera.onboarding import is_gst_setup_failed
 from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.providers import get_enabled_profiles, is_offline_provider
+from commera.shipping.rule_services import get_services_priced_by_a_rule  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	BUILDER_THEME_TYPE,
 	get_theme_context,
@@ -55,6 +56,7 @@ def has_online_payments() -> bool:
 
 def has_shipping(settings) -> bool:
 	priced = {row.shipping_service for row in get_rule_rows(settings.shipping_rule)}
+	priced |= get_services_priced_by_a_rule()  # //// Neoffice — the price of an ERPNext rule
 	providers = get_enabled_profiles()
 	for service in frappe.get_all("Shipping Service", filters={"enabled": 1}, fields=["name", "provider"]):
 		if service.name in priced or (
@@ -118,6 +120,7 @@ def get_home():
 	return {
 		"published": bool(settings.storefront_published) and not awaited,  # //// Neoffice — `awaited`
 		"takeover": awaited,  # //// Neoffice
+		"old_payments": takeover.get_waiting_payments(),  # //// Neoffice — the former shop's ways to pay left to complete
 		"closure": get_closure(),  # //// Neoffice — whether the shop is open, and who may close it
 		"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 		"store_name": get_store_name(),

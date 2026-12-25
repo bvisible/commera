@@ -1,5 +1,5 @@
 import { language } from './boot.js'
-import { buildGoogleTask, describeShop } from './neoHome.js' //// Neoffice
+import { buildGoogleTask, buildOldPaymentsTask, describeShop } from './neoHome.js' //// Neoffice
 import { __ } from './translation.js'
 
 // A null `domain` leaves the domain card out: off Frappe Cloud there is no domain panel to send the owner to.
@@ -42,6 +42,7 @@ export function buildHomeTasks(home, domain, siteHost, readiness = null) {
       done: home.tasks.brand,
     },
   ]
+  if (home.old_payments?.length) tasks.push(buildOldPaymentsTask(home.old_payments)) //// Neoffice
   if (readiness?.total) tasks.push(buildGoogleTask(readiness)) //// Neoffice
   if (domain) tasks.push(buildDomainTask(domain, siteHost))
   return tasks

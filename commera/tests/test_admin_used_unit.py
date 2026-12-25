@@ -1,12 +1,14 @@
 # //// Neoffice — added file (no upstream equivalent): a used unit put on sale from the page of the new product is one piece,
 # //// sold as it is said, and it leaves the lists once bought.
 
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import flt, today
 
 from commera.api.admin.catalog import get_product
 from commera.api.admin.orders import fulfil_order
-from commera.api.admin.product_sheet import save_product_sheet, sell_used_unit
+from commera.api.admin.product_sheet import get_used_unit_choices, save_product_sheet, sell_used_unit
 from commera.compat import make_delivery_note
 from commera.orders.serials import take_only_serials
 from commera.patches import grant_commera_admin_serial_numbers
@@ -18,6 +20,8 @@ from commera.tests.test_admin_product_sheet import COLOURS
 from commera.webshop_catalog.sold_units import get_sold_items
 from commera.webshop_catalog.used_units import describe_used_units, get_units_by_model
 
+FOLLOWED = "enable_serial_and_batch_no_for_item"
+
 
 class TestSellingAUsedUnit(ProductMediaCase):
 	needs_webshop = False
@@ -28,6 +32,18 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		use_sheets(cls)
 		grant_commera_admin_serial_numbers.execute()
 		frappe.db.commit()
+
+	def setUp(self):
+		super().setUp()
+		self.follow_serial_numbers(1)
+
+	def follow_serial_numbers(self, value: int):
+		"""ERPNext 16 takes a serial number only where its stock settings say so; ERPNext 15 has no such setting."""
+		if not frappe.get_meta("Stock Settings").has_field(FOLLOWED):
+			return
+		before = frappe.db.get_single_value("Stock Settings", FOLLOWED)
+		self.addCleanup(frappe.db.set_single_value, "Stock Settings", FOLLOWED, before)
+		frappe.db.set_single_value("Stock Settings", FOLLOWED, value)
 
 	def sell(self, item_code, **kwargs):
 		frappe.set_user(MERCHANT)
@@ -131,6 +147,21 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		self.assertEqual(frappe.db.get_value("Serial No", serial_no, "status"), "Delivered")
 		self.assertEqual(get_sold_items([unit]), {unit})
 		self.assertNotIn(unit, self.listed())
+
+	def test_a_site_that_follows_no_serial_number_is_not_asked_for_one(self):
+		item_code = self.online()
+		with patch("commera.stock_receipt.takes_serial_numbers", return_value=False):
+			with self.assertRaisesRegex(frappe.ValidationError, "switched off"):
+				self.sell(item_code, serial_no=f"MX-{frappe.generate_hash(length=8)}")
+			self.assertFalse(frappe.db.exists("Item", f"{item_code}-O1"))
+			self.assertTrue(self.sell(item_code)["is_published"])
+
+	def test_the_window_asks_for_a_serial_number_only_where_the_stock_takes_one(self):
+		if not frappe.get_meta("Stock Settings").has_field(FOLLOWED):
+			return self.assertTrue(get_used_unit_choices()["serial_number"])
+		for value in (0, 1):
+			self.follow_serial_numbers(value)
+			self.assertEqual(get_used_unit_choices()["serial_number"], bool(value))
 
 	def test_a_serial_number_already_taken_names_the_product_that_has_it(self):
 		taken = f"MX-{frappe.generate_hash(length=8)}"

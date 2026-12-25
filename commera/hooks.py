@@ -640,7 +640,7 @@ jinja = {
 		"commera.seo_jinja",
 		"commera.shop_data.get_header_data",
 		"commera.shop_data.get_storefront_menu",
-		"commera.store_frame.get_shop_details",
+		"commera.shop_name.get_shop_details",  # //// Neoffice — upstream: store_frame
 		"commera.store_frame.get_storefront_footer",
 		"commera.shop_themes.jinja_helpers.shop_theme_asset_url",
 		"commera.shop_themes.jinja_helpers.shop_theme_config",

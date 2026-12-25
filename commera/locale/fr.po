@@ -44651,3 +44651,20 @@ msgstr "La clé de {0} pour l'API partenaires est en service, et après la fusio
 #, python-brace-format
 msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
 msgstr "{0} et {1} avaient chacun un accès à l'API partenaires : l'accès de {1} reste tel quel."
+
+#. //// Neoffice
+msgid "Serial numbers are switched off in the stock settings. Leave the serial number empty."
+msgstr "Les numéros de série sont désactivés dans les réglages des stocks. Laissez le numéro de série vide."
+
+#. //// Neoffice
+msgid "Complete your payment methods"
+msgstr "Complétez vos moyens de paiement"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "Your former shop also took {0}. Buyers cannot pay this way until you complete it."
+msgstr "Votre ancienne boutique acceptait aussi {0}. Les acheteurs ne pourront pas payer ainsi tant que vous n'aurez pas complété vos moyens de paiement."
+
+#. //// Neoffice
+msgid "Open payments"
+msgstr "Ouvrir les moyens de paiement"

@@ -9,6 +9,7 @@ from commera.catalog.product_media import save_photo
 from commera.catalog.product_sheet import read_specifications, save_sheet, search_products
 from commera.catalog.product_used import sell_used_unit as put_used_unit_on_sale
 from commera.core import run_once_per_request_key
+from commera.stock_receipt import takes_serial_numbers
 
 
 @frappe.whitelist(methods=["POST"])
@@ -57,6 +58,14 @@ def save_product_photo(
 ):
 	"""Say what a photo shows, choose the point a crop keeps, or put another photo in its place."""
 	return save_photo(style_attribute_variant, file_url, description, focus, replaced_by)
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def get_used_unit_choices() -> dict:
+	"""What the window that sells a used unit may ask on this site."""
+	frappe.has_permission("Item", ptype="read", throw=True)
+	return {"serial_number": takes_serial_numbers()}
 
 
 @frappe.whitelist(methods=["POST"])
