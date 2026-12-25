@@ -865,10 +865,14 @@ class TestWaysToPayAnInvoice(InvoiceCase):
 			self.assertEqual(self.methods(invoice), [])
 		self.assertEqual(set(seen), {("Customer", invoice.customer)})
 
-	def test_another_company_collects_only_on_an_account_of_its_own(self):
+	def test_another_company_is_not_paid_on_the_contract_of_the_shop(self):
+		"""It has an account to book the money on, as each company with a till: that says nothing of who is paid."""
+		booked = {"parent": METHOD, "company": hooks.COMPANY, "default_account": ["is", "set"]}
+		self.assertTrue(frappe.db.exists("Mode of Payment Account", booked))
+		self.assertTrue(invoice_payments.collects_for(hooks.COMPANY, METHOD))
+
 		with patch.object(invoice_payments, "get_store_company", return_value="ZZ another"):
-			self.assertTrue(invoice_payments.collects_for(hooks.COMPANY, METHOD))
-			self.assertFalse(invoice_payments.collects_for("ZZ third", METHOD))
+			self.assertFalse(invoice_payments.collects_for(hooks.COMPANY, METHOD))
 
 	def test_a_customer_the_erp_books_nothing_on_has_none(self):
 		invoice = self.make_invoice()

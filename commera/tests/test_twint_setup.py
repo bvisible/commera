@@ -6,18 +6,27 @@ from unittest.mock import patch
 
 import frappe
 
-from commera.api.admin.payments import save_payment_integration
+from commera import invoice_payments
+from commera.account_papers import INVOICE
+from commera.api.admin.payments import get_payment_integrations, save_payment_integration
+from commera.api.storefront import invoices as invoices_api
+from commera.commera_payment_gateways.connectors import get_payment_modes_for_currency
 from commera.commera_swiss_payments.twint_account import find_merchant
 from commera.migrate import get_shop_company
-from commera.tests.test_swiss_payments import SwissGatewayCase
+from commera.tests.test_account_papers import bill
+from commera.tests.test_admin_markets import make_user
+from commera.tests.test_admin_orders import make_test_sales_order
+from commera.tests.test_order_access import make_website_user
+from commera.tests.test_swiss_payments import PROVIDERS, SwissGatewayCase
 
 CHANNEL = "twint_web"
 MERCHANT = "zz-twint-merchant"
 BINDING = "Provider Channel Settings"
 TWINT_DRIVERS = ("like", "payments.drivers.twint.%")
+OTHER_COMPANY = "ZZ Another Company"
 
 
-class TestTwintIsSetUpForTheShop(SwissGatewayCase):
+class TwintCase(SwissGatewayCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -28,6 +37,7 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 	def setUp(self):
 		frappe.db.savepoint("before_the_twint_account")
 		self.addCleanup(frappe.db.rollback, save_point="before_the_twint_account")
+		add_a_company(OTHER_COMPANY)
 		super().setUp()
 		# The way from a provider to its driver, which the other tests replace.
 		for target in ("payments.api.intent.resolve_driver", "payments.drivers.registry.resolve_driver"):
@@ -49,7 +59,7 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 		self.provider = self.add_provider("zz_twint_a")
 		self.add_merchant(MERCHANT)
 
-	def add_provider(self, name: str) -> str:
+	def add_provider(self, name: str, **values) -> str:
 		values = {
 			"doctype": "Payment Provider",
 			"provider_name": name,
@@ -58,6 +68,7 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 			"mode": "live",
 			"driver_class": "payments.drivers.twint.php_bridge_driver.TwintPHPBridgeDriver",
 			"credentials_json": frappe.as_json({"service_url": "https://hub.example.test"}),
+			**values,
 		}
 		return frappe.get_doc(values).insert(ignore_permissions=True).name
 
@@ -74,6 +85,12 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 		}
 		frappe.get_doc(account | values).insert(ignore_permissions=True)
 
+	def name_on_provider(self, merchant: str):
+		credentials = frappe.as_json(
+			{"service_url": "https://hub.example.test", "default_merchant_uuid": merchant}
+		)
+		frappe.db.set_value("Payment Provider", self.provider, "credentials_json", credentials)
+
 	def get_bindings(self) -> list[tuple]:
 		rows = frappe.get_all(BINDING, {"channel": CHANNEL}, ["provider", "enabled"])
 		return [(row.provider, row.enabled) for row in rows]
@@ -85,6 +102,8 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 	def get_merchant(self) -> str | None:
 		return find_merchant(frappe.get_single("Twint Gateway Settings"))
 
+
+class TestTwintIsSetUpForTheShop(TwintCase):
 	def test_turned_on_the_payment_is_read_captured_and_given_back_on_the_account_it_was_opened_on(self):
 		self.enable_gateway("twint")
 		self.assertEqual(self.get_bindings(), [(self.provider, 1)])
@@ -112,7 +131,7 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 
 	def test_a_payment_does_not_start_once_the_account_is_no_longer_certain(self):
 		self.enable_gateway("twint")
-		self.add_merchant("zz-other-company", linked_company=self.get_other_company())
+		self.add_merchant("zz-other-company", linked_company=OTHER_COMPANY)
 		self.name_on_provider("zz-other-company")
 		self.add_merchant("zz-second")
 
@@ -120,6 +139,40 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 			self.make_quotation_and_request("TWINT")
 
 		self.assertEqual(self.get_asked(), [])
+
+	def test_without_an_account_the_card_says_what_is_missing_and_no_buyer_sees_the_method(self):
+		"""Its card read as ready: only turning it on said why it could not be."""
+		self.assertEqual(self.get_card("twint")["missing"], [])
+		frappe.db.delete("Twint Bridge Settings")
+		self.assert_to_complete("twint", "surely its own")
+		frappe.db.set_value("Payment Provider", {"enabled": 1}, "enabled", 0)
+		for slug, label in (("twint", "TWINT"), ("payrexx", "Payrexx"), ("wallee", "Wallee")):
+			with self.subTest(slug):
+				self.assert_to_complete(slug, f"No {label} account is set up yet")
+
+	def test_left_on_with_its_account_in_doubt_it_is_no_longer_offered(self):
+		"""The buyer chose it and read that the payment could not be started."""
+		self.enable_gateway("twint")
+		self.assertIn("TWINT", get_payment_modes_for_currency("CHF"))
+
+		self.add_merchant("zz-second")
+
+		self.assertNotIn("TWINT", get_payment_modes_for_currency("CHF"))
+		self.assertEqual(self.get_card("twint")["missing"], ["provider_account"])
+
+	def assert_to_complete(self, slug: str, reason: str):
+		card = self.get_card(slug)
+		self.assertEqual((card["configured"], card["missing"]), (False, ["provider_account"]))
+		self.assertIn(reason, card["readiness"][0]["description"])
+		self.assertFalse(card["enabled"])
+		self.assertNotIn(card["label"], get_payment_modes_for_currency("CHF"))
+
+	def get_card(self, slug: str) -> dict:
+		frappe.set_user(make_user("Commera Admin"))
+		try:
+			return next(card for card in get_payment_integrations() if card["slug"] == slug)
+		finally:
+			frappe.set_user("Administrator")
 
 	def test_turned_on_twice_there_is_one_binding(self):
 		self.enable_gateway("twint")
@@ -141,20 +194,9 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 
 		self.assertEqual(self.get_bindings(), [(self.provider, 0)])
 
-	def name_on_provider(self, merchant: str):
-		credentials = frappe.as_json(
-			{"service_url": "https://hub.example.test", "default_merchant_uuid": merchant}
-		)
-		frappe.db.set_value("Payment Provider", self.provider, "credentials_json", credentials)
-
-	def get_other_company(self) -> str:
-		company = frappe.db.get_value("Company", {"name": ("!=", get_shop_company())})
-		self.assertTrue(company)
-		return company
-
 	def test_the_account_named_in_the_payments_app_is_held_to_the_same_before_and_after_twint_is_bound(self):
 		self.add_merchant("zz-second")
-		self.add_merchant("zz-other-company", linked_company=self.get_other_company())
+		self.add_merchant("zz-other-company", linked_company=OTHER_COMPANY)
 		self.add_merchant("zz-no-company", linked_company=None)
 		self.add_merchant("zz-switched-off", enabled=0)
 		self.add_merchant("zz-trial", environment="sandbox")
@@ -183,7 +225,7 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 		self.assertEqual(self.get_merchant(), MERCHANT)
 
 	def test_the_till_of_another_company_named_there_leaves_the_shop_its_own_account(self):
-		self.add_merchant("zz-other-company", linked_company=self.get_other_company())
+		self.add_merchant("zz-other-company", linked_company=OTHER_COMPANY)
 		self.name_on_provider("zz-other-company")
 
 		self.enable_gateway("twint")
@@ -229,7 +271,6 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 		self.assertEqual(self.get_bindings(), [(self.provider, 1)])
 
 	def test_with_an_account_in_doubt_twint_does_not_go_on(self):
-		other_company = self.get_other_company()
 		self.add_provider("zz_twint_b")
 		frappe.db.set_value("Payment Provider", "zz_twint_b", "enabled", 0)
 		cases = {
@@ -240,9 +281,9 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 				{"linked_payment_provider": self.provider, "enabled": 0},
 				{},
 			],
-			"another company's": [{"linked_company": other_company}],
+			"another company's": [{"linked_company": OTHER_COMPANY}],
 			"another company's, though linked to the provider": [
-				{"linked_company": other_company, "linked_payment_provider": self.provider}
+				{"linked_company": OTHER_COMPANY, "linked_payment_provider": self.provider}
 			],
 			"trial money under a live provider": [{"environment": "sandbox"}],
 			"linked to another provider": [{"linked_payment_provider": "zz_twint_b"}],
@@ -259,3 +300,123 @@ class TestTwintIsSetUpForTheShop(SwissGatewayCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "surely its own"):
 			self.enable_gateway("twint")
 		self.assertEqual(self.get_bindings(), [])
+
+
+class TestTwintPaysTheCompanyThatInvoices(TwintCase):
+	"""An invoice of another company of the site than the shop's, paid from the account of the buyer."""
+
+	def setUp(self):
+		super().setUp()
+		self.enable_gateway("twint")
+		self.shopper = make_website_user()
+		order = make_test_sales_order()
+		order.db_set("owner", self.shopper)
+		self.invoice = bill(order)
+		self.replace("commera.invoice_payments.get_store_company", return_value="ZZ the shop's")
+		self.replace("commera.migrate.get_shop_company", return_value="ZZ the shop's")
+		frappe.db.set_value("Twint Bridge Settings", MERCHANT, "linked_company", "ZZ the shop's")
+		# TWINT takes francs, which the company of the tests does not keep its books in.
+		francs = "commera.commera_swiss_payments.gateway.TwintGateway.supported_currencies"
+		self.replace(francs, return_value=(self.invoice.currency,))
+		self.add_a_till("TWINT")
+
+	def add_a_till(self, method: str):
+		"""Where the ERP books what the company takes by this method: enough for its till, not to be paid online."""
+		mode = frappe.get_doc("Mode of Payment", method)
+		account = {"account_type": "Bank", "company": self.invoice.company, "is_group": 0}
+		mode.accounts = [row for row in mode.accounts if row.company != self.invoice.company]
+		mode.append(
+			"accounts",
+			{"company": self.invoice.company, "default_account": frappe.db.get_value("Account", account)},
+		)
+		mode.save(ignore_permissions=True)
+
+	def add_its_account(self, **values):
+		self.add_merchant("zz-its-own", linked_company=self.invoice.company, **values)
+
+	def get_methods(self) -> list[str]:
+		return invoice_payments.get_methods(frappe.get_doc(INVOICE, self.invoice.name))
+
+	def pay(self):
+		frappe.set_user(self.shopper)
+		try:
+			due = invoice_payments.get_amount_due(self.invoice)
+			return invoices_api.start_payment(self.invoice.name, "TWINT", due)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_with_a_till_only_twint_is_neither_offered_nor_opened(self):
+		self.assertNotIn("TWINT", self.get_methods())
+
+		self.assertRaisesRegex(frappe.ValidationError, "not available for this invoice", self.pay)
+
+		self.assertEqual(self.get_asked(), [])
+
+	def test_with_an_account_in_doubt_twint_is_neither_offered_nor_opened(self):
+		self.add_its_account(enabled=0)
+		self.assertNotIn("TWINT", self.get_methods())
+		self.add_merchant("zz-no-company", linked_company=None)
+		self.assertNotIn("TWINT", self.get_methods())
+		for name in ("zz-a", "zz-b"):
+			self.add_merchant(name, linked_company=self.invoice.company)
+		self.assertNotIn("TWINT", self.get_methods())
+
+		self.assertRaisesRegex(frappe.ValidationError, "not available for this invoice", self.pay)
+
+		self.assertEqual(self.get_asked(), [])
+
+	def test_with_its_own_account_the_money_goes_there_and_is_booked_in_its_books(self):
+		self.add_its_account()
+		self.assertIn("TWINT", self.get_methods())
+
+		request = frappe.get_doc("Gateway Payment Request", self.pay()["reference_id"])
+		self.settle(request)
+
+		self.assertEqual(self.get_asked(), [("register_payment", "zz-its-own")])
+		self.assert_booked(request)
+
+	def test_a_payment_opened_before_the_account_was_in_doubt_is_still_booked(self):
+		self.add_its_account()
+		request = frappe.get_doc("Gateway Payment Request", self.pay()["reference_id"])
+		frappe.db.set_value("Twint Bridge Settings", "zz-its-own", "enabled", 0)
+		self.assertNotIn("TWINT", self.get_methods())
+
+		self.settle(request)
+
+		self.assert_booked(request)
+
+	def assert_booked(self, request):
+		entry = frappe.get_doc("Payment Entry", {"reference_no": request.order_ref})
+		self.assertEqual((entry.company, entry.docstatus), (self.invoice.company, 1))
+		self.assertEqual(frappe.db.get_value(INVOICE, self.invoice.name, "outstanding_amount"), 0)
+
+	def test_its_own_account_without_a_place_in_the_books_takes_nothing(self):
+		self.add_its_account()
+		frappe.db.delete("Mode of Payment Account", {"parent": "TWINT", "company": self.invoice.company})
+
+		self.assertNotIn("TWINT", self.get_methods())
+
+	def test_the_contract_of_the_shop_with_another_provider_is_never_the_one_of_the_company(self):
+		for method, channel in (("Payrexx", "payrexx_web"), ("Wallee", "wallee_web")):
+			with self.subTest(method):
+				provider, driver_class = PROVIDERS[channel]
+				self.add_provider(provider, driver_class=driver_class)
+				binding = {"doctype": BINDING, "provider": provider, "channel": channel, "enabled": 1}
+				frappe.get_doc(binding).insert(ignore_permissions=True)
+				self.enable_gateway(method.lower())
+				self.add_a_till(method)
+
+				self.assertFalse(invoice_payments.collects_for(self.invoice.company, method))
+				self.assertTrue(invoice_payments.collects_for("ZZ the shop's", method))
+
+
+def add_a_company(name: str):
+	"""A second company of the site, by its name alone: an account that names no company is then nobody's for sure."""
+	company = {
+		"doctype": "Company",
+		"name": name,
+		"company_name": name,
+		"abbr": "ZZAC",
+		"country": "Switzerland",
+	}
+	frappe.get_doc(company | {"default_currency": "CHF"}).db_insert()

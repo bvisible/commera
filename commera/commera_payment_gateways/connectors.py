@@ -78,8 +78,19 @@ def get_payment_modes_for_currency(currency: str | None = None) -> list[str]:
 	return [
 		gateway
 		for gateway in get_available_payment_modes()
-		if (supported := get_supported_currencies(gateway)) is None or currency.upper() in supported
+		if ((supported := get_supported_currencies(gateway)) is None or currency.upper() in supported)
+		and has_account(gateway)  # //// Neoffice
 	]
+
+
+# //// Neoffice — a method left on whose account was removed since, or is in doubt (a second TWINT account), was still
+# //// offered: the buyer chose it and read that the payment could not be started.
+def has_account(gateway: str) -> bool:
+	if registry.get_provider_overrides(KIND) is not None:
+		return True
+	settings = frappe.get_cached_value(PROFILE_DOCTYPE, gateway, "gateway_settings")
+	find_missing = getattr(frappe.get_cached_doc(settings), "find_missing", None)
+	return not (find_missing and find_missing())
 
 
 def get_supported_currencies(gateway: str) -> tuple[str, ...] | None:

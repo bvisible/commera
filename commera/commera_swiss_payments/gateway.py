@@ -17,7 +17,7 @@ from frappe.utils.data import flt
 from commera.checkout_state import get_opening_page
 from commera.commera_payment_gateways.lost_refunds import REFUND, UNANSWERED
 from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
-from commera.commera_swiss_payments.twint_account import find_merchant
+from commera.commera_swiss_payments.twint_account import find_merchant, get_paid_company, paid_to
 from commera.shop_name import get_shop_details
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
@@ -60,13 +60,17 @@ class IntentGateway(PaymentGatewayBase):
 	channel: str
 	driver_modules: str
 
-	def validate_ready(self):
+	def find_missing(self) -> str | None:
+		"""What stands in the way of a payment, as the merchant reads it on the card and when he turns it on."""
 		if not has_payments():
-			frappe.throw(_("{0} needs the Payments app on this site.").format(self.label))
+			return _("{0} needs the Payments app on this site.").format(self.label)
 		if not self.find_provider():
-			frappe.throw(
-				_("No {0} account is set up yet: set it up in the Payments app first.").format(self.label)
-			)
+			return _("No {0} account is set up yet: set it up in the Payments app first.").format(self.label)
+		return None
+
+	def validate_ready(self):
+		if missing := self.find_missing():
+			frappe.throw(missing)
 
 	def find_provider(self) -> str | None:
 		from payments.drivers.registry import pick_provider
@@ -75,7 +79,7 @@ class IntentGateway(PaymentGatewayBase):
 
 	def has_account(self) -> bool:
 		"""Whether a payment can be taken: what the merchant is told to enter when it cannot."""
-		return bool(self.find_provider())
+		return not self.find_missing()
 
 	def create_session(
 		self,
@@ -87,7 +91,8 @@ class IntentGateway(PaymentGatewayBase):
 	) -> CheckoutSession:
 		from payments.api.intent import create_intent
 
-		self.validate_ready()
+		if missing := self.find_missing():
+			self.refuse_to_start(missing)
 		intent = create_intent(
 			provider=self.find_provider(),
 			channel=self.channel,
@@ -344,16 +349,27 @@ class TwintGateway(IntentGateway):
 	def supported_currencies(self) -> tuple[str, ...]:
 		return ("CHF",)
 
-	def has_account(self) -> bool:
-		return super().has_account() and bool(find_merchant(self))
+	def find_missing(self) -> str | None:
+		if missing := super().find_missing():
+			return missing
+		if find_merchant(self):
+			return None
+		return _(
+			"The shop has no TWINT account that is surely its own. In the Payments app, keep one provider on and link the shop's account to it, with its company."
+		)
+
+	def pays_company(self, company: str) -> bool:
+		"""TWINT has an account for each company. The other gateways have one contract, the shop's."""
+		with paid_to(company):
+			return self.has_account()
 
 	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
-		merchant = find_merchant(self)
-		if not merchant:
-			# Left unnamed, the payments app would charge the provider's default account, the very one left aside here.
-			self.refuse_to_start("no account is surely the shop's any more")
-		# Kept on the payment: it is read, captured and given back on the account it was opened on.
-		return super().get_intent_metadata(reference, customer) | {"twint_merchant_uuid": merchant}
+		# Kept on the payment: it is read, captured and given back on the account it was opened on. The payments app
+		# refuses an account of another company than the one said.
+		return super().get_intent_metadata(reference, customer) | {
+			"company": get_paid_company(),
+			"twint_merchant_uuid": find_merchant(self),
+		}
 
 	def get_embedded_form(self, order_ref: str) -> dict:
 		"""What the checkout's TWINT dialog shows, for the page that draws it."""
