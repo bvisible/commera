@@ -17,6 +17,16 @@ def get_on_request_item_codes(item_codes) -> set[str]:
 	return shop_sheet.get_ticked(item_codes, shop_sheet.PRICE_ON_REQUEST) if item_codes else set()
 
 
+def find_unpriced_sizes(item_codes: list) -> set[str]:
+	"""The sizes nobody can buy for want of a price; one "on request" needs none. Asked by the publish button and the
+	« To complete » tab (upstream wrote the rule in catalog/publish.py)."""
+	from commera.catalog.pricing import get_buyable_rates  # it reads this module through the base prices
+
+	rates = get_buyable_rates(item_codes)
+	on_request = get_on_request_item_codes(item_codes)
+	return {code for code in item_codes if rates.get(code, 0) <= 0 and code not in on_request}
+
+
 def is_on_request(item_code: str) -> bool:
 	from commera.base_prices import has_items_on_request  # it imports this module
 

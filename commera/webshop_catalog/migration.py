@@ -853,12 +853,17 @@ def get_shop_warehouse(included: list[dict]) -> str | None:
 def run_products(journal, included, left_out) -> dict:
 	codes = [group["product"] for group in included]
 	check_import_settings()
+	earlier = set(journal.get("products", {}).get("created", {}).get(PAGE, []))
 	with Tracker(journal, "products", PRODUCT_TRACKED):
 		if codes:
 			import_items(codes, create_configurator_log().name)
 		if frappe.flags.get(FOLLOW_FLAG):
 			add_missing_sizes(journal, included)
-	pruned = prune_sizes(journal, included)
+		elif earlier:
+			# A whole run too: a size back on sale returns to the page an earlier run made.
+			known = set(frappe.get_all(PAGE, filters={"name": ["in", list(earlier)]}, pluck="item_style"))
+			add_missing_sizes(journal, [group for group in included if group["product"] in known])
+	pruned = prune_sizes(journal, included, earlier)
 	flagged = flag_price_on_request(journal, included)
 	return {
 		"imported": count_new(journal, "products", CONFIGURATOR),
@@ -944,10 +949,11 @@ def note_option_rows(journal: dict, page: str):
 		journal.setdefault("pages", {}).setdefault("option_values", []).extend(names)
 
 
-def prune_sizes(journal: dict, included: list[dict]) -> int:
-	"""A template's pages hold every enabled variant; only the published ones are sold."""
+def prune_sizes(journal: dict, included: list[dict], earlier: set[str]) -> int:
+	"""A template's pages hold every enabled variant; only the published ones are sold. Left without a size, a page of
+	an `earlier` run goes offline with its words and photos, until a size comes back; one made just now is not kept."""
 	created = set(journal["products"]["created"].get(PAGE, []))
-	removed = 0
+	removed, emptied = 0, []
 	for group in included:
 		if group["kind"] != "template":
 			continue
@@ -962,8 +968,16 @@ def prune_sizes(journal: dict, included: list[dict]) -> int:
 			frappe.db.delete(
 				VARIANT_OPTION_VALUE, {"parent": page, "item_code": ["not in", group["item_codes"]]}
 			)
-			if not frappe.db.count("Color Size Item", {"parent": page}):
+			if frappe.db.count("Color Size Item", {"parent": page}):
+				continue
+			if page in earlier:
+				emptied.append(page)
+			else:
 				frappe.delete_doc(PAGE, page, force=True, ignore_permissions=True)
+	if emptied:
+		journal["publication"] = [page for page in journal.get("publication", []) if page not in emptied]
+		if live := frappe.get_all(PAGE, filters={"name": ["in", emptied], "is_published": 1}, pluck="name"):
+			publish_variants(0, names=live)
 	return removed
 
 
@@ -1568,7 +1582,9 @@ def get_first_page(item_code: str | None) -> str | None:
 	if not item_code:
 		return None
 	product = frappe.db.get_value("Item", item_code, "variant_of") or item_code
-	return frappe.db.get_value(PAGE, {"item_style": product}, "name", order_by="creation asc, name asc")
+	return frappe.db.get_value(
+		PAGE, {"item_style": product}, "name", order_by="is_published desc, creation asc, name asc"
+	)
 
 
 def run_publication(journal, included, left_out) -> dict:
@@ -1583,6 +1599,10 @@ def run_publication(journal, included, left_out) -> dict:
 		filters={"name": ["in", list(made)], "item_style": ["in", products], "is_published": 0},
 		fields=["name", "item_style", "attribute_value"],
 	)
+	# The page of a colour taken off sale has no size left (prune_sizes): it stays offline.
+	templates = {group["product"] for group in included if group["kind"] == "template"}
+	filled = website_items.get_pages_with_sizes([page.name for page in drafts])
+	drafts = [page for page in drafts if page.item_style not in templates or page.name in filled]
 	result = publish_drafts(drafts) if drafts else {"published": 0, "not_published": []}
 	live = frappe.get_all(
 		PAGE, filters={"name": ["in", [draft.name for draft in drafts]], "is_published": 1}, pluck="name"
@@ -2053,8 +2073,13 @@ def undo_pages(journal: dict) -> dict:
 		"sizes": "Color Size Item",
 		"option_values": VARIANT_OPTION_VALUE,
 	}
+	added = {"name": ["in", pages.get("sizes", [])]}
+	refilled = frappe.get_all("Color Size Item", filters=added, pluck="parent", distinct=True)
 	for bucket, doctype in rows.items():
 		frappe.db.delete(doctype, {"name": ["in", pages.get(bucket, [])]})
+	# A page sold by those sizes alone has nothing left to sell.
+	if emptied := set(refilled) - set(website_items.get_pages_with_sizes(refilled)):
+		publish_variants(0, names=list(emptied))
 	return {
 		"restored": len(pages.get("fields", {})) + len(pages.get("items", {})),
 		"removed_rows": sum(len(pages.get(bucket, [])) for bucket in rows),

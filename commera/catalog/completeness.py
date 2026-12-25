@@ -6,7 +6,6 @@ import frappe
 from frappe.utils import create_batch, cstr, nowdate, strip_html
 
 from commera import merchant_feed_rules as feed
-from commera.catalog.publish import find_unpriced_sizes
 from commera.commera_loyalty.sales import get_card_items
 from commera.merchant_feed import get_images
 from commera.seo import get_gtins
@@ -14,6 +13,7 @@ from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_di
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.condition import get_conditions
+from commera.webshop_catalog.storefront import find_unpriced_sizes
 
 PAGE = "Style Attribute Variant"
 VARIANT, PRICE, PHOTO, DESCRIPTION = "variant", "price", "photo", "description"
@@ -65,7 +65,8 @@ def find_missing(products, with_advice: bool) -> dict[str, set[str]]:
 		lacks = {
 			VARIANT: not own_codes,
 			PRICE: any(code in unpriced for code in own_codes),
-			PHOTO: any(page.name not in pictured for page in own),
+			# A page without a size sells nothing (a colour taken off sale): its photo is not missed.
+			PHOTO: any(page.name not in pictured for page in own if sizes.get(page.name) or not own_codes),
 			DESCRIPTION: not says_something(item),
 			SAME_TITLE: product in same_titles,
 		}

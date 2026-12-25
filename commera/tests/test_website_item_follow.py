@@ -9,6 +9,7 @@ from unittest.mock import patch
 import frappe
 
 from commera import merged_products, old_addresses, webshop_migration  # //// Neoffice
+from commera.catalog.publish import get_unpublishable_options
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import (
 	set_variants_published,
 )
@@ -103,8 +104,8 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 		sizes = [code for page in self.get_pages(self.template) for code in self.get_sizes(page.name)]
 		self.assertEqual(sorted(sizes), sorted(self.variants))
 
-	def make_coloured_template(self):
-		"""A template of two axes, colour and size, with the sizes A and B of the colour A."""
+	def make_coloured_template(self, options=(("A", "A"), ("A", "B"))):
+		"""A template of two axes, colour and size, with the sizes A and B of the colour A unless told otherwise."""
 		from erpnext.controllers.item_variant import create_variant
 
 		colour, size = self.make_attribute("Hue"), self.make_attribute("Width")
@@ -119,8 +120,8 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 			item.append("attributes", {"attribute": attribute})
 		item.insert()
 		variants = []
-		for value in ("A", "B"):
-			variant = create_variant(item.name, {colour: "A", size: value})
+		for hue, value in options:
+			variant = create_variant(item.name, {colour: hue, size: value})
 			variant.insert()
 			self.make_price(variant.name, 10)
 			variants.append(variant.name)
@@ -225,6 +226,74 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 
 		self.assertEqual({product: self.get_option_rows(product) for product in as_imported}, as_imported)
 		self.assertEqual(self.get_size_filter(width), {"A": 1, "B": 1})
+
+	def save_ticked(self, item_code, published):
+		"""As the merchant does it, on the form: the hooks of the save run."""
+		website_item = frappe.get_doc("Website Item", {"item_code": item_code})
+		website_item.published = published
+		website_item.save()
+
+	def test_the_page_of_a_colour_taken_off_goes_offline_and_comes_back_as_the_merchant_left_it(self):
+		template, codes = self.make_coloured_template((("A", "A"), ("B", "A"), ("B", "B")))
+		first, second, third = codes
+		self.publish(template, *codes)
+		self.sync(template)
+		page = self.get_page_of(second)
+		self.assertNotEqual(page, self.get_page_of(first))
+		frappe.db.set_value(migration.PAGE, page, "meta_title", "ZZ written by the merchant")
+
+		for code in (second, third):
+			self.save_ticked(code, 0)
+		self.sync(template)
+		self.sync(template)
+		said = frappe.db.get_value(migration.PAGE, page, ["is_published", "meta_title"])
+		self.assertEqual(said, (0, "ZZ written by the merchant"))
+		self.assertEqual(self.get_live_sizes(template), [first])
+
+		# The whole product off and on again leaves that colour off.
+		self.save_ticked(template, 0)
+		self.save_ticked(template, 1)
+		self.save_ticked(first, 1)
+		self.sync(template)
+		self.assertEqual(self.get_live_sizes(template), [first])
+
+		# Nothing to complete on it, for the merchant's Home.
+		self.assertNotIn(page, [row["variant"] for row in get_unpublishable_options(limit=0)])
+
+		# One size of the two comes back: alone, on the same page.
+		self.save_ticked(second, 1)
+		self.sync(template)
+		self.assertEqual(self.get_page_of(second), page)
+		self.assertEqual(self.get_live_sizes(template), sorted([first, second]))
+		self.assertFalse(frappe.db.get_value("Website Item", {"item_code": third}, "published"))
+		self.assertEqual(
+			frappe.db.get_value(migration.PAGE, page, "meta_title"), "ZZ written by the merchant"
+		)
+
+	def test_a_whole_run_fills_again_the_page_of_a_colour_put_back_on_sale(self):
+		template, (first, second) = self.make_coloured_template((("A", "A"), ("B", "B")))
+		self.publish(template, first, second)
+		self.sync(template)
+		page = self.get_page_of(second)
+		self.save_ticked(second, 0)
+		self.sync(template)
+		self.assertEqual(self.get_live_sizes(template), [first])
+
+		# Written without a save, so only a run of the whole shop sees it.
+		frappe.db.set_value("Website Item", {"item_code": second}, "published", 1)
+		migration.run_steps(["products", "publication"], [template])
+		self.assertEqual(self.get_page_of(second), page)
+		self.assertEqual(self.get_live_sizes(template), sorted([first, second]))
+
+		# Those sizes taken back alone: the page has nothing to sell, it is not left online.
+		journal = migration.get_journal()
+		migration.undo_pages(journal)
+		self.assertFalse(frappe.db.get_value(migration.PAGE, page, "is_published"))
+
+	def get_page_of(self, item_code):
+		return frappe.db.get_value(
+			"Color Size Item", {"item_code": item_code, "parenttype": migration.PAGE}, "parent"
+		)
 
 	def test_a_variant_taken_off_and_put_back_is_sold_again(self):
 		self.publish(self.template, *self.variants)

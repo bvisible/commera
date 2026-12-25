@@ -221,6 +221,9 @@ def apply_publication(website_item) -> None:
 	if website_item.item_code != product:
 		refresh_pages(get_pages_selling(pages, website_item.item_code, keep_if_another_is_online=False))
 		pages = get_pages_selling(pages, website_item.item_code, keep_if_another_is_online=not published)
+	elif published:
+		# The page of a colour taken off sale holds no size: the product put back online leaves it offline.
+		pages = get_pages_with_sizes(pages) or pages
 	if not pages:
 		return
 
@@ -246,6 +249,21 @@ def apply_publication(website_item) -> None:
 		filters = {"name": ["in", list(blocked)], "is_published": 0}
 		kept_offline = frappe.get_all(PAGE, filters=filters, pluck="name")
 	sync_published([*changed, *kept_offline])
+
+
+def get_pages_with_sizes(pages: list) -> list:
+	filters = {"parent": ["in", pages], "parenttype": PAGE}
+	return frappe.get_all("Color Size Item", filters=filters, pluck="parent", distinct=True) if pages else []
+
+
+def get_off_sale(pages: list) -> set:
+	"""The pages of a colour taken off sale: made by the takeover and left without a size. Nothing to complete there."""
+	empty = set(pages) - set(get_pages_with_sizes(pages))
+	if not empty:
+		return empty
+	from commera.webshop_catalog.migration import get_journal
+
+	return empty.intersection((get_journal() or {}).get("products", {}).get("created", {}).get(PAGE, []))
 
 
 def refresh_pages(pages: list) -> None:
