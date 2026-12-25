@@ -7,6 +7,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from commera import doctype_owner
 from commera.commera_b2b.partner_api import quantity
 from commera.localization import theme_store
 
@@ -14,7 +15,7 @@ from commera.localization import theme_store
 @contextmanager
 def left_as_a_table(doctype):
 	"""The site as it is once `doctype` is gone and its table stays."""
-	exists, get_meta = frappe.db.exists, frappe.get_meta
+	exists, get_meta, is_loadable = frappe.db.exists, frappe.get_meta, doctype_owner.is_doctype_loadable
 
 	def no_doctype(dt, dn=None, *args, **kwargs):
 		return None if (dt, dn) == ("DocType", doctype) else exists(dt, dn, *args, **kwargs)
@@ -24,7 +25,14 @@ def left_as_a_table(doctype):
 			raise frappe.DoesNotExistError(f"DocType {doctype} not found")
 		return get_meta(name, *args, **kwargs)
 
-	with patch.object(frappe.db, "exists", no_doctype), patch.object(frappe, "get_meta", no_meta):
+	def not_loadable(name):
+		return name != doctype and is_loadable(name)
+
+	with (
+		patch.object(frappe.db, "exists", no_doctype),
+		patch.object(frappe, "get_meta", no_meta),
+		patch.object(doctype_owner, "is_doctype_loadable", not_loadable),
+	):
 		yield
 
 

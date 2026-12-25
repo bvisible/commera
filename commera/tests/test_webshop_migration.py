@@ -67,6 +67,10 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 		add_missing_attribute_values(COLOUR_ATTRIBUTE, ["Red", "Blue"])
 		add_missing_attribute_values(SIZE_ATTRIBUTE, ["S", "M"])
 		self.item_code = self.make_plain_item()
+		# //// Neoffice — upstream's importer alone: what ours adds after it is proved by test_webshop_catalog_migration.py.
+		page_data = patch.object(webshop_migration, "get_page_data", return_value={})
+		page_data.start()
+		self.addCleanup(page_data.stop)
 
 	def add_row(self, doctype, **values):
 		values = {"name": frappe.generate_hash(length=10), "creation": now(), "modified": now(), **values}

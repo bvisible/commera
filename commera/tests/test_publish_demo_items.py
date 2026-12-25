@@ -10,7 +10,7 @@ from commera.tests.test_admin_orders import ITEM_GROUP
 
 class TestPublishDemoItems(IntegrationTestCase):
 	def test_publishes_products_without_webshop(self):
-		self.assertFalse(frappe.db.exists("DocType", "Website Item"))
+		# //// Neoffice — upstream first checks that the site has no Website Item: here the type is Commera's own.
 		item_template = create_product(
 			title=f"ZZ Publish Product {frappe.generate_hash(length=6)}", category=ITEM_GROUP, price=100
 		)["name"]
