@@ -378,6 +378,7 @@ doc_events = {
 jinja = {
 	"methods": [
 		"commera.account_menu.get_account_menu",  # the shop account's menu
+		"commera.shop_name.get_shop_details",  # a shop its merchant has not named has a name too
 		# The gift card's page and the account's list of cards (commera_loyalty).
 		"commera.commera_loyalty.product.get_gift_card_offer_of",
 		"commera.commera_loyalty.card_page.describe_gift_card_page",
@@ -907,6 +908,7 @@ WITHOUT = {
 	"before_install": None,
 	"builder_agent_tools": None,  # see builder_agent_workspace
 	"builder_agent_context": ["commera.builder_themes.agent_context.get_agent_context"],
+	"jinja": {"methods": ["commera.store_frame.get_shop_details"]},  # see shop_name.py
 	"doctype_js": {
 		# The footer editor of this form (footer_manager.js) is gone: the site editor holds the footer.
 		"Commera Settings": ["public/js/extends/footer_manager.js"],
