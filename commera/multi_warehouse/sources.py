@@ -91,7 +91,7 @@ def get_source_label(warehouse, settings=None):
 def get_primary_warehouse(item_code):
 	"""The item's own website_warehouse, template fallback for variants.
 
-	Same resolution as webshop.webshop.utils.product.get_web_item_qty_in_stock.
+	The item's own page first, then its model's.
 	"""
 	warehouse = frappe.db.get_value("Website Item", {"item_code": item_code}, "website_warehouse")
 	if warehouse:
@@ -104,14 +104,30 @@ def get_primary_warehouse(item_code):
 
 
 def get_bin_quantity(item_code, warehouse):
-	"""What the shop's stock count says a warehouse holds of an item: reserved goods, POS invoices not yet
-	consolidated and expired batches taken out, a group warehouse summed over its children."""
-	# //// Neoffice — the one call this engine still makes into webshop for a quantity (it was two, in
-	# //// get_source_qty and get_item_warehouse_sources). Replacing it by Commera's own count is a step of its
-	# //// own, measured warehouse by warehouse, to take before webshop leaves (note 153, T3d).
-	from webshop.webshop.utils.product import get_web_item_qty_in_stock
+	"""What a warehouse can still sell of a stock item, in its sales unit: what it holds less what orders reserved, the
+	till sold and not yet consolidated, and expired batches. A group is the sum of its warehouses, none below zero."""
+	from erpnext.accounts.doctype.pos_invoice.pos_invoice import get_pos_reserved_qty
 
-	return flt(get_web_item_qty_in_stock(item_code, "website_warehouse", warehouse=warehouse).stock_qty)
+	# commera.utils, which it imports, reads this engine.
+	from commera.webshop_catalog import stock
+
+	if not warehouse or not frappe.db.get_value("Item", item_code, "is_stock_item"):
+		return 0.0
+	total = 0.0
+	for leaf in stock.get_leaf_warehouses(warehouse):
+		held = frappe.db.get_value(
+			"Bin", {"item_code": item_code, "warehouse": leaf}, ["actual_qty", "reserved_qty"]
+		)
+		if not held or flt(held[0]) <= 0:
+			continue
+		taken = (
+			flt(held[1])
+			+ flt(get_pos_reserved_qty(item_code, leaf))
+			+ stock.get_held_for_other_lines([item_code], leaf).get(item_code, 0)
+			+ stock.get_expired_batch_qtys([item_code], leaf).get(item_code, 0)
+		)
+		total += max(0, flt(held[0]) - taken)
+	return total / stock.get_sales_unit_factors([item_code]).get(item_code, 1) if total else 0.0
 
 
 def get_source_qty(item_code, source_row):
@@ -330,12 +346,10 @@ def decorate_cart_line(line, settings=None):
 	"""Attach shopper-facing source metadata to a Quotation/Sales Order line."""
 	settings = settings or get_settings()
 	row = get_source_for_warehouse(line.get("warehouse"), settings)
-	# //// Neoffice — a gift card has no stock and no source: the cart, the order summary
-	# //// and the thank-you page printed "Store — delivery in ~3 days" under one (2026-09-13).
-	# //// Still webshop's answer (its cart module), like get_bin_quantity: to replace before webshop leaves.
-	from webshop.webshop.shopping_cart.cart import is_gift_card_item
-
-	if line.get("item_code") and is_gift_card_item(line.get("item_code")):
+	# //// Neoffice — a gift card has no stock and no source: the cart, the order summary and the thank-you page
+	# //// printed "Store — delivery in ~3 days" under one (2026-09-13).
+	code = line.get("item_code")
+	if code and frappe.db.get_value("Website Item", {"item_code": code}, "is_gift_card"):
 		line.warehouse_source_label = None
 		line.delivery_lead_days = None
 		line.estimated_delivery = None

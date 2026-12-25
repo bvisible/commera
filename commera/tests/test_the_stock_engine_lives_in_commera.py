@@ -12,15 +12,17 @@ import unittest
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 
 from commera import doctype_owner
-from commera.multi_warehouse import procurement, sources as engine
+from commera.multi_warehouse import procurement
+from commera.multi_warehouse import sources as engine
+from commera.tests.test_old_shop_promises import get_company, make_item, make_warehouse, put_in_stock
 from commera.webshop_catalog import sources as door
+from commera.webshop_catalog import stock
 
 MODULES = ("delays", "sources", "procurement")
 WEBSHOP_IS_HERE = importlib.util.find_spec("webshop") is not None
-# The calls into webshop the engine still makes, each inside a function: what webshop's leaving has to replace.
-SEAMS = {"get_bin_quantity", "decorate_cart_line"}
 
 
 def get_module_names(name: str) -> tuple[str, str]:
@@ -78,7 +80,7 @@ class TestTheEngineNeedsWebshopOnlyWhereItSays(unittest.TestCase):
 			named = [get_imported_module(node) for node in top_level]
 			self.assertEqual([module for module in named if module.split(".")[0] == "webshop"], [], name)
 
-	def test_the_calls_into_webshop_are_the_two_named_seams(self):
+	def test_nothing_of_the_engine_calls_webshop(self):
 		found = set()
 		for name in MODULES:
 			for function in ast.walk(ast.parse(get_source(name))):
@@ -89,7 +91,7 @@ class TestTheEngineNeedsWebshopOnlyWhereItSays(unittest.TestCase):
 						"webshop"
 					):
 						found.add(function.name)
-		self.assertEqual(found, SEAMS)
+		self.assertEqual(found, set())
 
 	def test_one_function_holds_the_stock_count_of_a_warehouse(self):
 		with patch.object(engine, "get_bin_quantity", return_value=4.0) as counted:
@@ -102,6 +104,53 @@ class TestTheEngineNeedsWebshopOnlyWhereItSays(unittest.TestCase):
 				"ITEM", frappe._dict(stock_basis="Item Field", stock_field=None, warehouse="W")
 			)
 		counted.assert_not_called()
+
+
+class TestWhatAWarehouseCanStillSell(IntegrationTestCase):
+	def setUp(self):
+		self.item, self.store = make_item(), make_warehouse("ZZ Engine Store")
+		self.addCleanup(frappe.db.rollback)
+
+	def reserve(self, warehouse: str, qty: float):
+		frappe.db.set_value("Bin", {"item_code": self.item, "warehouse": warehouse}, "reserved_qty", qty)
+
+	def test_what_orders_the_till_and_expired_batches_hold_is_not_sold_again(self):
+		put_in_stock(self.item, self.store, 10)
+		self.reserve(self.store, 2)
+		till = "erpnext.accounts.doctype.pos_invoice.pos_invoice.get_pos_reserved_qty"
+		with (
+			patch(till, return_value=1),
+			patch.object(stock, "get_expired_batch_qtys", return_value={self.item: 3}),
+			patch.object(stock, "get_held_for_other_lines", return_value={self.item: 1}),
+		):
+			self.assertEqual(engine.get_bin_quantity(self.item, self.store), 3)
+
+	def test_a_group_is_the_sum_of_its_warehouses_and_one_in_debt_takes_nothing_from_the_others(self):
+		group = frappe.get_doc(
+			{
+				"doctype": "Warehouse",
+				"warehouse_name": "ZZ Engine Group",
+				"company": get_company(),
+				"is_group": 1,
+			}
+		).insert(ignore_permissions=True)
+		for label, held, reserved in (("ZZ Engine A", 4, 0), ("ZZ Engine B", 2, 5)):
+			leaf = make_warehouse(label)
+			moved = frappe.get_doc("Warehouse", leaf)
+			moved.parent_warehouse = group.name
+			moved.save(ignore_permissions=True)
+			put_in_stock(self.item, leaf, held)
+			self.reserve(leaf, reserved)
+		self.assertEqual(engine.get_bin_quantity(self.item, group.name), 4)
+
+	def test_the_quantity_is_said_in_the_sales_unit(self):
+		put_in_stock(self.item, self.store, 24)
+		with patch.object(stock, "get_sales_unit_factors", return_value={self.item: 12}):
+			self.assertEqual(engine.get_bin_quantity(self.item, self.store), 2)
+
+	def test_an_item_without_stock_or_without_warehouse_counts_nothing(self):
+		self.assertEqual(engine.get_bin_quantity(make_item(is_stock_item=0), self.store), 0)
+		self.assertEqual(engine.get_bin_quantity(self.item, None), 0)
 
 
 class TestTheDoorToTheEngine(unittest.TestCase):
