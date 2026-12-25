@@ -959,8 +959,6 @@ Warehouse
 Print
 Attachments
 Change Password
-Quick order
-This item is not available in this shop.
 Accepted
 AI agents
 Applied
@@ -1015,7 +1013,6 @@ Automation
 Automations
 Document
 Enable {0}
-Low stock
 Manual
 New automation
 No runs yet
@@ -1057,10 +1054,7 @@ Decided On
 Domain
 Draft
 Empty - Choose a field to filter by
-Enable the Google Shopping Feed
-Exclude from Google Shopping
 Expected Volume
-Feed Token
 Footer
 Google Product Category
 Group
@@ -1095,7 +1089,6 @@ Rights
 Secret Hash
 Select field
 Select option
-Send Second-hand Units
 Size
 Suspend
 Template Error
@@ -1182,14 +1175,8 @@ list
 picture
 print
 {0} pages
-Sign in to use the quick order.
 Resume
 Start again
-Not added:
-View the cart
-Reference, name or barcode…
-Indicative total
-Send everything to the cart
 # An extractor false positive (a key read as _(section["type"])), never shown on a screen: left empty.
 type
 # Technical values of the Platform field of a phone record: the same in every language.

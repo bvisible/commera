@@ -1,7 +1,8 @@
 import { expect, realProblems, test } from '../lib/fixtures';
 
 const ROUTES = [
-	['/', 'Your store is'],
+	// //// Neoffice — an open shop reads « Your shop is open » here (data/home.js), upstream's « Your store is live »
+	['/', /Your (store|shop) is/],
 	['/orders', 'To ship'],
 	// //// Neoffice — the button reads « Create » here, a word the menu shows too: the list's own column says it is drawn.
 	['/products', 'Public price'],
