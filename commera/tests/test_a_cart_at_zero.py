@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What costs 0.00 in a cart, and what does not."""
+"""What costs 0.00 in a cart, and what does not. A line stops there: what is left of its discount is lost."""
 
 import frappe
 
@@ -7,9 +7,10 @@ from commera.core import COD_PAYMENT_MODE
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout
 from commera.tests import ignore_erp_rule_options
-from commera.tests.test_checkout_charges import ShippingRuleTestCase
+from commera.tests.test_checkout_charges import SHIPPING_AMOUNT, ShippingRuleTestCase
 from commera.tests.test_sdk_checkout import BILLING_ADDRESS
 
+TOO_MUCH = {"rate_or_discount": "Discount Amount", "discount_amount": 150}
 ALL_OF_IT = {"rate_or_discount": "Discount Percentage", "discount_percentage": 100}
 
 
@@ -46,6 +47,18 @@ class TestACartAtZero(ShippingRuleTestCase):
 		frappe.set_user("Administrator")
 		return frappe.get_doc("Sales Order", name)
 
+	def bill(self, order):
+		"""Its invoice, made with a free order and by the merchant for the others."""
+		from commera.compat import make_sales_invoice
+
+		made = frappe.get_all("Sales Invoice Item", {"sales_order": order.name}, pluck="parent", limit=1)
+		if made:
+			return frappe.get_doc("Sales Invoice", made[0])
+		if order.docstatus == 0:
+			order.submit()
+		invoice = make_sales_invoice(order.name).insert(ignore_permissions=True)
+		return frappe.get_doc("Sales Invoice", invoice.name).save(ignore_permissions=True)
+
 	def rates(self, doc) -> dict:
 		return {row.item_code: row.rate for row in doc.items}
 
@@ -68,6 +81,60 @@ class TestACartAtZero(ShippingRuleTestCase):
 		for _time in range(2):
 			self.assertEqual(checkout.set_addresses(BILLING_ADDRESS)["summary"]["total"], 100)
 		self.save_again({self.item: 100})
+
+	def test_an_article_given_away_by_a_rule_is_ordered_for_nothing(self):
+		self.make_rule(**TOO_MUCH, items=[{"item_code": self.item}])
+		state = self.fill(self.item)
+		self.assertEqual(state["summary"]["total"], 0)
+		order = self.place(state)
+		invoice = self.bill(order)
+		for doc in (order, invoice):
+			self.assertEqual((self.rates(doc), doc.grand_total), ({self.item: 0}, 0), doc.doctype)
+		self.assertEqual((order.docstatus, invoice.status, invoice.outstanding_amount), (1, "Paid", 0))
+
+	def test_what_is_left_of_a_discount_is_not_taken_off_another_article_nor_the_delivery(self):
+		self.make_rule(**TOO_MUCH, items=[{"item_code": self.item}])
+		for shipping_rule, delivery in ((None, 0), (self.rule.name, SHIPPING_AMOUNT)):
+			with self.subTest(delivery=delivery):
+				self.set_settings(shipping_rule=shipping_rule)
+				state = self.fill(self.item, self.other)
+				self.assertEqual(state["summary"]["total"], 60 + delivery)
+				order = self.place(state)
+				for doc in (order, self.bill(order)):
+					paid = {self.item: 0, self.other: 60}
+					self.assertEqual((self.rates(doc), doc.grand_total), (paid, 60 + delivery), doc.doctype)
+
+	def test_two_rules_that_give_more_than_all_of_it_give_it_all(self):
+		for priority in ("1", "2"):
+			share = {
+				"rate_or_discount": "Discount Percentage",
+				"discount_percentage": 60,
+				"priority": priority,
+			}
+			self.make_rule(**share, apply_multiple_pricing_rules=1, items=[{"item_code": self.item}])
+		self.fill(self.item, self.other)
+		self.save_again({self.item: 0, self.other: 60})
+
+	def test_a_discount_a_colleague_types_stops_there_too(self):
+		self.fill(self.item, self.other)
+		frappe.set_user("Administrator")
+		cart = frappe.get_doc("Quotation", self.cart)
+		given = next(row for row in cart.items if row.item_code == self.item)
+		given.update({"discount_amount": 150, "rate": -50})
+		cart.save()
+		self.assertEqual((self.rates(cart), cart.grand_total), ({self.item: 0, self.other: 60}, 60))
+		self.save_again({self.item: 0, self.other: 60})
+
+	def test_a_reduction_a_colleague_types_as_a_line_stays(self):
+		reduction = self.create_item(sale_rate=1)
+		frappe.db.delete("Item Price", {"item_code": reduction})
+		self.fill(self.item)
+		frappe.set_user("Administrator")
+		cart = frappe.get_doc("Quotation", self.cart)
+		cart.append("items", {"item_code": reduction, "qty": 1, "rate": -20})
+		cart.save()
+		self.assertEqual(cart.grand_total, 80)
+		self.save_again({self.item: 100, reduction: -20})
 
 	def save_again(self, rates):
 		frappe.set_user("Administrator")

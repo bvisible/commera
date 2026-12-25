@@ -13,6 +13,7 @@ from frappe.utils import flt
 
 from commera import neo_core
 from commera.cart_prices import MARKET_FIELD, get_document_prices, price_regular_lines
+from commera.doc_events.cart_totals import CartTotals
 
 # {what is made of an order: the link to it on the lines}
 MADE_OF_AN_ORDER = {"Delivery Note": "against_sales_order", "Sales Invoice": "sales_order"}
@@ -96,6 +97,12 @@ class WebCart(PaidOrder):
 		if self.get(MARKET_FIELD) and self.is_weighed():
 			for item in self.items:
 				item.flags.keep_zero_rate = False
+
+	def calculate_taxes_and_totals(self):
+		if self.get(MARKET_FIELD) and self.is_weighed():
+			CartTotals(self)
+		else:
+			super().calculate_taxes_and_totals()
 
 	def apply_pricing_rule_on_items(self, item, answer):
 		if not self.get(MARKET_FIELD):
