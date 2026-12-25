@@ -12,6 +12,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from commera.commera_payment_gateways import lost_refunds  # //// Neoffice — see update_pending_refunds
+from commera.commera_swiss_payments.twint_account import paid_to  # //// Neoffice — see create_session
 from commera.core import latest_committed_reads
 from commera.localization.street import get_street_line  # //// Neoffice — see get_customer_details
 
@@ -95,6 +96,11 @@ class GatewayPaymentRequest(Document, GatewayPaymentRequestMixin):
 			refund.flags.named_by_the_provider = refund_id  # the engine tells it the status next
 			return refund
 		return super().record_external_refund(refund_id, amount)
+
+	# //// Neoffice — the vendored engine does not say which company is paid: TWINT has an account for each.
+	def create_session(self):
+		with paid_to(self.company):
+			super().create_session()
 
 	# //// Neoffice — the vendored engine leaves out the postcode, which PayPal's card form then asks for again, and the
 	# //// house number where the site keeps it apart from the street (erpnextswiss).

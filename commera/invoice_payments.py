@@ -31,7 +31,13 @@ from commera.commera_payment_gateways.connectors import (
 	resolve_payment_mode,
 )
 from commera.commera_payment_gateways.shopper_payment import PAID_STATUSES
-from commera.commera_swiss_payments.actions import describe_action, page_draws_forms, payment_label
+from commera.commera_swiss_payments.actions import (
+	describe_action,
+	get_connector_settings,
+	page_draws_forms,
+	payment_label,
+)
+from commera.commera_swiss_payments.twint_account import paid_to
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.localization import url
 from commera.localization.formatter import Formatter
@@ -132,15 +138,16 @@ def get_methods(invoice) -> list[str]:
 		party_name=invoice.customer,
 		**{shop.STAMP_FIELD: invoice.get(shop.STAMP_FIELD)},
 	)
-	return [
-		method
-		for method in get_payment_modes_for_currency(invoice.currency)
-		if not is_offline(method)
-		and not is_phone_collected(method)
-		and not asks_the_buyer(method)
-		and collects_for(invoice.company, method)
-		and is_offered(cart, method)
-	]
+	with paid_to(invoice.company):
+		return [
+			method
+			for method in get_payment_modes_for_currency(invoice.currency)
+			if not is_offline(method)
+			and not is_phone_collected(method)
+			and not asks_the_buyer(method)
+			and collects_for(invoice.company, method)
+			and is_offered(cart, method)
+		]
 
 
 def takes_a_receipt(invoice) -> bool:
@@ -163,14 +170,18 @@ def asks_the_buyer(method: str) -> bool:
 
 
 def collects_for(company: str, method: str) -> bool:
-	"""The gateway pays the shop's company. Another company of the same site collects by it only where the ERP says
-	on which of its accounts the money arrives. ERPNext books nothing on a mode of payment switched off."""
+	"""A gateway pays the company of its contract, the shop's. Another company of the same site collects by it only on a
+	contract of its own, and where the ERP says on which account to book the money: that one alone, a till is enough
+	to fill it. ERPNext books nothing on a mode of payment switched off."""
 	if not frappe.db.exists("Mode of Payment", {"name": method, "enabled": 1}):
 		return False
 	if company == get_store_company():
 		return True
 	account = {"parent": method, "company": company, "default_account": ["is", "set"]}
-	return bool(frappe.db.exists("Mode of Payment Account", account))
+	if not frappe.db.exists("Mode of Payment Account", account):
+		return False
+	pays_company = getattr(get_connector_settings(method), "pays_company", None)
+	return bool(pays_company) and pays_company(company)
 
 
 def get_pay_urls(invoices: list) -> dict[str, str]:

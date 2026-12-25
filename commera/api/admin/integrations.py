@@ -167,6 +167,11 @@ def describe_integration(integration):
 
 	settings = frappe.get_cached_doc(settings_doctype)
 	missing = get_missing_fields(settings_doctype, settings)
+	# //// Neoffice — the account of a Swiss gateway is set up in the Payments app: no field of its own is left blank, and
+	# //// its card read as ready where nothing could be paid with it. It says what is missing, in the same words.
+	if absent := settings.find_missing() if hasattr(settings, "find_missing") else None:
+		missing.append("provider_account")
+		description["readiness"] = [{"title": _("Not connected"), "description": absent}]
 	description.update(
 		{
 			"enabled": is_profile_enabled(integration),
