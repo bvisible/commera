@@ -1,72 +1,33 @@
 import re
 from datetime import datetime
 
-import frappe  # //// Neoffice — `quote` left with the support link (shop_contact.py)
+import frappe  # //// Neoffice — the imports of what we replaced are out: `quote`, and two marked below
 from frappe import _, _lt
 from frappe.utils.data import cint, cstr, flt, get_datetime, getdate, now_datetime
 
-from commera.buy_again import get_lines_to_buy_again  # //// Neoffice
-from commera.commera_b2b.offline import (  # //// Neoffice
-	GIFT_CARD,
-	PICKUP,
-	get_order_to_pay_url,
-	is_offline,
-)
-from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoffice
-from commera.commera_loyalty.orders import get_amount_paid_by_card  # //// Neoffice
-from commera.commera_loyalty.sales import get_card_items  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_order_discount_rows
-from commera.localization import street  # //// Neoffice — the address as its country writes it
-from commera.localization import url as localized_url
-from commera.localization.formatter import Formatter
-from commera.neo_order_access import get_customer_order_condition  # //// Neoffice
-from commera.order_access import (
-	CUSTOMER_ACCESS,  # //// Neoffice
-	OWNER_ACCESS,
-	get_shopper_order_condition,
-)
-from commera.order_documents import get_order_documents  # //// Neoffice
+from commera.localization.formatter import Formatter  # //// Neoffice — and no `localized_url`
+from commera.order_access import OWNER_ACCESS, get_shopper_order_condition
 from commera.orders.cancellation import can_cancel_order
-from commera.orders.neo_lifecycle import owes_no_delivery  # //// Neoffice
 from commera.orders.packages import (
 	get_delivered_at,
 	get_undated_shipments,
-	is_number_early,  # //// Neoffice
 	read_order_packages,
 	read_package_shipments,
 	resolve_package_hold,
 	resolve_package_status,
 )
 from commera.orders.payments import (
-	describe_payment_method,
-	describe_payment_state,
-	read_orders_payments_batch,  # //// Neoffice — the day it was paid
+	describe_payment_method,  # //// Neoffice — the state: ours.describe_customer_payment
 	read_paid_orders,
 )
 from commera.orders.return_window import get_next_return_by, get_return_coverage
 from commera.orders.returns import read_return_windows
-from commera.orders.till import was_taken_at_the_counter  # //// Neoffice
 from commera.sdk import account as shopper_account
 from commera.sdk.orders import read_order_results
 from commera.shipping.tracking import read_delivered_scans
-from commera.shop_contact import get_contact, get_contact_link  # //// Neoffice
-from commera.shop_themes import (
-	neo_orders_view,  # //// Neoffice
-	pickup_view,  # //// Neoffice — an order collected in store
-)
-
-# //// Neoffice — the parcel's headline and steps, the order's PDFs, its returns: as the account's other pages
-from commera.shop_themes.papers_view import (
-	get_order_papers,
-	get_parcel_headline,
-	get_parcel_state,
-	get_parcel_steps,
-)
-from commera.shop_themes.returns_view import (  # //// Neoffice — utils: see pickup_view
-	build_return_cards,
-	get_window_label,
-)
+from commera.shop_themes import neo_orders_view as ours  # //// Neoffice
 
 # By what one date can say about the units left to return: see get_return_coverage.
 RETURN_SUMMARIES = {
@@ -314,11 +275,10 @@ def _resolve_customer_stage(order: dict, sig: dict) -> dict:
 		return {"key": "returned", "label": _("Returned")}
 	if sig.get("held"):
 		return {"key": "on_hold", "label": _("On hold")}
-	if pickup_view.is_pickup_stage(order["stage"]):  # //// Neoffice — nothing is packed or shipped
-		return pickup_view.describe_badge(order["stage"])
+	if badge := ours.describe_stage(order["stage"]):  # //// Neoffice — collected in store, nothing to deliver
+		return badge
 	if stage_key == "delivered":
-		# //// Neoffice — the stage's own word: "Completed" where nothing is delivered (lifecycle.describe_state)
-		return {"key": "delivered", "label": order["stage"]["label"]}
+		return {"key": "delivered", "label": _("Delivered")}
 	if stage_key == "partly_fulfilled":
 		if sig.get("delivered_count", 0) > 0:
 			return {"key": "partly_delivered", "label": _("Partly delivered")}
@@ -349,19 +309,12 @@ def _resolve_bucket(badge_key: str) -> str:
 
 
 def _build_list_next_step(
-	order: dict,
-	badge: dict,
-	sig: dict,
-	payment_state: dict,
-	return_period: int,
-	refunded: float = 0,  # //// Neoffice — what went back to the buyer, on a card too
+	order: dict, badge: dict, sig: dict, payment_state: dict, return_period: int
 ) -> tuple[str, bool, str]:
 	"""Return `(summary_text, is_urgent, hold_reason)` without echoing the status badge label."""
 	key = badge["key"]
 	currency = order["currency"]
 	total_amount = flt(order.get("rounded_total") or order.get("grand_total"))
-	# //// Neoffice — what was given back, not the order's total: a part of it may never have been paid.
-	given_back = flt(refunded) or total_amount
 
 	if key == "on_hold" and sig.get("held"):
 		reason = cstr(sig["held"].get("reason") or _("Needs your confirmation"))
@@ -369,8 +322,7 @@ def _build_list_next_step(
 
 	if key == "cancelled":
 		if payment_state["key"] == "refunded":
-			# //// Neoffice — `given_back` in place of the order's total
-			return _("Refunded {0}").format(format_money_plain(given_back, currency)), False, ""
+			return _("Refunded {0}").format(format_money_plain(total_amount, currency)), False, ""
 		if payment_state["key"] == "partially_refunded":
 			return _("Refund partially issued"), False, ""
 		if payment_state["key"] in ("paid", "partially_paid"):
@@ -379,8 +331,7 @@ def _build_list_next_step(
 
 	if key == "returned":
 		if payment_state["key"] == "refunded":
-			# //// Neoffice — `given_back` in place of the order's total
-			return _("Refunded {0}").format(format_money_plain(given_back, currency)), False, ""
+			return _("Refunded {0}").format(format_money_plain(total_amount, currency)), False, ""
 		if payment_state["key"] == "partially_refunded":
 			return _("Refund partially issued"), False, ""
 		return _("Return completed"), False, ""
@@ -388,21 +339,11 @@ def _build_list_next_step(
 	if key == "delivered":
 		delivered_date = format_day_label(sig.get("delivered_at"), lowercase_relative=True)
 		parts = [_("Delivered {0}").format(delivered_date)] if delivered_date else [_("All items delivered")]
-		if pickup_view.is_pickup_stage(order.get("stage")):  # //// Neoffice
-			parts = [
-				_("Collected {0}", context="Store pickup").format(delivered_date)
-				if delivered_date
-				else _("Collected", context="Store pickup")
-			]
 		if return_period:
 			windows = read_return_windows(order["name"], return_period)
 			if label := format_return_label(windows, RETURN_SUMMARIES):
 				parts.append(label)
 		return " · ".join(parts), False, ""
-
-	if pickup_view.is_pickup_stage(order.get("stage")):  # //// Neoffice — see pickup_view.py
-		due = total_amount if payment_state["key"] == "at_pickup" else 0
-		return pickup_view.get_next_step(key, format_money_plain(due, currency) if due else ""), False, ""
 
 	if key in ("partly_delivered", "partly_fulfilled"):
 		total_qty = sum(flt(item["qty"]) for item in order["items"])
@@ -466,8 +407,7 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 	sales_order = frappe.qb.DocType("Sales Order")
 	from pypika import Order as PypikaOrder
 
-	# //// Neoffice — and the customer's orders, which the old /orders listed (order_access.CUSTOMER_ACCESS)
-	condition = get_shopper_order_condition(shopper) | get_customer_order_condition(shopper)
+	condition = ours.add_customer_orders(get_shopper_order_condition(shopper), shopper)  # //// Neoffice
 	all_names = (
 		frappe.qb.from_(sales_order)
 		.select(sales_order.name)
@@ -505,8 +445,7 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 				"grand_total",
 				"rounded_total",
 				"custom_ecommerce_payment_mode",
-				"order_type",  # //// Neoffice — see describe_customer_payment
-				"skip_delivery_note",  # //// Neoffice — see describe_without_delivery
+				*ours.ORDER_FIELDS,  # //// Neoffice
 			],
 		)
 	}
@@ -516,34 +455,20 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 	enriched = []
 	counts = {k: 0 for k in LIST_FILTERS}
 	attention_orders = []
-	cards = None  # //// Neoffice — the gift card items, read once and only for a shop that sold some
+	rows = ours.OrderRows(paid_orders, return_period)  # //// Neoffice — what our list says of its own words
 	for name in str_names:
 		order = shopper_account.without_staff_fields(raw_orders[name])
 		sig = signals.get(name, {})
 		meta = so_meta.get(name)
 		payment_state = (
-			# //// Neoffice — describe_customer_payment
-			neo_orders_view.describe_customer_payment(meta, paid_orders)
-			if meta
-			else {"key": "paid", "label": _("Paid")}
+			rows.describe_payment(meta) if meta else {"key": "paid", "label": _("Paid")}  # //// Neoffice
 		)
 		badge = _resolve_customer_stage(order, sig)
+		badge, told = rows.tell(order, badge, sig, meta, payment_state)  # //// Neoffice
 		bucket = _resolve_bucket(badge["key"])
-		next_step, is_urgent, hold_reason = _build_list_next_step(
-			order,
-			badge,
-			sig,
-			payment_state,
-			return_period,
-			(paid_orders.get(name) or {}).get("refunded"),  # //// Neoffice
+		next_step, is_urgent, hold_reason = told or _build_list_next_step(  # //// Neoffice
+			order, badge, sig, payment_state, return_period
 		)
-		if meta and owes_no_delivery(meta):  # //// Neoffice — "Ships soon" for what is never shipped
-			if cards is None:
-				cards = get_card_items()
-			badge, headline, _under = neo_orders_view.describe_without_delivery(
-				order, badge, payment_state["key"], cards
-			)
-			next_step, bucket = headline or next_step, _resolve_bucket(badge["key"])
 		item_count = int(sum(flt(i["qty"]) for i in order["items"]))
 		product_summary = build_product_summary(order["items"])
 		total_amount = flt(order.get("rounded_total") or order.get("grand_total"))
@@ -575,12 +500,7 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 	page = min(page, page_count)
 	start = (page - 1) * page_size
 	page_rows = filtered[start : start + page_size]
-	for row in page_rows:  # //// Neoffice — a gift card shows itself here too, as on the page of its order
-		first = row["items"][:1]
-		add_order_card_looks(row["name"], first)
-		row["product_summary"]["card"] = (
-			first[0]["gift_card"]["drawing"] if first and first[0].get("gift_card") else None
-		)
+	rows.add_card_looks(page_rows)  # //// Neoffice
 
 	return {
 		"orders": page_rows,
@@ -618,12 +538,8 @@ def _read_shipment_events_map(shipment_names: list[str]) -> dict[str, list[dict]
 	return events_by_shipment
 
 
-# //// Neoffice — upstream wrote to the site's outgoing mailbox, a sender that often nobody reads. The buyer of an order
-# //// writes to the contact of the shop's other pages (shop_contact.py), its contact page when it gives none.
 def _get_support_contact(order_name: str = "") -> dict:
-	email = get_contact()["email"]
-	subject = _("Order {0}").format(order_name) if order_name else _("Order support")
-	return {"email": email, "href": get_contact_link(subject), "is_email": bool(email)}
+	return ours.get_support_contact(order_name)  # //// Neoffice — the contact of the shop's other pages
 
 
 def _format_stepper_timestamp(raw_ts, now: datetime, *, show_time_today: bool = False) -> tuple[str, str]:
@@ -661,9 +577,6 @@ def _build_stepper(
 			("returned", _("Returned"), returned_on or delivered_ts, "done" if refunded else "current"),
 			("refunded", _("Refunded"), None, "done" if refunded else "upcoming"),
 		]
-		# //// Neoffice — it came back before it was paid: no money goes back, the return is the last step.
-		if payment_summary and payment_summary.get("state_key") == "not_charged":
-			specs = [specs[0], (*specs[1][:3], "done")]
 		steps = []
 		for key, label, raw_ts, state in specs:
 			date_label = ""
@@ -781,7 +694,7 @@ def _build_stepper(
 
 
 def _get_pickup_store(store: str) -> dict | None:
-	return pickup_view.get_place(store)  # //// Neoffice — with its hours, as the checkout says it
+	return ours.get_place(store)  # //// Neoffice — with its hours, as the checkout says it
 
 
 def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict:
@@ -794,9 +707,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	packages_raw, unfulfilled_raw = read_order_packages(
 		order_name, so_doc.items, order_status=so_doc.custom_ecommerce_status
 	)
-	for package in packages_raw:  # //// Neoffice
-		if is_number_early(package["status"], package["label"]):
-			package["tracking"] = None
+	page = ours.OrderPage(order, so_doc, packages_raw)  # //// Neoffice — what our page of an order says more
 
 	shipment_names = [p["shipment"] for p in packages_raw if p.get("shipment")]
 	shipment_statuses = {}
@@ -830,10 +741,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		}
 
 	returned_set = set(return_info.get("returned_items") or [])
-	# //// Neoffice — a request has its own card, which says where it is: only a return begun by the office marks the line.
-	returns = build_return_cards(order) if is_owner else []
-	pending_return_set = set(return_info.get("pending_items") or [])
-	pending_return_set -= {code for card in returns if card["can_cancel"] for code in card["item_codes"]}
+	pending_return_set = set(return_info.get("pending_items") or []) - page.requested  # //// Neoffice
 
 	items_by_line = {cstr(item["line_id"]): item for item in order["items"]}
 	items_by_code = {cstr(item["item_code"]): item for item in order["items"]}
@@ -859,8 +767,6 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 			"amount": amount,
 			"is_returned": code in returned_set,
 			"is_return_pending": code in pending_return_set,
-			"source_note": base.get("source_note"),  # //// Neoffice — the stock the line comes from, its date
-			"gift_card": base.get("gift_card"),  # //// Neoffice — a gift card shows itself (commera_loyalty)
 		}
 
 	unfulfilled_items = (
@@ -869,9 +775,6 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		else [hydrate_line(l) for l in unfulfilled_raw]
 	)
 
-	is_store_pickup = bool(
-		cint(so_doc.get("custom_is_store_pickup"))
-	)  # //// Neoffice — read before the packages
 	packages = []
 	held_packages = []
 	total_packages = len(packages_raw)
@@ -881,8 +784,6 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		sh_name = pkg.get("shipment")
 		sh_status = shipment_statuses.get(sh_name, "") if sh_name else ""
 		events = events_by_shipment.get(sh_name, []) if sh_name else []
-		if is_store_pickup and pkg["status"] == "fulfilled":  # //// Neoffice — it was handed over
-			pkg = {**pkg, "status": "delivered", "delivered_at": pkg.get("fulfilled_at")}
 		pkg_lines = [hydrate_line(line) for line in pkg.get("lines") or []]
 		pkg_qty_total = int(sum(flt(l["qty"]) for l in pkg_lines))
 		all_returned = bool(pkg_lines) and all(l["is_returned"] for l in pkg_lines)
@@ -940,17 +841,8 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 			is_unshipped_hold and total_packages == 1
 		)
 
-		# //// Neoffice — each parcel says where it is itself, as on the account's deliveries.
-		parcel_state = get_parcel_state(
-			pkg["status"], frappe._dict(custom_shipment_status=sh_status), bool(pkg.get("held"))
-		)
 		packages.append(
 			{
-				# //// Neoffice — see above
-				"headline": _("Returned", context="Parcel")
-				if all_returned
-				else get_parcel_headline(parcel_state, pkg.get("delivered_at"), is_store_pickup),
-				"steps": get_parcel_steps(parcel_state, is_store_pickup),
 				"id": pkg["id"],
 				"no": pkg["no"],
 				"total_packages": total_packages,
@@ -988,11 +880,9 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	}
 	badge = _resolve_customer_stage(order, sig)
 
-	# //// Neoffice — read once, for the totals and for the day it was paid
-	receipts = read_orders_payments_batch([order_name], orders={order_name: so_doc})
-	paid_orders = read_paid_orders([order_name], orders={order_name: so_doc}, allocated_by_order=receipts)
+	paid_orders = page.read_payments()  # //// Neoffice — once, for the totals and the day it was paid
 	payment_totals = paid_orders.get(order_name) or frappe._dict(received=0.0, refunded=0.0, refunded_on=None)
-	payment_state = neo_orders_view.describe_customer_payment(so_doc, paid_orders)  # //// Neoffice
+	payment_state = ours.describe_customer_payment(so_doc, paid_orders)  # //// Neoffice
 	total_amount = flt(order.get("rounded_total") or order.get("grand_total"))
 	refunded_amount = flt(payment_totals.get("refunded"))
 	paid_amount = flt(payment_totals.get("received"))
@@ -1001,53 +891,26 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		if (payment_state["key"] == "cod" and not order["is_cancelled"] and badge["key"] != "returned")
 		else 0.0
 	)
-	# //// Neoffice — what is left to pay to the shop that hands the order over
-	due_in_store = (
-		0.0
-		if is_limited or order["is_cancelled"]
-		else pickup_view.get_due_in_store(
-			order.get("payment_mode"), payment_state["key"], total_amount, paid_amount
-		)
-	)
 	payment_method = None if is_limited else describe_payment_method(order.get("payment_mode"))
-	if so_doc.order_type != "Shopping Cart" and order.get("payment_mode") == "COD":
-		payment_method = None  # //// Neoffice — see describe_customer_payment
-	# //// Neoffice — « Pay at Pickup » is what the buyer chose, not how the money came: it may have come by a transfer.
-	received = receipts[order_name].payments if receipts.get(order_name) else []
-	paid_in_store = bool(received) and all(was_taken_at_the_counter(row["entry"]) for row in received)
-	if received and order.get("payment_mode") == PICKUP:
-		payment_method = None
 	receipt = {} if is_limited else get_order_gateway_details([order_name]).get(order_name, {})
 
 	payment_summary = {
 		"state_key": payment_state["key"],
 		"label": payment_state["label"],
-		# //// Neoffice — a free order reads « no payment due », never « paid ».
-		"nothing_due": bool(payment_state["key"] == "paid" and payment_totals.get("zero_due"))
-		and not is_offline(order.get("payment_mode")),
 		"method": payment_method,
-		# //// Neoffice — only a provider gets the money back itself: nothing is « refunded to On Account ».
-		# //// Neoffice — nor is the whole of it when a gift card paid a part: that part goes back on the card.
-		"refunded_to": None
-		if (is_offline(order.get("payment_mode")) and order.get("payment_mode") != GIFT_CARD)
-		or order.get("payment_mode") == "COD"
-		or 0 < get_amount_paid_by_card(so_doc) < paid_amount
-		else payment_method,
 		"paid_amount": paid_amount,
-		"paid_on_label": neo_orders_view.get_paid_day(receipts.get(order_name)),  # //// Neoffice
 		"refunded_amount": refunded_amount,
 		"net_paid": max(paid_amount - refunded_amount, 0.0),
 		"refunded_on_label": format_short_date(payment_totals.get("refunded_on"))
 		if payment_totals.get("refunded_on")
 		else "",
 		"cod_due_amount": cod_due_amount,
-		"due_in_store": due_in_store,  # //// Neoffice
-		"paid_in_store": paid_in_store,  # //// Neoffice
 		"is_not_charged": payment_state["key"] == "not_charged",
 		"receipt": receipt.get("receipt"),
 		"receipt_label": receipt.get("receipt_label"),
 		"paid_from": receipt.get("paid_from"),
 	}
+	page.complete_payment(payment_summary)  # //// Neoffice
 
 	# Reconciled order discounts + tax ratio for accurate return refund estimates
 	discount_rows = get_order_discount_rows(so_doc)
@@ -1113,13 +976,6 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		can_cancel,
 		cancelled_on_phrase,
 	)
-	no_delivery = owes_no_delivery(so_doc)  # //// Neoffice
-	if no_delivery:  # //// Neoffice
-		badge, headline, subline = neo_orders_view.describe_without_delivery(
-			order, badge, payment_state["key"]
-		)
-		if headline:
-			hero_headline, hero_subline = headline, subline
 	stepper = _build_stepper(
 		badge["key"],
 		order["placed_on"],
@@ -1128,16 +984,6 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		payment_summary=payment_summary,
 		returned_on=returned_on,
 	)
-
-	# //// Neoffice — an order collected in store has its own title, its own steps, and says where to come
-	visit, told = None, (hero_headline, hero_subline, stepper)
-	if is_store_pickup:
-		place = None if is_limited else _get_pickup_store(cstr(so_doc.get("custom_store") or ""))
-		return_line = return_info.get("return_headline") if can_return else ""
-		visit, told = pickup_view.tell_visit(
-			order, badge["key"], place, due_in_store, sig["delivered_at"], return_line, can_cancel, told
-		)
-	hero_headline, hero_subline, stepper = told  # //// Neoffice
 
 	unfulfilled_qty_total = int(sum(flt(i["qty"]) for i in unfulfilled_items))
 	cancelled_items = (
@@ -1174,7 +1020,12 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	else:
 		cancel_notice = _("This cannot be undone. No payment has been collected for this order.")
 
-	pickup_store = visit["place"] if visit else None  # //// Neoffice — read above, with its hours
+	is_store_pickup = bool(cint(so_doc.get("custom_is_store_pickup")))
+	pickup_store = (
+		None
+		if (is_limited or not is_store_pickup)
+		else _get_pickup_store(cstr(so_doc.get("custom_store") or ""))
+	)
 	delivery_option = (
 		None if (is_limited or order["is_cancelled"]) else cstr(so_doc.get("custom_delivery_option") or "")
 	)
@@ -1184,51 +1035,18 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 			order.get("customer_name") or order["shipping_address"].get("address_title") or ""
 		)
 
-	is_mine = is_owner or order["access"] == CUSTOMER_ACCESS  # //// Neoffice
-	# //// Neoffice — one parcel that carries the whole order tells it alone: the order's own headline would repeat it.
-	# //// Neoffice — but an order collected in store always has its own card: where to come, until when.
-	parcel_tells = (
-		not is_store_pickup
-		and len(packages) == 1
-		and not (unfulfilled_items or held_packages or badge["key"] in ("cancelled", "returned"))
-	)
-	return {
-		# //// Neoffice — what the page of the account adds: see returns_view.py, papers_view.py and buy_again.py
-		"parcel_tells": parcel_tells,
-		"buy_again": get_lines_to_buy_again(order) if is_mine else None,
-		"papers": get_order_papers(order_name) if is_mine else [],
-		"returns": returns,
-		"return_label": get_window_label(return_info["windows"]) if can_return else "",
-		# //// Neoffice — an order collected in store is handed over, not delivered
-		"delivered_label": get_parcel_headline("delivered", sig["delivered_at"], is_store_pickup)
-		if sig["delivered_at"]
-		else "",
+	view = {  # //// Neoffice — completed under it
 		"order": order,
 		"short_id": short_order_id(order_name),
 		"is_owner": is_owner,
 		"is_limited": is_limited,
-		# //// Neoffice — the shopper's order or their customer's: the account's menu and the order's papers
-		"is_mine": is_mine,
-		"documents": get_order_documents(
-			so_doc, neo_orders_view.is_payable(so_doc, payment_state["key"], paid_amount)
-		)
-		if is_mine
-		else None,
 		"is_store_pickup": is_store_pickup,
 		"pickup_store": pickup_store,
-		"visit": visit,  # //// Neoffice — see pickup_view.describe_visit
-		# //// Neoffice — the page wrote "City, State, PIN" and the country in English itself (localization/street.py).
-		"address_lines": street.get_address_lines(order["shipping_address"])
-		if order.get("shipping_address")
-		else [],
 		"is_terminal": badge["key"] in ("cancelled", "returned"),
 		"badge": badge,
 		"hero_headline": hero_headline,
 		"hero_subline": hero_subline,
-		"stepper": [] if no_delivery else stepper,  # //// Neoffice
-		"owes_no_delivery": no_delivery,  # //// Neoffice
-		"only_cards": no_delivery
-		and neo_orders_view.has_only_cards(order),  # //// Neoffice — no delivery line, no address
+		"stepper": stepper,
 		"hold_alert": held_packages[0] if held_packages else None,
 		"hold_is_address": hold_is_address,
 		"packages": packages,
@@ -1242,8 +1060,6 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"delivery_option": delivery_option,
 		"recipient_name": recipient_name,
 		"invoice_url": invoice_url,
-		# //// Neoffice — a transfer order is paid from the order itself (commera_b2b).
-		"order_to_pay_url": get_order_to_pay_url(so_doc) if is_owner and not order["is_cancelled"] else None,
 		"can_cancel": can_cancel,
 		"cancel_notice": cancel_notice,
 		"can_return": can_return,
@@ -1253,6 +1069,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"support": _get_support_contact(order_name),
 		"cancelled_on_label": cancelled_on_label,
 	}
+	return page.complete(view, shipment_statuses)  # //// Neoffice
 
 
 def _build_hero_copy(

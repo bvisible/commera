@@ -4,6 +4,7 @@ from datetime import datetime
 
 from frappe.tests import IntegrationTestCase
 
+from commera.shop_themes import neo_orders_view  # //// Neoffice
 from commera.shop_themes.orders_view import (
 	_build_hero_copy,
 	_build_list_next_step,
@@ -145,8 +146,7 @@ class TestOrdersView(IntegrationTestCase):
 		self.assertEqual(text, "Not charged")
 
 		# //// Neoffice — what was given back, not the total of an order paid in part
-		state = {"key": "refunded"}
-		text, _, _ = _build_list_next_step(base_order, {"key": "cancelled"}, {}, state, 30, 1200.0)
+		text = neo_orders_view.say_next_step(base_order, {"key": "cancelled"}, {}, "refunded", 1200.0, 30)
 		self.assertIn("1200", "".join(filter(str.isdigit, text)))  # 1,200 here, 1'200 in Switzerland
 
 	def test_stepper_is_monotonic_single_current_and_handles_returned_and_cancelled(self):

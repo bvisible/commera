@@ -1,15 +1,50 @@
 # //// Neoffice — added file (no upstream equivalent)
 """How an order says it is paid and handed over, on the buyer's pages."""
 
+import frappe
 from frappe import _
-from frappe.utils.data import flt, getdate
+from frappe.utils.data import cint, cstr, flt, getdate
 
-from commera.commera_b2b.offline import ACCOUNT, PICKUP, TRANSFER
+from commera.buy_again import get_lines_to_buy_again
+from commera.commera_b2b.offline import (
+	ACCOUNT,
+	GIFT_CARD,
+	PICKUP,
+	TRANSFER,
+	get_order_to_pay_url,
+	is_offline,
+)
+from commera.commera_loyalty.card_page import add_order_card_looks
+from commera.commera_loyalty.orders import get_amount_paid_by_card
 from commera.commera_loyalty.sales import get_card_items
+from commera.localization import street
 from commera.localization.formatter import Formatter
+from commera.neo_order_access import get_customer_order_condition
+from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS
+from commera.order_documents import get_order_documents
+from commera.orders.neo_lifecycle import owes_no_delivery
 from commera.orders.neo_payments import read_credited_off
-from commera.orders.payments import describe_payment_state
+from commera.orders.packages import is_number_early
+from commera.orders.payments import (
+	describe_payment_state,
+	read_orders_payments_batch,
+	read_paid_orders,
+)
+from commera.orders.returns import read_return_windows
+from commera.orders.till import was_taken_at_the_counter
+from commera.shop_contact import get_contact, get_contact_link
 from commera.shop_themes import orders_view as upstream
+from commera.shop_themes import pickup_view
+from commera.shop_themes.papers_view import (
+	get_order_papers,
+	get_parcel_headline,
+	get_parcel_state,
+	get_parcel_steps,
+)
+from commera.shop_themes.returns_view import build_return_cards, get_window_label
+
+# What the words of an order read of it, beside what upstream reads.
+ORDER_FIELDS = ("order_type", "skip_delivery_note")
 
 
 def has_only_cards(order: dict, cards: set[str] | None = None) -> bool:
@@ -69,3 +104,222 @@ def get_paid_day(allocated) -> str:
 		return ""
 	day, formatter = max(dates), Formatter.current()
 	return formatter.day(day, long=True) if day.year == getdate().year else formatter.date(day, "long")
+
+
+def add_customer_orders(condition, shopper):
+	"""And the orders of the shopper's customer, which the old /orders listed (order_access.CUSTOMER_ACCESS)."""
+	return condition | get_customer_order_condition(shopper)
+
+
+def get_support_contact(order_name: str = "") -> dict:
+	"""Upstream writes to the site's outgoing mailbox, that often nobody reads: here, the contact of the shop's other
+	pages, its contact page when it gives none."""
+	email = get_contact()["email"]
+	subject = _("Order {0}").format(order_name) if order_name else _("Order support")
+	return {"email": email, "href": get_contact_link(subject), "is_email": bool(email)}
+
+
+def get_place(store: str) -> dict | None:
+	return pickup_view.get_place(store)
+
+
+def describe_stage(stage: dict) -> dict | None:
+	"""The badge upstream has no word for: nothing is packed or shipped of an order collected in store, and what was
+	never delivered is "Completed" (lifecycle.describe_state)."""
+	if pickup_view.is_pickup_stage(stage):
+		return pickup_view.describe_badge(stage)
+	return {"key": "delivered", "label": stage["label"]} if stage["key"] == "delivered" else None
+
+
+def say_next_step(
+	order: dict, badge: dict, sig: dict, payment: str, refunded: float, return_period: int
+) -> str | None:
+	"""The line under an order of the list, where upstream's would be wrong. None: upstream's is right."""
+	key, currency = badge["key"], order["currency"]
+	if key in ("cancelled", "returned"):
+		# what was given back, not the order's total: a part of it may never have been paid
+		if payment != "refunded" or not refunded:
+			return None
+		return _("Refunded {0}").format(upstream.format_money_plain(refunded, currency))
+	if key == "on_hold" or not pickup_view.is_pickup_stage(order.get("stage")):
+		return None
+	if key != "delivered":
+		due = flt(order.get("rounded_total") or order.get("grand_total")) if payment == "at_pickup" else 0
+		return pickup_view.get_next_step(key, upstream.format_money_plain(due, currency) if due else "")
+	day = upstream.format_day_label(sig.get("delivered_at"), lowercase_relative=True)
+	parts = [
+		_("Collected {0}", context="Store pickup").format(day)
+		if day
+		else _("Collected", context="Store pickup")
+	]
+	windows = read_return_windows(order["name"], return_period) if return_period else []
+	if label := upstream.format_return_label(windows, upstream.RETURN_SUMMARIES):
+		parts.append(label)
+	return " · ".join(parts)
+
+
+class OrderRows:
+	"""The rows of the list of orders: what they say in our words."""
+
+	def __init__(self, paid_orders: dict, return_period: int):
+		self.paid_orders, self.return_period = paid_orders, return_period
+		self.cards = None  # read once, and only for a shop that sold some
+
+	def describe_payment(self, order) -> dict:
+		return describe_customer_payment(order, self.paid_orders)
+
+	def tell(
+		self, order: dict, badge: dict, sig: dict, meta, payment_state: dict
+	) -> tuple[dict, tuple | None]:
+		"""(the badge, (its line, is it urgent, why it is held) or None where upstream's words are right)."""
+		payment = payment_state["key"]
+		refunded = flt((self.paid_orders.get(cstr(order["name"])) or {}).get("refunded"))
+		line = say_next_step(order, badge, sig, payment, refunded, self.return_period)
+		if meta and owes_no_delivery(meta):  # "Ships soon" for what is never shipped
+			self.cards = get_card_items() if self.cards is None else self.cards
+			badge, headline, _under = describe_without_delivery(order, badge, payment, self.cards)
+			line = headline or line
+		return badge, None if line is None else (line, False, "")
+
+	def add_card_looks(self, rows: list[dict]):
+		"""A gift card shows itself in the list too, as on the page of its order."""
+		for row in rows:
+			first = row["items"][:1]
+			add_order_card_looks(row["name"], first)
+			card = first[0].get("gift_card") if first else None
+			row["product_summary"]["card"] = card["drawing"] if card else None
+
+
+class OrderPage:
+	"""The page of one order: upstream builds it, this corrects what it reads and adds what our page says more."""
+
+	def __init__(self, order: dict, so_doc, packages: list[dict]):
+		self.order, self.so_doc, self.packages = order, so_doc, packages
+		self.mode = order.get("payment_mode")
+		self.is_pickup = bool(cint(so_doc.get("custom_is_store_pickup")))
+		self.returns = build_return_cards(order) if order["access"] == OWNER_ACCESS else []
+		# a request has its own card, which says where it is: only a return begun by the office marks the line
+		self.requested = {code for card in self.returns if card["can_cancel"] for code in card["item_codes"]}
+		for package in packages:
+			if is_number_early(package["status"], package["label"]):
+				package["tracking"] = None
+			if self.is_pickup and package["status"] == "fulfilled":  # it was handed over
+				package.update(status="delivered", delivered_at=package.get("fulfilled_at"))
+
+	def read_payments(self) -> dict:
+		name = cstr(self.order["name"])
+		receipts = read_orders_payments_batch([name], orders={name: self.so_doc})
+		self.receipts = receipts.get(name)
+		self.paid_orders = read_paid_orders([name], orders={name: self.so_doc}, allocated_by_order=receipts)
+		return self.paid_orders
+
+	def complete_payment(self, summary: dict):
+		order, mode, state, paid = self.order, self.mode, summary["state_key"], summary["paid_amount"]
+		received = self.receipts.payments if self.receipts else []
+		# « Pay at Pickup » is what the buyer chose, not how the money came: it may have come by a transfer.
+		# And nobody chose the cash on delivery of an order taken at the office: see describe_customer_payment.
+		if (received and mode == PICKUP) or (mode == "COD" and self.so_doc.order_type != "Shopping Cart"):
+			summary["method"] = None
+		# Only a provider gets the money back itself: nothing is « refunded to On Account », nor is the whole of it
+		# when a gift card paid a part: that part goes back on the card.
+		by_hand = mode == "COD" or (is_offline(mode) and mode != GIFT_CARD)
+		in_part_by_card = 0 < get_amount_paid_by_card(self.so_doc) < paid
+		summary["refunded_to"] = None if by_hand or in_part_by_card else summary["method"]
+		# A free order reads « no payment due », never « paid ».
+		totals = self.paid_orders.get(cstr(order["name"])) or {}
+		summary["nothing_due"] = state == "paid" and bool(totals.get("zero_due")) and not is_offline(mode)
+		summary["paid_on_label"] = get_paid_day(self.receipts)
+		summary["paid_in_store"] = bool(received) and all(
+			was_taken_at_the_counter(row["entry"]) for row in received
+		)
+		# What is left to pay to the shop that hands the order over.
+		total = flt(order.get("rounded_total") or order.get("grand_total"))
+		is_hidden = order["access"] == "limited" or order["is_cancelled"]
+		summary["due_in_store"] = 0.0 if is_hidden else pickup_view.get_due_in_store(mode, state, total, paid)
+
+	def complete(self, view: dict, shipment_statuses: dict) -> dict:
+		order, so_doc, payment = self.order, self.so_doc, view["payment_summary"]
+		is_mine = view["is_owner"] or order["access"] == CUSTOMER_ACCESS
+		documents = None
+		if is_mine:
+			is_payable_here = is_payable(so_doc, payment["state_key"], payment["paid_amount"])
+			documents = get_order_documents(so_doc, is_payable_here)
+		self.complete_lines(view)
+		self.complete_parcels(view["packages"], shipment_statuses)
+		self.complete_headline(view)
+		view.update(
+			is_mine=is_mine,
+			buy_again=get_lines_to_buy_again(order) if is_mine else None,
+			papers=get_order_papers(cstr(order["name"])) if is_mine else [],
+			documents=documents,
+			returns=self.returns,
+			return_label=get_window_label(view["return_info"]["windows"]) if view["can_return"] else "",
+			# upstream's page writes "City, State, PIN" and the country in English itself
+			address_lines=street.get_address_lines(order["shipping_address"])
+			if order.get("shipping_address")
+			else [],
+			# a transfer order is paid from the order itself (commera_b2b)
+			order_to_pay_url=get_order_to_pay_url(so_doc)
+			if view["is_owner"] and not order["is_cancelled"]
+			else None,
+		)
+		return view
+
+	def complete_lines(self, view: dict):
+		"""The stock a line comes from with its date, and a gift card, which shows itself (commera_loyalty)."""
+		by_line = {cstr(item["line_id"]): item for item in self.order["items"]}
+		by_code = {cstr(item["item_code"]): item for item in self.order["items"]}
+		lines = [line for package in view["packages"] for line in package["lines"]]
+		for line in lines + view["unfulfilled_items"] + view["cancelled_items"]:
+			ordered = by_line.get(line["line_id"]) or by_code.get(line["item_code"]) or {}
+			line.update(source_note=ordered.get("source_note"), gift_card=ordered.get("gift_card"))
+
+	def complete_parcels(self, packages: list[dict], shipment_statuses: dict):
+		"""Each parcel says where it is itself, as on the account's deliveries."""
+		for package, read in zip(packages, self.packages, strict=True):
+			shipment = frappe._dict(custom_shipment_status=shipment_statuses.get(read.get("shipment"), ""))
+			state = get_parcel_state(package["status"], shipment, bool(package["held"]))
+			package["steps"] = get_parcel_steps(state, self.is_pickup)
+			package["headline"] = (
+				_("Returned", context="Parcel")
+				if package["all_returned"]
+				else get_parcel_headline(state, package["delivered_at"], self.is_pickup)
+			)
+
+	def complete_headline(self, view: dict):
+		order, badge, payment = self.order, view["badge"], view["payment_summary"]
+		told = view["hero_headline"], view["hero_subline"], view["stepper"]
+		no_delivery = owes_no_delivery(self.so_doc)
+		if no_delivery:
+			badge, headline, subline = describe_without_delivery(order, badge, payment["state_key"])
+			told = (headline, subline, []) if headline else (*told[:2], [])
+		elif badge["key"] == "returned" and payment["state_key"] == "not_charged":
+			# it came back before it was paid: no money goes back, the return is the last step
+			delivered, returned, *_refunded = told[2]
+			told = (*told[:2], [delivered, {**returned, "state": "done", "sr_state": _("Completed")}])
+		handed_over = [package["delivered_at"] for package in view["packages"] if package["delivered_at"]]
+		handed_over = max(handed_over, default=None)
+		visit = None
+		if self.is_pickup:  # it has its own title, its own steps, and says where to come
+			return_line = view["return_info"].get("return_headline") if view["can_return"] else ""
+			place, due = view["pickup_store"], payment["due_in_store"]
+			visit, told = pickup_view.tell_visit(
+				order, badge["key"], place, due, handed_over, return_line, view["can_cancel"], told
+			)
+		view["hero_headline"], view["hero_subline"], stepper = told
+		view.update(
+			badge=badge,
+			visit=visit,
+			stepper=[] if no_delivery else stepper,
+			owes_no_delivery=no_delivery,
+			only_cards=no_delivery and has_only_cards(order),
+			delivered_label=get_parcel_headline("delivered", handed_over, self.is_pickup)
+			if handed_over
+			else "",
+			# One parcel that carries the whole order tells it alone: the order's own headline would repeat it. But
+			# an order collected in store always has its own card: where to come, until when.
+			parcel_tells=not self.is_pickup
+			and len(view["packages"]) == 1
+			and not (view["unfulfilled_items"] or view["hold_alert"])
+			and badge["key"] not in ("cancelled", "returned"),
+		)
