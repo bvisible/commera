@@ -4010,6 +4010,10 @@ msgstr ""
 msgid "Cannot connect to {0}: {1}"
 msgstr ""
 
+#: commera/neo_core.py
+msgid "This address is also used by another account: please contact us to change it."
+msgstr ""
+
 #: commera/checkout/addresses.py:448
 msgid "Cannot delete address"
 msgstr ""

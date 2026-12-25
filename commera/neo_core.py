@@ -19,6 +19,10 @@ OTP_SEND_WINDOW_SECONDS = 60 * 60
 # neoffice_theme.users: the addresses taken off the portal users of a Customer, one per line. Absent without the theme.
 TAKEN_BACK_FIELD = "neo_portal_taken_back"
 
+# Where goods go or an invoice is sent. A lead, an opportunity or a prospect is none: ERPNext leaves them on the address
+# of the customer they became.
+ADDRESS_PARTIES = ("Customer", "Supplier", "Company", "Warehouse")
+
 
 # See CASH_ON_DELIVERY_OFFERED
 def offers_cash_on_delivery() -> bool:
@@ -132,6 +136,23 @@ def get_contact_still_theirs(email: str) -> str | None:
 		if not any(is_taken_off(customer, email) for customer in customers):
 			return contact
 	return None
+
+
+# Added functions. The office files one address for two customers, or ties a second one to it later: changed or deleted by
+# the buyer of one, it moved the delivery of the other.
+def is_also_somebody_elses(address: str, doctype: str, name: str) -> bool:
+	"""Whether an address of this party is of another one as well."""
+	links = {"parenttype": "Address", "parent": address, "link_doctype": ("in", ADDRESS_PARTIES)}
+	parties = frappe.get_all(
+		"Dynamic Link", filters=links, fields=["link_doctype", "link_name"], as_list=True
+	)
+	return any((party, cstr(of).lower()) != (doctype, name.lower()) for party, of in parties)
+
+
+def validate_address_is_theirs_alone(address: str) -> None:
+	party = upstream.get_party(create=False)
+	if is_also_somebody_elses(address, party.doctype, party.name):
+		frappe.throw(_("This address is also used by another account: please contact us to change it."))
 
 
 # Upstream returns any Customer whose Contact carries the email: a guest got its prices and

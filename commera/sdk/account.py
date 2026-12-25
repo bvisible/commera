@@ -20,6 +20,7 @@ from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoff
 from commera.core import get_address_docs, get_party, get_recipient_name, is_shoppers_address
 from commera.guest import is_guest
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
+from commera.neo_core import validate_address_is_theirs_alone  # //// Neoffice
 from commera.neo_order_access import is_read_by_buyer  # //// Neoffice
 from commera.order_access import (
 	CUSTOMER_ACCESS,  # //// Neoffice
@@ -154,6 +155,7 @@ def save_address(address: dict) -> CustomerAddress:
 def get_own_address(name: str):
 	if not is_shoppers_address(name):
 		frappe.throw(_("Address {0} not found").format(name), frappe.DoesNotExistError)
+	validate_address_is_theirs_alone(name)  # //// Neoffice — see neo_core
 	return frappe.get_doc("Address", name)
 
 

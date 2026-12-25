@@ -2472,6 +2472,10 @@ msgstr "Kerzen"
 msgid "Cannot connect to {0}: {1}"
 msgstr "{0} nicht erreichbar: {1}"
 
+#: commera/neo_core.py
+msgid "This address is also used by another account: please contact us to change it."
+msgstr "Diese Adresse wird auch von einem anderen Konto verwendet: Bitte kontaktieren Sie uns, um sie zu ändern."
+
 #: commera/api/users.py:14
 msgid "Cannot delete address"
 msgstr "Adresse kann nicht gelöscht werden"
