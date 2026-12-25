@@ -5,6 +5,7 @@ from frappe import _
 from frappe.model.naming import append_number_if_name_exists
 from frappe.utils.nestedset import get_root_of
 
+from commera import own_categories  # //// Neoffice
 from commera.data.product_taxonomy import (
 	CATEGORY_PREFIX,
 	TaxonomyCategory,
@@ -38,7 +39,7 @@ def get_item_group_index() -> ItemGroupIndex:
 		"Item Group", fields=["name", "parent_item_group", "custom_displayname", "is_group"]
 	)
 	rows_by_name = {row.name: row for row in rows}
-	tree_tops = {get_root_of("Item Group"), STORE_COLLECTIONS}
+	tree_tops = {*own_categories.get_tops(rows), STORE_COLLECTIONS}  # //// Neoffice — upstream: get_root_of()
 	hidden = set(get_seeded_item_groups())
 
 	def get_path(row) -> str:
@@ -86,7 +87,7 @@ def get_children(index: ItemGroupIndex, key: str) -> list[dict]:
 			choices[category.path.casefold()] = get_taxonomy_choice(index, category)
 	for group in index.children_by_path.get(key, []):
 		choices[group.key] = get_group_choice(index, group)
-	return sorted(choices.values(), key=lambda choice: choice["name"].casefold())
+	return own_categories.put_first(choices.values())  # //// Neoffice — upstream: by name alone
 
 
 def search_choices(index: ItemGroupIndex, search_text: str) -> list[dict]:
@@ -172,7 +173,9 @@ def add_taxonomy_item_groups(category_id: str) -> str:
 		is_leaf = level is lineage[-1]
 		group = index.groups_by_path.get(level.path.casefold())
 		if group and not is_leaf and not group.is_group:
-			open_item_group(group.name)  # //// Neoffice — upstream wrote the flag beside the document
+			own_categories.open_item_group(
+				group.name
+			)  # //// Neoffice — upstream wrote the flag beside the document
 		parent = (
 			group.name
 			if group
@@ -192,34 +195,12 @@ def add_item_group(
 	group.custom_displayname = label
 	group.parent_item_group = parent
 	group.is_group = int(is_group)
-	take_vat_type(group)  # //// Neoffice — the category is born with its VAT and accounts
-	# //// Neoffice — the shop draws only the categories switched on (the webshop's switch, off by default, ignored
-	# on a site without it): upstream has no switch, and a category picked in the taxonomy would have no page.
-	group.show_in_website = 1
+	own_categories.take_vat_type(group)  # //// Neoffice — the category is born with its VAT and accounts
+	group.show_in_website = 1  # //// Neoffice — the shop draws only the categories switched on
 	if hsn_code:
 		group.gst_hsn_code = hsn_code
 	group.insert()
 	return group.name
-
-
-def open_item_group(name: str) -> None:
-	"""//// Neoffice — added: a category gets sub-categories through its document, as in the ERP."""
-	group = frappe.get_doc("Item Group", name)
-	group.is_group = 1
-	group.save()
-
-
-def take_vat_type(group) -> None:
-	"""//// Neoffice — added: a category takes the VAT type ("default_tax", neoffice_wizard) of the nearest one above
-	it. Without one the theme leaves a sub-category with no VAT template and no accounts."""
-	if not group.meta.has_field("default_tax") or group.get("default_tax"):
-		return
-	above = group.parent_item_group
-	while above:
-		vat_type, above = frappe.db.get_value("Item Group", above, ["default_tax", "parent_item_group"])
-		if vat_type:
-			group.default_tax = vat_type
-			return
 
 
 def get_category_hsn(category: TaxonomyCategory) -> str | None:

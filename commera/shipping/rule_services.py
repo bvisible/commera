@@ -125,3 +125,18 @@ def release_rule_service(doc, method=None):
 	for name in frappe.get_all(SERVICE, filters={"custom_shipping_rule": doc.name}, pluck="name"):
 		frappe.db.set_value(SERVICE, name, {"enabled": 0, "custom_shipping_rule": None})
 	clear_enabled_services()
+
+
+def get_services_priced_by_a_rule() -> set[str]:
+	"""The delivery options whose price is a Shipping Rule of the ERP that is still in use."""
+	if not frappe.get_meta(SERVICE).has_field("custom_shipping_rule"):
+		return set()
+	rules = {
+		row.name: row.custom_shipping_rule
+		for row in frappe.get_all(
+			SERVICE, filters={"custom_shipping_rule": ["is", "set"]}, fields=["name", "custom_shipping_rule"]
+		)
+	}
+	in_use = {"name": ["in", list(rules.values())], "disabled": 0}
+	used = set(frappe.get_all("Shipping Rule", filters=in_use, pluck="name")) if rules else set()
+	return {service for service, rule in rules.items() if rule in used}

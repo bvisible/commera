@@ -13,7 +13,7 @@ from commera.branding import get_configured_brand_assets
 from commera.localization import alternates, get_localization, get_request_path
 from commera.localization.urls import get_locale_roots, get_og_locale
 from commera.localization.urls import url as localized_url
-from commera.store_frame import get_shop_details
+from commera.shop_name import get_shop_details  # //// Neoffice — upstream: store_frame
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_store_currency
 from commera.webshop_catalog.condition import get_conditions  # //// Neoffice
 from commera.webshop_catalog.listing import get_brand_page  # //// Neoffice

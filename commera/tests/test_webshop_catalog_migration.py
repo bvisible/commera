@@ -266,6 +266,77 @@ class TestSettings(MigrationCase):
 		self.assertEqual(rolled_back["settings"]["removed_prices"], 1)
 		self.assertEqual(frappe.get_all("Item Price", {"item_code": card}, pluck="price_list_rate"), [7])
 
+	def test_a_card_the_old_shop_sold_at_zero_is_online_and_its_zero_comes_back_with_the_rollback(self):
+		card = self.give_the_old_shop_a_gift_card()
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 0)
+
+		report = self.run_migration()
+
+		self.assertEqual(report["settings"]["set"]["gift_card_price"], 50)
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 50)
+		self.assertTrue(frappe.db.exists("Style Attribute Variant", {"item_style": card, "is_published": 1}))
+
+		migration.rollback(["settings"])
+
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 0)
+
+	def test_a_card_price_the_merchant_changed_since_is_not_put_back_to_zero(self):
+		card = self.give_the_old_shop_a_gift_card()
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 0)
+		self.run_migration()
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 60)
+
+		migration.rollback(["settings"])
+
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 60)
+
+	def test_a_shop_already_taken_over_has_its_zero_price_raised_by_the_next_run(self):
+		card = self.give_the_old_shop_a_gift_card()
+		self.run_migration()
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 0)
+
+		self.assertEqual(self.run_migration()["settings"]["set"]["gift_card_price"], 50)
+
+		migration.rollback(["settings"])
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 0)
+
+	def test_a_card_price_the_run_made_and_the_merchant_changed_stays(self):
+		card = self.give_the_old_shop_a_gift_card(priced=False)
+		self.run_migration("settings")
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 80)
+
+		migration.rollback(["settings"])
+
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 80)
+
+	def test_a_gift_card_the_merchant_took_away_does_not_come_back_with_the_next_run(self):
+		self.give_the_old_shop_a_gift_card()
+		settings = "Commera Gift Card Settings"
+		self.run_migration("settings")
+		frappe.db.set_single_value(settings, "gift_card_item", None)
+
+		self.run_migration("settings")
+		self.assertFalse(frappe.db.get_single_value(settings, "gift_card_item"))
+
+		migration.rollback(["settings"])
+		self.assertFalse(frappe.db.get_single_value(settings, "amounts"))
+
+	def test_a_lost_card_picture_does_not_stop_the_next_run(self):
+		card = self.give_the_old_shop_a_gift_card()
+		self.run_migration("settings")
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		frappe.db.set_value("Item Price", filters, "price_list_rate", 0)
+
+		refused = "commera.commera_loyalty.doctype.commera_gift_card_settings.commera_gift_card_settings"
+		with patch(f"{refused}.CommeraGiftCardSettings.validate", side_effect=frappe.ValidationError):
+			self.run_migration("settings")
+
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 50)
+
 	def test_a_price_the_card_already_had_is_never_taken_back(self):
 		card = self.give_the_old_shop_a_gift_card()
 

@@ -430,9 +430,7 @@ def render_report(report: dict) -> str:
 			f"Websites offline whose old shop still sells, to put online or to close before the switch: {', '.join(names)}."
 		)
 	if names := report["payment_keys_to_enter"]:
-		lines.append(
-			f"Ways to pay that come over without their keys, to enter in Commera: {', '.join(names)}."
-		)
+		lines.append(f"Ways to pay that come over switched off, to complete in Commera: {', '.join(names)}.")
 	for title, bucket in (("Blockers", report["blockers"]), ("Warnings", report["warnings"])):
 		if not bucket:
 			continue

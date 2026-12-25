@@ -47797,3 +47797,20 @@ msgstr ""
 #, python-brace-format
 msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
 msgstr ""
+
+#. //// Neoffice
+msgid "Serial numbers are switched off in the stock settings. Leave the serial number empty."
+msgstr ""
+
+#. //// Neoffice
+msgid "Complete your payment methods"
+msgstr ""
+
+#. //// Neoffice
+#, python-brace-format
+msgid "Your former shop also took {0}. Buyers cannot pay this way until you complete it."
+msgstr ""
+
+#. //// Neoffice
+msgid "Open payments"
+msgstr ""

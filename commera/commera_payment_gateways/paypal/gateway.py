@@ -17,6 +17,7 @@ from frappe.utils.data import cstr, flt
 from commera.commera_payment_gateways.connectors import get_connector_doctypes
 from commera.commera_payment_gateways.paypal.client import BasePayPalClient, LivePayPalClient, PayPalRefused
 from commera.commera_payment_gateways.paypal.stub import StubPayPalClient
+from commera.shop_name import get_shop_details
 
 SETTINGS_DOCTYPE = "PayPal Gateway Settings"
 REQUEST_DOCTYPE = "Gateway Payment Request"
@@ -165,9 +166,7 @@ class PayPalGateway(PaymentGatewayBase):
 			"return_url": success_url,
 			"cancel_url": cancel_url,
 		}
-		shop = frappe.db.get_single_value(
-			"Website Settings", "app_name"
-		) or frappe.defaults.get_global_default("company")
+		shop = get_shop_details().name
 		unit = {
 			"reference_id": reference or "order",
 			"custom_id": reference or "order",

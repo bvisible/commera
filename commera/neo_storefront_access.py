@@ -24,6 +24,7 @@ from commera.localization.resolver import get_route_path
 from commera.localization.routing import get_api_method, is_page_path
 from commera.roles import has_app_permission
 from commera.shop_contact import get_contact
+from commera.shop_name import get_unnamed_shop_name
 from commera.webshop_catalog import takeover
 
 # The pages a visitor signs in on, which a shop for signed-in customers keeps open.

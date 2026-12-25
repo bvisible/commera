@@ -215,6 +215,15 @@ class TestKeys(PaymentMigrationCase):
 		self.assertEqual(report["not_carried"]["stripe:old_keys"], ["keys_mismatch"])
 		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
 
+	def test_keys_left_at_their_first_letters_do_not_put_stripe_on(self):
+		self.make_stripe_account("ZZ Bare", "pk_live_", "sk_live_")
+		self.old_way("Stripe ZZ", "Stripe Settings", "ZZ Bare")
+
+		report = self.run_step()
+
+		self.assertFalse(self.is_on("stripe"))
+		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
+
 	def test_stripe_without_keys_stays_off_and_the_merchant_is_told_to_enter_them(self):
 		self.old_stripe(secret="")
 
@@ -359,6 +368,43 @@ class TestWhatTheRowsSay(PaymentMigrationCase):
 		self.assertEqual((transfer.enabled, transfer.mode_of_payment), (1, "ZZ Wire"))
 		self.assertEqual(undone["undone"], ["transfer_before_shipping"])
 		self.assertFalse(frappe.get_single(METHODS["transfer_before_shipping"][0]).mode_of_payment)
+
+	def test_a_transfer_that_leaves_the_choice_of_the_bank_open_comes_over_off_with_its_rules_and_home_says_it(
+		self,
+	):
+		self.add_row(None, settlement="Transfer before shipping", only_customer_group=self.group)
+
+		with patch(QR_MODES, return_value=["ZZ Draft", "ZZ Wire"]):
+			self.assertEqual(payment_methods.get_keys_to_enter(), ["transfer_before_shipping"])
+			report = self.run_step()
+
+		doctype, label = METHODS["transfer_before_shipping"]
+		self.assertFalse(self.is_on("transfer_before_shipping"))
+		self.assertEqual(report["not_carried"], {})
+		self.assertEqual(report["to_enter"]["transfer_before_shipping"], ["mode_of_payment"])
+		self.assertEqual(method_rules.read_method_rules(doctype)["customer_groups"], [self.group])
+		with patch.object(migration, "get_journal", return_value=self.journal):
+			self.assertEqual(payment_methods.get_waiting(), [frappe._(label)])
+			save_profile(get_payment_integration("transfer_before_shipping"), 1)
+			self.assertEqual(payment_methods.get_waiting(), [])
+
+	def test_a_provider_without_an_account_comes_over_off_and_home_says_it(self):
+		self.need_swiss()
+		self.old_way("Twint ZZ", "Twint Bridge Settings", only_customer_group=self.group)
+
+		with patch("commera.commera_swiss_payments.gateway.TwintGateway.find_provider", return_value=None):
+			report = self.run_step()
+
+		self.assertFalse(self.is_on("twint"))
+		self.assertEqual(report["to_enter"]["twint"], ["provider_account"])
+		self.assertEqual(method_rules.read_method_rules(METHODS["twint"][0])["customer_groups"], [self.group])
+		with patch.object(migration, "get_journal", return_value=self.journal):
+			self.assertEqual(payment_methods.get_waiting(), ["TWINT"])
+
+	def test_a_method_an_earlier_takeover_could_not_bring_over_is_said_too(self):
+		journal = {"payments": {"named": {"not_carried": {"twint:failed": ["ValidationError: no account"]}}}}
+		with patch.object(migration, "get_journal", return_value=journal):
+			self.assertEqual(payment_methods.get_waiting(), ["TWINT"])
 
 	def test_a_transfer_row_that_names_no_gateway_account_still_comes_over(self):
 		self.add_row(None, settlement="Transfer before shipping", only_customer_group=self.group)
@@ -616,7 +662,48 @@ class TestRerunAndRollback(PaymentMigrationCase):
 		payment_methods.undo_payments(self.journal)
 
 		self.assertTrue(self.is_on("paypal"))
-		self.assertEqual(method_rules.read_method_rules(METHODS["paypal"][0])["customer_groups"], [])
+		# Its rule stays with it: a method kept for one group never opens to everyone.
+		self.assertEqual(
+			method_rules.read_method_rules(METHODS["paypal"][0])["customer_groups"], [self.group]
+		)
+
+	def test_stripe_put_on_with_bare_keys_by_an_earlier_run_is_turned_off_by_the_next(self):
+		self.make_stripe_account("ZZ Bare", "pk_live_", "sk_live_")
+		self.old_way("Stripe ZZ", "Stripe Settings", "ZZ Bare")
+		with patch.object(payment_methods, "is_whole", return_value=True):
+			self.run_step()
+		self.assertTrue(self.is_on("stripe"))
+
+		report = self.run_step()
+
+		self.assertFalse(self.is_on("stripe"))
+		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
+
+	def test_a_bare_secret_beside_a_whole_public_key_turns_stripe_off_too(self):
+		self.old_stripe(secret="sk_test_", name="ZZ Bare")
+		with patch.object(payment_methods, "is_whole", return_value=True):
+			self.run_step()
+		self.assertTrue(self.is_on("stripe"))
+
+		report = self.run_step()
+
+		self.assertFalse(self.is_on("stripe"))
+		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
+
+	def test_keys_the_merchant_typed_over_bare_ones_are_never_turned_off(self):
+		self.old_stripe("pk_live_", "sk_live_", name="ZZ Bare")
+		with patch.object(payment_methods, "is_whole", return_value=True):
+			self.run_step()
+		self.type_keys_in_commera(PUBLIC, SECRET)
+
+		self.run_step()
+		self.assertTrue(self.is_on("stripe"))
+
+		undone = payment_methods.undo_payments(self.journal)
+
+		self.assertTrue(self.is_on("stripe"))
+		self.assertNotIn("stripe", undone["undone"])
+		self.assertTrue(self.secret_of("stripe") == SECRET)
 
 	def test_the_rollback_leaves_a_rule_the_merchant_rewrote_after_the_run(self):
 		self.old_invoice(countries=["Switzerland"])

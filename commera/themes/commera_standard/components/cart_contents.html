@@ -3,7 +3,7 @@
 {% from "components/macros/availability.html" import unavailable_label %}
 {# //// Neoffice — `in_drawer`: set by the cart's window, whose totals follow the lines. #}
 {% from "components/macros/cart_delivery.html" import free_delivery_progress, delivery_row %}
-{% set edge = "px-4 sm:px-6" if in_drawer else "px-5" %}
+{% set edge = "px-4 sm:px-6" if in_drawer else "px-4 md:px-5" %}{# //// Neoffice — upstream: px-5, see cart.html #}
 {# //// Neoffice — in a shop that sells on quotes these lines are a request: « from », « On request », and no total. #}
 {% set as_request = get_quote_offer().is_cart %}
 

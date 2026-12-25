@@ -40,7 +40,19 @@ class CommeraGiftCardSettings(Document):
 
 def ensure_price(item_code: str, rate: float):
 	price_list = frappe.db.get_single_value("Commera Settings", "sale_price_list")
-	if not price_list or frappe.db.exists("Item Price", {"item_code": item_code, "price_list": price_list}):
+	if not price_list:
+		return
+	filters = {"item_code": item_code, "price_list": price_list}
+	fields = ["name", "price_list_rate", "customer"]
+	# A price kept for one customer says nothing of what everyone else pays.
+	prices = [row for row in frappe.get_all("Item Price", filters=filters, fields=fields) if not row.customer]
+	if any(flt(price.price_list_rate) > 0 for price in prices):
+		return
+	if prices:
+		# The webshop sold its card at a price of zero, the amount being the buyer's: this shop sells nothing at zero.
+		price = frappe.get_doc("Item Price", prices[0].name)
+		price.price_list_rate = rate
+		price.save(ignore_permissions=True)
 		return
 	price = {"doctype": "Item Price", "item_code": item_code, "price_list": price_list}
 	frappe.get_doc({**price, "price_list_rate": rate, "selling": 1}).insert(ignore_permissions=True)

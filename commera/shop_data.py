@@ -11,7 +11,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	translate_menu,
 )
 from commera.localization import Localization, get_pinned_localization, translate
-from commera.store_frame import get_shop_details
+from commera.shop_name import get_shop_details  # //// Neoffice — upstream: store_frame
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 
 ITEM_GROUP_RANGE_CHUNK_SIZE = 100

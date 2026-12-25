@@ -20,7 +20,7 @@
 	{% if cart_banner %}<div class="mt-6">{{ cart_banner }}</div>{% endif %}
 	{{ price_notice(b2b, "mt-3") }}
 	<div :class="$store.cart.count && 'lg:grid-cols-[minmax(0,1fr)_24rem]'" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:items-start lg:gap-12">
-		<div class="-mx-5 flex min-w-0 flex-col">
+		<div class="-mx-4 flex min-w-0 flex-col md:-mx-5">{# //// Neoffice — upstream: -mx-5, wider than our 16px gutter on a phone #}
 			{% include "components/cart_contents.html" %}
 		</div>
 		<aside x-cloak x-show="$store.cart.count" class="rounded-2xl bg-surface-gray-1 p-6 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
