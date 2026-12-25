@@ -20232,6 +20232,10 @@ msgstr "Marques"
 msgid "All categories"
 msgstr "Toutes les catégories"
 
+#: dashboard/src/components/CategoryPicker.vue:115
+msgid "all categories"
+msgstr "toutes les catégories"
+
 # no opinion on purpose: reads the same, or is a brand, a code, a unit or a
 # sigle
 #: commera/webshop_catalog/migration.py

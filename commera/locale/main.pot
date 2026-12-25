@@ -49469,3 +49469,7 @@ msgstr ""
 msgctxt "Unit of measure"
 msgid "nights"
 msgstr ""
+
+#: dashboard/src/components/CategoryPicker.vue:115
+msgid "all categories"
+msgstr ""
