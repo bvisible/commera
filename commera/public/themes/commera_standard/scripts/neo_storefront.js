@@ -1015,8 +1015,16 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 				this.leave_provider_button();
 			}
 			if (provider_refusal?.exc_type === 'CheckoutPriceChangedError') {
-				await this.refresh();
+				await this.refresh_with_the_cart();
 			}
+		},
+
+		// The server took a code off by itself: its tag is the cart's, and stayed under the words « We removed the code ».
+		async refresh_with_the_cart() {
+			await this.refresh();
+			try {
+				this.$store.cart.cart = await commera.cart.get();
+			} catch {} // The page keeps what it shows.
 		},
 
 		// The window was closed, or PayPal failed: the buyer is back on the checkout, free to try again.

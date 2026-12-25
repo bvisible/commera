@@ -144,7 +144,8 @@ def get_checkout_url() -> dict:
 	if not get_session_cart(for_update=False):
 		frappe.throw(_("Add something to your cart first."), frappe.DoesNotExistError)
 	if "token" in handoff and not frappe.request.headers.get(CART_TOKEN_HEADER):
-		return {"path": get_next_url()}
+		# //// Neoffice — an account needed: upstream's next page is the cart, drawn again; the checkout asks to sign in.
+		return {"path": get_next_url(url("/cart/checkout"))}
 
 	code = frappe.generate_hash(length=32)
 	# An account code outlives a guest one: the browser may have to sign in before it can use it.

@@ -29,6 +29,7 @@ from commera.doc_events.payment_entry import (
 	read_order_gateway_requests,
 	refund_gateway,
 )
+from commera.order_notice import tell_of_a_cancel  # //// Neoffice
 from commera.orders import (
 	neo_refunds,  # //// Neoffice
 	till,  # //// Neoffice — see submit_refund_payment_entry
@@ -60,7 +61,8 @@ def cancel_shopper_order(order_id: str):
 	# beside them so the fulfilment guard (hold_order) still sees a cancel running, and an invoice is credited.
 	with refunds.order_money_lock(order_id):
 		look_up_for_order(order_id)  # //// Neoffice — a refund never answered holds its amount
-		neo_refunds.cancel_held_order(order_id)
+		written_unsent = neo_refunds.cancel_held_order(order_id)
+	tell_of_a_cancel(order_id, written_unsent)  # //// Neoffice — upstream tells its own app's phones alone
 
 
 def read_order_invoice_names(order_id, *, for_update=False):

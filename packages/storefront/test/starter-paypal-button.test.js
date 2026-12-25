@@ -57,6 +57,7 @@ function make_checkout({
 					return { summary: { total: 21 } };
 				},
 			},
+			cart: { get: async () => seen.calls.push('cart') },
 		},
 		addEventListener() {},
 		sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
@@ -329,7 +330,8 @@ test('a refusal of our server is said in its own words, and a changed price is r
 
 	assert.equal(form.error, 'The price has changed.');
 	assert.equal(form.busy, false);
-	assert.equal(seen.calls.at(-1), 'refresh');
+	// The cart too: a code the server took off kept its tag beside the refusal.
+	assert.deepEqual(seen.calls.slice(-2), ['refresh', 'cart']);
 });
 
 test("a failure of PayPal says so, and the next click goes by PayPal's own page", async () => {

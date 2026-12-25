@@ -653,7 +653,8 @@ def read_order_lines(order_names: list[str]) -> dict[str, list]:
 			.where(color_size_item.item_code.isin(item_codes))
 			.where(color_size_item.parenttype == "Style Attribute Variant")
 		).run(as_dict=True):
-			sizes_by_item_code.setdefault(cstr(row.item_code), row.size)
+			# //// Neoffice — see say_size
+			sizes_by_item_code.setdefault(cstr(row.item_code), neo_lifecycle.say_size(row.size))
 			variant_by_item_code.setdefault(cstr(row.item_code), row.parent)
 			product_title_by_item_code.setdefault(cstr(row.item_code), row.product_title)
 			if row.attribute_value != DEFAULT_OPTION_VALUE:

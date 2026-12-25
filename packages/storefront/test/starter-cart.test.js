@@ -438,3 +438,46 @@ test('the way to a free delivery is a share of the sum that gives it', () => {
 	cart.cart = { free_delivery_above: 100, free_delivery_shortfall: 100.05 };
 	assert.equal(cart.free_delivery.share, 0);
 });
+
+//// Neoffice — after « We removed the code », the code's tag stayed on the page until it was opened again.
+test('a refused code leaves the tags of the checkout with the refusal', async () => {
+	const { cart, components, context } = load_starter({
+		sdk: {
+			cart: { get: async () => ({ discount_codes: [] }) },
+			checkout: {
+				refresh: async () => ({ summary: { total: 52 } }),
+				start_payment: async () => {
+					throw Object.assign(new Error('We removed the code.'), {
+						exc_type: 'CheckoutPriceChangedError',
+					});
+				},
+			},
+		},
+	});
+	context.sessionStorage = {
+		getItem: () => null,
+		setItem() {},
+		removeItem() {},
+	};
+	cart.cart = { discount_codes: [{ code: 'ONCE' }] };
+	const summary = components.order_summary();
+	summary.$store = { cart };
+	const checkout = context.checkout({
+		saved_addresses: [],
+		saved_countries: {},
+		country: 'Switzerland',
+		phone_countries: [],
+		default_address_format: {},
+	});
+	checkout.$refs = {};
+	checkout.$store = { cart };
+	checkout.state = { is_store_pickup: true, summary: { total: 18 } };
+	checkout.payment_method = 'Transfer';
+	assert.equal(summary.discount_codes.length, 1);
+
+	await checkout.pay();
+
+	assert.equal(checkout.error, 'We removed the code.');
+	assert.equal(checkout.state.summary.total, 52);
+	assert.equal(summary.discount_codes.length, 0);
+});

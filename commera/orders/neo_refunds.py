@@ -25,9 +25,9 @@ def validate_can_cancel(order_doc):
 	upstream.validate_can_cancel(order_doc)
 
 
-def cancel_held_order(
-	order_id: str,
-):  # upstream's cancel_shopper_order, under the order's lock
+def cancel_held_order(order_id: str) -> float:
+	"""upstream's cancel_shopper_order, under the order's lock. Returns what it wrote as paid back though nobody has
+	sent it, in the order's currency: the shop is told of it (order_notice.py)."""
 	with latest_committed_reads():
 		gateway_requests = upstream.lock_receipt_gateway_requests(order_id)
 		quotations = frappe.db.get_values(
@@ -78,7 +78,7 @@ def cancel_held_order(
 			order_doc.run_method("before_cancel")
 			# the order is undone by a credit note: provider asked first, note, payout, order closed (cancel_by_credit_note).
 			cancel_by_credit_note(order_doc, money, gateway_requests)
-			return
+			return 0.0
 
 		provider_refund = None
 		if money:
@@ -91,7 +91,7 @@ def cancel_held_order(
 		# submit, which a shopper lacks and ignore_permissions does not reach.
 		# the whole of the order's money, said before the cancel: a transfer that paid several orders
 		# loses this order's part with it, and what is out of the order's reach goes back at once (see below).
-		whole = get_the_whole_of_its_money(order_id) if money else 0.0
+		whole, conversion = get_the_whole_of_its_money(order_id) if money else (0.0, 1.0)
 		with system_user_session():
 			left_reach = refunds.note_freed_money(order_id)  # what the cancel detaches stays this order's
 			order_doc.flags.commera_cancel = True  # voids its Payment Request (refunds.py)
@@ -111,17 +111,22 @@ def cancel_held_order(
 		# a part of the order's money left its reach with the cancel (a transfer that paid several
 		# orders): all of the order's money goes back at once, as it did before the receipts were read one by one.
 		out_of_reach = bool(money and left_reach > refunds.CENT and not provider_refund)
+		written_unsent = 0.0
 		if money and (provider_refund or out_of_reach or not keeps_its_money(order_id, money)):
+			amount = max(money[1], whole) if out_of_reach else money[1]
 			# the payout carries the locked gateway requests, so a failed one is cancelled first.
 			upstream.submit_refund_payment_entry(
 				order_id,
 				money[0],
-				max(money[1], whole) if out_of_reach else money[1],
+				amount,
 				provider_refund=provider_refund,
 				gateway_requests=gateway_requests[2],
 			)
+			if not provider_refund:
+				written_unsent = flt(amount / conversion, 2)
 		if sent:
 			write_down_sent_refunds(order_id)
+		return written_unsent
 	except Exception as error:
 		# A refusal from the order's own cancel (an app's before_cancel) is meant for the user, not a bug.
 		if not (cancelling and isinstance(error, frappe.ValidationError)):
@@ -156,13 +161,14 @@ def write_down_sent_refunds(order_id: str):
 
 
 # Everything the order holds, in the receipt's currency: what a cancel gives back when a part of it
-# leaves the order's reach, where the status offers one receipt's worth at a time.
-def get_the_whole_of_its_money(order_id: str) -> float:
+# leaves the order's reach, where the status offers one receipt's worth at a time. With the receipt's conversion.
+def get_the_whole_of_its_money(order_id: str) -> tuple[float, float]:
 	with latest_committed_reads():
 		status = upstream.get_refund_status(order_id)
 	if not status["can_refund"]:
-		return 0.0
-	return flt(status["remaining_captured"]) * flt(status["receipt_conversion"] or 1)
+		return 0.0, 1.0
+	conversion = flt(status["receipt_conversion"]) or 1.0
+	return flt(status["remaining_captured"]) * conversion, conversion
 
 
 # What a cancel gives back: the whole of the order's money, or nothing when nobody has paid it.
