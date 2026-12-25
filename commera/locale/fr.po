@@ -20541,6 +20541,11 @@ msgstr "La boutique n'est pas encore ouverte."
 msgid "On sale from {0} pieces"
 msgstr "En promotion dès {0} pièces"
 
+#: commera/webshop_catalog/card_marks.py
+#, python-brace-format
+msgid "up to −{0}%"
+msgstr "jusqu'à −{0}%"
+
 #: commera/localization/street.py:85
 #: commera/themes/commera_standard/components/macros/address_picker.html:111
 #: commera/themes/commera_standard/pages/account/address.html:58

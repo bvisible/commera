@@ -22487,6 +22487,11 @@ msgstr "Il negozio non è ancora aperto."
 msgid "On sale from {0} pieces"
 msgstr "In saldo da {0} pezzi"
 
+#: commera/webshop_catalog/card_marks.py
+#, python-brace-format
+msgid "up to −{0}%"
+msgstr "fino a −{0}%"
+
 #: commera/localization/street.py:85
 #: commera/themes/commera_standard/components/macros/address_picker.html:111
 #: commera/themes/commera_standard/pages/account/address.html:58

@@ -9,11 +9,14 @@
 <span class="grid shrink-0 place-items-center overflow-hidden media text-ink-gray-4 {{ class }}">{% if source %}<img src="{{ source | e }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">{% else %}{{ icon("image", "size-5") }}{% endif %}</span>
 {% endmacro %}
 
-{# What the bundle saves, beside its price; an old price already says it. #}
+{# What the bundle saves, or the discount several pieces give, beside the price; an old price already says it. #}
 {% macro saving_badge(product, page, variant) %}
 {% for code, bundle in page.bundles.items() if bundle.saving %}
 {% set amount = commera.format.money_html(bundle.saving, product.currency) %}
 <span{{ for_size(page, variant, code) }}><span x-show="!compare_at_price" class="inline-flex h-[26px] items-center rounded-full bg-surface-green-2 px-[11px] text-[12.5px] font-medium text-ink-green-8"><span class="max-md:hidden">{{ _("You save {0}").format(amount) }}</span><span class="md:hidden"><span class="sr-only">{{ _("You save {0}").format(amount) }}</span><span dir="ltr" aria-hidden="true">− {{ amount }}</span></span></span></span>
+{% endfor %}
+{% for code, mark in page.promotions.items() if not page.bundles.get(code, {}).saving %}
+<span{{ for_size(page, variant, code) }}><span x-show="price !== null && !compare_at_price"{% if variant and (variant.price is none or variant.compare_at_price) %} style="display: none"{% endif %} class="inline-flex h-6 items-center rounded-full bg-surface-red-2 px-2 text-xs font-semibold text-ink-red-7">{{ mark.text | e }}</span></span>
 {% endfor %}
 {% endmacro %}
 

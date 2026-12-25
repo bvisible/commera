@@ -9,7 +9,7 @@
 						<img x-show="product.image" :src="product.image" alt="" loading="lazy" class="size-full object-cover object-top">
 					</span>
 					<span class="mt-2 line-clamp-2 text-base text-ink-gray-9 decoration-1 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline"><bdi x-text="product.title"></bdi></span>
-					<span class="tabular mt-0.5 block text-base text-ink-gray-6" x-show="product.price != null" x-html="$store.cart.money(product.price)"></span>
+					<span class="tabular mt-0.5 block text-base text-ink-gray-6" x-show="product.price != null" x-html="(product.price_from ?? '{0}').replace('{0}', () => $store.cart.money(product.price))"></span>
 				</a>
 			</li>
 		</template>

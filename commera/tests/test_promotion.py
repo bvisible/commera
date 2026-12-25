@@ -11,15 +11,21 @@ from babel.messages.pofile import read_po
 from frappe.utils import add_days, today
 
 from commera import sdk, utils
+from commera.builder_blocks import get_card as get_block_card
 from commera.builder_themes.cards import get_card as get_builder_card
 from commera.localization.market_prices import MarketPrices
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.storefront_cache import bump_epochs
+from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
+from commera.webshop_catalog.product_page import describe_product_page
+from commera.webshop_catalog.promotion import get_size_marks
 
 PRODUCT = "Style Attribute Variant"
 DOMAINS = ("catalog", "shop", "prices", "stock", "discounts")
+ONE_PIECE = {"min_qty": 0, "text": "On sale"}
+TEN_PIECES = {"min_qty": 10, "text": "On sale from 10 pieces"}
 
 
 def render_card(card):
@@ -44,6 +50,11 @@ class PromotionCase(IsolatedOnboarding):
 			for item_code in item_codes:
 				self.set_price(item_code, 10)
 			frappe.db.set_value(PRODUCT, page.name, "is_published", 1)
+		# The lists are read by it: a site has products and promotions of its own.
+		brand = {"doctype": "Brand", "brand": f"ZZ Promoted {self.suffix}"}
+		self.brand = frappe.get_doc(brand).insert(ignore_permissions=True).name
+		ours = [self.variant.item_style, self.second_template, *self.size_item_codes, self.second_size]
+		frappe.db.set_value("Item", {"name": ["in", ours]}, "brand", self.brand)
 		self.refresh()
 		self.addCleanup(self.refresh)
 
@@ -85,12 +96,12 @@ class PromotionCase(IsolatedOnboarding):
 		return group.name
 
 	def get_on_sale(self, **arguments):
-		page = catalog.list_products(on_sale=True, page_size=48, **arguments)
+		page = catalog.list_products(on_sale=True, brands=[self.brand], page_size=48, **arguments)
 		return {card["id"] for card in page["products"]}
 
 	def get_marks(self):
 		"""{page: its `promotion` mark or None} of the plain list read."""
-		page = catalog.list_products(page_size=48)
+		page = catalog.list_products(brands=[self.brand], page_size=48)
 		return {card["id"]: card.get("promotion") for card in page["products"]}
 
 
@@ -100,7 +111,7 @@ class TestPromotionRules(PromotionCase):
 
 		self.assertEqual(self.get_on_sale(), {self.second.name})
 		marks = self.get_marks()
-		self.assertEqual(marks[self.second.name], {"min_qty": 0})
+		self.assertEqual(marks[self.second.name], ONE_PIECE)
 		self.assertIsNone(marks[self.variant.name])
 
 	def test_a_rule_on_the_template_item_covers_the_pages_of_its_variants(self):
@@ -122,13 +133,13 @@ class TestPromotionRules(PromotionCase):
 		self.make_rule([self.second_size], min_qty=10)
 
 		self.assertEqual(self.get_on_sale(), {self.second.name})
-		self.assertEqual(self.get_marks()[self.second.name], {"min_qty": 10})
+		self.assertEqual(self.get_marks()[self.second.name], TEN_PIECES)
 
 	def test_a_rule_for_one_piece_beats_a_quantity_break(self):
 		self.make_rule([self.second_size], min_qty=10)
 		self.make_rule([self.second_size], min_qty=1)
 
-		self.assertEqual(self.get_marks()[self.second.name], {"min_qty": 0})
+		self.assertEqual(self.get_marks()[self.second.name], ONE_PIECE)
 
 	def make_rank(self, tree) -> str:
 		"""A group or a territory a visitor is not in: they get the rules of the one a new customer joins."""
@@ -257,7 +268,8 @@ class TestPromotionRules(PromotionCase):
 			return len(rule_queries)
 
 		# ERPNext is asked once what a rule gives to the items it finds the same way (shown_prices.py).
-		self.assertEqual(count([self.second_size]), count([self.second_size, *self.size_item_codes]))
+		# Once more for the products of several sizes, whose cards say if the sizes differ (card_marks.py).
+		self.assertEqual(count(self.size_item_codes), count([self.second_size, *self.size_item_codes]))
 
 	def test_a_rule_switched_off_in_the_same_request_is_gone_at_the_next_read(self):
 		rule = self.make_rule([self.second_size])
@@ -280,7 +292,7 @@ class TestPromotionBadge(PromotionCase):
 		self.refresh()
 
 	def get_card(self, page):
-		cards = catalog.list_products(page_size=48)["products"]
+		cards = catalog.list_products(brands=[self.brand], page_size=48)["products"]
 		return next(card for card in cards if card["id"] == page.name)
 
 	def test_the_card_of_a_promoted_product_says_what_it_saves(self):
@@ -304,15 +316,75 @@ class TestPromotionBadge(PromotionCase):
 		self.assertNotIn("On sale", html)
 		self.assertNotIn("\u221210%", html)
 
+	def test_a_card_says_from_which_price_and_up_to_what_when_its_sizes_differ(self):
+		small, large = self.size_item_codes
+		cases = {
+			"the same price": (10, None, None, None),
+			"a large one costs more": (15, None, "from {0}", None),
+			"a small one is on sale": (15, [small], "from {0}", "up to \u221210%"),
+			"the large one alone is on sale": (15, [large], "from {0}", "up to \u221210%"),
+			"every one saves as much": (15, [small, large], "from {0}", None),
+		}
+		for case, (price, on_sale, price_from, top_saving) in cases.items():
+			with self.subTest(case):
+				frappe.db.set_value("Item Price", {"item_code": large}, "price_list_rate", price)
+				rule = self.make_rule(on_sale) if on_sale else None
+				self.refresh()
+				card = self.get_card(self.variant)
+				self.assertEqual((card.get("price_from"), card.get("top_saving")), (price_from, top_saving))
+				html = render_card(card)
+				self.assertEqual("from " in html, bool(price_from))
+				self.assertEqual("up to" in html, bool(top_saving))
+				if rule:
+					self.drop_rule(rule)
+
+	def test_the_page_says_of_each_size_what_the_card_says(self):
+		small, large = self.size_item_codes
+		self.make_rule([large], min_qty=10)
+
+		product = catalog.get_product(self.variant.route)
+
+		self.assertEqual(describe_product_page(product)["promotions"], {large: TEN_PIECES})
+		self.assertEqual(self.get_card(self.variant)["promotion"], TEN_PIECES)
+
+	def test_the_page_writes_it_beside_the_price_of_the_size_it_is_for(self):
+		small, large = self.size_item_codes
+		for item_codes in ([small], [large], []):
+			with self.subTest(item_codes):
+				rule = self.make_rule(item_codes, min_qty=10) if item_codes else None
+				html = render_section(catalog.get_product(self.variant.route))
+				self.assertEqual(html.count("On sale from 10 pieces"), len(item_codes))
+				if rule:
+					self.drop_rule(rule)
+
+	def test_a_price_the_shop_hides_is_not_said_otherwise(self):
+		self.make_rule([self.size_item_codes[0]], min_qty=10)
+
+		with patch("commera.guest_gates.hides_prices", return_value=True):
+			page, card = catalog.get_product(self.variant.route), self.get_card(self.variant)
+			self.assertNotIn("On sale", render_section(page))
+
+		self.assertFalse({"price_from", "top_saving", "promotion"} & card.keys())
+
+	def test_a_rule_on_the_model_or_its_group_reaches_every_size(self):
+		small, large = self.size_item_codes
+		template, group = frappe.db.get_value("Item", small, ["variant_of", "item_group"])
+		for reached in ({"item_codes": [template]}, {"item_groups": [group]}):
+			with self.subTest(reached):
+				rule = self.make_rule(**reached, min_qty=10)
+				self.assertEqual(get_size_marks([small, large]), {small: TEN_PIECES, large: TEN_PIECES})
+				self.drop_rule(rule)
+
 
 class TestPromotionPillTranslation(unittest.TestCase):
 	def test_the_quantity_break_pill_is_translated_in_every_language_of_the_shop(self):
 		for lang in ("fr", "de", "it"):
 			with self.subTest(lang), open(frappe.get_app_path("commera", "locale", f"{lang}.po"), "rb") as po:
-				message = read_po(po).get("On sale from {0} pieces")
-
-				self.assertTrue(message and message.string, f"{lang}.po does not translate the pill")
-				self.assertIn("{0}", message.string)
+				catalogue = read_po(po)
+				for pill in ("On sale from {0} pieces", "up to \u2212{0}%"):
+					message = catalogue.get(pill)
+					self.assertTrue(message and message.string, f"{lang}.po does not translate {pill}")
+					self.assertIn("{0}", message.string)
 
 
 class TestPromotionBuilderCard(unittest.TestCase):
@@ -332,7 +404,13 @@ class TestPromotionBuilderCard(unittest.TestCase):
 		}
 
 		self.assertFalse(get_builder_card(card)["is_on_sale"])
-		self.assertTrue(get_builder_card({**card, "promotion": {"min_qty": 0}})["is_on_sale"])
+		self.assertEqual(get_builder_card(card)["price"].find("from "), -1)
+		differ = {"price_from": "from {0}", "top_saving": "up to \u221220%"}
+		self.assertTrue(get_builder_card({**card, **differ})["price"].startswith("from "))
+		block = get_block_card({**card, **differ, "unit": None})
+		self.assertTrue(block["price_html"].startswith("from "))
+		self.assertEqual(block["saving"], differ["top_saving"])
+		self.assertTrue(get_builder_card({**card, "promotion": ONE_PIECE})["is_on_sale"])
 
 
 class TestPromotionStandardCard(unittest.TestCase):
@@ -357,12 +435,12 @@ class TestPromotionStandardCard(unittest.TestCase):
 		)
 
 	def test_the_card_says_a_rule_discounts_it(self):
-		self.assertIn("On sale from 10 pieces", self.render_card(promotion={"min_qty": 10}))
-		self.assertIn("On sale", self.render_card(promotion={"min_qty": 0}))
+		self.assertIn("On sale from 10 pieces", self.render_card(promotion=TEN_PIECES))
+		self.assertIn("On sale", self.render_card(promotion=ONE_PIECE))
 		self.assertNotIn("On sale", self.render_card())
 
 	def test_the_percentage_of_a_compare_price_comes_before_a_rule(self):
-		html = self.render_card(compare_at_price=60, promotion={"min_qty": 0})
+		html = self.render_card(compare_at_price=60, promotion=ONE_PIECE)
 
 		self.assertIn("25%", html)
 		self.assertNotIn("On sale", html)

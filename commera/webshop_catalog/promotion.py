@@ -3,6 +3,7 @@
 A rule counts when it asks the visitor for nothing but the product and its quantity."""
 
 import frappe
+from frappe import _
 from frappe.query_builder import Criterion, DocType
 from frappe.utils import cint, flt, getdate, nowdate
 
@@ -201,26 +202,38 @@ def variant_is_promoted(variant, at_least: float = 0):
 
 
 def get_marks(page_names: list[str]) -> dict[str, dict]:
-	"""`{page: {"min_qty": n}}` for the pages a rule covers, `n` being the fewest pieces that give a discount
-	(0 for one piece). Two queries and the cached rules, whatever the number of pages."""
-	if not page_names:
+	"""`{page: its mark}` for the pages a rule covers. Two queries and the cached rules, whatever the number of pages."""
+	return make_marks(get_coverage(list(page_names))) if page_names and get_rules() else {}
+
+
+def get_size_marks(item_codes: list[str]) -> dict[str, dict]:
+	"""The same for each size alone, for the page where one is chosen."""
+	if not item_codes or not get_rules():
 		return {}
+	fields = ["name", "variant_of", "item_group", "brand"]
+	sizes = frappe.get_all("Item", filters={"name": ("in", item_codes)}, fields=fields)
+	return make_marks(
+		{size.name: ({size.name, size.variant_of}, {size.item_group}, {size.brand}) for size in sizes}
+	)
+
+
+def make_marks(coverage: dict[str, tuple[set, set, set]]) -> dict[str, dict]:
+	"""`min_qty` is the fewest pieces that give a discount (0 for one piece), `text` what a card and a page say of it."""
 	rules = [
 		(rule["min_qty"], set(rule["items"]), set(rule["groups"]), set(rule["brands"]))
 		for rule in get_rules()
 	]
-	if not rules:
-		return {}
-
 	marks = {}
-	for page, (codes, groups, brands) in get_coverage(list(page_names)).items():
+	for page, (codes, groups, brands) in coverage.items():
 		quantities = [
 			qty
 			for qty, items, named, named_brands in rules
 			if codes & items or groups & named or brands & named_brands
 		]
 		if quantities:
-			marks[page] = {"min_qty": min(quantities)}
+			few = min(quantities)
+			text = _("On sale from {0} pieces").format(few) if few else _("On sale")
+			marks[page] = {"min_qty": few, "text": text}
 	return marks
 
 

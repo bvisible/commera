@@ -16,10 +16,9 @@ def get_card(card: dict) -> dict:
 		"hover_image": image_url(card["hover_image"], CARD_IMAGE_WIDTH) or "",
 		"vendor": card["vendor"] or "",
 		"color": card["color"] or "",
-		"price": money(card["price"], card["currency"]),
+		"price": card.get("price_from", "{0}").format(money(card["price"], card["currency"])),
+		"is_on_sale": bool(compare_at) or bool(card.get("promotion")),  # //// Neoffice — "from", and a rule
 		"compare_at_price": money(compare_at, card["currency"]) if compare_at else "",
-		# //// Neoffice — a product a Pricing Rule discounts is on sale too (webshop_catalog/promotion.py).
-		"is_on_sale": bool(compare_at) or bool(card.get("promotion")),
 		"is_available": card["available"],
 		# Builder shows a block only when a key is true, so the opposite needs its own key
 		"is_sold_out": not card["available"],

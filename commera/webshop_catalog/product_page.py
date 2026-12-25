@@ -19,6 +19,7 @@ from commera.shop_themes.sections import get_page_layout, get_section_schema, ge
 from commera.webshop_catalog import restock
 from commera.webshop_catalog.photo_ground import has_white_ground
 from commera.webshop_catalog.product_bundle import describe_bundles
+from commera.webshop_catalog.promotion import get_size_marks
 from commera.webshop_catalog.quantities import (
 	get_measured_units,
 	get_reader_locale,
@@ -101,6 +102,7 @@ def describe_product_page(product, settings=None) -> dict:
 		"used": used,
 		"grades": get_grades() if used else {},
 		"used_offers": get_used_offers(product, settings),
+		"promotions": {} if prices_hidden else get_size_marks(item_codes),
 	}
 
 

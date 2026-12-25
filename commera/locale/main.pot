@@ -16043,6 +16043,11 @@ msgstr ""
 msgid "On sale from {0} pieces"
 msgstr ""
 
+#: commera/webshop_catalog/card_marks.py
+#, python-brace-format
+msgid "up to −{0}%"
+msgstr ""
+
 #: commera/themes/commera_standard/components/macros/filter_blocks.html:48
 #: commera/themes/commera_standard/components/product_grid.html:79
 msgid "On sale only"

@@ -37,10 +37,8 @@
 						<div class="card-img-container wsp-card__media">
 							{%- if not card.available and not card.price_on_request %}
 							<div class="sold-out-badge wsp-card__badge"><span>{{ _("Unavailable") if card.price_html is none else _("Sold out") }}</span></div>
-							{%- elif card.discount %}
-							<div class="discount-badge wsp-card__badge wsp-card__badge--discount"><span>- {{ card.discount }}%</span></div>
-							{%- elif card.promotion %}
-							<div class="discount-badge wsp-card__badge wsp-card__badge--discount"><span>{{ _("On sale from {0} pieces").format(card.promotion.min_qty) if card.promotion.min_qty else _("On sale") }}</span></div>
+							{%- elif card.saving %}
+							<div class="discount-badge wsp-card__badge wsp-card__badge--discount"><span>{{ card.saving | e }}</span></div>
 							{%- endif %}
 							<a href="{{ card.url | e }}" class="wsp-card__link">
 								{%- if card.image %}
@@ -73,7 +71,7 @@
 								{%- endif %}
 								{%- if card.compare_at_html %}
 								<small class="striked-price"><span class="sr-only">{{ _("Regular price") }}</span><s>{{ card.compare_at_html }}</s></small>
-								<small class="product-info-green">- {{ card.discount }}%</small>
+								<small class="product-info-green">{{ card.saving | e }}</small>
 								{%- endif %}
 								{%- endif %}
 							</div>

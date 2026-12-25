@@ -7,7 +7,7 @@ import json
 import frappe
 
 from commera.api.storefront.products import get_products
-from commera.tests.test_promotion import PromotionCase
+from commera.tests.test_promotion import TEN_PIECES, PromotionCase
 
 try:
 	from frappe.tests.roles import as_role
@@ -28,9 +28,11 @@ class TestPromotionVisitors(PromotionCase):
 	def read_as(self, persona):
 		"""What the shop list gives this visitor: the pages on sale, the card marks, the API answer as text."""
 		with as_role(persona):
-			on_sale = {card["id"]: card.get("promotion") for card in get_products(on_sale=1)["products"]}
-			everything = {card["id"]: card.get("promotion") for card in get_products()["products"]}
-			text = json.dumps(get_products(on_sale=1), default=str)
+			ours = {"brands": [self.brand]}
+			answer = get_products(on_sale=1, **ours)
+			on_sale = {card["id"]: card.get("promotion") for card in answer["products"]}
+			everything = {card["id"]: card.get("promotion") for card in get_products(**ours)["products"]}
+			text = json.dumps(answer, default=str)
 		return on_sale, everything, text
 
 	def test_a_customer_of_the_portal_sees_what_a_visitor_sees(self):
@@ -38,7 +40,7 @@ class TestPromotionVisitors(PromotionCase):
 			self.skipTest("personas need the Neoffice frappe fork")
 		visitor = self.read_as("Guest")
 		customer = self.read_as("portal_customer")
-		self.assertEqual(visitor[0], {self.second.name: {"min_qty": 10}})
+		self.assertEqual(visitor[0], {self.second.name: TEN_PIECES})
 		self.assertEqual(customer[0], visitor[0])
 		self.assertEqual(customer[1], visitor[1])
 
@@ -47,7 +49,7 @@ class TestPromotionVisitors(PromotionCase):
 			self.skipTest("personas need the Neoffice frappe fork")
 		for persona in ("Guest", "portal_customer"):
 			on_sale, _everything, text = self.read_as(persona)
-			self.assertEqual(on_sale[self.second.name], {"min_qty": 10})
+			self.assertEqual(on_sale[self.second.name], TEN_PIECES)
 			for secret in (self.rule.name, SECRET_TITLE, str(SECRET_PERCENT), "Pricing Rule"):
 				self.assertNotIn(secret, text, f"{persona} reads `{secret}`")
 

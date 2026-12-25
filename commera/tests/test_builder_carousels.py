@@ -254,7 +254,7 @@ class TestProductCarousel(CarouselCase):
 		html = render(PRODUCTS, carousel_brand=self.brand, show_discounted_only=True)
 
 		self.assertEqual(sorted(texts(html, ".wsp-card__title")), ["Break", "Ruled"])
-		self.assertEqual(sorted(texts(html, ".discount-badge")), ["On sale", "On sale from 10 pieces"])
+		self.assertEqual(sorted(texts(html, ".discount-badge")), ["- 10%", "On sale from 10 pieces"])
 		self.assertEqual(len(soup(render(PRODUCTS, carousel_brand=self.brand)).select(".discount-badge")), 2)
 
 	def test_a_card_shows_the_picture_brand_link_and_price_of_the_shop(self):
