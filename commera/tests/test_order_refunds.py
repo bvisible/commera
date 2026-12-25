@@ -46,6 +46,7 @@ from commera.orders.refunds import (  # //// Neoffice — the refund engine, mov
 	get_refund_status,
 	submit_refund_payment_entry,  # see cancel_the_legacy_way
 )
+from commera.orders.status import update_sales_order_ecommerce_status  # //// Neoffice
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
@@ -1880,13 +1881,18 @@ class TestOrderRefunds(IntegrationTestCase):
 		given = read_paid_orders([sales_order.name])[sales_order.name]
 		self.assertAlmostEqual(given.refunded, flt(sales_order.grand_total))
 
+	def reopen(self, order_name: str):
+		"""//// Neoffice — the merchant reopens it, and the job that follows reads its stage again."""
+		frappe.get_doc("Sales Order", order_name).update_status("Draft")
+		update_sales_order_ecommerce_status(order_name)
+
 	# //// Neoffice — a credit note that owes the whole order keeps its goods in the shop, reopened or not.
 	def test_a_cancelled_order_credited_in_full_is_not_shipped_when_reopened(self):
 		sales_order = self.make_paid_order()
 		self.act_as_shopper_of(sales_order)
 		cancel_order(sales_order.name)
 		frappe.set_user("Administrator")
-		frappe.get_doc("Sales Order", sales_order.name).update_status("Draft")  # the merchant reopens it
+		self.reopen(sales_order.name)  # //// Neoffice
 		self.act_as(COMMERA_ADMIN)
 
 		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
@@ -1903,7 +1909,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.act_as_shopper_of(first)
 		cancel_order(first.name)
 		frappe.set_user("Administrator")
-		frappe.get_doc("Sales Order", first.name).update_status("Draft")  # the merchant reopens it
+		self.reopen(first.name)  # //// Neoffice
 		self.act_as(COMMERA_ADMIN)
 
 		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):

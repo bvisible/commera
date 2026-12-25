@@ -116,6 +116,7 @@ ORDER_ROW_FIELDS = (
 	"custom_ecommerce_payment_mode",
 	"skip_delivery_note",  # see lifecycle.owes_no_delivery
 	"custom_is_store_pickup",  # //// Neoffice — see lifecycle.is_pickup
+	"custom_ecommerce_status",  # //// Neoffice — see refunds.is_cancelled: the list said « Closed », its page « Cancelled »
 )
 
 

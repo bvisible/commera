@@ -100,6 +100,17 @@ test('the delivery band writes its edge and its charge with the function that ke
   assert.match(sourceOf('components/settings/ShippingRuleTable.vue'), /\{\{\s*money\(row\.shown_from\)\s*\}\}/)
 })
 
+test('an average is no total: 166.50 no longer reads CHF 166, its line is changed at build time', () => {
+  const [path] = Object.keys(UPSTREAM_WORDS).filter((name) => name.endsWith('/Revenue.vue'))
+  const missed = []
+  const built = translateWords(sourceOf('pages/analytics/Revenue.vue'), UPSTREAM_WORDS[path], (from) => missed.push(from))
+
+  assert.deepEqual(missed, [])
+  assert.match(built, /label: __\('Avg\. order value'\), value: exactMoney\(/)
+  assert.match(built, /import \{[^}]*\bexactMoney\b[^}]*\} from '..\/..\/data\/format'/)
+  assert.equal(format.exactMoney(166.5), 'CHF166.50')
+})
+
 test('the totals of the home and the analytics stay in whole francs', () => {
   for (const file of [
     'components/home/StoreOverview.vue',

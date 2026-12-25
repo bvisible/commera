@@ -100,6 +100,11 @@ export const UPSTREAM_WORDS = {
   '/dashboard/src/components/import/steps/SourceStep.vue': [["title: 'ERPNext'", "title: __('ERPNext')"]],
   // A price reads 12.50 and 38.00, as in the list of products: upstream's `money` is in whole francs.
   '/dashboard/src/components/import/steps/ReviewStep.vue': [['import { money } from', 'import { fullMoney as money } from']],
+  // An average is no total: 166.50 read CHF 166.
+  '/dashboard/src/pages/analytics/Revenue.vue': [
+    ['import { compactMoney, count, money } from', 'import { compactMoney, count, exactMoney, money } from'],
+    ['money(aov?.value ?? 0)', 'exactMoney(aov?.value ?? 0)'],
+  ],
 }
 
 const PACKAGES = /(?:[\\/]frappe-ui[\\/]|[\\/]frappe[\\/]ui[\\/]|[\\/]@framework[\\/]ui[\\/])/

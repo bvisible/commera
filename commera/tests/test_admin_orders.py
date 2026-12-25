@@ -1427,6 +1427,16 @@ class TestOrderTabs(IntegrationTestCase):
 		sales_order.cancel()
 		self.assertEqual(self.tabs_of(sales_order), ["closed"])
 
+	# //// Neoffice — it stays submitted in the ERP, which closes it: the list said « Closed ».
+	def test_an_order_its_credit_note_cancelled_reads_the_same_in_the_list_as_on_its_page(self):
+		sales_order = make_cod_order()
+		sales_order.db_set({"custom_ecommerce_status": "Cancelled", "status": "Closed"})
+		with acting_as("client_admin"):
+			row = get_orders(conditions=[["customer", "=", sales_order.customer]])["orders"][0]
+			page = get_order(sales_order.name)
+		self.assertEqual((row["name"], row["state"]), (page["name"], page["state"]))
+		self.assertEqual(row["state"]["key"], "cancelled")
+
 	def test_the_tab_counts_add_up_to_all(self):
 		make_cod_order()
 		page = get_orders()
