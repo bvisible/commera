@@ -559,12 +559,12 @@ def _rate_limit():
 	import frappe.rate_limiter as rate_limiter
 
 	original = rate_limiter.rate_limit
-	# //// Neoffice — only Frappe 16's own decorator is left alone. Suite adds `user_based` to Frappe 15's before
-	# Commera loads: taken for Frappe 16, it left every method of the shop on one counter.
-	accepts_user_based = "user_based" in inspect.signature(original).parameters
-	if getattr(original, "commera_counts", False) or (
-		accepts_user_based and original.__module__ == "frappe.rate_limiter"
-	):
+	# //// Neoffice — only Frappe 16's own decorator is left alone, and `endpoint` is what tells it. Suite adds `user_based`
+	# to Frappe 15's before Commera loads, and Frappe 15.132 has it by itself: taken for Frappe 16, the first left every
+	# method of the shop on one counter, the second refused `endpoint`, and with it every page of the site.
+	parameters = inspect.signature(original).parameters
+	accepts_user_based = "user_based" in parameters
+	if getattr(original, "commera_counts", False) or "endpoint" in parameters:
 		return
 
 	def rate_limit(

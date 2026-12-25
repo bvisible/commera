@@ -71,6 +71,27 @@ class TestRateLimits(IntegrationTestCase):
 		with self.assertRaises(frappe.RateLimitExceededError):
 			browse()
 
+	# //// Neoffice — Frappe 15.132 gives its own decorator `user_based`, not `endpoint`. Commera took it for Frappe 16,
+	# `referral_links` could no longer be read, and with it no page of the site was drawn.
+	def test_a_frappe_15_that_knows_user_based_still_takes_a_named_counter(self):
+		def frappe_15_132(key=None, limit=5, seconds=60, methods="ALL", ip_based=True, user_based=False):
+			return lambda fn: fn
+
+		frappe_15_132.__module__ = "frappe.rate_limiter"
+		self.addCleanup(setattr, frappe.rate_limiter, "rate_limit", frappe.rate_limiter.rate_limit)
+		frappe.rate_limiter.rate_limit = frappe_15_132
+		frappe15._rate_limit()
+		counter = f"zz-{frappe.generate_hash(length=6)}"
+		tries = [
+			frappe.rate_limiter.rate_limit(limit=2, seconds=60, endpoint=counter)(lambda: "answered")
+			for _method in range(2)
+		]
+
+		self.assertEqual([tries[0](), tries[1]()], ["answered", "answered"])
+
+		with self.assertRaises(frappe.RateLimitExceededError):
+			tries[0]()
+
 	def limited(self, name):
 		def method():
 			return name
