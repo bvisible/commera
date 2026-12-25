@@ -828,6 +828,8 @@ FEE_AFTER_THE_CODES = {
 RUN_BEFORE = {
 	"before_request": {
 		"commera.localization.routing.localize_request": [
+			# Which shop, and in which language: asked of the theme before any gate below needs it
+			"commera.shop.read_the_address",
 			# The webshop's feed renderer answers its own addresses before ours: a recorded one is answered by the feed first
 			"commera.old_addresses.serve_the_old_feeds",
 			# The website's own search lists the categories of a shop closed to visitors (storefront_access.py)

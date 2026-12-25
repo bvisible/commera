@@ -7,7 +7,8 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import set_request
 
-from commera import storefront_cache
+from commera import hooks as commera_hooks
+from commera import shop, storefront_cache
 from commera.checkout.payments import open_checkout, resolve_checkout_payment
 from commera.commera_b2b import offline
 from commera.localization import routing
@@ -18,6 +19,7 @@ from commera.tests import test_payment_hooks as hooks
 from commera.tests.guest_gate_support import CUSTOMER, STAFF, VISITOR, set_gate
 from commera.tests.shop_support import TRADE_SHOP, leave_shop, use_shop
 from commera.tests.test_guest_gates import PageCase, call_api
+from commera.tests.test_localization import use_storefront_languages
 
 ADD_LINES = "commera.api.storefront.cart.add_lines"
 GET_PRODUCTS = "commera.api.storefront.products.get_products"
@@ -75,7 +77,116 @@ class TestAShopForBusinesses(PageCase):
 		self.assertEqual(create_shopper_user(NEW_SHOPPER, "ZZ Newcomer"), NEW_SHOPPER)
 
 
+class TestAnAppInstalledBeforeTheTheme(PageCase):
+	"""An app's hooks run in the order the apps were installed. Where the theme came after Commera, ours met a request
+	whose shop nobody had read yet: the page kept for a visitor of the first shop, with its prices, answered in the others."""
+
+	MAIN, TRADE = "zz-main.example.com", "zz-trade.example.com"
+
+	def setUp(self):
+		super().setUp()
+		shops = {
+			self.MAIN: frappe._dict(name="ZZ Main", is_default=1, primary_domain=self.MAIN),
+			self.TRADE: frappe._dict(name=TRADE_SHOP, primary_domain=self.TRADE),
+		}
+
+		def read_the_shop():
+			frappe.local.website_profile_doc = shops[frappe.local.request.host]
+
+		self.addCleanup(self.forget_the_request)
+		conf = frappe.local.conf
+		self.addCleanup(setattr, frappe.local, "conf", conf)
+		self.conf = frappe._dict(conf, host_name=f"https://{self.MAIN}")
+		flags = frappe.flags.get("enable_storefront_cache_in_test")
+		self.addCleanup(setattr, frappe.flags, "enable_storefront_cache_in_test", flags)
+		frappe.flags.enable_storefront_cache_in_test = True
+		self.addCleanup(frappe.session.data.__setitem__, "csrf_token", frappe.session.data.get("csrf_token"))
+		for target, name, options in (
+			(shop, "get_address_reader", {"return_value": read_the_shop}),
+			# The fixtures are not committed, and uncommitted writes keep the cache off by themselves.
+			(storefront_cache, "is_domain_dirty", {"return_value": False}),
+		):
+			guard = patch.object(target, name, **options)
+			guard.start()
+			self.addCleanup(guard.stop)
+
+	def visit(self, host: str) -> str | None:
+		"""What our hooks alone answer to a visitor: the page kept for this address, or None when it is to be made."""
+		leave_shop(self)
+		self.forget_the_request()
+		frappe.set_user(VISITOR)
+		frappe.session.data["csrf_token"] = None
+		frappe.local.conf = frappe._dict(self.conf)
+		set_request(method="GET", path="/products", base_url=f"https://{host}")
+		try:
+			for hook in commera_hooks.before_request:
+				frappe.get_attr(hook)()
+		except storefront_cache.CachedStorefrontResponse as kept:
+			return kept.get_response().get_data(as_text=True)
+		return None
+
+	def test_a_shop_never_answers_with_the_page_of_another(self):
+		self.assertIsNone(self.visit(self.MAIN))
+		storefront_cache.store_cached_ssr_response("products", "<p>100.00</p>")
+		self.assertEqual(self.visit(self.MAIN), "<p>100.00</p>")
+		self.assertIsNone(self.visit(self.TRADE))
+		storefront_cache.store_cached_ssr_response("products", "<p>61.35</p>")
+		self.assertEqual(self.visit(self.TRADE), "<p>61.35</p>")
+		self.assertEqual(self.visit(self.MAIN), "<p>100.00</p>")
+
+	def test_the_links_of_a_shop_carry_its_domain(self):
+		self.visit(self.TRADE)
+		self.assertEqual(frappe.utils.get_url("/products"), f"https://{self.TRADE}/products")
+
+	def test_a_shop_for_businesses_closes_the_session_it_refuses(self):
+		reserved = frappe._dict(name=TRADE_SHOP, primary_domain=self.TRADE, b2b_only=1)
+
+		def read_the_shop():
+			frappe.local.website_profile_doc = reserved
+
+		leave_shop(self)
+		frappe.set_user(CUSTOMER)
+		set_request(method="GET", path="/products", base_url=f"https://{self.TRADE}")
+		with (
+			patch.object(shop, "get_address_reader", return_value=read_the_shop),
+			patch.object(shop, "admits", side_effect=RuntimeError("asked")),
+			self.assertRaisesRegex(RuntimeError, "asked"),
+		):
+			for hook in commera_hooks.before_request:
+				frappe.get_attr(hook)()
+
+
+class TestTheThemeReadsTheAddress(PageCase):
+	def test_the_reader_is_there_on_a_site_that_has_the_theme(self):
+		"""Its import is guarded, for an ERP without the theme: a new name over there would bring the other shop's pages
+		back without a word."""
+		has_theme = "neoffice_theme" in frappe.get_installed_apps()
+		self.assertEqual(callable(shop.get_address_reader()), has_theme)
+
+	def test_without_the_theme_nobody_reads_it_and_the_page_is_served(self):
+		with patch.object(frappe, "get_installed_apps", return_value=["frappe", "erpnext", "commera"]):
+			self.assertIsNone(shop.get_address_reader())
+			shop.read_the_address()
+
+
 class TestEachShopItsOwnPages(PageCase):
+	def test_a_shop_speaks_the_language_of_its_site_unless_the_address_names_one(self):
+		use_storefront_languages(self, "en", published=("en", "fr", "de"))
+		self.addCleanup(self.forget_the_request)
+		for own, path, spoken in (
+			(None, "/products", "en"),
+			("fr", "/products", "fr"),
+			("fr", "/de/products", "de"),
+			("fr", "/", "fr"),
+		):
+			with self.subTest(own=own, path=path):
+				self.forget_the_request()
+				use_shop(self, language=own)
+				frappe.set_user(VISITOR)
+				set_request(method="GET", path=path)
+				routing.localize_request()
+				self.assertEqual(frappe.local.lang, spoken)
+
 	def test_a_shop_with_a_home_page_of_its_own_keeps_it(self):
 		self.addCleanup(setattr, frappe.local.flags, "home_page", frappe.local.flags.home_page)
 		for home, expected in (("zz-trade-home", "zz-trade-home"), (None, "index")):
