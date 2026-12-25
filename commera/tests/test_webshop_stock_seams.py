@@ -12,6 +12,8 @@ from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_available_stocks
 from commera.webshop_catalog import shop_sheet
 
+BATCHES_ON = "enable_serial_and_batch_no_for_item"
+
 
 class StockSeamCase(IsolatedOnboarding):
 	@classmethod
@@ -150,6 +152,9 @@ class TestExpiredBatches(StockSeamCase):
 		frappe.db.set_value(
 			"Item", self.item, {"has_batch_no": 1, "has_expiry_date": 1, "create_new_batch": 0}
 		)
+		# ERPNext 16 asks for the switch of the site first.
+		if frappe.get_meta("Stock Settings").has_field(BATCHES_ON):
+			frappe.db.set_single_value("Stock Settings", BATCHES_ON, 1)
 		self.fresh = self.make_batch("FRESH", add_days(today(), 30))
 		self.expired = self.make_batch("OLD", add_days(today(), -2))
 
@@ -159,6 +164,7 @@ class TestExpiredBatches(StockSeamCase):
 				"doctype": "Batch",
 				"item": self.item,
 				"batch_id": f"ZZ-{label}-{self.suffix}",
+				"manufacturing_date": add_days(today(), -60),
 				"expiry_date": expiry,
 			}
 		)

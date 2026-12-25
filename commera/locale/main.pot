@@ -49578,3 +49578,8 @@ msgstr ""
 #, python-brace-format
 msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
 msgstr ""
+
+#: commera/webshop_catalog/card_marks.py
+#, python-brace-format
+msgid "up to −{0}%"
+msgstr ""

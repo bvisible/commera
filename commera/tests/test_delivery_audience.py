@@ -43,9 +43,15 @@ def make_group(name: str, parent: str | None = None) -> str:
 	# A site set up in another language names its root otherwise.
 	parent = parent or get_root_of("Customer Group")
 	if not frappe.db.exists("Customer Group", name):
+		opened = not frappe.db.get_value("Customer Group", parent, "is_group")
+		if opened:
+			frappe.db.set_value("Customer Group", parent, "is_group", 1)
 		frappe.get_doc(
 			{"doctype": "Customer Group", "customer_group_name": name, "parent_customer_group": parent}
 		).insert(ignore_permissions=True)
+		if opened:
+			# Frappe 16 takes no group under one that is not opened, ERPNext no customer in one that is.
+			frappe.db.set_value("Customer Group", parent, "is_group", 0)
 	return name
 
 

@@ -370,6 +370,17 @@ test('a heart is set on every card of the product, and taken back', async () => 
 	);
 });
 
+test('a search says « from » before the price of a product whose sizes do not cost the same', () => {
+	const { context } = open_shop();
+	context.commera.format = { money: (price, currency) => `${currency} ${price}` };
+	const search = context.typeahead();
+	const product = { price: 16, currency: 'CHF' };
+
+	assert.equal(search.money(product), 'CHF 16');
+	assert.equal(search.money({ ...product, price_from: 'dès {0}' }), 'dès CHF 16');
+	assert.equal(search.money({ ...product, price: null }), '');
+});
+
 test('the view is kept on the device', () => {
 	const shop = open_shop();
 	const choice = shop.make('view_choice', 'grid');

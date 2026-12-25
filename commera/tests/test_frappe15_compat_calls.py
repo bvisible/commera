@@ -2,9 +2,13 @@
 """Calls that Commera's code makes with Frappe 16 arguments or methods: Frappe 15, which the fleet runs, must answer
 them as Frappe 16 does (see commera/frappe15.py)."""
 
+import unittest
+
 import frappe
 from frappe.desk.doctype.todo.todo import ToDo
 from frappe.tests import IntegrationTestCase
+
+FRAPPE_15 = int(frappe.__version__.split(".")[0]) < 16
 
 
 class TestHasPermissionPrintLogs(IntegrationTestCase):
@@ -117,6 +121,7 @@ class ToDoOnFrappe15(Mixin, ToDo):
 	"""What an app declares for Frappe 15, beside the hook of Frappe 16 that names `Mixin`."""
 
 
+@unittest.skipUnless(FRAPPE_15, "Frappe 16 mixes the classes in by itself")
 class TestAClassMixedInTwice(IntegrationTestCase):
 	"""The CRM extends Data Import by `extend_doctype_class` for Frappe 16 and by `override_doctype_class` for Frappe 15. Commera
 	brings the first hook to Frappe 15: both played, and no Data Import could be read or saved (maintenance#4297)."""

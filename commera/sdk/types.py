@@ -452,6 +452,7 @@ class Rating(TypedDict):
 class ProductPromotion(TypedDict):
 	# //// Neoffice — the fewest pieces that give a discount through an ERPNext Pricing Rule: 0 for one piece.
 	min_qty: int
+	text: str
 
 
 class StockLine(TypedDict):
@@ -484,8 +485,7 @@ class ProductCard(TypedDict):
 	item_code: NotRequired[str | None]
 	# //// Neoffice — set only when the product is on request: the merchant flagged it and it has no price.
 	price_on_request: NotRequired[bool]
-	# //// Neoffice — set only for a visitor of a shop that hides its prices (price is None), or in a shop that
-	# //// takes quote requests (guest_gates.py).
+	# //// Neoffice — for a visitor of a shop that hides its prices (price is None) or takes quotes (guest_gates.py).
 	prices_hidden: NotRequired[bool]
 	quote_mode: NotRequired[bool]
 	sign_in_to_order: NotRequired[bool]
@@ -493,8 +493,9 @@ class ProductCard(TypedDict):
 	image_position: NotRequired[str]
 	# //// Neoffice — set only when a Pricing Rule discounts the product (webshop_catalog/promotion.py).
 	promotion: NotRequired[ProductPromotion]
-	# //// Neoffice — what follows says the state of the product and what one click on its card does, each part only
-	# //// when it holds something (webshop_catalog/card_marks.py). `size_count`: how many sizes the page sells.
+	# //// Neoffice — what follows is set only when it holds something (webshop_catalog/card_marks.py).
+	price_from: NotRequired[str]  # "from {0}": its sizes do not cost the same, and `price` is the lowest
+	top_saving: NotRequired[str]  # "up to -80%": its sizes do not save the same
 	size_count: NotRequired[int]
 	# //// Neoffice — add its one size, choose a size, ask for the e-mail of its return, or ask for its price.
 	action: NotRequired[Literal["add", "choose", "notify", "ask"]]
@@ -505,7 +506,6 @@ class ProductCard(TypedDict):
 	condition: NotRequired[str]
 	has_video: NotRequired[bool]
 	reference: NotRequired[str]
-	# //// Neoffice — a line of plain text for the list view.
 	summary: NotRequired[str]
 
 

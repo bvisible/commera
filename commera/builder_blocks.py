@@ -198,6 +198,10 @@ def get_card(card: dict) -> dict:
 	"""One SDK card as the include prints it: the market's price, the price it was, both formatted."""
 	price, compare_at = card["price"], card["compare_at_price"]
 	on_sale = price is not None and compare_at is not None and compare_at > price
+	saving = (
+		f"- {round((1 - price / compare_at) * 100)}%" if on_sale else card.get("promotion", {}).get("text")
+	)
+	price_from = card.get("price_from", "{0}")
 	title = card["title"] or _("Untitled product")
 	return {
 		"title": title,
@@ -206,13 +210,12 @@ def get_card(card: dict) -> dict:
 		"url": product_url(card["handle"]) if card["handle"] else "#",
 		"image": image_url(card["image"], CARD_IMAGE_WIDTH),
 		"image_position": card.get("image_position"),
-		"price_html": money_html(price, card["currency"]) if price is not None else None,
+		"price_html": price_from.format(money_html(price, card["currency"])) if price is not None else None,
 		"compare_at_html": money_html(compare_at, card["currency"]) if on_sale else None,
-		"discount": round((1 - price / compare_at) * 100) if on_sale else 0,
+		"saving": card.get("top_saving") or saving,
 		"unit": card["unit"],
 		"price_on_request": bool(card.get("price_on_request")),
 		"prices_hidden": bool(card.get("prices_hidden")),  # //// Neoffice — see guest_gates.py
-		"promotion": card.get("promotion"),
 		"available": card["available"],
 	}
 

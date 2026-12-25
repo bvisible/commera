@@ -13,6 +13,7 @@ from frappe.utils.caching import request_cache
 from commera import guest_gates
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import theme_content
+from commera.localization.market_prices import MarketPrices
 from commera.product_options import DEFAULT_OPTION_ATTRIBUTE, SIZE_ATTRIBUTE, VARIANT_OPTION_VALUE
 from commera.sdk import format as formats
 from commera.shop_contact import get_contact
@@ -49,6 +50,7 @@ class Facts:
 	with_other_options: set[str]
 	with_film: set[str]
 	summaries: dict[str, str]
+	prices: dict[str, tuple[float, int]]
 
 
 def add_card_marks(product_cards: list[dict], cards: list[dict], stock: dict, sellable: set[str]) -> None:
@@ -68,6 +70,7 @@ def add_card_marks(product_cards: list[dict], cards: list[dict], stock: dict, se
 			"has_video": style in facts.with_film,
 			"reference": get_reference(style, sizes, facts),
 			"summary": facts.summaries.get(style),
+			**(get_price_words(sizes, facts) if product_card["price"] is not None else {}),
 		}
 		product_card["size_count"] = len(sizes)
 		product_card.update({name: value for name, value in marks.items() if value})
@@ -98,6 +101,7 @@ def read_facts(cards: list[dict], stock: dict, sellable: set[str]) -> Facts:
 		with_other_options=read_pages_with_other_options([card["name"] for card in cards]),
 		with_film=read_pages_with_film(styles),
 		summaries=read_summaries(styles),
+		prices=read_prices(cards),
 	)
 
 
@@ -108,6 +112,36 @@ def read_sizes(item_codes: list[str]) -> dict[str, frappe._dict]:
 	said = shop_sheet.read_sizes(item_codes, shop_sheet.CONDITION_FIELDS)
 	rows = frappe.get_all("Item", filters={"name": ("in", item_codes)}, fields=["name", "lead_time_days"])
 	return {row.name: frappe._dict(said.get(row.name, {}), **row) for row in rows}
+
+
+# Sizes that do not cost the same
+
+
+def read_prices(cards: list[dict]) -> dict[str, tuple[float, int]]:
+	"""{size: (its price, the percent taken off its own old price)}, for the products of several sizes"""
+	codes = [size["item_code"] for card in cards if len(card["sizes"]) > 1 for size in card["sizes"]]
+	if not codes or guest_gates.hides_prices():
+		return {}
+	market = MarketPrices.current()
+	sale, compare_at = market.get_shown_rates(codes)
+	prices = {}
+	for code in codes:
+		price = market.price(sale.get(code), compare_at.get(code))
+		if price is not None:
+			before = market.compare_at(price, compare_at.get(code))
+			prices[code] = price, round((1 - price / before) * 100) if before else 0
+	return prices
+
+
+def get_price_words(sizes: list[str], facts: Facts) -> dict[str, str]:
+	"""A card shows the price of its cheapest size: the words around it when the others cost more, or save something else."""
+	priced = [facts.prices[code] for code in sizes if code in facts.prices]
+	words = {}
+	if len({price for price, _percent in priced}) > 1:
+		words["price_from"] = _("from {0}", context="A price")
+	if len(percents := {percent for _price, percent in priced}) > 1:
+		words["top_saving"] = _("up to \u2212{0}%").format(max(percents))
+	return words
 
 
 # What one click does

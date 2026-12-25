@@ -314,6 +314,8 @@ class TestShownPrices(ShownPriceCase):
 		self.assertEqual((share.leave(19.95), share._replace(by_steps=True).leave(19.95)), (17.96, 17.95))
 		self.assertEqual((both.leave(1.55), both._replace(by_steps=True).leave(1.55)), (1.46, 1.47))
 		self.make_rule([self.second_size], discount_percentage=10)
+		# The bounds are rounded by SQL: half a cent goes up, as in a shop that rounds the commercial way.
+		self.enterContext(self.change_settings("System Settings", rounding_method="Commercial Rounding"))
 		for rate in (19.95, 0.55, 0.45, 1.15):
 			with self.subTest(rate):
 				self.set_list_price(self.second_size, rate)

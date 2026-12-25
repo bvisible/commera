@@ -462,6 +462,15 @@ function load_payment_script(src) {
 	return payment_scripts.get(src);
 }
 
+// A product whose sizes do not cost the same says « from » before its lowest price, as its card does.
+globalThis.typeahead = extend_component(typeahead, (state) => {
+	const { money } = state;
+	return {
+		money: (product) =>
+			(product.price_from ?? '{0}').replace('{0}', () => money(product)),
+	};
+});
+
 globalThis.listing_filters = extend_component(listing_filters, () => ({
 	// The side column's boxes sit outside this form (form="listing-filters"), so its events
 	// are listened to here; a box shown twice (pills and column) is told to its twin.

@@ -3,7 +3,7 @@
 
 import sys
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import frappe
@@ -359,9 +359,14 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		self.assertEqual(self.ask_the_provider(order, "Failed"), [True, False])
 		self.assertIsNone(ledger.refusal(ledger.read_card(name)))
 		self.assertEqual(frappe.db.get_value("Coupon Code", name, "valid_upto"), end)
-		with patch("frappe.enqueue") as enqueue, patch.object(frappe.db, "after_rollback", Mock()) as undone:
+		with (
+			patch("frappe.enqueue") as enqueue,
+			patch.object(frappe.db, "after_rollback", MagicMock()) as undone,
+		):
 			self.assertEqual(self.ask_the_provider(order, frappe.ValidationError("no")), [True])
-			undone.add.call_args.args[0]()
+			# Frappe adds its own there: the cached copy of a card goes with the transaction.
+			for added in undone.add.call_args_list:
+				added.args[0]()
 		asked = enqueue.call_args.kwargs
 		self.assertFalse(asked.pop("enqueue_after_commit"))
 		job = frappe.get_attr(enqueue.call_args.args[0])

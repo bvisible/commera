@@ -32,7 +32,7 @@
 {#- //// Neoffice — one mark on a picture: what the product is, then what it saves. The line of the state says the rest, or this mark does where the shop left that line out. #}
 {% set for_nobody = product.price is none and not product.prices_hidden %}
 {% set state_mark = (_("Unavailable") if for_nobody else _("Sold out")) if sold_out and (for_nobody or not state) else "" %}
-{% set saving_mark = "−" ~ discount ~ "%" if discount else ((_("On sale from {0} pieces").format(product.promotion.min_qty) if product.promotion.min_qty else _("On sale")) if product.promotion else "") %}
+{% set saving_mark = product.top_saving or ("−" ~ discount ~ "%" if discount else (product.promotion.text if product.promotion else "")) %}
 <div x-data="product_card" data-product="{{ product.id | e }}" data-handle="{{ product.handle | e }}" data-item="{{ (product.item_code or "") | e }}"{% if product.price is not none %} data-price="{{ product.price }}" data-currency="{{ product.currency }}"{% endif %}{{ " data-saved" if product.id in reader.saved }}{{ " data-awaited" if product.item_code in reader.awaited and not several }}{{ " data-sold-out" if sold_out }} class="product-card group">
 	<div class="card-photo">
 		{# //// Neoffice — the gift card is drawn on its own tile, while it has no photo (commera_loyalty/card_page.py). #}
@@ -51,7 +51,7 @@
 		{% if state_mark or product.condition %}
 		<span class="card-badge">{{ state_mark or product.condition | e }}</span>
 		{% elif saving_mark %}
-		<span{{ ' dir="ltr"' if discount }} class="card-badge card-saving tabular">{{ saving_mark }}</span>
+		<span{{ ' dir="ltr"' if discount and not product.top_saving }} class="card-badge card-saving tabular">{{ saving_mark | e }}</span>{# //// Neoffice — words are read as the page is #}
 		{% endif %}
 		{% if product.has_video and theme.show_card_video %}<span class="card-film" role="img" aria-label="{{ _('With a video') }}">{{ icon("film", "size-[13px]") }}</span>{% endif %}
 	</div>
@@ -65,7 +65,7 @@
 		{% if quantity and product.summary %}<p dir="auto" class="card-summary page-aligned">{{ product.summary | e }}</p>{% endif %}
 		{% if quantity and product.reference %}<p dir="auto" class="card-reference page-aligned">{{ _("Ref. {0}").format(product.reference) | e }}</p>{% endif %}
 	</div>
-	<p class="card-price">{{ price(product) }}</p>
+	<p class="card-price">{{ (product.price_from or "{0}").format(price(product)) }}</p>{# //// Neoffice — "from" the cheapest size #}
 	{# //// Neoffice — the points this purchase earns, where the theme shows them (commera_loyalty/buyer.py). #}
 	{% set points_line = get_points_line(product.price, product.item_code, theme) if not product.price_on_request %}
 	{% if points_line %}<p class="card-points page-aligned">{{ points_line | e }}</p>{% endif %}
