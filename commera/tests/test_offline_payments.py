@@ -298,6 +298,32 @@ class TestOfflineOrders(OfflineCase):
 		)
 		self.assertIsNone(payment_request_of(order.name))
 
+	def test_the_terms_of_the_customer_hold_where_the_method_has_none(self):
+		"""ERPNext filled the schedule of a transfer order again from its cart, due the same day: the 2 % the customer had
+		for ten days were lost, with « Automatically Fetch Payment Terms from Order/Quotation » on."""
+		frappe.db.set_value("Customer", self.customer, "payment_terms", make_payment_terms())
+		frappe.db.set_value(
+			"Payment Terms Template Detail",
+			{"parent": PAYMENT_TERMS},
+			{"discount_type": "Percentage", "discount": 2, "discount_validity": 10},
+		)
+		frappe.clear_document_cache("Payment Terms Template", PAYMENT_TERMS)
+		field = "automatically_fetch_payment_terms"
+		self.addCleanup(
+			frappe.db.set_single_value,
+			"Accounts Settings",
+			field,
+			frappe.db.get_single_value("Accounts Settings", field),
+		)
+		frappe.db.set_single_value("Accounts Settings", field, 1)
+
+		_result, order = self.check_out(TRANSFER)
+
+		self.assertEqual(order.payment_terms_template, PAYMENT_TERMS)
+		(term,) = order.payment_schedule
+		days = [add_days(order.transaction_date, days) for days in (30, 10)]
+		self.assertEqual([term.due_date, term.discount_date], [getdate(day) for day in days])
+
 	# On account the invoice is born with the order, and the money comes later.
 	def test_an_account_order_is_invoiced_when_it_is_placed_on_its_terms(self):
 		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())

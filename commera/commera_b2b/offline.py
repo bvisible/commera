@@ -199,15 +199,19 @@ def place_offline_order(quotation_name: str, method: str, *, partner_order: dict
 
 
 def set_order_payment_terms(sales_order, method: str, quotation=None):
-	"""ERPNext drops the template when it maps the cart: an account order takes its method's, or the one of the
-	installment plan the buyer chose."""
+	"""ERPNext drops the template when it maps the cart: the order takes its method's, else its customer's. An account
+	order takes the one of the installment plan the buyer chose."""
 	from commera.commera_b2b.method_rules import PLAN_FIELD, find_plan
 
 	settings = is_offline(method) and get_method_settings(method)
 	if not settings:
 		return
 	template = settings.get("payment_terms_template")
-	if not template and method == ACCOUNT and not (quotation and quotation.get("commera_is_b2b_quote")):
+	if (
+		not template
+		and method in (ACCOUNT, TRANSFER)
+		and not (quotation and quotation.get("commera_is_b2b_quote"))
+	):
 		# //// Neoffice — a cart falls due as the customer's terms say today, not the day it was opened; a quote keeps
 		# those agreed on it.
 		from erpnext.accounts.party import get_payment_terms_template
