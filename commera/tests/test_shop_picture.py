@@ -23,6 +23,7 @@ from commera.www import theme_editor_preview
 THEME = "Commera Standard"
 MERCHANT = "zz-takes-the-picture@example.com"
 SCRIPT = "credentials: 'omit'"
+NO_CART = "document.documentElement.dataset.cart = 'closed'"
 
 
 class TestShopPicture(IntegrationTestCase):
@@ -63,6 +64,14 @@ class TestShopPicture(IntegrationTestCase):
 		self.assertIn(SCRIPT, picture)
 		self.assertLess(picture.index(SCRIPT), picture.index("<body"))
 
+	def test_the_page_of_a_picture_asks_for_no_cart(self):
+		"""A visitor has none yet, and the API of a shop not open yet refuses to say so."""
+		picture = self.open_page()
+
+		self.assertIn(NO_CART, picture)
+		self.assertLess(picture.index(NO_CART), picture.index("<body"))
+		self.assertNotIn(".header-icon--cart{display:none}", picture)
+
 	def test_the_draft_of_the_editor_stays_the_merchants(self):
 		layout = frappe.as_json(get_editor(THEME)["draft_layout"])
 
@@ -70,6 +79,7 @@ class TestShopPicture(IntegrationTestCase):
 
 		self.assertNotIn(" data-visitor>", draft)
 		self.assertNotIn(SCRIPT, draft)
+		self.assertNotIn(NO_CART, draft)
 
 	def test_the_merchant_is_signed_in_again_once_the_page_is_drawn(self):
 		frappe.session.data.csrf_token = "zz-token"
