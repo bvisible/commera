@@ -1,0 +1,1 @@
+import{Ct as e,Wt as t,Y as n}from"./vue.runtime.esm-bundler-DfE959Yv.js";e();var r=[`innerHTML`],i={__name:`GiftCardDrawing`,props:{drawing:{type:String,default:``}},setup(e){return(i,a)=>(t(),n(`div`,{class:`neo-giftcard`,innerHTML:e.drawing},null,8,r))}};export{i as t};

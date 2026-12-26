@@ -1,0 +1,1 @@
+import{z as e}from"./useReactiveSlots-C2kRARRW.js";import{Ct as t,G as n,Rn as r,Xn as i}from"./vue.runtime.esm-bundler-DfE959Yv.js";t(),r();function a(t){let r=e({nonce:i()});return n(()=>t?.value||r.nonce?.value)}export{a as t};

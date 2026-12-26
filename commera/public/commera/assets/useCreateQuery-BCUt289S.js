@@ -1,0 +1,1 @@
+import{Ct as e,yn as t}from"./vue.runtime.esm-bundler-DfE959Yv.js";import{a as n,o as r}from"./vue-router-CYV3SF6T.js";e();function i(e){return{path:e,query:{new:`1`}}}function a(e){let i=n(),a=r();t(()=>i.query.new,async t=>{if(!t)return;let{new:n,...r}=i.query;await a.replace({query:r}),e()},{immediate:!0})}export{a as n,i as t};

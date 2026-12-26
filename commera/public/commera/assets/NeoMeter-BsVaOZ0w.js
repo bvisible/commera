@@ -1,0 +1,1 @@
+import{Ct as e,K as t,Wt as n,Y as r}from"./vue.runtime.esm-bundler-DfE959Yv.js";e();var i={class:`neo-meter`,"aria-hidden":`true`},a=[`width`],o={__name:`NeoMeter`,props:{share:{type:Number,required:!0}},setup(e){return(o,s)=>(n(),r(`svg`,i,[t(`rect`,{class:`neo-meter__fill`,height:`100%`,rx:`4`,width:`${e.share}%`},null,8,a)]))}};export{o as t};
