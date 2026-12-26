@@ -256,13 +256,11 @@ def take_order_terms(invoice, method=None):
 		return
 	orders = frappe.get_all(
 		"Sales Order",
-		filters={
-			"name": ("in", names),
-			"order_type": STORE_ORDER_TYPE,
-			"payment_terms_template": ("is", "set"),
-		},
-		fields=["payment_terms_template as template", "custom_ecommerce_payment_mode as mode"],
+		filters={"name": ("in", names), "order_type": STORE_ORDER_TYPE},
+		fields=["name", "payment_terms_template as template", "custom_ecommerce_payment_mode as mode"],
 	)
+	move_passed_days(invoice, [order.name for order in orders if not order.template])
+	orders = [order for order in orders if order.template]
 	given, kept = get_templates_with_discount([order.template for order in orders]), set()
 	# An invoice of several orders gives a discount when all of them do.
 	alike = len(orders) == len(names) and len({order.template for order in orders}) == 1
@@ -280,6 +278,23 @@ def take_order_terms(invoice, method=None):
 		invoice.payment_terms_template = templates.pop()
 		invoice.set("payment_schedule", [])
 		invoice.due_date = None
+
+
+def move_passed_days(invoice, orders: list[str]):
+	"""With "Automatically Fetch Payment Terms from Order/Quotation" on, ERPNext copies the due days of an order without
+	terms, often the day it was placed: once the last one had passed, it refused the invoice, and the money with it. Only
+	that one moves. A day an accountant typed stays as it is."""
+	today = getdate(invoice.posting_date)
+	last = max((row for row in invoice.payment_schedule if row.due_date), key=get_due_day, default=None)
+	if not (orders and last and get_due_day(last) < today):
+		return
+	filters = {"parenttype": "Sales Order", "parent": ["in", orders], "due_date": last.due_date}
+	if frappe.db.exists("Payment Schedule", filters):
+		last.due_date = today
+
+
+def get_due_day(row):
+	return getdate(row.due_date)
 
 
 def has_typed_terms(invoice, usual: str | None, orders: list[str]) -> bool:
