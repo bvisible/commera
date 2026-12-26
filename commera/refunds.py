@@ -14,7 +14,7 @@ from erpnext.accounts.party import get_party_account
 from filelock import FileLock, Timeout
 from frappe import _
 from frappe.query_builder.functions import Sum  # //// Neoffice
-from frappe.utils import cint, flt, fmt_money, get_site_path, nowdate, sha256_hash
+from frappe.utils import cint, cstr, flt, fmt_money, get_site_path, nowdate, sha256_hash
 
 from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_FIELD
 from commera.commera_loyalty import ledger  # //// Neoffice
@@ -479,6 +479,7 @@ def refund_for_entry(entry):
 	if asked:
 		if asked.payment_entry != entry.name:
 			keep_the_refunded_amount(entry, asked.payment_entry)
+			name_its_order(entry)
 			frappe.db.set_value("Gateway Refund", asked.name, "payment_entry", entry.name)
 		return
 	if not entry.reference_no:
@@ -523,6 +524,18 @@ def refund_for_entry(entry):
 		if refund.status != "Processed":
 			frappe.throw(not_confirmed_yet())
 		refund.db_set("payment_entry", entry.name)
+	name_its_order(entry)
+
+
+def name_its_order(entry):
+	"""Without it the engine shares it between every order the payment it gives back had paid. An amendment copies the
+	remark of the one it replaces, which may have been for another order."""
+	from commera.orders.payments import REFUND_ORDER_REMARK_PREFIX
+
+	orders = get_paid_orders(entry)
+	copied = cstr(entry.remarks).startswith(REFUND_ORDER_REMARK_PREFIX)
+	if len(orders) == 1 and (copied or not entry.custom_remarks):
+		entry.custom_remarks, entry.remarks = 1, f"{REFUND_ORDER_REMARK_PREFIX}{orders.pop()}"
 
 
 def get_unbooked_refunds(payment_request: str, for_update: bool = False) -> list:
