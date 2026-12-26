@@ -58,6 +58,8 @@ class OfferCase(IntegrationTestCase):
 	act_as_shopper_of = orders.TestOrderRefunds.act_as_shopper_of
 
 	def setUp(self):
+		# A refund commits: its delivery rules would stay on the site, offered to every cart of the tests after this one.
+		self.enterContext(testing.without_commits())
 		self.ensure_mode_of_payment()
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.merchant = make_staff_user(COMMERA_ADMIN)
