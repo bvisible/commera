@@ -9,7 +9,7 @@ import frappe
 from erpnext.accounts.doctype.payment_entry import payment_entry as erpnext_payments
 from frappe import _
 from frappe.query_builder.functions import Coalesce, Sum
-from frappe.utils import cstr, flt, getdate
+from frappe.utils import cstr, flt, formatdate, getdate
 
 # ERPNext takes the discount off a receipt dated up to its last day, whatever arrived: on this day none runs any more.
 AFTER_ANY_DISCOUNT = "9999-12-31"
@@ -67,6 +67,36 @@ def read_offer(order, due: float) -> dict | None:
 		"until": min(getdate(day) for day in [*own_days, *(term.discount_date for term in terms)]),
 		"refused": get_refusal(order.company),
 	}
+
+
+def tell_buyer(order, money=None, day=None) -> dict | None:
+	"""The discount that runs, for a buyer who pays from their bank; `money` and `day` write its amount and its last day,
+	as the pages do unless given. None when the merchant could not book it: what the buyer sends would not settle the order."""
+	from commera.commera_b2b.offline import ACCOUNT, TRANSFER, count_still_owed
+	from commera.localization.formatter import Formatter
+
+	by_bank = order.get("custom_ecommerce_payment_mode") in (ACCOUNT, TRANSFER)
+	is_open = by_bank and order.docstatus == 1 and order.status != "Closed"
+	offer = read_offer(order, count_still_owed(order)) if is_open else None
+	if not offer or offer["refused"]:
+		return None
+	pages = Formatter.current()
+	label = _("With the discount", context="Early payment")
+	if rate := offer["percent"]:
+		label = _("With the discount of {0}%", context="Early payment").format(f"{rate:g}")
+	amount = (money or pages.money_text)(offer["amount"], order.currency)
+	last_day = day(offer["until"]) if day else pages.date(offer["until"], "long")
+	until = _("until {0}", context="Early payment").format(last_day)
+	# An invoice can be paid online too, where a card pays all of it.
+	return {"label": label, "amount": amount, "until": f"{_('By bank transfer')}, {until}"}
+
+
+def list_early_payment(order) -> list[dict]:
+	"""The same for the facts of the order's e-mail and of its print (commera/notifications.py), as these write them."""
+	from commera.localization.formatter import email_money
+
+	early = tell_buyer(order, email_money, formatdate)
+	return [{"label": early["label"], "title": early["amount"], "detail": early["until"]}] if early else []
 
 
 def is_awaited_transfer(order) -> bool:

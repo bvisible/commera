@@ -23,6 +23,7 @@ from commera.localization.formatter import Formatter
 from commera.neo_order_access import get_customer_order_condition
 from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS
 from commera.order_documents import get_order_documents
+from commera.orders.early_discount import tell_buyer
 from commera.orders.neo_lifecycle import owes_no_delivery
 from commera.orders.neo_payments import read_credited_off
 from commera.orders.packages import is_number_early
@@ -262,6 +263,7 @@ class OrderPage:
 	def complete(self, view: dict, shipment_statuses: dict) -> dict:
 		order, so_doc, payment = self.order, self.so_doc, view["payment_summary"]
 		is_mine = view["is_owner"] or order["access"] == CUSTOMER_ACCESS
+		payment["early_discount"] = None if view["is_limited"] else tell_buyer(so_doc)
 		documents = None
 		if is_mine:
 			is_payable_here = is_payable(so_doc, payment["state_key"], payment["paid_amount"])

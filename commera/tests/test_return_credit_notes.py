@@ -10,7 +10,7 @@ from commera import plugin_events  # //// Neoffice
 from commera.api.admin.customers import read_customer_orders  # //// Neoffice
 from commera.api.admin.fulfilment import record_payment  # //// Neoffice
 from commera.api.admin.orders import get_order  # //// Neoffice
-from commera.commera_b2b.offline import is_still_owed  # //// Neoffice
+from commera.commera_b2b.offline import count_still_owed as is_still_owed  # //// Neoffice
 from commera.compat import (  # //// Neoffice — the return
 	make_delivery_note,
 	make_sales_invoice,

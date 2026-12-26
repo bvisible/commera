@@ -12,9 +12,7 @@ from frappe.utils.jinja import get_email_from_template
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.branding import get_configured_brand_assets
-from commera.cart_charges import (  # //// Neoffice — tax_label: the VAT lines' rate alone
-	get_charge_amount,
-)
+from commera.cart_charges import get_charge_amount
 from commera.checkout.recipients import read_name  # //// Neoffice — not « Shop Shipping Address - … »
 from commera.commera_b2b.offline import (  # //// Neoffice
 	TRANSFER,
@@ -29,6 +27,7 @@ from commera.localization.formatter import Formatter
 from commera.localization.market_prices import MarketPrices
 from commera.neo_cart_charges import has_nothing_to_ship, tax_label  # //// Neoffice
 from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
+from commera.orders.early_discount import list_early_payment  # //// Neoffice
 from commera.storefront_access import get_store_name
 from commera.utils import get_item_images
 
@@ -886,6 +885,9 @@ def get_order_facts(sales_order, total: float) -> list[dict]:
 		facts.append({"label": _("Payment"), "title": _(payment_mode), "detail": payment_detail})
 	elif flt(total) <= 0:  # //// Neoffice — an order that asks for nothing says it
 		facts.append({"label": _("Payment"), "title": _("No payment due"), "detail": None})
+	facts += list_early_payment(
+		sales_order
+	)  # //// Neoffice — what settles it for less while its terms say so
 	if place:  # //// Neoffice
 		facts.append({"label": delivery, "title": place["name"], "detail": ", ".join(place["lines"]) or None})
 	elif delivery:

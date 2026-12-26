@@ -385,6 +385,14 @@
 					{% else %}
 					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ v.payment_summary.label | e }}</p>
 					{% endif %}
+					{# //// Neoffice — « 2 % at 10 days »: what settles the order from the buyer's bank, and until when #}
+					{% set early = v.payment_summary.early_discount %}
+					{% if early %}
+					<div class="mt-2 flex justify-between gap-3 text-ink-gray-7" data-early-discount>
+						<div class="min-w-0 [overflow-wrap:anywhere]">{{ early.label | e }}<br><span class="text-ink-gray-6">{{ early.until | e }}</span></div>
+						<bdi class="shrink-0 whitespace-nowrap font-medium text-ink-gray-9">{{ early.amount | e }}</bdi>
+					</div>
+					{% endif %}
 					{% if v.payment_summary.receipt or v.payment_summary.paid_from %}
 					<dl class="mt-2 flex flex-col text-xs text-ink-gray-6">
 						{% if v.payment_summary.receipt %}

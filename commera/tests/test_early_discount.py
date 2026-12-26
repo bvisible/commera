@@ -6,7 +6,7 @@ from unittest.mock import patch
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, flt, getdate
+from frappe.utils import add_days, flt, formatdate, getdate
 
 from commera.api.admin.customer_payments import (
 	build_paid_order_count_term,
@@ -22,12 +22,17 @@ from commera.commera_loyalty import points
 from commera.compat import make_sales_invoice, make_sales_return
 from commera.core import COD_PAYMENT_MODE
 from commera.invoice_payments import describe_invoice
+from commera.localization.formatter import Formatter
+from commera.notifications import get_order_facts
+from commera.order_access import set_order_access_key
 from commera.orders import early_discount
 from commera.orders.fulfilment_actions import fulfil_order_items
 from commera.orders.invoicing import ensure_sales_invoice, get_order_due
 from commera.orders.packages import build_label_order_context, compute_package_cod_amount
 from commera.orders.return_requests import read_money
 from commera.plugin_events import get_refunded_orders
+from commera.shop_themes.orders_view import build_order_detail_view
+from commera.tests.test_account_menu import render_starter_page, use_request
 from commera.tests.test_admin_orders import COMPANY, CURRENCY, acting_as, make_test_sales_order
 from commera.tests.test_loyalty_points import SETTINGS, ensure_program, give_points
 from commera.tests.test_order_access import make_website_user
@@ -757,3 +762,135 @@ class TestDiscountOnOtherPapers(DiscountCase):
 			parcel = fulfil_order_items(self.order.name)["delivery_note"]
 			mark_package_delivered(self.order.name, parcel, collected="no", amount=294)
 		self.assertEqual(get_order_due(self.order), 300)
+
+
+class TestTheBuyerReadsTheDiscount(DiscountCase):
+	"""« 294.00 until the last day », for a buyer who pays from their bank: they read 300.00 alone, everywhere."""
+
+	def setUp(self):
+		super().setUp()
+		self.until = add_days(getdate(), 10)
+		self.shopper = make_website_user()
+		self.pay_by(offline.TRANSFER)
+
+	def pay_by(self, method: str) -> None:
+		self.order.db_set({"owner": self.shopper, "custom_ecommerce_payment_mode": method})
+		if method == offline.TRANSFER:
+			offline.hold_for_payment(self.order)
+
+	def as_the_buyer(self, read, *args):
+		frappe.set_user(self.shopper)
+		try:
+			return read(*args)
+		finally:
+			frappe.set_user("Administrator")
+
+	def read_page(self, key: str | None = None) -> dict | None:
+		view = self.as_the_buyer(build_order_detail_view, self.order.name, key)
+		return view["payment_summary"]["early_discount"]
+
+	def read_papers(self) -> list[dict]:
+		"""What the print of the order and its e-mail say of the discount, beside the payment and the delivery."""
+		self.order.reload()
+		return [fact for fact in get_order_facts(self.order, 300) if "2%" in fact["label"]]
+
+	def read_help(self) -> str:
+		return offline.get_payment_help(self.order.name, self.order.custom_ecommerce_payment_mode)[
+			"payment_instructions"
+		]
+
+	def assert_silent(self) -> None:
+		self.assertFalse(self.read_page())
+		self.assertEqual(self.read_papers(), [])
+		self.assertNotIn("%", self.read_help() or "")
+
+	def test_until_the_last_day(self):
+		told = self.read_page()
+		self.assertEqual(told["label"], "With the discount of 2%")
+		self.assertIn("294.00", told["amount"])
+		self.assertIn(Formatter.current().date(self.until, "long"), told["until"])
+
+		(fact,) = self.read_papers()
+		self.assertIn("294.00", fact["title"])
+		self.assertIn(formatdate(self.until), fact["detail"])
+
+		payment, discount = self.read_help().split("\n")
+		self.assertEqual(payment, offline.get_payment_detail(offline.TRANSFER))
+		for word in told.values():
+			self.assertIn(word, discount)
+
+	def test_the_page_is_drawn_with_it(self):
+		use_request(self, "/account/orders/detail")
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
+
+		def draw() -> str:
+			frappe.local.form_dict = frappe._dict(order_id=self.order.name)
+			return render_starter_page("account/orders/detail")
+
+		html = self.as_the_buyer(draw)
+		self.assertRegex(html, r"(?s)data-early-discount.{0,400}With the discount of 2%.{0,400}294\.00")
+
+	def test_on_the_invoice_of_an_order_on_account(self):
+		"""That invoice can be paid online too, where a card pays all of it: the line says the way that settles for less."""
+		self.order = self.make_order()
+		self.pay_by(offline.ACCOUNT)
+		self.invoice(days_left=3)
+		last = Formatter.current().date(add_days(getdate(), 3), "long")
+		self.assertEqual(self.read_page()["until"], f"By bank transfer, until {last}")
+		(fact,) = self.read_papers()
+		self.assertIn("By bank transfer", fact["detail"])
+
+	def test_an_amount_off_has_no_rate_to_say(self):
+		self.order = self.make_order(discount_type="Amount", discount=4.55)
+		self.pay_by(offline.TRANSFER)
+		self.assertEqual(self.read_page()["label"], "With the discount")
+		self.assertIn("295.45", self.read_page()["amount"])
+
+	def test_what_is_left_after_a_first_part(self):
+		self.record(100)
+		self.assertIn("194.00", self.read_page()["amount"])
+		(fact,) = self.read_papers()
+		self.assertIn("194.00", fact["title"])
+
+	def test_who_opens_the_order_by_its_link(self):
+		"""The link of the e-mail, which says the discount: its page says it too, unless it hides the amounts."""
+		self.shopper, key = "Guest", set_order_access_key(self.order)
+		for is_recent in (True, False):
+			with (
+				self.subTest(is_recent=is_recent),
+				patch("commera.order_access.is_within_link_window", return_value=is_recent),
+			):
+				self.assertEqual(bool(self.read_page(key)), is_recent)
+
+	def test_not_once_the_days_are_over(self):
+		yesterday = add_days(getdate(), -1)
+		frappe.db.set_value("Payment Schedule", {"parent": self.order.name}, "discount_date", yesterday)
+		self.assert_silent()
+
+	def test_not_what_the_merchant_could_not_book(self):
+		"""The merchant's window says why; the buyer would send 294.00 that settle nothing."""
+		frappe.db.set_value("Company", COMPANY, "default_discount_account", None)
+		frappe.clear_document_cache("Company", COMPANY)
+		self.assert_silent()
+
+	def test_not_on_an_order_paid_another_way(self):
+		"""Cash at the door, or in the store: the one who hands the order over asks for the whole."""
+		for method in (COD_PAYMENT_MODE, offline.PICKUP):
+			with self.subTest(method=method):
+				self.order = self.make_order()
+				self.pay_by(method)
+				self.assert_silent()
+
+	def test_not_once_it_is_closed(self):
+		"""Closed at the desk, it waits for nothing: no payment can be written down on it."""
+		self.order.reload().update_status("Closed")
+		self.assertFalse(self.read_page())
+		self.assertEqual(self.read_papers(), [])
+
+	def test_not_once_it_is_paid_or_cancelled(self):
+		self.record(294)
+		self.assert_silent()
+		self.order = self.make_order()
+		self.pay_by(offline.TRANSFER)
+		self.as_the_buyer(orders.cancel_order, self.order.name)
+		self.assert_silent()
