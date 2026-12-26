@@ -10,10 +10,11 @@ from markupsafe import Markup
 FIELDS = ("thumbnail", "thumbnail_dark")
 MEMORY = "commera_"  # how every key of ours starts in the browser: the last searches, the products seen
 
-# Read before the page: the browser that takes the picture is the merchant's, so no script finds who is signed in, in its
-# cookies or by a call, nor what this device has looked at. A visitor has done none of it yet.
+# Read before the page, in the merchant's own browser: no script finds who is signed in, nor what this device has looked at.
+# Nor does one ask for a cart (`cart_store.init`, scripts/storefront.js): a shop not open yet refuses it to a visitor.
 VISITOR_HTML = Markup(
 	"""<script>
+	document.documentElement.dataset.cart = 'closed';
 	Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set() {} });
 	((ask) => {
 		window.fetch = (address, options) => ask(address, { ...options, credentials: 'omit' });
