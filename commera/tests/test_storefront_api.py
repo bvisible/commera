@@ -56,6 +56,7 @@ DATA_KEYS = frozenset(
 		"has_video",  # //// Neoffice — see webshop_catalog/card_marks.py, and `reference`, `stock_line`, `summary`
 		"image_alts",
 		"image_position",
+		"price_from",  # //// Neoffice — only where the sizes do not cost the same, and `top_saving` where they do not save the same
 		"price_on_request",
 		"prices_hidden",
 		"promotion",
@@ -66,6 +67,7 @@ DATA_KEYS = frozenset(
 		"sources",  # //// Neoffice — the stock sources of a variant (58d071cf)
 		"stock_line",
 		"summary",
+		"top_saving",
 		"trust",
 	}
 )
