@@ -28,11 +28,26 @@ def on_website_item_change(doc, method=None):
 	if method == "on_update":
 		website_items.apply_publication(doc)
 		shop_listing.sync_products([get_product_code(doc.item_code)])  # //// Neoffice — several shops
+	elif method == "on_trash":
+		take_down(doc)
 	product = get_product_code(doc.item_code)
 	# The pages read their texts, films, tabs and choices there: the cached ones go now, the search follows with the job.
 	bump_catalog()
 	# Not `enqueue_after_commit`: it asks before the commit whether the job is queued, one that ends meanwhile lost the save.
 	frappe.db.after_commit.add(partial(queue_follow, product))
+
+
+def take_down(doc):
+	"""A Website Item deleted takes its pages off as one unticked does, now: the job may wait behind long ones."""
+	# Two items merged delete one too (merged_products.py), and an app uninstalled deletes them all: nothing leaves the shop.
+	if frappe.flags.commera_merging_website_items or not website_items.has_website_items():
+		return
+	unticked = frappe._dict(item_code=doc.item_code, published=0, get_doc_before_save=lambda: doc)
+	website_items.apply_publication(unticked)
+	product = get_product_code(doc.item_code)
+	if doc.item_code != product:
+		# A size unticked is refused by its Website Item: with none left to say so, it leaves the pages.
+		migration.drop_size(product, doc.item_code)
 
 
 def queue_follow(product: str):

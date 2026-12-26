@@ -20,7 +20,7 @@ from commera.sdk import catalog
 
 # //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import category_pages, follow, migration
+from commera.webshop_catalog import category_pages, follow, migration, put_online, website_items
 
 FOLLOW_JOB = "commera.webshop_catalog.follow.follow_website_item"
 
@@ -429,6 +429,101 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 		self.sync(self.plain)
 
 		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [0])
+
+	def delete_website_item(self, item_code):
+		"""As the merchant deletes it, the queue stopped: no job follows."""
+		name = frappe.db.get_value("Website Item", {"item_code": item_code})
+		with what_the_commit_queues():
+			frappe.delete_doc("Website Item", name, force=True)
+		if name in self.own_website_items:
+			self.own_website_items.remove(name)
+
+	def test_a_deleted_website_item_is_off_sale_before_any_job_runs(self):
+		self.publish(self.plain)
+		self.sync(self.plain)
+		[page] = self.get_pages(self.plain)
+		self.assertTrue(page.is_published)
+
+		self.delete_website_item(self.plain)
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [0])
+
+	def test_a_product_deleted_from_the_erp_shop_takes_all_its_colours_off_at_once(self):
+		self.publish(self.template, *self.variants)
+		self.sync(self.template)
+
+		self.delete_website_item(self.template)
+		self.assertEqual(self.get_live_sizes(self.template), [])
+
+		self.sync(self.template)
+		self.assertEqual(self.get_live_sizes(self.template), [], "the job agrees")
+
+	def test_a_size_whose_website_item_is_deleted_is_off_sale_at_once_and_the_others_stay(self):
+		template, (first, second) = self.make_coloured_template()
+		self.publish(template, first, second)
+		self.sync(template)
+
+		self.delete_website_item(second)
+		self.assertEqual(self.get_live_sizes(template), [first])
+
+		self.sync(template)
+		self.assertEqual(self.get_live_sizes(template), [first], "the job agrees")
+
+	def test_a_website_item_made_again_puts_the_product_back_online(self):
+		self.publish(self.plain)
+		self.sync(self.plain)
+		self.delete_website_item(self.plain)
+
+		self.publish(self.plain)
+		self.sync(self.plain)
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
+
+	def test_a_size_unticked_then_deleted_stays_off_sale(self):
+		template, (first, second) = self.make_coloured_template()
+		self.publish(template, first, second)
+		self.sync(template)
+		self.take_off(second)
+		self.assertEqual(website_items.get_variants_off_sale([first, second]), {second})
+
+		self.delete_website_item(second)
+
+		self.assertEqual(self.get_live_sizes(template), [first])
+
+	def test_a_size_deleted_leaves_a_page_made_in_the_store_too(self):
+		template, (first, second) = self.make_coloured_template()
+		put_online.put_item_online(template)
+		created = migration.get_journal().get("products", {}).get("created", {}).get(migration.PAGE, [])
+		self.assertFalse(set(created) & {page.name for page in self.get_pages(template)})
+		self.assertEqual(self.get_live_sizes(template), sorted([first, second]))
+
+		self.delete_website_item(second)
+		self.assertEqual(self.get_live_sizes(template), [first])
+
+		self.publish(second)
+		self.sync(template)
+		self.assertEqual(self.get_live_sizes(template), sorted([first, second]), "made again, it is back")
+
+	def test_the_last_size_deleted_takes_a_page_made_in_the_store_offline_and_leaves_it_whole(self):
+		template, (first, second) = self.make_coloured_template()
+		put_online.put_item_online(template)
+
+		self.delete_website_item(second)
+		self.delete_website_item(first)
+
+		[page] = self.get_pages(template)
+		self.assertFalse(page.is_published)
+		self.assertEqual(self.get_sizes(page.name), [first])
+
+	def test_a_size_deleted_from_a_draft_made_in_the_store_is_put_online_again(self):
+		template, (first, second) = self.make_coloured_template()
+		put_online.add_product(template)
+		website_items.ensure_website_items(template)
+
+		self.delete_website_item(second)
+		put_online.put_item_online(second)
+
+		self.assertIn(second, self.get_live_sizes(template))
 
 	def test_the_old_shops_items_deleted_with_its_app_leave_the_addresses(self):
 		self.publish(self.plain)

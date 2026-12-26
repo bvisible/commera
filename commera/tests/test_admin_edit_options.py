@@ -123,6 +123,23 @@ class TestEditOptions(AddProductTestCase):
 		self.assertEqual((result["created"], result["restored"]), (0, 2))
 		self.assertEqual(self.get_listed()[("Blue", "128 GB")]["item_code"], blue)
 
+	def test_a_variant_the_shop_no_longer_lists_stays_enabled_in_the_erp(self):
+		"""//// Neoffice — its Website Item was deleted: the item is still sold at the till."""
+		weight = create_attribute(f"Edit Weight {self.suffix}", "1 kg, 2 kg, 3 kg")["name"]
+		self.save((self.shade, ["Black"]), (weight, ["1 kg", "2 kg"]))
+		left = self.get_listed()[("Black", "2 kg")]["item_code"]
+		frappe.db.set_value("Style Attribute Variant", {"item_style": self.item_template}, "is_published", 1)
+		frappe.delete_doc(
+			"Website Item", frappe.db.get_value("Website Item", {"item_code": left}), force=True
+		)
+		self.assertNotIn(("Black", "2 kg"), self.get_listed())
+
+		result = self.save((self.shade, ["Black"]), (weight, ["1 kg", "3 kg"]))
+
+		self.assertEqual((result["created"], result["disabled"]), (1, 0))
+		self.assertEqual(self.is_disabled(left), 0)
+		self.assertEqual(set(self.get_listed()), {("Black", "1 kg"), ("Black", "3 kg")})
+
 	def test_the_option_that_makes_the_pages_stays_first(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "makes the pages"):
 			self.save((self.storage, ["128 GB"]), (self.shade, ["Black"]))

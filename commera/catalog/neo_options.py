@@ -47,6 +47,12 @@ def add_variant_erp_prices(item_template: str, price, buying_price) -> None:
 			).insert()
 
 
+def get_taken_off(enabled: set, wanted: set, listed: set, mode: str) -> list:
+	"""The variants an edit of the options takes off sale. One the shop did not list, its Website Item deleted, is sold
+	elsewhere: upstream disabled its item too. A product being created has no page to list any."""
+	return [code for code in enabled if code not in wanted and (mode == "create" or code in listed)]
+
+
 def set_items_value(item_codes: list, fieldname: str, value) -> None:
 	"""Each item is saved as in the ERP (its history, its hooks, its Website Item)."""
 	for item_code in item_codes:
