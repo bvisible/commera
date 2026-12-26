@@ -3,6 +3,13 @@
 {{ _("Not available in {0}").format(get_market_place()) | e }}
 {%- endmacro %}
 
+{# //// Neoffice — a `line` whose price is asked for says so, and not « not available ». #}
+{% macro refused_label() -%}
+<span x-show="!line.price_on_request">{{ unavailable_label() }}</span><span x-cloak x-show="line.price_on_request">{{ _("Price on request") }}</span>
+{%- endmacro %}
+
 {% macro checkout_blocked_notice(classes="") -%}
-<p x-cloak x-show="$store.cart.has_unavailable" role="status" class="text-base text-ink-red-7 {{ classes }}">{{ _("Remove the items not available in {0} to check out.").format(get_market_place()) | e }}</p>
+{# //// Neoffice — a line whose price is asked for has its own sentence; upstream shows this one for `has_unavailable`. #}
+<p x-cloak x-show="$store.cart.is_blocked_by_a_price" role="status" class="text-base text-ink-red-7 {{ classes }}">{{ _("Remove the items whose price is on request to check out.") }}</p>
+<p x-cloak x-show="$store.cart.is_blocked_by_a_market" role="status" class="text-base text-ink-red-7 {{ classes }}">{{ _("Remove the items not available in {0} to check out.").format(get_market_place()) | e }}</p>
 {%- endmacro %}

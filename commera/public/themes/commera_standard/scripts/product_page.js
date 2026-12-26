@@ -104,7 +104,16 @@ function product_page(form, page) {
 
 		// A size sold out for now: who wants several, or a date, asks the shop (components/macros/quote.html).
 		get can_ask_sold_out() {
-			return !!this.variant && this.takes_a_quote(this.variant);
+			return (
+				!!this.variant && !this.asks_price && this.takes_a_quote(this.variant)
+			);
+		},
+
+		// The chosen size has its price on request: the way to ask for it takes the place of the cart's button. A used unit
+		// already sold is not asked for.
+		get asks_price() {
+			const { id, price_on_request } = this.variant ?? {};
+			return !!price_on_request && !page.sizes[id]?.sold;
 		},
 
 		get_quote_url(sold_out = false) {

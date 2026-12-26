@@ -296,11 +296,12 @@ function sized_form(form, page) {
 			);
 		},
 
-		// A size that no cart takes, in a shop that answers with a quote (`quotes`): on request, or sold out for now.
+		// A size that no cart takes: on request, where the page leads to its price (`asks_prices`, the product page), or sold
+		// out for now in a shop that answers with a quote (`quotes`).
 		takes_a_quote(variant) {
-			if (!page.quotes || variant.available) return false;
-			if (page.sizes[variant.id]?.sold) return false;
-			return variant.price_on_request || typeof variant.price === 'number';
+			if (variant.available || page.sizes[variant.id]?.sold) return false;
+			if (variant.price_on_request) return !!(page.asks_prices || page.quotes);
+			return !!page.quotes && typeof variant.price === 'number';
 		},
 
 		// Struck through: sold out. A size on request is not, whatever its stock.

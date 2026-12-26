@@ -70,7 +70,8 @@ function open_page(options) {
 			this.started = true;
 		},
 		get variant() {
-			return this.chosen && { id: this.chosen };
+			const known = this.variants?.find(({ id }) => id === this.chosen);
+			return this.chosen && (known ?? { id: this.chosen });
 		},
 		move_image(step, count) {
 			this.image = (this.image + step + count) % count;
@@ -365,6 +366,7 @@ function open_sold_out({
 	refuse,
 	variants,
 	quotes,
+	asks_prices,
 } = {}) {
 	const asked = [];
 	const replaced = [];
@@ -387,7 +389,7 @@ function open_sold_out({
 				},
 			},
 		},
-		page: sizes ? { sizes, quotes } : WAITED,
+		page: sizes ? { sizes, quotes, asks_prices } : WAITED,
 		form: {
 			is_guest,
 			chosen: 'CAR-05',
@@ -494,6 +496,44 @@ test('a size on request, or sold out, is chosen where the shop answers with a qu
 	const plain = [true, false];
 	assert.deepEqual(read(false), [closed, plain, closed, closed, closed]);
 	assert.deepEqual(read(true), [[true, true], plain, closed, closed, plain]);
+});
+
+// //// Neoffice — a size on request among priced ones, on a page that leads to its price
+test('a size on request is chosen on its page, and asks for its price there', () => {
+	const sizes = { 'CAR-05': {} };
+	const variants = [
+		{ id: 'CAR-05', size: '0.5', available: false, price: 20 },
+		{ id: 'CAR-1', size: '1', available: true, price: 30 },
+		{ id: 'CAR-4', size: '4', price: null, price_on_request: true },
+	];
+	for (const quotes of [false, true]) {
+		const { page } = open_sold_out({
+			sizes,
+			variants,
+			quotes,
+			asks_prices: true,
+		});
+		assert.deepEqual([page.is_offered(0, 2), page.is_struck(0, 2)], [true, false]);
+		assert.equal(page.is_offered(0, 0), quotes);
+		page.chosen = 'CAR-4';
+		assert.equal(page.asks_price, true);
+		// Its button is the page's own, not the line under a sold-out size.
+		assert.equal(page.can_ask_sold_out, false);
+		page.chosen = 'CAR-1';
+		assert.equal(page.asks_price, false);
+		page.chosen = 'CAR-05';
+		assert.equal(page.can_ask_sold_out, quotes);
+	}
+});
+
+// //// Neoffice — a used unit that found its buyer, whose price was on request
+test('a used unit already sold is not asked for', () => {
+	const variants = [{ id: 'CAR-4', size: '4', price: null, price_on_request: true }];
+	const sizes = { 'CAR-4': { sold: true } };
+	const { page } = open_sold_out({ sizes, variants, quotes: true, asks_prices: true });
+	page.chosen = 'CAR-4';
+	assert.equal(page.asks_price, false);
+	assert.equal(page.is_offered(0, 0), false);
 });
 
 test('what comes from a supplier is ordered, whichever way it is told', () => {

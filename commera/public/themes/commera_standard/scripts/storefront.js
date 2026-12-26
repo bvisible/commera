@@ -229,7 +229,8 @@ function product_form(product) {
 						);
 					},
 					{ rootMargin: `-${header_height}px 0px 100000px 0px` },
-				).observe(this.$refs.add_button);
+					// //// Neoffice — its row: the button gives way to « Ask for a quote », and a tablet had the bar at once.
+				).observe(this.$refs.add_button.parentElement);
 			matchMedia('(width < 48rem)').addEventListener('change', (event) => {
 				if (event.matches) this.$nextTick(() => this.scroll_rail_to_image());
 			});
@@ -1756,6 +1757,19 @@ document.addEventListener('alpine:init', () => {
 		//// Neoffice — in a cart that is a request, a line whose price is asked for is no line to remove.
 		can_order(line) {
 			return line.available !== false || Boolean(line.on_request);
+		},
+
+		//// Neoffice — what the payment waits for is told apart: a price that is asked for, a market that does not sell.
+		get is_blocked_by_a_price() {
+			return (this.cart?.lines ?? []).some(
+				(line) => !this.can_order(line) && line.price_on_request,
+			);
+		},
+
+		get is_blocked_by_a_market() {
+			return (this.cart?.lines ?? []).some(
+				(line) => !this.can_order(line) && !line.price_on_request,
+			);
 		},
 
 		//// Neoffice — what is missing for a free delivery, and how much of the way is done; null where none is promised.

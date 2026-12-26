@@ -512,12 +512,16 @@ def get_automatic_discounts(quotation) -> list[dict]:
 
 
 def mark_on_request(lines: list[dict]) -> None:
-	"""//// Neoffice — in a cart that is a request, a line without a price reads « On request », not « not available »."""
+	"""//// Neoffice — a line on request says it, and not « not available ». In a cart that is a request it is asked for with
+	the others (`on_request`); one that is paid waits until it is taken out (`price_on_request`)."""
 	waiting = {line["item_code"] for line in lines if not line["available"]}
-	if waiting and guest_gates.has_request_cart():
-		asked = get_on_request_item_codes(waiting)
-		for line in lines:
-			line["on_request"] = line["item_code"] in asked
+	if not waiting:
+		return
+	asked = get_on_request_item_codes(waiting)
+	mark = "on_request" if guest_gates.has_request_cart() else "price_on_request"
+	for line in lines:
+		if line["item_code"] in asked:
+			line[mark] = True
 
 
 def get_priced_line(row, item, available: bool) -> dict:

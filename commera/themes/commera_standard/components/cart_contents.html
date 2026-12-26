@@ -1,6 +1,6 @@
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/empty_state.html" import empty_state %}
-{% from "components/macros/availability.html" import unavailable_label %}
+{% from "components/macros/availability.html" import refused_label %}{# //// Neoffice — upstream: unavailable_label #}
 {# //// Neoffice — `in_drawer`: set by the cart's window, whose totals follow the lines. #}
 {% from "components/macros/cart_delivery.html" import free_delivery_progress, delivery_row %}
 {% set edge = "px-4 sm:px-6" if in_drawer else "px-4 md:px-5" %}{# //// Neoffice — upstream: px-5, see cart.html #}
@@ -50,7 +50,7 @@
 				<template x-for="note in line.gift_card?.notes ?? []" :key="note"><p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-text="note"></p></template>
 				{# //// Neoffice — the stock the line comes from, and its delay. #}
 				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.source_note"><bdi x-text="line.source_note"></bdi></p>
-				<p class="mt-1 text-base text-ink-red-7" x-show="!$store.cart.can_order(line)">{# //// Neoffice — a price asked for is not a product gone #}{{ unavailable_label() }}</p>
+				<p class="mt-1 text-base text-ink-red-7" x-show="!$store.cart.can_order(line)">{# //// Neoffice — a price asked for is not a product gone #}{{ refused_label() }}</p>
 				<p class="tabular text-[13px] leading-normal text-ink-gray-6" x-show="(line.sold_by{% if not in_drawer and not as_request %} || line.qty > 1{% endif %}) && line.available !== false">{% if not as_request %}<span x-html="$store.cart.money(line.rate)"></span> {% endif %}<span x-text="line.sold_by?.price ?? $el.dataset.each" data-each="{{ _('each') | e }}"></span></p>
 				<div class="mt-auto flex items-center justify-between pt-2">
 					<div x-show="$store.cart.can_order(line)" class="flex items-center">{# //// Neoffice — see above #}

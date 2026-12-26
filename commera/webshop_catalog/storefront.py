@@ -106,6 +106,9 @@ def get_product_flags(variants: list[dict]) -> dict:
 	# //// Neoffice — prices shown to nobody: also a page without a size on sale never says to sign in.
 	if asked or guest_gates.shows_no_price():
 		flags["price_on_request"] = True
+	# //// Neoffice — one size among priced ones is asked for too, but where nothing is sold: there the price shown is all.
+	one_is_asked = any(variant.get("price_on_request") for variant in variants)
+	if flags.get("price_on_request") or (one_is_asked and not flags.get("catalogue_only")):
 		flags["contact"] = get_contact()
 	if any(variant.get("backorder") for variant in variants):
 		flags["backorder"] = True

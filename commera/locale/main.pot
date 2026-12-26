@@ -20835,6 +20835,10 @@ msgstr ""
 msgid "Remove the items not available in {0} to check out."
 msgstr ""
 
+#: commera/themes/commera_standard/components/macros/availability.html:13
+msgid "Remove the items whose price is on request to check out."
+msgstr ""
+
 #: dashboard/src/components/product/ReceiveStockDialog.vue:213
 msgid "Remove the supplier"
 msgstr ""

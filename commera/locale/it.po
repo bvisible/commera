@@ -12603,6 +12603,10 @@ msgstr "Rimuova spazi, #, ? o barre rovesciate dall'URL."
 msgid "Remove the items not available in {0} to check out."
 msgstr "Rimuova gli articoli non disponibili in {0} per procedere al pagamento."
 
+#: commera/themes/commera_standard/components/macros/availability.html:13
+msgid "Remove the items whose price is on request to check out."
+msgstr "Rimuova gli articoli con prezzo su richiesta per procedere al pagamento."
+
 #: dashboard/src/data/sampleProducts.js:18
 msgid "Remove them from Products when you add your own."
 msgstr "Li rimuova da Prodotti quando ne aggiunge di propri."

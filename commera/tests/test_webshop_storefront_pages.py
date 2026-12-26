@@ -2,15 +2,21 @@
 
 # What the default theme shows for a product on request and for a size on backorder.
 
-import frappe
+import re
+from unittest.mock import patch
+from urllib.parse import quote
 
-from commera import sdk, seo
+import frappe
+from erpnext.stock.utils import get_or_make_bin
+
+from commera import guest_gates, sdk, seo, shop
+from commera.commera_ecommerce.doctype.commera_cart.commera_cart import mark_on_request
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
-from commera.webshop_catalog import shop_sheet
+from commera.webshop_catalog import shop_sheet, used_units
 
 
 def render_section(product, blocks=(), **settings):
@@ -87,6 +93,146 @@ class TestPriceOnRequestPage(StorefrontPageCase):
 
 		self.assertIn("Price on request", html)
 		self.assertNotIn("Unavailable", html)
+
+
+class TestOneSizeOnRequest(StorefrontPageCase):
+	"""One size has a price, the other is on request: its page sells the first and leads to the price of the second."""
+
+	def setUp(self):
+		super().setUp()
+		self.set_price(self.first, 10)
+		get_or_make_bin(self.first, self.warehouse)
+		frappe.db.set_value("Bin", {"item_code": self.first, "warehouse": self.warehouse}, "actual_qty", 5)
+		shop_sheet.write_item(self.second, {"price_on_request": 1})
+
+	def render(self, chosen, **contact):
+		product = {**self.get_product(), "selected_variant_id": chosen}
+		product["contact"] = {**(product.get("contact") or {}), **contact}
+		return render_section(product)
+
+	def take_no_quote(self):
+		frappe.db.set_single_value("Commera Settings", "custom_quote_requests", "Nobody")
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+	def test_the_size_can_be_chosen(self):
+		html = self.render(self.first)
+
+		chips = re.findall(r'<button type="button" @click="set_variant\(variants\[\d\]\)"([^>]*)', html)
+		self.assertEqual(len(chips), 2)
+		self.assertFalse([chip for chip in chips if " disabled" in chip])
+		self.assertEqual(html.count('aria-description="Price on request"'), 1)
+
+	def test_the_price_and_the_cart_stay_for_the_size_that_is_sold(self):
+		html = self.render(self.first)
+
+		self.assertRegex(html, r'x-show="asks_price" style="display: none"')
+		self.assertRegex(html, r'x-ref="add_button" x-show="!asks_price" @click="add_to_cart\(\)"')
+		self.assertIn("asks_price ? $el.dataset.asked : money(price)", html)
+
+	def test_the_chosen_size_asks_for_its_price_in_place_of_the_cart(self):
+		html = self.render(self.second)
+
+		self.assertIn(">Price on request</p>", html)
+		# The page and the bar of a phone, as they are before the script runs.
+		self.assertEqual(len(re.findall(r'<div x-show="asks_price" class="flex', html)), 2)
+		self.assertEqual(html.count(f"/cart/quote?item={quote(self.second)}"), 2)
+		self.assertEqual(
+			len(re.findall(r'x-show="!asks_price" style="display: none" @click="add_to_cart', html)), 2
+		)
+		self.assertNotIn("For a quantity or a precise date.", html)
+
+	def test_a_shop_without_quotes_gives_its_own_details(self):
+		self.take_no_quote()
+		reached = {"email": None, "page": None, "phone": None}
+		for contact, link in (
+			({"email": "shop@example.test"}, "mailto:shop@example.test?subject="),
+			({"page": "/contact"}, "/contact"),
+			({"phone": "+41 21 000 00 00"}, "tel:+41 21 000 00 00"),
+		):
+			with self.subTest(contact):
+				html = self.render(self.second, **{**reached, **contact})
+				self.assertRegex(html, rf'<a href="{re.escape(link)}[^>]*>Ask for a price</a>')
+				self.assertNotIn("/cart/quote?item=", html)
+
+		self.assertIn("Contact us for a price or an order.", self.render(self.second, **reached))
+
+	def test_a_shop_that_sells_nothing_asks_nothing_beside_a_price(self):
+		with patch.object(guest_gates, "get_buying_mode", return_value=shop.CATALOGUE):
+			product = self.get_product()
+		self.assertTrue(product["catalogue_only"])
+
+		html = render_section({**product, "selected_variant_id": self.first})
+
+		self.assertNotIn("Ask for a price", html)
+		self.assertNotIn("data-buy-bar", html)
+
+	def test_a_used_unit_already_sold_is_not_asked_for(self):
+		product = {**self.get_product(), "selected_variant_id": self.second}
+		for variant in product["variants"]:
+			if variant["id"] == self.second:
+				variant["condition"] = "Used"
+		with patch.object(used_units, "get_sold_items", return_value={self.second}):
+			html = render_section(product)
+
+		self.assertNotIn('aria-description="Price on request"', html)
+		self.assertEqual(html.count('<div x-show="asks_price" style="display: none" class="flex'), 2)
+
+	def test_the_price_of_the_sold_size_says_nothing_of_a_request(self):
+		shop_sheet.write_item(self.second, {"price_on_request": 0})
+		self.set_price(self.second, 12)
+
+		html = render_section(self.get_product())
+
+		self.assertNotRegex(html, r"asks_price\b")
+
+
+class TestThePriceIsOnRequest(StorefrontPageCase):
+	"""What the search and the cart say of it."""
+
+	def test_the_search_says_it_in_place_of_the_price(self):
+		html = render_themed_template("theme://components/search_results.html", {"commera": sdk})
+
+		self.assertEqual(html.count('x-show="!product.price_on_request" x-html="money(product)"'), 2)
+		self.assertEqual(html.count('x-show="product.price_on_request">Price on request</span>'), 2)
+		self.assertEqual(html.count('x-html="money(product)"'), 2)
+
+	def test_a_line_whose_price_was_taken_off_is_on_request_and_not_gone(self):
+		lines = [
+			{"item_code": self.first, "available": False},
+			{"item_code": self.second, "available": False},
+			{"item_code": "sold", "available": True},
+		]
+		shop_sheet.write_item(self.first, {"price_on_request": 1})
+		for is_request, mark in ((False, "price_on_request"), (True, "on_request")):
+			with self.subTest(mark), patch.object(guest_gates, "has_request_cart", return_value=is_request):
+				marked = [dict(line) for line in lines]
+				mark_on_request(marked)
+				self.assertEqual([line.get(mark, False) for line in marked], [True, False, False])
+				other = "on_request" if mark == "price_on_request" else "price_on_request"
+				self.assertFalse([line for line in marked if line.get(other)])
+
+	def test_the_cart_and_the_checkout_say_it(self):
+		macros = "components/macros/availability.html"
+		template = f'{{% from "{macros}" import refused_label, checkout_blocked_notice %}}{{{{ refused_label() }}}}{{{{ checkout_blocked_notice() }}}}'
+		html = render_themed_template(template, {"commera": sdk})
+
+		self.assertRegex(html, r'<span x-show="!line.price_on_request">Not available in ')
+		self.assertRegex(html, r'<span x-cloak x-show="line.price_on_request">Price on request</span>')
+		self.assertRegex(
+			html, r'x-show="\$store.cart.is_blocked_by_a_price"[^>]*>Remove the items whose price'
+		)
+		self.assertRegex(
+			html, r'x-show="\$store.cart.is_blocked_by_a_market"[^>]*>Remove the items not available'
+		)
+
+		lines = "components/macros/summary_line.html"
+		for page in (
+			'{% include "components/cart_contents.html" %}',
+			f'{{% from "{lines}" import summary_line %}}{{{{ summary_line("", "", "", "", "", unavailable="!line.available") }}}}',
+		):
+			with self.subTest(page):
+				html = render_themed_template(page, {"commera": sdk})
+				self.assertIn('x-show="line.price_on_request">Price on request</span>', html)
 
 
 class TestBackorderPage(StorefrontPageCase):
