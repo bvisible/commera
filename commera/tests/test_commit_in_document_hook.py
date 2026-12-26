@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.desk.doctype.note.note import Note
+from frappe.realtime import clear_realtime_log
 from frappe.tests import IntegrationTestCase
 
 TITLE = "ZZ commit in a hook"
@@ -30,8 +31,7 @@ class TestCommitInDocumentHook(IntegrationTestCase):
 
 		note = frappe.get_doc({"doctype": "Note", "title": TITLE}).insert(ignore_permissions=True)
 
-		with self.secondary_connection():
-			self.assertFalse(frappe.db.exists("Note", note.name))
+		self.assertFalse(self.is_there_on_another_connection(note.name))
 
 	def test_a_commit_in_the_documents_own_method_is_kept(self):
 		after_insert = patch.object(Note, "after_insert", commit_from_a_hook, create=True)
@@ -41,5 +41,12 @@ class TestCommitInDocumentHook(IntegrationTestCase):
 
 		note = frappe.get_doc({"doctype": "Note", "title": TITLE}).insert(ignore_permissions=True)
 
+		self.assertTrue(self.is_there_on_another_connection(note.name))
+
+	def is_there_on_another_connection(self, name):
 		with self.secondary_connection():
-			self.assertTrue(frappe.db.exists("Note", note.name))
+			there = frappe.db.exists("Note", name)
+		# Frappe stays on the second connection, and what empties the list of screen messages stays on the first: the list
+		# grew until the end of the suite, and every save read it whole (up to nine times slower).
+		clear_realtime_log()
+		return there

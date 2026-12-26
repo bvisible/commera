@@ -12,6 +12,7 @@ from erpnext.accounts.party import get_party_account
 from erpnext.accounts.utils import unlink_ref_doc_from_payment_entries
 from filelock import FileLock  # //// Neoffice
 from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
+from frappe.realtime import clear_realtime_log  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 from frappe.utils.file_lock import release_document_locks  # //// Neoffice
@@ -1225,6 +1226,7 @@ class TestOrderRefunds(IntegrationTestCase):
 				# //// Neoffice — only what the cancel registers runs below: a callback left pending by the setup (or by a
 				# test before this one) would run with the real queue.
 				frappe.db.after_rollback.reset()
+				clear_realtime_log()  # what emptied it is gone: it would grow, and slow every save, until the end of the suite
 				with self.assertRaises(RuntimeError):
 					cancel_order(sales_order.name)
 				frappe.db.after_rollback.run()
@@ -2230,6 +2232,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		# //// Neoffice — callbacks a test before this one left pending (its transaction control was off) are not run
 		# here: they would reach the real queue with that test's stand-ins.
 		frappe.db.after_rollback.reset()
+		clear_realtime_log()  # what emptied it is gone: it would grow, and slow every save, until the end of the suite
 		frappe.db.rollback()
 		if frappe.db.db_type != "mariadb" or not frappe.db.sql(
 			"SHOW SESSION VARIABLES LIKE 'innodb_snapshot_isolation'"
