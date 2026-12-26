@@ -529,3 +529,12 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 		totals = get_order_totals(order, [{"amount": 90}], 90)
 
 		self.assertEqual([row["amount"] for row in totals["included_taxes"]], [7.29])
+
+	def test_a_code_too_long_is_refused_in_words_a_shop_owner_reads_and_nothing_is_written(self):
+		rules = frappe.db.count("Pricing Rule")
+		# Without a title, the code is the title of the rule, which the ERP refused first with its own message.
+		for title in ("", "Summer"):
+			with self.subTest(title=title):
+				with self.assertRaisesRegex(frappe.ValidationError, "1 to 64"):
+					self.save(title=title, code="A" * 300)
+				self.assertEqual(frappe.db.count("Pricing Rule"), rules)

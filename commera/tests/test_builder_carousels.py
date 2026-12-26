@@ -613,6 +613,19 @@ class TestBuilderDeclaration(CarouselCase):
 			self.make_product(f"Bare {number}", image=False)
 		self.assertFalse(check(None))
 
+	def test_a_row_is_judged_on_the_products_it_draws(self):
+		check = frappe.get_attr(self.components()[PRODUCTS]["data_check"])
+		boots = self.make_collection([self.make_product(f"Boots {number}") for number in range(2)], "Boots")
+		hats = self.make_collection([self.make_product("Hat", image=False)], "Hats")
+		for number in range(8):
+			self.make_product(f"Bare {number}", image=False)
+
+		self.assertFalse(check(None))
+		self.assertTrue(check(None, carousel_title="Our boots", carousel_item_group=boots))
+		self.assertFalse(check(None, carousel_item_group=hats))
+		self.assertFalse(check(None, carousel_limit=4))
+		self.assertTrue(check(None, carousel_brand=self.brand, hide_without_image=True))
+
 	def test_the_brand_check_asks_for_a_logo(self):
 		check = frappe.get_attr(self.components()[BRANDS]["data_check"])
 		self.make_product("No logo")

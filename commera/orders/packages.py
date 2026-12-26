@@ -681,15 +681,11 @@ def read_fulfilment_events(
 
 
 def format_order_address(address, keep_country: bool = False) -> str | None:  # //// Neoffice
-	# //// Neoffice — upstream's copy of api/admin/customers.py `format_address`: one function writes both.
-	return street.format_address(address, keep_country)
+	return street.format_address(address, keep_country)  # //// Neoffice — one function, for customers.py too
 
 
 def can_read_order_address(address_name: str | None) -> bool:
-	return bool(
-		address_name
-		and frappe.permissions.has_permission("Address", doc=address_name, ptype="read", print_logs=False)
-	)
+	return bool(address_name and street.can_read_address(address_name))  # //// Neoffice — or deleted since
 
 
 def get_company_ship_from_address(order) -> str | None:

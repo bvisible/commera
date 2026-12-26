@@ -312,11 +312,20 @@ def get_request_assets() -> dict:
 	return frappe.local.commera_carousel_assets
 
 
-def has_pictured_products(profile: str | None = None) -> bool:
-	"""Whether enough of the products a carousel draws by default carry a picture (data_check)."""
+def has_pictured_products(profile: str | None = None, **row) -> bool:
+	"""Whether enough of the products a carousel draws carry a picture (data_check). `row` holds the parameters the page
+	gives it, as the include reads them: its own products are judged, all of them where it draws fewer than MIN_PICTURED."""
 	if is_storefront_hidden():
 		return False
-	names = get_product_names(PRODUCT_LIMIT)
+	names = get_product_names(
+		get_limit(row.get("carousel_limit"), PRODUCT_LIMIT),
+		row.get("carousel_sort_by"),
+		row.get("carousel_sort_order"),
+		row.get("carousel_brand"),
+		row.get("carousel_item_group"),
+		row.get("show_discounted_only"),
+		row.get("hide_without_image"),
+	)
 	if not names:
 		return False
 	pictured = frappe.get_all(
@@ -329,7 +338,7 @@ def has_pictured_products(profile: str | None = None) -> bool:
 		},
 		pluck="parent",
 	)
-	return len(pictured) >= MIN_PICTURED
+	return len(pictured) >= (min(MIN_PICTURED, len(names)) if row else MIN_PICTURED)
 
 
 def has_pictured_brands(profile: str | None = None) -> bool:

@@ -43103,3 +43103,11 @@ msgstr "{0} peut encore être remboursé."
 #, python-brace-format
 msgid "{0} gives a payment back only once: pay the rest back by hand, from its credit note."
 msgstr "{0} ne rembourse un paiement qu'une seule fois : remboursez le reste à la main, à partir de la note de crédit."
+
+#. //// Neoffice
+msgid "Quote follow-up"
+msgstr "Relance de devis"
+
+#. //// Neoffice
+msgid "Wait 3 days after you send a quote, then remind the buyer if they can still pay it."
+msgstr "Attendez 3 jours après avoir envoyé un devis, puis relancez l'acheteur s'il peut encore le payer."
