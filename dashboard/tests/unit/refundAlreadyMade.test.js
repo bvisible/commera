@@ -13,16 +13,18 @@ const field = {
 
 function openDialog(status) {
   const sent = []
+  const words = {
+    moneyIn: (amount, currency) => `${currency} ${amount.toFixed(2)}`,
+    __: (text, args = []) => text.replace(/\{(\d+)\}/g, (_, i) => args[i]),
+  }
   const RefundDialog = loadComponent('components/RefundDialog', {
+    ...words,
     Button: shell,
     Dialog: shell,
-    TextInput: field,
-    symbolFor: (currency) => currency,
+    RefundAmount: loadComponent('components/order/RefundAmount', { ...words, TextInput: field, symbolFor: (currency) => currency }),
     toast: { success() {} },
     useMethodAction: () => ({ data: 'PAY-1' }),
     trySubmit: async (_action, values) => sent.push(values),
-    moneyIn: (amount, currency) => `${currency} ${amount.toFixed(2)}`,
-    __: (text, args = []) => text.replace(/\{(\d+)\}/g, (_, i) => args[i]),
   })
   const base = { refundable_amount: 60, currency: 'CHF', precision: 2, version: 'v1', amount_refunded: 60 }
   const { root } = mount({

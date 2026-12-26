@@ -1,12 +1,12 @@
 <script setup>
-//// Neoffice — computed, TextInput and symbolFor: see ask_amount
-import { computed, ref } from 'vue'
-import { Button, Dialog, TextInput, toast } from 'frappe-ui'
+import { computed, ref } from 'vue' // //// Neoffice — computed: see tills
+import { Button, Dialog, toast } from 'frappe-ui'
 import { useMethodAction, trySubmit } from '../data/api'
-import { moneyIn, symbolFor } from '../data/format' // //// Neoffice — see ask_amount
+import { moneyIn } from '../data/format'
 import { __ } from '../data/translation'
 //// Neoffice
 import TillPicks from './neo/TillPicks.vue'
+import RefundAmount from './order/RefundAmount.vue'
 import { noTillText } from './order/pickupView'
 
 const props = defineProps({
@@ -23,10 +23,10 @@ const emit = defineEmits(['refresh'])
 
 const refundAction = useMethodAction('commera.api.orders.create_refund_payment_entry')
 
-// //// Neoffice — ask_amount: the provider gave money back without saying how much, who read it there writes it.
-const typed = ref('')
-const amount = computed(() => (status.ask_amount ? Number(typed.value) : status.refundable_amount))
-const ready = computed(() => !status.ask_amount || (amount.value > 0 && amount.value <= status.refundable_amount))
+// //// Neoffice — what goes back, typed or chosen in order/RefundAmount.vue: once a part of the order came back, its price
+// and not all the money (came_back, waits: orders/refund_offer.py).
+const amount = ref(status.ask_amount ? 0 : (status.came_back ?? status.refundable_amount))
+const ready = computed(() => amount.value > 0 && amount.value <= status.refundable_amount)
 
 // //// Neoffice — tills: given back at the counter, the money leaves the till that is open (orders/till.py).
 const tills = status.manual ? status.tills : null
@@ -46,12 +46,12 @@ const tillParams = () =>
 const refunding = ref(false)
 
 async function refund() {
-  if (refunding.value || !status.version || !ready.value || mustChoose.value) return // //// Neoffice — see ask_amount and tills
+  if (refunding.value || !status.version || !ready.value || mustChoose.value) return // //// Neoffice — see amount and tills
   refunding.value = true
   try {
     const refunded = await trySubmit(refundAction, {
       order_id: props.orderId,
-      amount: amount.value, // //// Neoffice — see ask_amount
+      amount: amount.value, // //// Neoffice — see amount
       expected_version: status.version,
       ...tillParams(), // //// Neoffice — see tills
     })
@@ -64,7 +64,7 @@ async function refund() {
     if (!paymentEntry) return
 
     open.value = false
-    toast.success(__('Refund recorded for {0}', [money(amount.value)]), { // //// Neoffice — see ask_amount
+    toast.success(__('Refund recorded for {0}', [money(amount.value)]), { // //// Neoffice — see amount
       description: __('Payment Entry {0} created.', [paymentEntry]),
     })
     emit('refresh')
@@ -87,40 +87,11 @@ async function refund() {
       <div class="space-y-3">
         <!-- //// Neoffice — sent_by, as above -->
         <p v-if="status.warning" class="text-p-base text-ink-amber-7">{{ status.warning }}</p>
-        <!-- //// Neoffice — ask_amount, see above -->
-        <template v-if="status.ask_amount">
-          <p class="text-p-base text-ink-gray-7">
-            {{
-              __('{0} gave money back to the customer without saying how much. Read the amount there and write it here: nothing is sent.', [
-                __(status.sent_by),
-              ])
-            }}
-          </p>
-          <TextInput v-model="typed" type="number" min="0" :max="status.refundable_amount" :disabled="refunding" :label="__('Amount given back')">
-            <template #prefix>
-              <span class="text-base text-ink-gray-5">{{ symbolFor(status.currency) }}</span>
-            </template>
-          </TextInput>
-          <p class="text-p-sm text-ink-gray-5">{{ __('{0} at most.', [money(status.refundable_amount)]) }}</p>
-        </template>
-        <p v-else-if="status.sent_by" class="text-p-base text-ink-gray-7">
-          {{
-            __('{0} already gave {1} back to the customer. This writes it in the books: nothing is sent.', [
-              __(status.sent_by),
-              money(status.refundable_amount),
-            ])
-          }}
-        </p>
-        <p v-else class="text-p-base text-ink-gray-7">
-          {{
-            status.manual
-              ? __('Only record this after returning {0} to the customer for {1}. This action does not send money or change stock.', [money(status.refundable_amount), orderId])
-              : __('{0} goes back to the customer on {1}, the same way they paid. This cannot be undone from here.', [money(status.refundable_amount), orderId])
-          }}
-        </p>
+        <!-- //// Neoffice — see amount -->
+        <RefundAmount v-model:amount="amount" :order-id="orderId" :status="status" :disabled="refunding" />
 
         <!-- //// Neoffice — see tills -->
-        <template v-if="tills">
+        <template v-if="tills && ready">
           <p class="neo-part !mb-0">{{ __('From which till?') }}</p>
           <TillPicks
             v-if="tills.sessions.length"
@@ -162,15 +133,15 @@ async function refund() {
           :disabled="refunding || !status.version || !ready"
           @click="refund"
         />
-        <!-- //// Neoffice — sent_by, as above; mustChoose, see tills -->
+        <!-- //// Neoffice — sent_by, as above; mustChoose, see tills; no button while everything waits for a credit note -->
         <Button
-          v-else
+          v-else-if="status.came_back || !status.waits"
           class="w-full sm:w-auto"
           variant="solid"
           theme="red"
-          :label="status.manual ? __('Record refund') : __('Refund {0}', [money(status.refundable_amount)])"
+          :label="status.manual ? __('Record refund') : ready ? __('Refund {0}', [money(amount)]) : __('Refund this order')"
           :loading="refunding"
-          :disabled="refunding || !status.version || mustChoose"
+          :disabled="refunding || !status.version || !ready || mustChoose"
           @click="refund"
         />
       </div>

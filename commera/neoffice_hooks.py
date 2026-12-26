@@ -90,6 +90,8 @@ builder_agent_context = ["commera.builder_themes.agent_context.get_legacy_agent_
 doctype_js = {
 	# "Payment received" on a transfer order's request (commera_b2b)
 	"Payment Request": "public/js/extends/payment_request.js",
+	# Refund on an order a part of which came back (orders/refund_offer.py), called by upstream's sales_order.js
+	"Sales Order": "public/js/extends/refund_offer.js",
 	# The item's one button towards the shop (webshop_catalog/put_online.py)
 	"Item": ["public/js/extends/item_online.js"],
 }
@@ -347,7 +349,10 @@ doc_events = {
 	"Sales Invoice": {
 		# ERPNext gives the whole discount of the sale to one article that comes back
 		"before_insert": "commera.orders.copied_discount.share_the_copied_discount",
-		"before_validate": "commera.orders.copied_discount.share_the_copied_discount",
+		"before_validate": [
+			"commera.orders.copied_discount.share_the_copied_discount",
+			"commera.orders.refund_offer.name_the_order",  # a line written by hand is the order's
+		],
 		# An invoice paid from the account (invoice_payments.py).
 		"on_late_payment": "commera.invoice_payments.book_late_payment",
 		"on_submit": [

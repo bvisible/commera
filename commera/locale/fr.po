@@ -44966,3 +44966,41 @@ msgstr "Ce paiement a été comptabilisé pour la commande {0}, qui a été supp
 #, python-brace-format
 msgid "{0} (deleted)"
 msgstr "{0} (supprimée)"
+
+#. //// Neoffice
+#: commera/themes/commera_standard/components/cart_contents.html
+msgid "This item had already been removed."
+msgstr "Cet article a déjà été retiré."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "The credit note: {0}"
+msgstr "La note de crédit : {0}"
+
+#. //// Neoffice
+msgid "The price of what came back, or the discount you gave."
+msgstr "Le prix des articles retournés, ou la remise que vous avez accordée."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "The whole order: {0}"
+msgstr "La commande entière : {0}"
+
+#. //// Neoffice
+#, python-brace-format
+msgid "All the rest of the order: {0}"
+msgstr "Tout le reste de la commande : {0}"
+
+#. //// Neoffice
+msgid "The customer keeps what did not come back, and is refunded for it too."
+msgstr "Le client garde les articles qui ne sont pas revenus, et il est aussi remboursé pour eux."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} can still be given back."
+msgstr "{0} peut encore être remboursé."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} gives a payment back only once: pay the rest back by hand, from its credit note."
+msgstr "{0} ne rembourse un paiement qu'une seule fois : remboursez le reste à la main, à partir de la note de crédit."

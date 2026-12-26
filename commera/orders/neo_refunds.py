@@ -264,6 +264,10 @@ def build_refund_payment_entry(
 		expected_version = require_its_amount(order_id, sent, amount, expected_version)
 	elif sent:  # the plan would give the same return back by the order's other payment, or not say why nothing is left
 		frappe.throw(sent.doubt)
+	# a page that did not see a part come back asks for all the money: refused, it reads the order again.
+	from commera.orders.refund_offer import require_same_offer
+
+	expected_version = require_same_offer(order_id, expected_version)
 	capture, refund_amount = upstream.get_refund_plan(
 		order_id, amount, gateway_requests=gateway_requests, expected_version=expected_version
 	)

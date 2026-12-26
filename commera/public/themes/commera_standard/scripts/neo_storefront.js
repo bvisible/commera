@@ -24,6 +24,49 @@ function inherited(state) {
 	};
 }
 
+// What the lines of a cart come to, before what is taken off and before the total is rounded: the subtotal of the cart page
+// (`order_summary` of storefront.js).
+function cart_subtotal(cart) {
+	return (
+		cart?.items_total ??
+		(cart?.discounts ?? []).reduce(
+			(subtotal, discount) => subtotal + discount.amount,
+			cart?.total ?? 0,
+		)
+	);
+}
+
+// A change to a line of the cart (the `cart` store). In a cart open in two tabs, a line taken out in the other one is no
+// failure: the cart is read again and the shopper is told, where the key of the line was shown over a line that stayed.
+async function save_cart_change(store, change, action) {
+	store.cart_read_again = undefined;
+	await save_change(
+		store,
+		async () => {
+			try {
+				await change();
+			} catch (error) {
+				if (error.status !== 404) throw error;
+				const shown = store.cart;
+				const read = await commera.cart.get();
+				// Another change answered meanwhile: its cart is the newer one.
+				if (store.cart === shown) store.cart = read;
+				store.cart_read_again = store.cart;
+				// The header of a site made with the builder counts the cart by this event alone.
+				globalThis.dispatchEvent(
+					new CustomEvent('commera:cart-updated', { detail: store.cart }),
+				);
+			}
+		},
+		action,
+	);
+}
+
+// Said over the cart that was read again (none is left when its cookie is gone), and no longer once that one changes.
+function cart_line_gone(store) {
+	return store.cart === store.cart_read_again;
+}
+
 // This theme's checkout told nobody that a shopper had reached it, so the funnel read
 // 0 at « Checkout » next to the orders placed. Once per page: `init` reads the checkout once. A shopper who arrives
 // for the first time has no checkout before their address: their cart says what they come with.

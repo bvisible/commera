@@ -1806,7 +1806,7 @@ document.addEventListener('alpine:init', () => {
 		},
 
 		save(change, action) {
-			return save_change(this, change, action);
+			return save_cart_change(this, change, action); //// Neoffice — upstream: save_change
 		},
 
 		//// Neoffice — of one stock when it is named.

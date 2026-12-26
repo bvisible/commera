@@ -157,6 +157,115 @@ test('no cart is asked for where the shop refuses one', async () => {
 	assert.equal(open.count, 1);
 });
 
+//// Neoffice — the cart is open in two tabs, and a line shown here was taken out in the other one.
+function open_in_two_tabs({ refusal, now }) {
+	const asked = [];
+	const refuse = async () => {
+		throw Object.assign(new Error(refusal.message), refusal);
+	};
+	const get = async () => {
+		asked.push('get');
+		if (now instanceof Error) throw now;
+		return typeof now === 'function' ? now() : now;
+	};
+	const sdk = { cart: { get, update_lines: refuse, remove_lines: refuse } };
+	const { cart, context } = load_starter({ sdk });
+	const told = [];
+	context.CustomEvent = class {
+		constructor(name, { detail }) {
+			Object.assign(this, { name, detail });
+		}
+	};
+	context.dispatchEvent = ({ name, detail }) => told.push([name, detail]);
+	const line = { line_id: 'e57eic3j1e', item_code: 'SOLD', qty: 1 };
+	cart.cart = { lines: [line], total_quantity: 1 };
+	return { cart, line, asked, told, line_gone: () => context.cart_line_gone(cart) };
+}
+
+const GONE = { status: 404, message: 'Cart line e57eic3j1e was not found.' };
+
+test('a line taken out in another tab leaves this one, and the shopper is told', async () => {
+	const kept = { lines: [{ line_id: 'k', qty: 2 }], total_quantity: 2 };
+	const empty = { lines: [], total_quantity: 0 };
+	// `null`: signed out in the other tab, the cart itself is gone.
+	for (const now of [kept, empty, null]) {
+		for (const change of ['add_one', 'remove']) {
+			const { cart, line, told, line_gone } = open_in_two_tabs({ refusal: GONE, now });
+			await cart[change](line);
+			assert.equal(cart.cart, now);
+			// The header of a site made with the builder counts the cart by this event.
+			assert.deepEqual(told, [['commera:cart-updated', now]]);
+			assert.equal(line_gone(), true);
+			assert.equal(cart.error, '');
+			assert.equal(cart.busy, false);
+		}
+	}
+});
+
+test('the word on a line that is gone leaves once the cart changes', async () => {
+	const now = { lines: [{ line_id: 'k', qty: 2 }], total_quantity: 2 };
+	const { cart, line, line_gone } = open_in_two_tabs({ refusal: GONE, now });
+	assert.equal(line_gone(), false);
+	await cart.remove(line);
+	assert.equal(line_gone(), true);
+	// The same product put back from its page: the cart's window opens on « Added to your cart ».
+	cart.cart = { lines: [line, now.lines[0]], total_quantity: 3 };
+	assert.equal(line_gone(), false);
+
+	cart.cart = now;
+	await cart.save(async () => {}, 'quantity:k');
+	assert.equal(line_gone(), false);
+});
+
+test('a cart answered while this one is read again stays on screen', async () => {
+	const newer = { lines: [{ line_id: 'n', qty: 1 }], total_quantity: 1, revision: 6 };
+	const now = () => {
+		cart.cart = newer;
+		return { lines: [], total_quantity: 0, revision: 5 };
+	};
+	const { cart, line, line_gone } = open_in_two_tabs({ refusal: GONE, now });
+	await cart.remove(line);
+	assert.equal(cart.cart, newer);
+	assert.equal(line_gone(), true);
+});
+
+test('any other refusal keeps the cart and its own words', async () => {
+	const refusal = { status: 417, message: 'Requested: 3, In Stock: 2' };
+	const { cart, line, asked, line_gone } = open_in_two_tabs({ refusal, now: {} });
+	await cart.set_quantity(line, 3);
+	assert.equal(cart.cart.lines[0], line);
+	assert.equal(cart.error, 'Requested: 3, In Stock: 2');
+	assert.equal(line_gone(), false);
+	assert.deepEqual(asked, []);
+});
+
+test('a cart that cannot be read again says why', async () => {
+	const now = new Error('Check your connection');
+	const { cart, line, line_gone } = open_in_two_tabs({ refusal: GONE, now });
+	await cart.remove(line);
+	assert.equal(cart.error, 'Check your connection');
+	assert.equal(line_gone(), false);
+	assert.equal(cart.busy, false);
+});
+
+//// Neoffice — the cart's window said the rounded total: 25.10 under a line of 25.11.
+test('the subtotal of the cart window is the one of the cart page', () => {
+	const { cart, context } = load_starter();
+	const page = context.order_summary();
+	page.$store = { cart };
+	const discounts = [{ label: 'WELCOME', amount: 7.2 }];
+	for (const [priced, subtotal] of [
+		[{ total: 25.1, items_total: 25.11, discounts: [] }, 25.11],
+		[{ total: 64.8, items_total: 72, discounts }, 72],
+		[{ total: 64.8, discounts }, 72],
+		[null, 0],
+	]) {
+		cart.cart = priced;
+		assert.equal(context.cart_subtotal(priced), subtotal);
+		assert.equal(page.subtotal, subtotal);
+	}
+});
+
 test('a cart with a line the market does not price is flagged', () => {
 	const { cart } = load_starter();
 	cart.cart = { lines: [{ available: true }, { available: true }] };
