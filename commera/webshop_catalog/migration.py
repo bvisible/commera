@@ -49,6 +49,7 @@ from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_compan
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import (
+	category_groups,
 	coupons,
 	cross_offers,
 	custom_facets,  # //// Neoffice — see get_old_filters_text
@@ -216,6 +217,11 @@ def run_steps(steps=None, codes=None) -> dict:
 		for step in STEPS:
 			if steps and step not in steps:
 				continue
+			if step == "categories":
+				# Two runs at once made the menu twice. The commit first: this step then reads the categories and the menu that
+				# the run before it saved.
+				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the step before is saved already
+				category_groups.make_one_at_a_time()
 			try:
 				report[step] = RUNNERS[step](journal, included, left_out)
 			finally:

@@ -66,13 +66,14 @@ def get_category_links(names: list[str]) -> list[CategoryLink]:
 		return []
 	nodes = {node["name"]: node for node in walk(get_storefront_menu())}
 	nodes.update(get_hidden_collection_nodes([name for name in names if name not in nodes]))
-	links = []
+	links = {}  # //// Neoffice — by address: the window draws none of its categories when two share one
 	for name in names:
 		node = nodes.get(name)
 		# A heading with no item group, brand or URL links nowhere, so it is no suggestion.
 		if node and node.get("href"):
-			links.append({"name": name, "label": node["label"], "url": node["href"]})
-	return links
+			# //// Neoffice — see links
+			links.setdefault(node["href"], {"name": name, "label": node["label"], "url": node["href"]})
+	return list(links.values())
 
 
 def get_hidden_collection_nodes(names: list[str]) -> dict[str, dict]:

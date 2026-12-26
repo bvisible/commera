@@ -59,6 +59,20 @@ def follow_the_rename(doc, method, old: str, new: str, merge: bool = False) -> N
 		frappe.db.set_value(COLLECTION, {"title": old}, "title", new)
 
 
+def make_one_at_a_time() -> None:
+	"""Until this transaction ends, whoever else makes a category from its name, or runs the takeover's step, waits here.
+	The row stands for them all: only a migrate writes it."""
+	frappe.db.get_value("DocType", COLLECTION, "name", for_update=True)
+
+
+def get_made_meanwhile(filters: dict, refused: list[str]) -> str | None:
+	"""The collection another request made since this one looked, once it is this one's turn to make it."""
+	make_one_at_a_time()
+	# `for_update` reads what is saved now: a plain read answers as of the start of this transaction.
+	filters = {**filters, "name": ("not in", [*refused, ""])}
+	return frappe.db.get_value(COLLECTION, filters, "name", for_update=True)
+
+
 def get_tables() -> tuple:
 	return frappe.qb.DocType(COLLECTION), frappe.qb.DocType(MEMBER), frappe.qb.DocType(PRODUCT)
 
