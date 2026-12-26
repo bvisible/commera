@@ -1,0 +1,1 @@
+function e(e){let t=globalThis.neoffice?.spellings;if(t)return t.finder(e);let n=e.toLocaleLowerCase().split(/\s+/).filter(Boolean);return(...e)=>{let t=e.filter(Boolean).join(` `).toLocaleLowerCase();return n.every(e=>t.includes(e))}}export{e as t};

@@ -1,0 +1,1 @@
+import{Ct as e,Rn as t,Rt as n,Xn as r,yn as i}from"./vue.runtime.esm-bundler-DfE959Yv.js";e(),t();function a(){return window.matchMedia?.(`(prefers-reduced-motion: reduce)`).matches??!1}function o(e=()=>!0){let t=r(!1),a=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>t.value=!0));return n(()=>{if(e())return a();let t=i(e,e=>{e&&(t(),a())})}),t}export{o as n,a as t};

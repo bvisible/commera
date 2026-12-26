@@ -1,0 +1,1 @@
+import{t as e}from"./translation-DshLDpAS.js";import{t}from"./confirmDialog-C44wlY1w.js";function n(n,r){return r?t({title:n,message:r,confirmLabel:e(`Publish`),cancelLabel:e(`Cancel`),confirmTheme:`gray`}):Promise.resolve(!0)}export{n as t};

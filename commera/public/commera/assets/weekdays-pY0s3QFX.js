@@ -1,0 +1,1 @@
+var e=[`sunday`,`monday`,`tuesday`,`wednesday`,`thursday`,`friday`,`saturday`];export{e as t};
