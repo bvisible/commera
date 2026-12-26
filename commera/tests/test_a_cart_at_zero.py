@@ -8,6 +8,7 @@ from erpnext.accounts.doctype.pricing_rule import utils as engine
 from frappe.utils import flt
 
 from commera import cart_taxes
+from commera.cart_charges import get_charge_amount
 from commera.core import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
 from commera.sdk import cart as cart_sdk
@@ -237,6 +238,10 @@ class TestACartAtZero(ShippingRuleTestCase):
 		vat = self.make_two_rates()
 		sold = {"item_code": ("in", (self.item, self.other))}
 		frappe.db.set_value("Bin", sold, "actual_qty", 100)
+		# The money of the CI's site has no coin named, so ERPNext rounds to the unit there.
+		money = frappe.get_cached_value("Company", self.company, "default_currency")
+		frappe.db.set_value("Currency", money, "smallest_currency_fraction_value", 0.05)
+		frappe.db.value_cache.clear()  # Frappe 15 keeps what it read of it
 		codes = {10: self.make_code(value=10), 5: self.make_code(value=5, value_type="Fixed Amount")}
 		for included, theirs, amount, on in (
 			(1, 0, 150, "Net Total"),
@@ -266,12 +271,15 @@ class TestACartAtZero(ShippingRuleTestCase):
 					else:  # 150 of 160 without VAT, and of 150.99 or less with it inside
 						left = 0 if included or off > 10 else 5 * (1 + tax / 160)
 					self.assertEqual(cart.grand_total, flt(left + SHIPPING_AMOUNT, 2))
+					self.assertEqual(state["summary"]["total"], get_charge_amount(cart))
 					self.assertAlmostEqual(state["summary"]["total"], cart.grand_total, delta=0.03)
 					order = self.place(state)
 					self.assertEqual(order.grand_total, cart.grand_total)
 					self.assertEqual(self.bill(order).grand_total, cart.grand_total)
 				frappe.set_user("Administrator")
 				frappe.db.set_value("Pricing Rule", {"title": "ZZ at zero"}, "disable", 1)
+				# A case that fails leaves its cart open: the next one would sell what is in it too.
+				frappe.db.set_value("Quotation", {"name": self.cart, "docstatus": 0}, "docstatus", 2)
 
 	def make_two_rates(self) -> dict:
 		"""An account of our own: the rates of the site leave it alone."""

@@ -262,10 +262,8 @@ class TestShownPrices(ShownPriceCase):
 						self.subTest(says, what=what, on_sale=on_sale),
 						self.rule_on(**where, **values, mixed_conditions=1),
 					):
-						# Our ERPNext takes neither a share nor an amount set on several models off their sizes.
-						kept = what == "model" and says in ("a share", "an amount")
-						self.assert_shown(80 if kept else paid, self.read_page()[self.second_size][1])
-						self.assertEqual(self.save_cart(buyer), [80 if kept else paid] * 2)
+						self.assert_shown(paid, self.read_page()[self.second_size][1])
+						self.assertEqual(self.save_cart(buyer), [paid] * 2)
 
 	def test_the_article_that_gives_a_price_to_a_group_keeps_its_own(self):
 		self.sell_at(80, on_sale=True)
@@ -299,12 +297,19 @@ class TestShownPrices(ShownPriceCase):
 			"apply_rule_on": "item_group",
 			"apply_rule_on_other_items": '["ZZ Several"]',
 		}
-		for market, price in ((None, 80), ("primary", 30)):
+		# A price in another currency: ERPNext writes 0, the shop keeps the price of the list.
+		of_another = {**answer, "has_pricing_rule_for_rate": False, "price_list_rate": 0}
+		for market, says, price in (
+			(None, answer, 30),
+			("primary", answer, 30),
+			(None, of_another, 0),
+			("primary", of_another, 80),
+		):
 			quotation = frappe.new_doc("Quotation", commera_market=market)
 			line = {"item_code": self.second_size, "item_group": "ZZ Several", "price_list_rate": 80}
 			row = quotation.append("items", line)
-			quotation.apply_pricing_rule_on_items(row, frappe._dict(answer))
-			self.assertEqual(row.price_list_rate, price, market)
+			quotation.apply_pricing_rule_on_items(row, frappe._dict(says))
+			self.assertEqual(row.price_list_rate, price, (market, says))
 
 	def test_a_line_another_app_sells_at_nothing_stays_free(self):
 		self.sell_at(80, on_sale=True)
@@ -416,6 +421,45 @@ class TestShownPrices(ShownPriceCase):
 		self.assertEqual(self.read_page(self.variant)[small][0], self.pay(small))
 		self.assertEqual(self.pay(), 10)
 
+	def test_a_discount_given_to_the_model_the_article_is_a_size_of(self):
+		other = {"apply_rule_on_other": "Item Code", "other_item_code": self.second_template, "min_qty": 1}
+		self.make_rule([self.second_size], discount_percentage=50, **other)
+		self.assert_shown(5, 10)
+		self.assertEqual(self.save_cart(self.create_shopper()), [5, 5])
+
+	def test_a_discount_given_to_one_model_is_not_shown_on_the_other_that_gives_it(self):
+		"""Both are found by the same rule, at the same price: the answer kept for one served the other."""
+		small, _medium = self.size_item_codes
+		other = {"apply_rule_on_other": "Item Code", "other_item_code": self.second_template, "min_qty": 1}
+		for says, values, paid in (
+			("a share", {"discount_percentage": 50}, 5),
+			("an amount", {**AMOUNT, "discount_amount": 4}, 6),
+			("a price", {**FIXED, "rate": 3}, 3),
+		):
+			with self.rule_on([small, self.second_size], **values, **other):
+				for order in ((self.variant, self.second), (self.second, self.variant)):
+					with self.subTest(says, first=order[0].name), self.cache_on():
+						shown = {
+							code: price
+							for page in order
+							for code, (price, _was) in self.read_page(page).items()
+						}
+						self.assertEqual((shown[small], shown[self.second_size]), (10, paid))
+						self.assertEqual((self.pay(small), self.pay()), (10, paid))
+
+	def test_a_rule_that_mixes_its_articles_and_names_another(self):
+		"""The form of ERPNext never offers the two together, an import does: it gives its price to the articles it is set on."""
+		if not hasattr(pricing_rule, "select_pricing_rules"):
+			self.skipTest("ERPNext 15 reads the rule of a saved line again, for the other article alone")
+		small, _medium = self.size_item_codes
+		both = {"mixed_conditions": 1, "apply_rule_on_other": "Item Code", "other_item_code": small}
+		buyer = self.create_shopper()
+		for code in (self.second_size, self.second_template):
+			for values, paid in (({"discount_percentage": 50}, 5), ({**FIXED, "rate": 3}, 3)):
+				with self.subTest(code=code, paid=paid), self.rule_on([code], **values, **both, min_qty=1):
+					self.assert_shown(paid, 10)
+					self.assertEqual(self.save_cart(buyer), [paid, paid])
+
 	def test_a_price_for_another_article_leaves_the_one_that_gives_it(self):
 		self.sell_at(100, on_sale=True)
 		other = {"apply_rule_on_other": "Item Code", "other_item_code": self.size_item_codes[0]}
@@ -494,6 +538,18 @@ class TestShownPricesInLists(ShownPriceCase):
 		self.assertEqual(self.list_pages(min_price=7), [first])
 		self.assertEqual(self.list_pages(min_discount=50), [second])
 		self.assertEqual(self.list_pages(has_discount=1), [second])
+
+	def test_a_rule_on_several_models_reaches_the_lists(self):
+		frappe.db.set_value("Pricing Rule", {"disable": 0}, "disable", 1)  # the one of the class
+		self.make_rule([self.second_template], discount_percentage=50, mixed_conditions=1)
+		first, second = self.variant.name, self.second.name  # 10, then 12 less a half
+		self.assertEqual(self.list_pages("price_low"), [second, first])
+		self.assertEqual(self.list_pages("price_high"), [first, second])
+		self.assertEqual(self.list_pages(max_price=7), [second])
+		self.assertEqual(self.list_pages(min_discount=50), [second])
+		self.assertEqual(self.read_card(), (6, 12))
+		self.assertEqual(engine_limits.suggest([second])[0]["effective_price"], 6)
+		self.assertEqual(self.pay(), 6)
 
 	def test_a_list_sorted_by_price_shows_the_same_price(self):
 		names = [self.variant.name, self.second.name]
@@ -602,6 +658,26 @@ class TestShownPricesOfOneCustomer(ShownPriceCase):
 		self.assertEqual(self.pay(user=self.buyer), 9)
 		self.assertEqual(self.read_as(self.other), ((10, None), (10, None), True))
 		self.assertEqual(self.read_as(VISITOR), ((10, None), (10, None), False))
+
+	def test_a_rule_on_several_models_from_the_price_of_the_buyer(self):
+		"""From the list of their own, then for them alone."""
+		own = self.make_price_list("Own")
+		self.set_list_price(self.second_size, 8, own)
+		frappe.db.set_value("Customer", self.customer[self.buyer], "default_price_list", own)
+		frappe.clear_document_cache("Customer", self.customer[self.buyer])
+		of_the_model = {"item_codes": [self.second_template], "mixed_conditions": 1}
+		for_them = {"applicable_for": "Customer", "customer": self.customer[self.buyer]}
+		for says, values, theirs, everybodys in (
+			("a share", {"discount_percentage": 25}, 6, 7.5),
+			("an amount", {**AMOUNT, "discount_amount": 3}, 5, 7),
+			("a share for them", {"discount_percentage": 25, **for_them}, 6, 10),
+			("an amount for them", {**AMOUNT, "discount_amount": 3, **for_them}, 5, 10),
+		):
+			with self.subTest(says), self.rule_on(**of_the_model, **values):
+				for user, price in ((self.buyer, theirs), (self.other, everybodys)):
+					page, card, _shared = self.read_as(user)
+					self.assertEqual((page[0], card[0], self.pay(user=user)), (price,) * 3)
+					self.assertEqual(self.save_cart(user), [price, price])
 
 	def make_pro(self) -> str:
 		"""The group the buyer is moved to."""
