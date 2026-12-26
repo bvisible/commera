@@ -1,10 +1,12 @@
 # //// Neoffice — added file (no upstream equivalent): what the search index does not know, so the list from the database answers.
-"""The index holds the whole catalogue at each market's public prices. It knows neither the shops that sell a part of it, nor
-a buyer's own prices, nor the codes, nor the stock, the tags, the condition, the Pricing Rules and the merchant's own filters."""
+"""The index holds the whole catalogue at each market's public prices, read for one shop by shown_here.py. It knows neither the
+prices of a shop or a buyer, nor the codes, the stock, the tags, the condition, the Pricing Rules and the merchant's own filters."""
 
 from commera import guest_gates, neo_utils, shop
 from commera.localization.market_prices import MarketPrices
+from commera.search.engine_cache import get_search_engine
 from commera.search.references import referenced_products
+from commera.search.shown_here import ShownHere
 from commera.webshop_catalog import (
 	custom_facets,
 	occasions,
@@ -19,7 +21,10 @@ FILTERS_OF_THE_LIST = (stock_filter, tag_facet, occasions, promotion, custom_fac
 
 def index_knows(term: str) -> bool:
 	"""Whether the index can find `term` for this request's shop. A code typed whole is found by references.py."""
-	return not (shop.narrows_catalog() or referenced_products(term))
+	if shop.get_price_list() or referenced_products(term):
+		return False
+	# A search server answers for the whole catalogue: it cannot leave out what a shop does not sell.
+	return isinstance(get_search_engine(), ShownHere) or shop.get_listing_scope() is None
 
 
 def index_can_list(term: str) -> bool:

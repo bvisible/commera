@@ -2,11 +2,10 @@
 """What sqlite_product_search.py asks beside upstream's: its index holds « Rösti » as « roesti » and « rosti » too, and a word is
 asked in the ways it may be typed (search/spellings.py). Without the theme every answer is upstream's."""
 
-import sqlite3
-
 from frappe.search.sqlite_search import TITLE_EXACT_MATCH_BOOST
 
 from commera.search import spellings
+from commera.search.shown_here import ShownHere
 
 
 def add_other_ways(indexed: str, title: str | None, content: str) -> str:
@@ -14,7 +13,7 @@ def add_other_ways(indexed: str, title: str | None, content: str) -> str:
 	return f"{indexed} {spellings.as_typed(f'{title or str()} {content}')}".strip()
 
 
-class EverySpelling:
+class EverySpelling(ShownHere):
 	"""Between upstream's engine and Frappe's own: upstream's methods keep the first word."""
 
 	def _prepare_fts_query(self, query):
@@ -36,10 +35,6 @@ class EverySpelling:
 		return super()._get_title_boost(row, query, query_words)
 
 	def finds(self, word):
-		"""Whether a word finds something: then it is no mistake. The vocabulary holds whole words with their accents, and
-		« creme » was corrected into the « crema » of the same shop, whose « Crème » was not shown."""
-		asked = "SELECT 1 FROM search_fts WHERE search_fts MATCH ? LIMIT 1"
-		try:
-			return bool(self.sql(asked, (self._prepare_fts_query(word),), read_only=True))
-		except sqlite3.Error:
-			return False
+		"""Whether a word finds something in this shop: then it is no mistake. The vocabulary holds whole words with their
+		accents, and « creme » was corrected into the « crema » of the same shop, whose « Crème » was not shown."""
+		return self.reaches(self._prepare_fts_query(word))

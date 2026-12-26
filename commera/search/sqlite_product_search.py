@@ -42,7 +42,7 @@ from commera.search.translations import (
 	index_generation,
 	rebuild_if_generation_changes,
 )
-from commera.webshop_catalog import ranking, sold_units  # //// Neoffice — see search_products, narrow_clause
+from commera.webshop_catalog import ranking  # //// Neoffice — see search_products
 
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 CATEGORY_DOCTYPE = "Commera Collection"
@@ -885,7 +885,7 @@ class SqliteProductSearch(EverySpelling, SQLiteSearch, SearchEngineBase):  # ///
 		price_sql, price_params = self.price_clause(selected, prefix)
 		clauses.append(price_sql)
 		params.extend(price_params)
-		sold_units.leave_out_of_index(clauses, params, prefix)  # //// Neoffice — a used unit already sold
+		self.leave_out(clauses, params, prefix)  # //// Neoffice — what this shop does not show
 		return "".join(clauses), params
 
 	def price_clause(self, filters, prefix=""):
@@ -1073,7 +1073,7 @@ class SqliteProductSearch(EverySpelling, SQLiteSearch, SearchEngineBase):  # ///
 	def is_known_word(self, word):
 		"""In the vocabulary. An Arabic word also counts when one of its forms starts a vocabulary word."""
 		if not is_arabic_query(word):
-			return self.word_in_vocabulary(word) or self.finds(word)  # //// Neoffice — found, so no mistake
+			return self.finds(word)  # //// Neoffice — found in this shop, so no mistake
 		# Typeahead sends partial words: "الورد" must stay, not become a correction of "الوردة".
 		return any(self.word_in_vocabulary(form, prefix=True) for form in arabic_word_forms(word))
 
@@ -1121,7 +1121,7 @@ class SqliteProductSearch(EverySpelling, SQLiteSearch, SearchEngineBase):  # ///
 		if len(word) < MIN_WORD_LENGTH:
 			return None
 
-		candidates = self.fetch_trigram_candidates(word)
+		candidates = self.keep_shown(word, self.fetch_trigram_candidates(word))  # //// Neoffice — see there
 		if not candidates:
 			return None
 
