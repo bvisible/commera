@@ -287,11 +287,11 @@ class TestMoneyToGiveBack(IntegrationTestCase):
 		with acting_as("client_admin"):
 			refund = frappe.get_doc("Payment Entry", create_refund_payment_entry(self.order.name, 1))
 		order = frappe.get_doc("Sales Order", self.order.name)
-		self.assertFalse(offline.is_still_owed(order))
+		self.assertFalse(offline.count_still_owed(order))
 
 		self.reconcile(receipt, refund)
 
-		self.assertFalse(offline.is_still_owed(order))
+		self.assertFalse(offline.count_still_owed(order))
 
 	def test_an_order_written_again_then_cancelled_in_its_turn_asks_for_the_money(self):
 		"""The new one was invoiced without taking the payment, then undone by a credit note: ERPNext keeps it submitted."""
