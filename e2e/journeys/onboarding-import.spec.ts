@@ -259,6 +259,46 @@ async function findProducts(
 test.describe(() => {
 	test.describe.configure({ retries: 0 });
 
+	// //// Neoffice — added test: Home photographs the shop as a visitor, whose cart a shop not open yet refuses. It names
+	// //// the script that asks, which the report of a refused call cannot.
+	test('the page a shop not open yet is photographed from asks for no cart', async ({
+		browser,
+	}) => {
+		test.skip(
+			!FRESH_BASE,
+			'COMMERA_FRESH_BASE names no site where setup never ran',
+		);
+		const context = await browser.newContext({
+			baseURL: FRESH_BASE,
+			...recordVideo(),
+		});
+		addCleanup(() => context.close());
+		await blockTelemetry(context);
+		await login(context.request, ADMIN.email, ADMIN.password, FRESH_BASE);
+		const page = await context.newPage();
+		const asked: string[] = [];
+		const network = await context.newCDPSession(page);
+		network.on('Network.requestWillBeSent', ({ request, initiator }) => {
+			if (!request.url.includes('cart.get_cart')) return;
+			const calls: string[] = [];
+			for (let stack = initiator.stack; stack; stack = stack.parent) {
+				for (const { functionName, url, lineNumber } of stack.callFrames) {
+					calls.push(`${functionName || '?'} ${url}:${lineNumber + 1}`);
+				}
+			}
+			asked.push(calls.join(' < '));
+		});
+		await network.send('Network.enable');
+
+		await page.goto(
+			'/theme_editor_preview?theme=Commera+Standard&page=index&lang=en',
+			{ waitUntil: 'networkidle' },
+		);
+
+		expect(asked).toEqual([]);
+		await expect(page.locator('html')).toHaveAttribute('data-cart', 'closed');
+	});
+
 	test('a new owner onboards a fresh site with real clicks and lands on Home for good', async ({
 		browser,
 	}) => {
