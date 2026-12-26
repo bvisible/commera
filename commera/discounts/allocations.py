@@ -5,6 +5,7 @@ from frappe.utils.data import flt
 
 from commera.commera_loyalty.cart import get_gift_card_rows  # //// Neoffice
 from commera.commera_loyalty.points import get_points_discount_rows  # //// Neoffice
+from commera.discounts import neo_allocations  # //// Neoffice
 
 ALLOCATIONS_FIELD = "custom_discount_allocations"
 
@@ -40,22 +41,12 @@ def get_discount_rows(allocations: list[dict], classes: tuple = (), line: int | 
 	return [{"label": label, "amount": flt(amount, 2)} for label, amount in amounts.items()]
 
 
-# //// Neoffice — a code says a sum with the tax in it: beside a discount of the net total, the field holds it without
-# //// (neo_pricing.add_the_codes). What is read adds up with what the code says.
-def get_discount_as_read(doc) -> float:
-	discount, held = flt(doc.get("discount_amount")), flt(doc.get("custom_code_order_discount"))
-	if not held:
-		return discount
-	given = sum(row["amount"] for row in get_discount_rows(get_allocations(doc), ("Order",)))
-	return flt(discount - held + given, 2)
-
-
 def get_order_discount_rows(doc) -> list[dict]:
 	rows = get_discount_rows(get_allocations(doc), ("Order",))
 	card = get_gift_card_rows(doc)  # //// Neoffice — the card's own line (commera_loyalty)
 	# A discount ERPNext gave on its own, such as a Pricing Rule, has no allocation to name it.
 	# //// Neoffice — `get_discount_as_read`: upstream takes the field, which holds the code without its tax
-	other = flt(get_discount_as_read(doc) - sum(row["amount"] for row in [*rows, *card]), 2)
+	other = flt(neo_allocations.get_discount_as_read(doc) - sum(row["amount"] for row in [*rows, *card]), 2)
 	if other > 0:
 		rows = [*rows, {"label": None, "amount": other}]
 	# //// Neoffice — then the points and the card, in the order they pay (commera_loyalty)

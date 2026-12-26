@@ -55,25 +55,22 @@ for (const file of SCREENS_WITH_CENTIMES) {
 }
 
 test('the prices of the products being added read as in the list they join, a round one included', () => {
-  for (const file of [
-    'components/import/steps/ErpnextPickStep.vue',
-    'components/neo/AddProductChoice.vue',
-  ]) {
-    const { money } = moneyFunctionsOf(file)
+  const { money } = moneyFunctionsOf('components/neo/AddProductChoice.vue')
 
-    assert.equal(money(38), 'CHF38.00', file)
-    assert.equal(money(12.5), 'CHF12.50', file)
-  }
+  assert.equal(money(38), 'CHF38.00')
+  assert.equal(money(12.5), 'CHF12.50')
 })
 
-test('the review of a file reads the same prices: its import is changed at build time', () => {
-  const [path] = Object.keys(UPSTREAM_WORDS).filter((name) => name.endsWith('/ReviewStep.vue'))
-  const missed = []
-  const built = translateWords(sourceOf('components/import/steps/ReviewStep.vue'), UPSTREAM_WORDS[path], (from) => missed.push(from))
+for (const step of ['ReviewStep', 'ErpnextPickStep']) {
+  test(`the import's ${step} reads the same prices: its import is changed at build time`, () => {
+    const file = `components/import/steps/${step}.vue`
+    const missed = []
+    const built = translateWords(sourceOf(file), UPSTREAM_WORDS[`/dashboard/src/${file}`], (from) => missed.push(from))
 
-  assert.deepEqual(missed, [])
-  assert.match(built, /import \{ fullMoney as money \} from '..\/..\/..\/data\/format'/)
-})
+    assert.deepEqual(missed, [])
+    assert.match(built, /import \{ fullMoney as money \} from '..\/..\/..\/data\/format'/)
+  })
+}
 
 test('a price or a price range in the products list keeps its centimes', () => {
   for (const file of ['pages/Products.vue']) {

@@ -43,7 +43,7 @@ from commera.plugin_events import fire_event, get_handlers
 from commera.shipping.cart_delivery import describe_cart_delivery  # //// Neoffice
 from commera.utils import get_available_stocks, get_free_delivery
 from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
-from commera.webshop_catalog.storefront import get_on_request_item_codes  # //// Neoffice
+from commera.webshop_catalog.storefront import mark_on_request  # //// Neoffice
 
 # Discount pricing slows down with every unit, so even an item that never runs out has a limit.
 MAX_LINE_QUANTITY = 100
@@ -509,19 +509,6 @@ def get_automatic_discounts(quotation) -> list[dict]:
 		for row in get_allocations(quotation)
 		if not row.get("code")
 	]
-
-
-def mark_on_request(lines: list[dict]) -> None:
-	"""//// Neoffice — a line on request says it, and not « not available ». In a cart that is a request it is asked for with
-	the others (`on_request`); one that is paid waits until it is taken out (`price_on_request`)."""
-	waiting = {line["item_code"] for line in lines if not line["available"]}
-	if not waiting:
-		return
-	asked = get_on_request_item_codes(waiting)
-	mark = "on_request" if guest_gates.has_request_cart() else "price_on_request"
-	for line in lines:
-		if line["item_code"] in asked:
-			line[mark] = True
 
 
 def get_priced_line(row, item, available: bool) -> dict:

@@ -17,6 +17,19 @@ def get_on_request_item_codes(item_codes) -> set[str]:
 	return shop_sheet.get_ticked(item_codes, shop_sheet.PRICE_ON_REQUEST) if item_codes else set()
 
 
+def mark_on_request(lines: list[dict]) -> None:
+	"""A line on request says it, and not « not available ». In a cart that is a request it is asked for with
+	the others (`on_request`); one that is paid waits until it is taken out (`price_on_request`)."""
+	waiting = {line["item_code"] for line in lines if not line["available"]}
+	if not waiting:
+		return
+	asked = get_on_request_item_codes(waiting)
+	mark = "on_request" if guest_gates.has_request_cart() else "price_on_request"
+	for line in lines:
+		if line["item_code"] in asked:
+			line[mark] = True
+
+
 def find_unpriced_sizes(item_codes: list) -> set[str]:
 	"""The sizes nobody can buy for want of a price; one "on request" needs none. Asked by the publish button and the
 	« To complete » tab (upstream wrote the rule in catalog/publish.py)."""

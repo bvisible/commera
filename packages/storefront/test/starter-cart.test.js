@@ -278,13 +278,14 @@ test('a cart with a line the market does not price is flagged', () => {
 
 //// Neoffice — the shopper reads why the payment waits: a price to ask for, or a market that does not sell.
 test('a line whose price is asked for is not said to be unavailable', () => {
-	const { cart } = load_starter();
+	const { cart, context } = load_starter();
 	const read = (...lines) => {
 		cart.cart = { lines };
 		return [
 			cart.has_unavailable,
-			cart.is_blocked_by_a_price,
-			cart.is_blocked_by_a_market,
+			//// Neoffice — read from neo_storefront.js
+			context.is_blocked_by_a_price(cart),
+			context.is_blocked_by_a_market(cart),
 		];
 	};
 	const sold = { available: true };
@@ -301,8 +302,9 @@ test('a line whose price is asked for is not said to be unavailable', () => {
 		false,
 	]);
 	cart.cart = null;
-	assert.equal(cart.is_blocked_by_a_price, false);
-	assert.equal(cart.is_blocked_by_a_market, false);
+	//// Neoffice — an empty cart waits for nothing
+	assert.equal(context.is_blocked_by_a_price(cart), false);
+	assert.equal(context.is_blocked_by_a_market(cart), false);
 });
 
 test('a code a market switch removed is a notice, not a chip', () => {

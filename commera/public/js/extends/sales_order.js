@@ -16,7 +16,7 @@ frappe.ui.form.on('Sales Order', {
 		}
 
 		frm.add_custom_button(__('Refund'), () => {
-			// //// Neoffice — the provider already gave this money back: it is written down as it is, no amount to choose.
+			// //// Neoffice — the provider already gave this money back: it is written down as it is, no amount to choose (refund_offer.js).
 			if (r.ask_amount) {
 				ask_how_much_went_back(frm, r);
 				return;
@@ -112,45 +112,6 @@ frappe.ui.form.on('Sales Order', {
 		});
 	},
 });
-
-// //// Neoffice — the provider gave money back without saying how much: who read it there writes it, nothing is sent.
-function ask_how_much_went_back(frm, r) {
-	const dialog = new frappe.ui.Dialog({
-		title: __('Refund already made'),
-		fields: [
-			{
-				fieldtype: 'HTML',
-				options: [
-					r.warning,
-					__(
-						'{0} gave money back to the customer without saying how much. Read the amount there and write it here: nothing is sent.',
-						[__(r.sent_by)],
-					),
-				]
-					.filter(Boolean)
-					.map((text) => `<p>${frappe.utils.escape_html(text)}</p>`)
-					.join(''),
-			},
-			{
-				fieldname: 'amount',
-				label: __('Amount given back'),
-				fieldtype: 'Currency',
-				options: r.currency,
-				precision: r.precision,
-				description: __('{0} at most.', [
-					format_currency(r.refundable_amount, r.currency, r.precision),
-				]),
-				reqd: 1,
-			},
-		],
-		primary_action_label: __('Write it in the books'),
-		primary_action({ amount }) {
-			dialog.hide();
-			write_refund(frm, amount, r);
-		},
-	});
-	dialog.show();
-}
 
 async function get_refund_status(order_id) {
 	try {

@@ -1,0 +1,12 @@
+{#- //// Neoffice — added file (no upstream equivalent): why a line cannot be bought, in place of the words of
+macros/availability.html. A price that is asked for is told apart from a market that does not sell. -#}
+{% from "components/macros/availability.html" import unavailable_label %}
+
+{% macro refused_label() -%}
+<span x-show="!line.price_on_request">{{ unavailable_label() }}</span><span x-cloak x-show="line.price_on_request">{{ _("Price on request") }}</span>
+{%- endmacro %}
+
+{% macro checkout_blocked_notice(classes="") -%}
+<p x-cloak x-show="is_blocked_by_a_price($store.cart)" role="status" class="text-base text-ink-red-7 {{ classes }}">{{ _("Remove the items whose price is on request to check out.") }}</p>
+<p x-cloak x-show="is_blocked_by_a_market($store.cart)" role="status" class="text-base text-ink-red-7 {{ classes }}">{{ _("Remove the items not available in {0} to check out.").format(get_market_place()) | e }}</p>
+{%- endmacro %}
