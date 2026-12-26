@@ -48080,3 +48080,12 @@ msgstr ""
 #, python-brace-format
 msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
 msgstr ""
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+#, python-brace-format
+msgid "This price enters your accounts without VAT. In its Shipping Rule, choose a template under « {0} » and tick « {1} », so buyers pay the same."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
+msgstr ""

@@ -6,10 +6,12 @@ cash on delivery, a plugin's fee) reached the books whole, on the charge account
 """
 
 import frappe
-from frappe.utils.data import cstr, flt
+from frappe.utils.data import cint, cstr, flt
 
-from commera.shipping.coverage import get_store_shipping_rule
+from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.rule_price import get_option_rule
+from commera.shipping.shown_total import CONSTRAINTS
+from commera.store_config import get_store_company
 
 
 def split_fee_row(quotation, row: dict) -> list[dict]:
@@ -112,6 +114,34 @@ def drop_unchargeable_options(quotation, options: list[dict]) -> list[dict]:
 def get_fee_vat_gap() -> dict | None:
 	"""For the shop's admin: the rule to complete before the shop's own fees are offered."""
 	return None if has_fee_vat() else {"rule": get_store_shipping_rule()}
+
+
+def get_rules_without_vat(names: list[str]) -> set[str]:
+	"""For the shop's admin: the ERP rules among these that ask buyers a price and write no VAT on it. They stay offered."""
+	# The taxes import the cart's charges, which import this module.
+	from commera.taxes.service import is_store_tax_enabled
+
+	company = get_store_company()
+	if not names or not frappe.get_meta("Shipping Rule").has_field("taxable_account"):
+		return set()
+	# A company without VAT writes none on its goods either.
+	if not is_store_tax_enabled(company):
+		return set()
+	# What prices an option at checkout (rule_price.get_shop_rule).
+	in_use = {"shipping_rule_type": "Selling", "disabled": 0, "company": company, "custom_offer_in_shop": 1}
+	filters = {**in_use, "name": ["in", names], "taxable_account": ["is", "not set"]}
+	home = frappe.get_cached_value("Company", company, "country")
+	bare = frappe.get_all("Shipping Rule", filters, pluck="name")
+	return {name for name in bare if ships_to(name, home) and asks_a_price(name)}
+
+
+def asks_a_price(rule_name: str) -> bool:
+	rule = frappe.get_cached_doc("Shipping Rule", rule_name)
+	if rule.calculate_based_on == "Fixed":
+		return flt(rule.shipping_amount) > 0
+	table = "condition_multiple_constraints" if rule.calculate_based_on == CONSTRAINTS else "conditions"
+	bands = rule.get(table) or []
+	return any(flt(row.shipping_amount) > 0 and not cint(row.get("free_shipping")) for row in bands)
 
 
 def is_sale_abroad(quotation) -> bool:

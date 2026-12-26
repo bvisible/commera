@@ -43038,3 +43038,12 @@ msgstr "Escompte pour paiement anticipé"
 #, python-brace-format
 msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
 msgstr "Ce montant déduit l'escompte, mais la société {0} n'a pas de « {1} » pour le comptabiliser : configurez-le d'abord."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+#, python-brace-format
+msgid "This price enters your accounts without VAT. In its Shipping Rule, choose a template under « {0} » and tick « {1} », so buyers pay the same."
+msgstr "Ce prix entre dans vos comptes sans TVA. Dans sa règle de livraison, choisissez un modèle sous « {0} » et cochez « {1} », afin que les acheteurs paient le même montant."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
+msgstr "Ce prix entre dans vos comptes sans TVA : sa règle de livraison n'a pas de modèle de TVA. La personne qui tient vos comptes peut en ajouter un."

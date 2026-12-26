@@ -45446,3 +45446,12 @@ msgstr "Ihr alter Shop akzeptierte auch {0}. Käufer können so nicht bezahlen, 
 #. //// Neoffice
 msgid "Open payments"
 msgstr "Zahlungen öffnen"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+#, python-brace-format
+msgid "This price enters your accounts without VAT. In its Shipping Rule, choose a template under « {0} » and tick « {1} », so buyers pay the same."
+msgstr "Dieser Preis wird ohne MWST in Ihre Konten gebucht. Wählen Sie in der Versandregel unter « {0} » eine Vorlage und setzen Sie bei « {1} » ein Häkchen, damit die Käufer gleich viel bezahlen."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
+msgstr "Dieser Preis wird ohne MWST in Ihre Konten gebucht: Seine Versandregel hat keine MWST-Vorlage. Die Person, die Ihre Buchhaltung führt, kann eine hinzufügen."
