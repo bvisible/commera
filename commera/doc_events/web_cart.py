@@ -231,11 +231,30 @@ def price_from_its_list(cart):
 	prices = get_document_prices(cart)
 	if prices.sale_price_list and cart.selling_price_list != prices.sale_price_list:
 		prices = prices.with_list(cart.selling_price_list)
-	price_regular_lines(cart, prices)
+	price_the_lines(cart, prices)
 	at = flt(cart.plc_conversion_rate), flt(cart.conversion_rate)
 	if cart.price_list_currency != cart.currency and all(at):
 		for row in cart.items:
 			row.price_list_rate = flt(row.price_list_rate) * at[0] / at[1]
+
+
+def price_the_lines(cart, prices):
+	"""A list that sells an article by six refuses one piece, and the whole cart with it. A colleague's save goes on: the line that
+	finds no price keeps its own."""
+	try:
+		return price_regular_lines(cart, prices)
+	except frappe.ValidationError:
+		frappe.clear_last_message()
+	lines = cart.items
+	try:
+		for row in lines:
+			cart.items = [row]
+			try:
+				price_regular_lines(cart, prices)
+			except frappe.ValidationError:
+				frappe.clear_last_message()
+	finally:
+		cart.items = lines
 
 
 def get_rules_without_a_price(cart, names: set) -> set:

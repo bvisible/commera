@@ -40,8 +40,7 @@ def is_repriced(doc) -> bool:
 	amounts are the order's."""
 	if doc.flags.commera_discounts is not None:
 		return True
-	# //// Neoffice — a till sale that asked for the shop's discounts (discounts/till.py) is priced as a desk draft is;
-	# //// submitted, its amounts are the sale's. One that did not ask is left as the till made it.
+	# //// Neoffice — a till sale that asked for them (discounts/till.py) is priced as a draft; the others stay as made.
 	if doc.flags.commera_till_priced:
 		return doc.docstatus == 0 and doc.doctype == "Sales Invoice" and not doc.get("is_return")
 	# //// Neoffice — the shop's rules are the ERP's, so the desk gets them too (is_desk_priced).
@@ -153,8 +152,7 @@ def apply_code_discounts(doc, method=None):
 		neo_pricing.report_typed_code(doc, allocations)  # //// Neoffice
 	if allocations and not is_storefront_cart(doc):
 		set_discount_links(doc, allocations)  # //// Neoffice — a desk invoice books them as its order would
-	# //// Neoffice — after the codes, the points come off as a line of the totals (commera_loyalty)
-	taken = apply_points(doc)
+	taken = apply_points(doc)  # //// Neoffice — after the codes, a line of the totals (commera_loyalty)
 	taken = apply_gift_card(doc) or taken  # //// Neoffice — then the gift card pays what is left, or a part
 	if taken or allocations:
 		set_amounts_from_grand_total(doc)
@@ -189,6 +187,7 @@ def apply_line_discounts(doc, selections: list) -> list[dict]:
 		add_line_discount(item, unit_discount)
 		item.custom_discount = allocation["discount"]
 		allocations.append({**allocation, "amount": flt(unit_discount * flt(item.qty), 2)})
+	neo_pricing.hold_the_rule(doc, allocations)  # //// Neoffice — a rule on the whole sale stops at the goods
 	return allocations
 
 
@@ -212,7 +211,7 @@ def apply_order_discount(doc, selections: list) -> list[dict]:
 
 	allocations = []
 	# ERPNext's own order discount already takes a share of the subtotal; never discount past zero.
-	subtotal = max(flt(doc.total) - flt(doc.discount_amount), 0)
+	subtotal = neo_pricing.get_goods_left(doc)  # //// Neoffice — never the delivery
 	for amount, allocation in offers:
 		amount = flt(
 			min(amount, subtotal - sum(row["amount"] for row in allocations)),

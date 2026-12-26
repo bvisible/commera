@@ -19,6 +19,11 @@ from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_shown_prices import AMOUNT, FIXED, ShownPriceCase
 from commera.utils import get_store_company
 
+try:
+	from frappe.tests.roles import as_role
+except ImportError:  # upstream Frappe, which the second CI lane runs, has no personas
+	from contextlib import nullcontext as as_role
+
 FRAPPE_15 = int(frappe.__version__.split(".")[0]) < 16
 # What the buyer pays: the prices hold the tax on one site, not on another
 WHOLE_SALE = {"apply_on": "Transaction", "apply_discount_on": "Grand Total"}
@@ -117,6 +122,21 @@ class TestACodeWithARule(discount_codes.DiscountCodeTestCase):
 		cart.items[0].qty = 1
 		cart.save(ignore_permissions=True)
 		self.assertEqual(cart.grand_total, 85)
+
+	def test_a_code_is_taken_once_off_a_price_typed_for_an_article_no_list_knows(self):
+		"""Counted from the price of the list, which there is not, the second save billed the article 0.00."""
+		code = self.create_code(amount=5, item_codes=(self.shirt,))
+		cart = self.fill(code, 1)
+		frappe.db.delete("Item Price", {"item_code": self.shirt})
+		typed = {"item_code": self.shirt, "qty": 1, "rate": 70, "warehouse": self.warehouse}
+		with as_role("sales_user"):
+			cart = frappe.get_doc("Quotation", cart.name)
+			cart.set("items", [typed])
+			for time in range(3):
+				cart.save()
+				paid = (cart.items[0].rate, cart.items[0].custom_code_discount, cart.grand_total)
+				self.assertEqual(paid, (65, 5, 65), f"save {time + 1}")
+				cart = frappe.get_doc("Quotation", cart.name)
 
 	def test_an_order_the_desk_weighs_again_has_its_code_once(self):
 		code = self.create_code(amount=5, item_codes=(self.shirt,))
@@ -412,6 +432,23 @@ class TestOnePriceToTheInvoice(ShownPriceCase):
 					)
 					frappe.clear_document_cache("Pricing Rule", rule.name)
 					self.assert_saved_at(cart.reload(), price * 0.8)
+
+	def test_a_cart_a_colleague_puts_on_a_list_that_sells_by_six_is_saved(self):
+		"""The list has no price for one piece: the line keeps its own, and the rule is counted from it."""
+		self.sell_at(100, on_sale=True)
+		currency = frappe.get_cached_value("Price List", self.default_price_list, "currency")
+		by_six = {"doctype": "Price List", "price_list_name": f"ZZ Six {self.suffix}", "selling": 1}
+		by_six = frappe.get_doc({**by_six, "currency": currency}).insert().name
+		self.set_list_price(self.second_size, 80, by_six)
+		frappe.db.set_value("Item Price", {"price_list": by_six}, "packing_unit", 6)
+		self.set_list_price(self.other, 50, by_six)
+		with self.rule_on(**self.named["group"]):
+			cart = self.fill(a=1, b=1)
+			self.read_saves(cart)
+			cart.reload().selling_price_list = by_six
+			self.assert_saved_at(cart, 90, 45)
+			cart.reload().items[0].qty = 6
+			self.assert_saved_at(cart, 72, 45)
 
 	def test_a_cart_a_colleague_puts_in_another_currency_is_converted(self):
 		self.sell_at(100, on_sale=True)

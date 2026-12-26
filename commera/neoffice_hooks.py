@@ -35,6 +35,9 @@ persistent_cache_keys = [
 	"commera:sf_epochs",
 ]
 
+# A rule on the whole sale never takes more off an open cart than its goods cost (our fork of ERPNext asks).
+choose_transaction_pricing_rules = ["commera.doc_events.cart_totals.stop_at_the_goods"]
+
 before_request = [
 	# A link with ?sp= or ?coupon= keeps its code for the cart and the checkout (referral_links.py)
 	"commera.referral_links.remember_link_codes",

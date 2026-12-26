@@ -18,6 +18,7 @@ from commera.discounts.selection import (
 	get_unusable_code_reason,
 )
 from commera.discounts.shop_discount import ORDER
+from commera.doc_events.cart_totals import hold_after_the_lines
 
 
 # Upstream prices carts only; the ERP's own engine skips shop rules (records.NEVER), so this does.
@@ -132,6 +133,20 @@ def put_on_the_total(doc, order_rows: list[dict]) -> list[float]:
 	doc.custom_code_order_discount = by_codes
 	doc.calculate_taxes_and_totals()
 	return shares
+
+
+def hold_the_rule(doc, allocations: list[dict]) -> None:
+	if allocations:
+		hold_after_the_lines(doc)
+
+
+def get_goods_left(doc) -> float:
+	"""What a code may still take off the goods. A rule on the net total is counted without the tax inside the prices, the total with
+	it: a rule that took all of 100, 92.51 without tax, seemed to leave 7.49, and the code took them off the delivery."""
+	left = flt(doc.total) - flt(doc.discount_amount)
+	if flt(doc.discount_amount) and doc.apply_discount_on == "Net Total":
+		left = min(left, flt(doc.net_total))
+	return max(left, 0)
 
 
 def set_discount(doc, amount: float):

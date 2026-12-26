@@ -1,13 +1,18 @@
 # //// Neoffice — added file (no upstream equivalent)
 """What costs 0.00 in a cart, and what does not. A line stops there: what is left of its discount is lost."""
 
+from unittest.mock import patch
+
 import frappe
+from erpnext.accounts.doctype.pricing_rule import utils as engine
 
 from commera.core import COD_PAYMENT_MODE
+from commera.discounts.codes import add_code
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout
-from commera.tests import ignore_erp_rule_options
+from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests.test_checkout_charges import SHIPPING_AMOUNT, ShippingRuleTestCase
+from commera.tests.test_gift_cards import make_card
 from commera.tests.test_sdk_checkout import BILLING_ADDRESS
 
 try:
@@ -17,6 +22,16 @@ except ImportError:  # upstream Frappe, which the second CI lane runs, has no pe
 
 TOO_MUCH = {"rate_or_discount": "Discount Amount", "discount_amount": 150}
 ALL_OF_IT = {"rate_or_discount": "Discount Percentage", "discount_percentage": 100}
+CHOOSE = "choose_transaction_pricing_rules"
+
+
+def sell_at_everybodys_price(doc, rules):
+	"""What neoffice_theme does with the discount of a customer, the day everybody has an amount off the whole sale."""
+	for row in doc.items:
+		row.update({"pricing_rules": "", "discount_percentage": 0, "discount_amount": 0})
+		row.rate = row.price_list_rate
+	doc.calculate_taxes_and_totals()
+	return rules
 
 
 class TestACartAtZero(ShippingRuleTestCase):
@@ -110,6 +125,138 @@ class TestACartAtZero(ShippingRuleTestCase):
 				for doc in (order, self.bill(order)):
 					paid = {self.item: 0, self.other: 60}
 					self.assertEqual((self.rates(doc), doc.grand_total), (paid, 60 + delivery), doc.doctype)
+
+	def needs_the_choice_of_erpnext(self):
+		if CHOOSE not in engine.apply_pricing_rule_on_transaction.__code__.co_consts:
+			self.skipTest("this ERPNext lets no app choose between the rules on the whole sale")
+
+	def test_a_discount_on_the_whole_sale_stops_at_the_goods_and_never_pays_the_delivery(self):
+		"""ERPNext refused the cart: the shopper could not order."""
+		self.needs_the_choice_of_erpnext()
+		for on in ("Grand Total", "Net Total"):
+			self.make_rule(**TOO_MUCH, apply_on="Transaction", apply_discount_on=on)
+			for shipping_rule, delivery in ((None, 0), (self.rule.name, SHIPPING_AMOUNT)):
+				with self.subTest(on=on, delivery=delivery):
+					self.set_settings(shipping_rule=shipping_rule)
+					state = self.fill(self.item)
+					self.assertEqual(state["summary"]["total"], delivery)
+					order = self.place(state)
+					for doc in (order, self.bill(order)):
+						self.assertEqual((doc.total, doc.grand_total), (100, delivery), doc.doctype)
+			frappe.db.set_value("Pricing Rule", {"title": "ZZ at zero"}, "disable", 1)
+
+	def test_it_stops_at_the_price_another_app_gives_the_goods(self):
+		"""Weighed before that app, the rule stopped at 90 of 100: the customer paid 10 more than everybody."""
+		self.needs_the_choice_of_erpnext()
+		self.make_rule(**{**ALL_OF_IT, "discount_percentage": 10}, items=[{"item_code": self.item}])
+		self.set_settings(shipping_rule=self.rule.name)
+		ours, theirs = (
+			"commera.doc_events.cart_totals.stop_at_the_goods",
+			f"{__name__}.sell_at_everybodys_price",
+		)
+		self.fill(self.item)
+		for amount, left in ((150, 0), (95, 5)):
+			the_sale = {**TOO_MUCH, "discount_amount": amount, "title": "ZZ the sale"}
+			self.make_rule(**the_sale, apply_on="Transaction", apply_discount_on="Grand Total")
+			for order in ([ours, theirs], [theirs, ours]):
+				with self.subTest(amount=amount, first=order[0]), self.asked_in(order):
+					frappe.set_user(self.shopper)
+					for _time in range(2):
+						state = checkout.set_addresses(BILLING_ADDRESS)
+						self.assertEqual(state["summary"]["total"], left + SHIPPING_AMOUNT)
+			frappe.db.set_value("Pricing Rule", {"title": "ZZ the sale"}, "disable", 1)
+
+	def asked_in(self, order):
+		"""ERPNext asks the apps in the order they were installed in, which differs from one site to another."""
+		hooks = frappe.get_hooks
+
+		def get_hooks(hook=None, *rest, **named):
+			return order if hook == CHOOSE else hooks(hook, *rest, **named)
+
+		return patch.object(frappe, "get_hooks", get_hooks)
+
+	def test_it_follows_the_goods_and_leaves_the_delivery_to_the_gift_card(self):
+		self.needs_the_choice_of_erpnext()
+		self.make_rule(**TOO_MUCH, apply_on="Transaction", apply_discount_on="Grand Total")
+		self.set_settings(shipping_rule=self.rule.name)
+		self.fill(self.item, self.other)
+		frappe.set_user(self.shopper)
+		lines = cart_sdk.get_priced_cart()["lines"]
+		cart_sdk.remove_lines([line["line_id"] for line in lines if line["item_code"] == self.item])
+		self.assertEqual(checkout.set_addresses(BILLING_ADDRESS)["summary"]["total"], SHIPPING_AMOUNT)
+		frappe.set_user("Administrator")
+		card = make_card(200)
+		with as_role("sales_user"):
+			for _time in range(3):
+				cart = frappe.get_doc("Quotation", self.cart)
+				cart.custom_gift_card = card.name
+				cart.save()
+				paid = (cart.grand_total, cart.custom_gift_card_amount, cart.custom_gift_card_discount)
+				self.assertEqual(paid, (0, SHIPPING_AMOUNT, SHIPPING_AMOUNT))
+
+	def test_a_code_beside_it_takes_nothing_off_the_delivery(self):
+		"""With the VAT inside the prices, the code counted 7.49 of goods left: 92.51 without VAT taken off 100 with it."""
+		self.needs_the_choice_of_erpnext()
+		self.set_settings(shipping_rule=self.rule.name)
+		self.fill(self.item)
+		frappe.set_user("Administrator")
+		cost_center = frappe.get_cached_value("Company", self.company, "cost_center")
+		vat = {
+			"charge_type": "On Net Total",
+			"rate": 8.1,
+			"included_in_print_rate": 1,
+			"description": "ZZ VAT",
+		}
+		cart = frappe.get_doc("Quotation", self.cart)
+		cart.append("taxes", {**vat, "account_head": self.charge_account, "cost_center": cost_center})
+		for amount in (150, 90):
+			the_sale = {**TOO_MUCH, "discount_amount": amount}
+			self.make_rule(**the_sale, apply_on="Transaction", apply_discount_on="Net Total")
+			for off in ({"value": 10}, {"value": 5, "value_type": "Fixed Amount"}):
+				with self.subTest(amount=amount, **off), as_role("sales_user"):
+					cart.custom_discount_codes = self.make_code(**off)
+					cart = cart.save()
+					self.assertEqual((cart.grand_total, cart.items[0].net_amount), (SHIPPING_AMOUNT, 0))
+			frappe.db.set_value("Pricing Rule", {"title": "ZZ at zero"}, "disable", 1)
+
+	def test_a_code_on_the_article_leaves_the_delivery_too(self):
+		"""The rule was held at 100, then the code brought the goods down to 90: the last 10 came off the delivery."""
+		self.needs_the_choice_of_erpnext()
+		on_the_article = {"discount_type": "Amount Off Products", "applies_to": "Specific Products"}
+		on_the_article["targets"] = [{"role": "Applies To", "target_type": "Item", "target": self.item}]
+		for amount, value, delivery in (
+			(150, 10, SHIPPING_AMOUNT),
+			(95, 10, SHIPPING_AMOUNT),
+			(40, 100, SHIPPING_AMOUNT),
+			(150, 10, 0),
+		):
+			with self.subTest(amount=amount, value=value, delivery=delivery):
+				self.set_settings(shipping_rule=self.rule.name if delivery else None)
+				the_sale = {**TOO_MUCH, "discount_amount": amount, "apply_on": "Transaction"}
+				self.make_rule(**the_sale, apply_discount_on="Grand Total")
+				self.fill(self.item)
+				frappe.set_user(self.shopper)
+				cart_sdk.add_discount_code(self.make_code(value=value, **on_the_article))
+				for _time in range(2):
+					state = checkout.set_addresses(BILLING_ADDRESS)
+					self.assertEqual(state["summary"]["total"], delivery)
+				order = self.place(state)
+				for doc in (order, self.bill(order)):
+					self.assertEqual((doc.total, doc.grand_total), (100 - value, delivery), doc.doctype)
+			frappe.db.set_value("Pricing Rule", {"title": "ZZ at zero"}, "disable", 1)
+
+	def make_code(self, **values) -> str:
+		currency = frappe.get_cached_value("Company", self.company, "default_currency")
+		code = f"zz{frappe.generate_hash(length=8)}"
+		order = {
+			"discount_type": "Amount Off Order",
+			"applies_to": "All Products",
+			"value_type": "Percentage",
+		}
+		return add_code(
+			shop_discounts.create({"title": code, "currency": currency, "targets": [], **order, **values}),
+			code,
+		)
 
 	def test_two_rules_that_give_more_than_all_of_it_give_it_all(self):
 		for priority in ("1", "2"):
