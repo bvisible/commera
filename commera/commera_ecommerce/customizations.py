@@ -230,7 +230,9 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Data",
 			"label": "Reason for Return",
 			"insert_after": "item_group",
-			"default": "Other",
+			# //// Neoffice — upstream: "Other", a reason every line delivered then gave. Read on a return that has one.
+			"default": "",
+			"depends_on": "eval:parent.is_return && doc.custom_reason_for_return",
 			"translatable": 1,
 		},
 		{
@@ -238,6 +240,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Long Text",
 			"label": "Return Remarks",
 			"insert_after": "custom_reason_for_return",
+			"depends_on": "eval:parent.is_return && doc.custom_return_remarks",  # //// Neoffice — as the reason
 		},
 	],
 	("Delivery Note Item", "Quotation Item", "Sales Invoice Item", "Sales Order Item"): [
