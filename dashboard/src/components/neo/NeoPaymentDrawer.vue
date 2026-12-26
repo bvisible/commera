@@ -15,6 +15,7 @@ import { fullMoney } from '../../data/format'
 import { methodRules, saveRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
 import { settings } from '../../ia/settings'
+import { isOffered } from '../../utils/neoPaymentState'
 
 const ACCOUNT = 'on_account'
 
@@ -135,12 +136,12 @@ async function leaveKeys() {
 
     <template v-else>
       <label v-if="canEdit" class="mb-4 flex items-center gap-3 text-base-medium">
-        <Switch size="sm" :model-value="card.enabled" :disabled="store.loading.value" @update:model-value="emit('toggle', card, $event)" />
+        <Switch size="sm" :model-value="isOffered(card)" :disabled="store.loading.value" @update:model-value="emit('toggle', card, $event)" />
         {{ __('Offered at checkout') }}
       </label>
       <p v-else class="mb-4 flex flex-wrap items-center gap-2">
-        <span class="neo-pill" :class="card.enabled ? 'neo-pill--success' : 'neo-pill--muted'">
-          {{ card.enabled ? __('Offered at checkout') : __('Not offered') }}
+        <span class="neo-pill" :class="isOffered(card) ? 'neo-pill--success' : 'neo-pill--muted'">
+          {{ isOffered(card) ? __('Offered at checkout') : __('Not offered') }}
         </span>
         <span class="neo-help">{{ __('Read only. Your administrator changes these.') }}</span>
       </p>

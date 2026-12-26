@@ -45455,3 +45455,11 @@ msgstr "Dieser Preis wird ohne MWST in Ihre Konten gebucht. Wählen Sie in der V
 #: dashboard/src/components/settings/NeoDeliverySettings.vue
 msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
 msgstr "Dieser Preis wird ohne MWST in Ihre Konten gebucht: Seine Versandregel hat keine MWST-Vorlage. Die Person, die Ihre Buchhaltung führt, kann eine hinzufügen."
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Commera was updated"
+msgstr "Commera wurde aktualisiert"
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Save your work, then reload the page."
+msgstr "Speichern Sie Ihre Arbeit und laden Sie die Seite neu."

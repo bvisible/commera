@@ -45501,3 +45501,11 @@ msgstr "Questo prezzo entra nei suoi conti senza IVA. Nella regola di spedizione
 #: dashboard/src/components/settings/NeoDeliverySettings.vue
 msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
 msgstr "Questo prezzo entra nei suoi conti senza IVA: la sua regola di spedizione non ha un modello IVA. La persona che tiene i suoi conti può aggiungerne uno."
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Commera was updated"
+msgstr "Commera è stato aggiornato"
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Save your work, then reload the page."
+msgstr "Salvi il lavoro, poi ricarichi la pagina."
