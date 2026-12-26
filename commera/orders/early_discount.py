@@ -57,14 +57,22 @@ def read_offer(order, due: float) -> dict | None:
 	if discount <= 0 or amount <= 0:
 		return None
 	terms = [term for paper in papers for term in paper.payment_schedule if is_running(term)]
+	# The first part drew an invoice, whose days start again: an awaited transfer keeps those of its order (find_papers).
+	own_days = read_running_days("Sales Order", [order.name]) if is_awaited_transfer(order) else []
 	rates = {term.discount_type == "Percentage" and flt(term.discount) for term in terms}
 	return {
 		"amount": amount,
 		"discount": flt(discount, papers[0].precision("grand_total")),
 		"percent": (rates.pop() or None) if len(rates) == 1 else None,
-		"until": min(getdate(term.discount_date) for term in terms),
+		"until": min(getdate(day) for day in [*own_days, *(term.discount_date for term in terms)]),
 		"refused": get_refusal(order.company),
 	}
+
+
+def is_awaited_transfer(order) -> bool:
+	from commera.commera_b2b.offline import TRANSFER
+
+	return order.get("custom_ecommerce_payment_mode") == TRANSFER
 
 
 def is_running(term) -> bool:
@@ -77,7 +85,6 @@ def find_papers(order, due: float) -> list:
 	ERPNext takes the discount of the whole price off, once for each term. So nothing is offered on terms in several parts,
 	once goods came back, on an order billed in part or together with another one, or in another currency than the company's:
 	what is written down is then booked as it is, and an accountant gives the discount in the ERP."""
-	from commera.commera_b2b.offline import TRANSFER
 	from commera.commera_loyalty.points import get_points_rows
 	from commera.orders.neo_payments import read_credited_off
 
@@ -85,13 +92,12 @@ def find_papers(order, due: float) -> list:
 	names = frappe.get_all("Sales Invoice Item", billed, pluck="parent", distinct=True)
 	doctype = "Sales Invoice" if names else "Sales Order"
 	# The invoice drawn as a first part is written down starts its days again: a transfer is awaited since the order.
-	awaited = names and order.get("custom_ecommerce_payment_mode") == TRANSFER
-	if awaited and not has_running_term("Sales Order", [order.name]):
+	if names and is_awaited_transfer(order) and not read_running_days("Sales Order", [order.name]):
 		return []
 	if names:
 		still_open = {"name": ["in", names], "is_return": 0, "outstanding_amount": [">", 0]}
 		names = frappe.get_all("Sales Invoice", still_open, pluck="name")
-	if not has_running_term(doctype, names or [order.name]):
+	if not read_running_days(doctype, names or [order.name]):
 		return []
 	papers = [frappe.get_doc(doctype, name) for name in names or [order.name]]
 	if any(len(paper.payment_schedule) != 1 or paper.currency != paper.company_currency for paper in papers):
@@ -105,10 +111,11 @@ def find_papers(order, due: float) -> list:
 	return [] if shared or abs(owed - due) > 0.001 or read_credited_off([order.name]) else papers
 
 
-def has_running_term(doctype: str, names: list[str]) -> bool:
+def read_running_days(doctype: str, names: list[str]) -> list:
+	"""The last day of each of their discounts that still runs."""
 	running = {"parenttype": doctype, "parent": ["in", names]}
 	running |= {"discount": [">", 0], "discount_date": [">=", getdate()]}
-	return bool(frappe.get_all("Payment Schedule", running, limit=1))
+	return frappe.get_all("Payment Schedule", running, pluck="discount_date")
 
 
 def is_same_as_template(order) -> bool:

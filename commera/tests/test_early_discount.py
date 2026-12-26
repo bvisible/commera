@@ -479,6 +479,14 @@ class TestDiscountOnOtherPapers(DiscountCase):
 		self.assertIsNone(self.read_offer())
 		self.assert_booked(self.record(194), bank=194, discount=0, due=6)
 
+	def test_the_last_day_after_a_first_part_is_still_the_orders(self):
+		"""The invoice drawn with it starts its ten days again: the window said a day on which 194.00 settle nothing."""
+		self.order.db_set("custom_ecommerce_payment_mode", offline.TRANSFER)
+		last = add_days(getdate(), 2)
+		frappe.db.set_value("Payment Schedule", {"parent": self.order.name}, "discount_date", last)
+		self.record(100)
+		self.assertEqual(self.read_offer()["until"], last)
+
 	def test_the_last_day_is_the_one_that_still_runs(self):
 		invoices = []
 		with acting_as("accountant"):
