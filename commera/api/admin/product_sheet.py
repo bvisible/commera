@@ -9,6 +9,7 @@ from commera.catalog.product_media import save_photo
 from commera.catalog.product_sheet import read_specifications, save_sheet, search_products
 from commera.catalog.product_used import sell_used_unit as put_used_unit_on_sale
 from commera.core import run_once_per_request_key
+from commera.search.spellings import anywhere
 from commera.stock_receipt import takes_serial_numbers
 
 
@@ -43,8 +44,8 @@ def get_product_specifications(item_template: str) -> list[dict]:
 @frappe.read_only()
 def get_brand_choices(search_text: str | None = None) -> list[dict]:
 	frappe.has_permission("Item", ptype="read", throw=True)
-	filters = {"name": ["like", f"%{cstr(search_text)}%"]} if search_text else {}
-	names = frappe.get_all("Brand", filters=filters, pluck="name", order_by="name asc", limit=100)
+	asked = anywhere("Brand", cstr(search_text), ("name",)) if search_text else None
+	names = frappe.get_all("Brand", or_filters=asked, pluck="name", order_by="name asc", limit=100)
 	return [{"label": name, "value": name} for name in names]
 
 

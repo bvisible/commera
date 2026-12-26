@@ -18,6 +18,7 @@ from commera.orders.packages import read_order_packages
 from commera.orders.picking import build_delivery_note_for_picks, compute_order_pick_ratio
 from commera.orders.queries import get_permitted_orders_query
 from commera.orders.unpaid_returns import get_owing_orders  # asked for by orders.py
+from commera.search.spellings import anywhere
 from commera.webshop_catalog import supply
 from commera.webshop_catalog.quantities import get_reader_locale
 
@@ -27,9 +28,7 @@ def narrow_orders(search=None, conditions=None, website_profile=None) -> tuple[l
 	filters = parse_list_conditions(conditions, upstream.ORDER_FILTER_FIELDS)
 	filters.extend(upstream.WEB_ORDER_FILTERS)
 	filters.extend(shop.get_order_filters(website_profile))  # the orders of one shop
-	or_filters = (
-		[["name", "like", f"%{search}%"], ["customer_name", "like", f"%{search}%"]] if search else None
-	)
+	or_filters = anywhere("Sales Order", search, ("name", "customer_name")) if search else None
 	return filters, or_filters
 
 

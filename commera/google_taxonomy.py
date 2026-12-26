@@ -6,6 +6,8 @@ import frappe
 import requests
 from frappe.utils import cint, cstr
 
+from commera.search.spellings import finder
+
 ADDRESS = "https://www.google.com/basepages/producttype/taxonomy-with-ids.{0}.txt"
 # The lists Google publishes, by the language the merchant reads Neoffice in.
 LISTS = {
@@ -60,7 +62,8 @@ def search(text: str) -> list[dict]:
 	categories = get_categories()
 	if len(words) == 1 and words[0] in categories:
 		return [as_option(words[0], categories)]
-	found = [number for number, path in categories.items() if all(word in path.lower() for word in words)]
+	holds_them = finder(text)
+	found = [number for number, path in categories.items() if holds_them(path)]
 	found.sort(key=lambda number: (categories[number].count(" > "), len(categories[number]), cint(number)))
 	return [as_option(number, categories) for number in found[:SHOWN]]
 

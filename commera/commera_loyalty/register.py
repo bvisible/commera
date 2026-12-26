@@ -15,6 +15,7 @@ from commera.commera_loyalty.cards import DATE_BEFORE, GIVEN, IMPORTED, REASON, 
 from commera.commera_loyalty.orders import ORIGIN, SOLD_WITHOUT_VAT
 from commera.commera_loyalty.sales import SOLD_INVOICE, SOLD_WITH_VAT, VOIDED_BY
 from commera.list_query import build_day_condition, build_number_condition, parse_list_conditions
+from commera.search.spellings import holds
 
 TILL_VALUE, TILL_SALE, OLD_SHOP_SALE = "original_gift_card_amount", "source_invoice", "sales_invoice"
 OPTIONAL = [
@@ -74,7 +75,7 @@ class Register:
 		named = (
 			frappe.qb.from_(customer)
 			.select(customer.name)
-			.where(customer.customer_name.like(f"%{escape(search)}%") | (customer.email_id == search))
+			.where(holds(customer.customer_name, escape(search)) | (customer.email_id == search))
 		)
 		ended = code.like(f"%{escape(typed)}") if 1 < len(typed) <= CODE_END else code == typed
 		# A code shorter than that is shown by half: a search would confirm the other half in a hundred tries.

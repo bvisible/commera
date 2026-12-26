@@ -28,6 +28,7 @@ from commera.catalog.variants import get_ecommerce_stock
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
 from commera.product_collections import is_product
+from commera.search.spellings import anywhere, finder, holds  # //// Neoffice — names in every spelling
 from commera.utils import (
 	IN_CLAUSE_CHUNK_SIZE,
 	get_first_option_photos,
@@ -173,14 +174,16 @@ def get_pricing_search_filters(search, templates_by_configurator: dict, title_by
 	titled = [
 		name
 		for name, template in templates_by_configurator.items()
-		if casefolded in cstr(title_by_template.get(template)).casefold()
+		if finder(casefolded)(title_by_template.get(template))  # //// Neoffice — in every spelling
 	]
 	by_sku = frappe.get_all(
 		"Color Size Item",
 		filters={"parenttype": "Style Attribute Variant", "item_code": ["like", f"%{needle}%"]},
 		pluck="parent",
 	)
-	or_filters = [["attribute_value", "like", f"%{needle}%"], ["display_name", "like", f"%{needle}%"]]
+	or_filters = anywhere(
+		"Style Attribute Variant", needle, ("attribute_value", "display_name")
+	)  # //// Neoffice
 	if titled:
 		or_filters.append(["configurator", "in", titled])
 	if by_sku:
@@ -494,19 +497,6 @@ def count_unpublished(search, collection, conditions: list, shop=None) -> int:  
 	return cint(query.select(Count("*")).run()[0][0])
 
 
-def count_to_complete(search=None, collection=None, conditions: list | str | None = None, shop=None) -> int:
-	"""//// Neoffice — added: the « To complete » tab's size under the screen's search and filters. Asked for once the list
-	is on screen: it reads the whole catalogue the first time after a change."""
-	if not (products := get_products_to_complete()):
-		return 0
-	conditions = parse_product_conditions(conditions)
-	query = get_products_query(search, collection, disabled=0, published=None, shop=shop)
-	query = query.where(frappe.qb.DocType("Item").name.isin(products))
-	if conditions:
-		return len(get_matching_product_rows(query, conditions, "updated", "desc"))
-	return cint(query.select(Count("*")).run()[0][0])
-
-
 def get_products_query(search, collection, disabled, published, shop=None):  # //// Neoffice — shop
 	"""The products the tabs, the search and a collection link narrow the list to."""
 	sac = frappe.qb.DocType("Style Attribute Configurator")
@@ -526,7 +516,7 @@ def get_products_query(search, collection, disabled, published, shop=None):  # /
 		)
 		query = query.where(is_published if cint(published) else is_published.negate())
 	if search:
-		query = query.where(item.item_name.like(f"%{search}%"))
+		query = query.where(holds(item.item_name, search))  # //// Neoffice — in every spelling
 	if disabled is not None:
 		query = query.where(item.disabled == cint(disabled))
 	# //// Neoffice — several shops: only what this one sells.

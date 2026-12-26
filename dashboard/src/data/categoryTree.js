@@ -1,5 +1,6 @@
 //// Neoffice — added file (no upstream equivalent): the tree of neoffice_theme.shop_categories.get_categories (depth
 //// first, siblings in the shop's order). What may be shown or moved is decided on the server, never here.
+import { finder } from './spelling.js'
 
 export function indexTree(nodes) {
   const byName = new Map(nodes.map((node) => [node.name, node]))
@@ -39,11 +40,11 @@ export function parentOptions(tree, root, name, firstLevel) {
 
 // The names to draw under a search: each match and the way to it. Null when nothing is searched.
 export function matching(tree, query) {
-  const wanted = query.trim().toLocaleLowerCase()
-  if (!wanted) return null
+  if (!query.trim()) return null
+  const found = finder(query)
   const kept = new Set()
   for (const node of tree.byName.values()) {
-    if (!node.title.toLocaleLowerCase().includes(wanted)) continue
+    if (!found(node.title)) continue
     for (let each = node; each && !kept.has(each.name); each = tree.byName.get(each.parent)) kept.add(each.name)
   }
   return kept

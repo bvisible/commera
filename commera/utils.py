@@ -578,7 +578,7 @@ def translated_title_matches(search):
 			(translation.reference_doctype == "Style Attribute Variant")
 			& (translation.reference_field == TITLE_FIELDS["Style Attribute Variant"])
 			& Criterion.any(conditions)
-			& translation.translated_value.like(f"%{search}%")
+			& neo_utils.holds(translation.translated_value, search)  # //// Neoffice — in every spelling
 		)
 	)
 

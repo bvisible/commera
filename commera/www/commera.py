@@ -29,6 +29,7 @@ from commera.onboarding import is_onboarding_pending
 from commera.option_kinds import COLOUR, SIZE, get_attributes_of_kind  # //// Neoffice
 from commera.plugins.registry import get_visible_plugins
 from commera.roles import is_commera_admin, is_commera_user_only  # //// Neoffice — the second for `has_desk`
+from commera.search import spellings  # //// Neoffice — see get_boot
 from commera.storefront_access import (  # //// Neoffice — the last two for `refuse`
 	is_storefront_hidden,
 	is_storefront_published,
@@ -90,6 +91,7 @@ def get_boot():
 			"socketio_port": frappe.conf.socketio_port,
 			# //// Neoffice — the dashboard asks for neoffice_theme's cockpit and accent only where that app is.
 			"neoffice_theme": "neoffice_theme" in frappe.get_installed_apps(),
+			"spellings_script": spellings.page_script(),  # //// Neoffice — dashboard/src/data/spelling.js
 			"site_name": frappe.local.site,
 			# The SPA has no /api/method/frappe.boot call of its own, so the site's date and time
 			# formats ride along on the shell instead of costing every screen an extra round trip.

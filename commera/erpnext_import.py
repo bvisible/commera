@@ -33,6 +33,7 @@ from commera.product_options import (  # //// Neoffice — the option constants 
 	get_product_name,
 	get_size_label,
 )
+from commera.search.spellings import says  # //// Neoffice — names in every spelling
 from commera.utils import get_rows
 from commera.webshop_catalog import website_items  # //// Neoffice — see queue_import
 from commera.webshop_catalog.category_groups import (
@@ -97,7 +98,7 @@ def get_importable_items(search: str | None = None) -> tuple[list, list]:
 		.orderby(item.item_name)
 	)
 	if search:
-		query = query.where(item.item_name.like(f"%{search}%") | item.name.like(f"%{search}%"))
+		query = query.where(says(search, item.item_name, item.name))  # //// Neoffice — in every spelling
 	rows = query.run(as_dict=True)
 
 	sellable_templates = set(

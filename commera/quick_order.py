@@ -36,6 +36,7 @@ from commera.sdk.catalog import translate_term
 from commera.sdk.format import money, product_url
 from commera.search import references
 from commera.search.record_builder import images_for_variants, sizes_for_variants
+from commera.search.spellings import holds
 from commera.swatches import get_swatch_map
 from commera.utils import get_available_stocks, get_quantity_available
 from commera.webshop_catalog.website_items import get_variants_off_sale
@@ -547,7 +548,7 @@ def escape_like(text: str) -> str:
 def find_styles(query: str, limit: int) -> list:
 	"""The models whose name, code or size code holds what was typed, by name, only those this shop sells."""
 	page, size, item = DocType(PAGE), DocType(SIZE_ROW), DocType("Item")
-	like = f"%{escape_like(query)}%"
+	typed = escape_like(query)
 	rows = (
 		frappe.qb.from_(page)
 		.left_join(size)
@@ -558,10 +559,10 @@ def find_styles(query: str, limit: int) -> list:
 		.distinct()
 		.where(page.is_published == 1)
 		.where(
-			page.display_name.like(like)
-			| item.item_name.like(like)
-			| page.item_style.like(like)
-			| size.item_code.like(like)
+			holds(page.display_name, typed)
+			| holds(item.item_name, typed)
+			| holds(page.item_style, typed)
+			| holds(size.item_code, typed)
 		)
 		.orderby(page.display_name)
 		.orderby(page.name)

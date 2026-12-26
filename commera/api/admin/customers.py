@@ -43,6 +43,7 @@ from commera.localization import street  # //// Neoffice
 from commera.neo_order_access import is_not_a_placeholder  # //// Neoffice
 from commera.orders.packages import payable_total
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
+from commera.search.spellings import anywhere  # //// Neoffice — names in every spelling
 from commera.shop_catalogue import get_shops  # //// Neoffice
 
 PAGE_LENGTH = 20
@@ -279,7 +280,7 @@ def count_customers(filters: list, or_filters: list | None) -> int:
 def get_customer_search_filters(search: str | None) -> list | None:
 	if not search:
 		return None
-	return [[fieldname, "like", f"%{search}%"] for fieldname in ("name", "customer_name", "email_id")]
+	return anywhere("Customer", search, ("name", "customer_name", "email_id"))  # //// Neoffice
 
 
 def get_customer_tab_filters(tab: str) -> list:

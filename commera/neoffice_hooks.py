@@ -499,6 +499,22 @@ override_whitelisted_methods = {
 	# « Payment received », which the old shop also draws on a request and on an order: one rule for the money, and
 	# ERPNext's own takes a discount off whatever arrived.
 	"webshop.webshop.shopping_cart.offline_payment.settle": "commera.commera_b2b.offline.settle",
+	# The dashboard's lists that upstream compares letter for letter find a name in every way it is written.
+	**{
+		f"commera.api.admin.{theirs}": f"commera.api.admin.neo_searches.{ours}"
+		for theirs, ours in (
+			("customer_emails.get_email_template_options", "get_email_template_options"),
+			("discounts.search_targets", "search_targets"),
+			("files.get_image_files", "get_image_files"),
+			("integrations.get_link_options", "get_provider_options"),
+			("menus.list_menus", "list_menus"),
+			("navigation.get_link_options", "get_menu_options"),
+			("pages.get_pages", "get_pages"),
+			("reviews.get_reviews", "get_reviews"),
+			("settings.get_link_options", "get_setting_options"),
+			("theme_layout.get_preview_entries", "get_preview_entries"),
+		)
+	},
 }
 
 # The journal of the partner API's calls is kept 30 days (commera_b2b/partner_api/journal.py)

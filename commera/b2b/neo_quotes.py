@@ -41,11 +41,19 @@ from commera.order_access import set_order_access_key
 from commera.paid_checkout import ADDRESS_TEXT, is_address_text, keep_accepted_checkout, note_checkout_changes
 from commera.plugin_events import fire_event
 from commera.sdk.cart import validate_market_prices
+from commera.search.spellings import finder
 from commera.shipping.audience import are_delivered_alike
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.pricing import has_rule_options
 from commera.webshop_catalog.shown_prices import without_messages
 from commera.webshop_catalog.storefront import get_on_request_item_codes
+
+
+def narrow(rows: list[dict], search: str) -> list[dict]:
+	"""The quotes a text finds: by their number, who asked, their company, their reference, the contact."""
+	found = finder(search)
+	said = ("name", "display_id", "customer_name", "company_name", "po_no", "contact")
+	return [row for row in rows if found(*(row.get(field) for field in said))]
 
 
 # Upstream revises a sent or an expired quote only: one marked lost at the desk could not be made again

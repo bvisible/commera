@@ -12,6 +12,7 @@ import { NORA_STARTERS, openNora, setDoorLoader } from '../data/nora'
 import { usePluginRun } from '../data/recordPlugins'
 import { commeraProvider } from '../data/shellProvider'
 import { loadShellBar, shellBar, whenShellBar } from '../data/shellBar'
+import { finder } from '../data/spelling'
 import { __ } from '../data/translation'
 import { openAppearancePicker } from '../ia/appearancePicker'
 import { CREATE_COMMANDS, navigationCommands } from '../ia/commands'
@@ -56,9 +57,9 @@ const PLUGINS = pluginCommands().map((command) => ({ ...command, suffix: command
 
 // What is typed picks the commands: the bar's own filter only sorts the rows the reads answered.
 function matchingCommands(text) {
-  const needle = text.trim().toLowerCase()
+  const found = finder(text)
   return offeredCommands({ isAdmin, hasQuotes: b2bQuotesEnabled.value, goTo: GO_TO, create: CREATE, appearance: APPEARANCE, settings: SETTINGS, plugins: PLUGINS }).filter((command) =>
-    [command.label, command.suffix ?? '', ...command.keywords].some((word) => word.toLowerCase().includes(needle)),
+    [command.label, command.suffix ?? '', ...command.keywords].some((word) => found(word)),
   )
 }
 

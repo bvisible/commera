@@ -12,6 +12,7 @@ from commera.commera_loyalty.card_look import SETTINGS, draw_gift_card
 from commera.commera_loyalty.points import get_cart_company
 from commera.core import run_once_per_request_key
 from commera.order_access import get_order_email_origin
+from commera.search.spellings import anywhere
 
 CHOICES = 20
 
@@ -147,11 +148,10 @@ def check_email(email: str | None) -> str:
 def find_card_customers(search_text: str | None = None) -> list[dict]:
 	"""Whose a card can be: any customer of the ERP, since the till sells cards too."""
 	check("read")
-	words = f"%{cstr(search_text).strip()}%"
 	rows = frappe.get_list(
 		"Customer",
 		filters={"disabled": 0},
-		or_filters={"name": ["like", words], "customer_name": ["like", words], "email_id": ["like", words]},
+		or_filters=anywhere("Customer", cstr(search_text).strip(), ("name", "customer_name", "email_id")),
 		fields=["name", "customer_name", "email_id"],
 		order_by="customer_name asc",
 		page_length=CHOICES,

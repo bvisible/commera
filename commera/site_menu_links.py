@@ -11,6 +11,7 @@ from frappe import _
 from frappe.utils import cint
 
 from commera.localization import url
+from commera.search.spellings import anywhere
 from commera.webshop_catalog.category_pages import (
 	get_hidden_collections,
 	get_hidden_groups,
@@ -194,11 +195,10 @@ def category_branches(values: list) -> dict:
 
 def search_categories(text: str, website_profile: str | None = None) -> list:
 	out = list(get_hidden_groups() | get_holders())
-	like = f"%{text}%"
 	groups = frappe.get_all(
 		"Item Group",
 		filters={"name": ("not in", out)} if out else {},
-		or_filters={"name": ("like", like), "custom_displayname": ("like", like)},
+		or_filters=anywhere("Item Group", text, ("name", "custom_displayname")),
 		fields=["name", "custom_displayname", "parent_item_group"],
 		order_by="lft asc",
 		limit=CHOICES,
@@ -288,7 +288,11 @@ def brand_names(values: list) -> dict:
 
 def search_brands(text: str, website_profile: str | None = None) -> list:
 	brands = frappe.get_all(
-		"Brand", filters={"name": ("like", f"%{text}%")}, pluck="name", order_by="name asc", limit=CHOICES
+		"Brand",
+		or_filters=anywhere("Brand", text, ("name",)),
+		pluck="name",
+		order_by="name asc",
+		limit=CHOICES,
 	)
 	return [{"value": brand, "label": brand} for brand in brands]
 

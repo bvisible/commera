@@ -14,6 +14,7 @@ from commera.automation.reference_flows import (
 )
 from commera.automation.templates import create_flow_from_template, list_automation_templates
 from commera.list_query import matches_condition, parse_list_conditions
+from commera.search.spellings import finder  # //// Neoffice — names in every spelling
 
 FLOW_DOCTYPE = "Automation Flow"
 RUN_DOCTYPE = "Automation Run"
@@ -221,7 +222,7 @@ def search_automation_doctypes(
 			continue
 		if not frappe.has_permission(candidate, ptype=ptype):
 			continue
-		if query and query not in candidate.lower() and query not in _(candidate).lower():
+		if query and not finder(query)(candidate, _(candidate)):  # //// Neoffice — in every spelling
 			continue
 		matches.append([candidate])
 
@@ -266,7 +267,7 @@ def matches_search(row: dict, needle: str) -> bool:
 	haystack = " ".join(
 		cstr(row.get(field)) for field in ("title", "name", "document_type", "trigger_type", "custom_event")
 	).lower()
-	return needle in haystack
+	return finder(needle)(haystack)  # //// Neoffice — in every spelling
 
 
 def sort_flows(rows: list[dict], *, sort_by: str, sort_order: str) -> list[dict]:

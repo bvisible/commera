@@ -15,6 +15,7 @@ from commera import closure, shop
 from commera.base_prices import get_sales_units
 from commera.commera_b2b.partner_api.access import ApiError
 from commera.localization.market_prices import MarketPrices
+from commera.search.spellings import holds
 from commera.webshop_catalog import sold_units
 
 PAGE = "Style Attribute Variant"
@@ -88,8 +89,10 @@ def sold(filters: dict):
 			| ((page.item_group.isnull() | (page.item_group == "")) & item.item_group.isin(groups))
 		)
 	if filters.get("search"):
-		like = f"%{filters['search']}%"
-		query = query.where(item.item_name.like(like) | row.item_code.like(like) | item.brand.like(like))
+		typed = filters["search"]
+		query = query.where(
+			holds(item.item_name, typed) | holds(row.item_code, typed) | holds(item.brand, typed)
+		)
 	if filters.get("modified_since"):
 		query = query.where(Greatest(item.modified, page.modified) > filters["modified_since"])
 	return query, page, row, item

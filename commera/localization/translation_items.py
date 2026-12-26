@@ -27,7 +27,7 @@ from commera.localization.theme_store import get_languages, is_active
 from commera.localization.theme_store import get_resource as get_translatable_resource
 from commera.localization.theme_store import get_resources as get_translatable_resources
 from commera.localization.translation_fields import add_details, make_field
-from commera.localization.translation_queries import RecordQuery
+from commera.localization.translation_spellings import RecordQuery  # //// Neoffice — in every spelling
 
 ITEMS_PER_PAGE = 50
 SEARCH_RESULTS_PER_RESOURCE = 20

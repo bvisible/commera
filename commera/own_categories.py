@@ -3,7 +3,9 @@
 
 import frappe
 
-from commera.data.product_taxonomy import CATEGORY_PREFIX
+from commera.data.product_taxonomy import CATEGORY_PREFIX, get_match_rank, get_search_key
+from commera.localization.country_names import fold
+from commera.search.spellings import finder
 
 
 def get_tops(rows: list[dict]) -> list[str]:
@@ -18,6 +20,25 @@ def put_first(choices) -> list[dict]:
 	"""The merchant's own categories, then the shelves of the taxonomy, each by name."""
 	return sorted(
 		choices, key=lambda choice: (choice["value"].startswith(CATEGORY_PREFIX), choice["name"].casefold())
+	)
+
+
+def rank(groups: dict, search_text: str, terms: list[str], query_key: str) -> list[tuple]:
+	"""The categories a text finds, the best first: by the keys upstream compares, or by its words in every way they are written.
+	A key drops the accented letters (« Crème » is « crme »), so a name is ranked without its accents too."""
+	found, plain_key = finder(search_text), get_search_key(fold(search_text))
+
+	def get_rank(label):
+		return min(
+			get_match_rank(get_search_key(label), query_key),
+			get_match_rank(get_search_key(fold(label)), plain_key),
+		)
+
+	return sorted(
+		(get_rank(group.label), len(group.label), group.key, group)
+		for group in groups.values()
+		if not group.hidden
+		and (found(group.path) or all(term in get_search_key(group.path) for term in terms))
 	)
 
 

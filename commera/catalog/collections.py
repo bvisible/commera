@@ -29,6 +29,7 @@ from commera.product_collections import (
 	remove_collection_products,
 	save_legacy_collections,
 )
+from commera.search.spellings import holds  # //// Neoffice — names in every spelling
 from commera.search.sync import enqueue_upsert
 from commera.taxes.service import is_hsn_shown
 from commera.utils import get_product_covers
@@ -107,7 +108,7 @@ def read_collections(search_text: str | None = None, limit: int | None = 100) ->
 	filters = {}
 	needle = cstr(search_text).strip()
 	if needle:
-		filters["title"] = ["like", f"%{needle}%"]
+		filters = [holds(frappe.qb.DocType(CATEGORY).title, needle)]  # //// Neoffice — in every spelling
 	return frappe.get_all(
 		CATEGORY,
 		filters=filters,
@@ -149,7 +150,7 @@ def read_collection_detail(
 	in_collection = get_collection_criterion(collection)
 	query = frappe.qb.from_(item).where(is_product(item))
 	if search:
-		query = query.where(item.item_name.like(f"%{search}%"))
+		query = query.where(holds(item.item_name, search))  # //// Neoffice — in every spelling
 	rows = (
 		query.where((item.disabled == 0) | in_collection)
 		.select(
@@ -301,7 +302,7 @@ def get_store_collections_query(item_group, search: str | None = None):
 		.where(under_store_collections | filed_outside)
 	)
 	if search:
-		query = query.where(item_group.name.like(f"%{cstr(search)}%"))
+		query = query.where(holds(item_group.name, cstr(search)))  # //// Neoffice — in every spelling
 	return query
 
 

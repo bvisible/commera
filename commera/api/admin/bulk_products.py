@@ -15,6 +15,7 @@ from commera.api.admin.shops import check_write, read_json
 from commera.catalog import bulk_prices, bulk_products
 from commera.catalog.completeness import TO_COMPLETE, VARIANT, get_pages, get_points, get_sizes
 from commera.catalog.publish import get_product_titles, get_publish_blockers
+from commera.search.spellings import anywhere, finder
 from commera.webshop_catalog import shop_sheet
 
 SEARCH_LIMIT = 20
@@ -116,20 +117,19 @@ def get_google_category_choices(search_text: str | None = None) -> list[dict]:
 			used.update(
 				frappe.get_all(doctype, filters={fieldname: ["is", "set"]}, pluck=fieldname, distinct=True)
 			)
-	words = cstr(search_text).lower().split()
+	found = finder(search_text)
 	own = [{"value": value, "label": google_taxonomy.get_label(value)} for value in used]
-	own = [row for row in own if all(word in f"{row['value']} {row['label']}".lower() for word in words)]
+	own = [row for row in own if found(row["value"], row["label"])]
 	own = sorted(own, key=lambda row: row["label"])[:SEARCH_LIMIT]
 	return own + [row for row in google_taxonomy.search(search_text) if row["value"] not in used]
 
 
 def search_names(doctype: str, fieldname: str, search_text) -> list:
-	filters = [[fieldname, "is", "set"]]
-	if text := cstr(search_text).strip():
-		filters.append([fieldname, "like", f"%{text}%"])
+	text = cstr(search_text).strip()
 	return frappe.get_all(
 		doctype,
-		filters=filters,
+		filters=[[fieldname, "is", "set"]],
+		or_filters=anywhere(doctype, text, (fieldname,)) if text else None,
 		pluck=fieldname,
 		distinct=True,
 		order_by=f"{fieldname} asc",

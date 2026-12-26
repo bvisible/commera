@@ -24,6 +24,7 @@ from commera.localization.content import (
 	get_status,
 	register,
 )
+from commera.search.spellings import finder  # //// Neoffice — names in every spelling
 
 # //// Neoffice — StorefrontLanguages is no longer imported above: see check_target_language
 HOOK_KEY = "translatable_resources"
@@ -474,7 +475,7 @@ def matches_entry(entry: TranslationEntry, search: str | None, status: str | Non
 	if status and entry.status != status:
 		return False
 	needle = (search or "").strip().casefold()
-	return not needle or needle in entry.source.casefold() or needle in entry.value.casefold()
+	return not needle or finder(needle)(entry.source, entry.value)  # //// Neoffice — in every spelling
 
 
 def matches_name(name: str, operator: str, value) -> bool:

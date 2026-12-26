@@ -32,6 +32,7 @@ from commera.discounts.selection import (
 # //// Neoffice — SHIPPING and DiscountCodeError live in shop_discount.py (the Commera Discount doctype is gone).
 from commera.discounts.shop_discount import SHIPPING, DiscountCodeError
 from commera.list_query import parse_list_conditions
+from commera.search.spellings import holds  # //// Neoffice — names in every spelling
 
 # //// Neoffice — a shop discount is an ERP Pricing Rule (discounts/records.py).
 DOCTYPE = records.RULE
@@ -156,7 +157,7 @@ def get_narrowing_condition(rule, search: str | None, conditions: list | str | N
 			pluck="pricing_rule",
 		)
 		# //// Neoffice — a search also matches the Coupon Codes of a rule.
-		by_text = rule.title.like(f"%{cstr(search)}%")
+		by_text = holds(rule.title, cstr(search))
 		condition = join_conditions(condition, by_text | rule.name.isin(matching) if matching else by_text)
 	return condition
 
