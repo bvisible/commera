@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent): the number of a deleted order, given to the next one
-"""Frappe gives the number of the last order, once deleted, to the next one: that order is confirmed to its own buyer
-and told to the shop's webhooks, and nothing of the deleted one reaches them."""
+"""An order given the number of a deleted one is confirmed to its own buyer and told to the shop's webhooks, and nothing of
+the deleted one reaches them. The shop no longer gives it again by itself (orders/kept_number.py): the counter is put back."""
 
 from unittest.mock import patch
 
@@ -10,6 +10,7 @@ from frappe.tests import IntegrationTestCase
 from commera.notifications import seed_customer_emails
 from commera.plugin_events import fire_event, get_event_key, run_due_deliveries
 from commera.tests import test_customer_emails
+from commera.tests.test_a_deleted_order_keeps_its_number import put_the_counter_back
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_order_event_emails import run_enqueued_jobs_now
@@ -27,6 +28,8 @@ class TestAnOrderNumberUsedAgain(IntegrationTestCase):
 		self.addCleanup(self.clear_settings_cache)
 		self.addCleanup(setattr, frappe.flags, "mute_emails", frappe.flags.mute_emails)
 		frappe.flags.mute_emails = True
+		# A trial site holds the events of the orders it deleted before.
+		frappe.db.delete("Commera Event", {"reference_doctype": "Sales Order"})
 		seed_customer_emails()
 		self.clear_settings_cache()
 		reset_webhooks(self)
@@ -43,6 +46,7 @@ class TestAnOrderNumberUsedAgain(IntegrationTestCase):
 		"""The merchant deletes the draft; the next buyer's order takes its number."""
 		with acting_as("client_admin"):
 			frappe.delete_doc("Sales Order", order.name)
+		put_the_counter_back(order)
 		again = self.make_order(NEXT_BUYER)
 		self.assertEqual(again.name, order.name)
 		return again
