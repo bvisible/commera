@@ -6,6 +6,7 @@ from markupsafe import Markup
 
 from commera import guest_gates  # //// Neoffice — see get_bridge
 from commera.localization import url
+from commera.shop_themes import shop_picture
 from commera.webshop_catalog import takeover
 
 # //// Neoffice — a shop that takes no order: the bar's cart has nowhere to lead (guest_gates.py).
@@ -41,8 +42,9 @@ def get_bridge(shop_page: bool = False) -> dict | None:
 		# //// Neoffice — where the catalogue is listed: the Builder's menus, links and Nora aim here, not at /all-products.
 		# //// The bare path: a menu or a page stores it, so it carries no language prefix.
 		"catalogue_url": "/products",
-		# //// Neoffice — the cart methods refuse this reader (guest_gates.py): the bar does not ask for its count.
-		"cart_closed": guest_gates.is_cart_closed(),
+		# //// Neoffice — the cart methods refuse this reader (guest_gates.py): the bar does not ask for its count. Nor in
+		# //// the picture of a shop not open yet, whose bar keeps its cart icon.
+		"cart_closed": guest_gates.is_cart_closed() or shop_picture.is_drawn(),
 	}
 
 

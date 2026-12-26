@@ -13,6 +13,7 @@ from commera.api.admin.theme import activate_theme
 from commera.api.admin.theme_layout import get_editor, save_thumbnail
 from commera.patches import take_the_pictures_of_the_shop_again
 from commera.roles import COMMERA_ADMIN
+from commera.shop_chrome import get_bridge
 from commera.shop_themes import chrome_preview, shop_picture
 from commera.shop_themes.theme_resolver import run_page_controller
 from commera.storefront_access import is_storefront_hidden
@@ -71,6 +72,16 @@ class TestShopPicture(IntegrationTestCase):
 		self.assertIn(NO_CART, picture)
 		self.assertLess(picture.index(NO_CART), picture.index("<body"))
 		self.assertNotIn(".header-icon--cart{display:none}", picture)
+
+	def test_the_sites_bar_asks_for_no_cart_in_a_picture(self):
+		"""The Builder's bar reads the cart by itself, unless the shop says that it is closed to this reader."""
+		with (
+			patch("commera.shop_chrome.takeover.is_awaited", return_value=False),
+			patch("commera.shop_chrome.guest_gates.is_cart_closed", return_value=False),
+		):
+			self.assertFalse(get_bridge(shop_page=True)["cart_closed"])
+			with shop_picture.as_visitor():
+				self.assertTrue(get_bridge(shop_page=True)["cart_closed"])
 
 	def test_the_draft_of_the_editor_stays_the_merchants(self):
 		layout = frappe.as_json(get_editor(THEME)["draft_layout"])
