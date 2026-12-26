@@ -85,3 +85,5 @@ commera.patches.repair_the_tree_of_item_groups
 commera.patches.show_the_attribute_filters_of_a_shop_taken_over
 # The picture of a shop named the person who took it, in a public file: it goes, and is taken again as a visitor reads the shop
 commera.patches.take_the_pictures_of_the_shop_again
+# « Other » was the reason for a return of every line delivered: the field's default wrote it, nobody chose it
+commera.patches.clear_the_reason_nobody_gave
