@@ -12,7 +12,7 @@ from frappe.utils.nestedset import get_root_of
 from commera.commera_loyalty.ledger import TILL_FLAG
 from commera.discounts.allocations import ALLOCATIONS_FIELD
 from commera.discounts.codes import add_code, normalize_code
-from commera.discounts.neo_codes import code_terms
+from commera.discounts.neo_codes import code_terms, validate_code_shape
 from commera.discounts.shop_discount import PERCENTAGE, ShopDiscount, get_company_exchange_rate
 
 RULE = "Pricing Rule"
@@ -209,6 +209,9 @@ def save(values: dict, name: str | None = None, ignore_permissions: bool = False
 		frappe.throw(_("Only a code discount takes codes."))
 	if record["method"] == "Code" and not name and "code" in values and not code:
 		frappe.throw(_("A code discount needs a code."))
+	if code and not name:
+		# Before the rule is saved: the code is its title, and one too long was refused in the ERP's own words.
+		validate_code_shape(code)
 	record["title"] = record["title"] or code or None
 	validate(record)
 

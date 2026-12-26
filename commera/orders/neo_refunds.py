@@ -92,9 +92,15 @@ def cancel_held_order(order_id: str) -> float:
 		# submit, which a shopper lacks and ignore_permissions does not reach.
 		# the whole of the order's money, said before the cancel: a transfer that paid several orders
 		# loses this order's part with it, and what is out of the order's reach goes back at once (see below).
-		whole, conversion = get_the_whole_of_its_money(order_id) if money else (0.0, 1.0)
+		whole, conversion = get_the_whole_of_its_money(order_id) if money or sent else (0.0, 1.0)
 		with system_user_session():
 			left_reach = refunds.note_freed_money(order_id)  # what the cancel detaches stays this order's
+		if not money and min(whole, left_reach) > refunds.CENT:
+			from commera.orders.sent_refunds import already_given_back, get_sent_refund
+
+			# Nothing would write what the cancel detaches: once Refund on the order has written that one, the cancel does.
+			refuse_to_cancel(order_id, desk, already_given_back(get_sent_refund(order_id)))
+		with system_user_session():
 			order_doc.flags.commera_cancel = True  # voids its Payment Request (refunds.py)
 			if order_doc.docstatus == 1:
 				order_doc.cancel()
@@ -146,13 +152,18 @@ def read_what_to_write(order_id: str, desk: bool) -> float:
 		if sent.name and sent.elsewhere and sent.named_order != order_id:
 			continue  # another order's money: the plan counts it as gone for the order the payment names only
 		if sent.doubt:
-			if desk:
-				require_payment_permission(order_id)
-			if can_record_payment(order_id):
-				frappe.throw(sent.doubt)
-			frappe.throw(_("Contact the store to cancel this order and arrange a manual refund."))
+			refuse_to_cancel(order_id, desk, sent.doubt)
 		worth += sent.worth
 	return worth
+
+
+def refuse_to_cancel(order_id: str, desk: bool, why: str):
+	"""Who may not record a payment reads nothing of the money."""
+	if desk:
+		require_payment_permission(order_id)
+	if can_record_payment(order_id):
+		frappe.throw(why)
+	frappe.throw(_("Contact the store to cancel this order and arrange a manual refund."))
 
 
 def write_down_sent_refunds(order_id: str):
@@ -168,8 +179,10 @@ def get_the_whole_of_its_money(order_id: str) -> tuple[float, float]:
 		status = upstream.get_refund_status(order_id)
 	if not status["can_refund"]:
 		return 0.0, 1.0
+	from commera.orders.sent_refunds import count_uncounted
+
 	conversion = flt(status["receipt_conversion"]) or 1.0
-	return flt(status["remaining_captured"]) * conversion, conversion
+	return flt(status["remaining_captured"]) * conversion - count_uncounted(order_id), conversion
 
 
 # What a cancel gives back: the whole of the order's money, or nothing when nobody has paid it.
@@ -179,7 +192,14 @@ def plan_the_money_back(order_id: str, gateway_requests) -> tuple | None:
 	# money no provider can give back (a transfer, cash) is not a reason to refuse: it stays the order's.
 	if not (status["pending"] or status["can_refund"]):
 		return None
-	return upstream.get_refund_plan(order_id, gateway_requests=gateway_requests, cancelling=True)
+	from commera.orders.sent_refunds import count_uncounted
+
+	plan = upstream.get_refund_plan(order_id, gateway_requests=gateway_requests, cancelling=True)
+	gone = count_uncounted(order_id, plan[0].reference_no) if plan else 0.0
+	if not gone:
+		return plan
+	left = plan[1] - gone
+	return (plan[0], left) if left > refunds.CENT else None
 
 
 # The cancelled order still finds all the money it was to give back. A transfer that paid several

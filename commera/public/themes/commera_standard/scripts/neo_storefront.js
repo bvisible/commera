@@ -67,6 +67,19 @@ function cart_line_gone(store) {
 	return store.cart === store.cart_read_again;
 }
 
+// What the payment waits for is told apart: a price that is asked for, a market that does not sell.
+function is_blocked_by_a_price(store) {
+	return (store.cart?.lines ?? []).some(
+		(line) => !store.can_order(line) && line.price_on_request,
+	);
+}
+
+function is_blocked_by_a_market(store) {
+	return (store.cart?.lines ?? []).some(
+		(line) => !store.can_order(line) && !line.price_on_request,
+	);
+}
+
 // This theme's checkout told nobody that a shopper had reached it, so the funnel read
 // 0 at « Checkout » next to the orders placed. Once per page: `init` reads the checkout once. A shopper who arrives
 // for the first time has no checkout before their address: their cart says what they come with.

@@ -103,6 +103,9 @@ def describe_product_page(product, settings=None) -> dict:
 		"grades": get_grades() if used else {},
 		"used_offers": get_used_offers(product, settings),
 		"promotions": {} if prices_hidden else get_size_marks(item_codes),
+		# A size on request among priced ones
+		"asks_some": not product.get("price_on_request")
+		and any(variant.get("price_on_request") for variant in variants),
 	}
 
 

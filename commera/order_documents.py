@@ -5,6 +5,9 @@ the site offers that and read its public attachments. The shop's page offers the
 from urllib.parse import urlencode
 
 import frappe
+from frappe.utils.jinja import get_jenv
+
+from commera.shop_themes.storefront_header import render_storefront_header
 
 PAY_METHOD = "/api/method/erpnext.accounts.doctype.payment_request.payment_request.make_payment_request"
 
@@ -39,6 +42,18 @@ def get_order_documents(sales_order, payable: bool) -> dict:
 			}
 		documents["attachments"] = get_attachments(sales_order.doctype, sales_order.name)
 	return documents
+
+
+def get_pay_token(context) -> str | None:
+	"""The session's token for the « Pay » form, or None when there is nothing to pay. A session has none until a page asks for one:
+	the head of the page and its templates, made before, say the same one from here, or each call of its scripts answers 400."""
+	if not (context.order_view.get("documents") or {}).get("pay_url"):
+		return None
+	if not frappe.session.data.csrf_token:
+		get_jenv().globals["frappe"]["session"]["csrf_token"] = frappe.sessions.get_csrf_token()
+		if context.commera_header_content:
+			context.commera_header_content = render_storefront_header(context.localization)
+	return frappe.session.data.csrf_token
 
 
 def get_public_files(doctype: str, name: str) -> list:

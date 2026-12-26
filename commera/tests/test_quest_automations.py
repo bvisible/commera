@@ -14,6 +14,8 @@ from frappe.translate import print_language
 from commera.api.admin import abandoned_checkouts, automations
 from commera.automation import quest_flows, quest_nodes
 from commera.automation.engine import quest_is_installed
+from commera.automation.templates import TEMPLATE_CATALOG
+from commera.localization.untranslated import get_app_translations
 from commera.plugin_events import fire_event
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests import shop_discounts
@@ -35,6 +37,21 @@ class TestStoreEventName(IntegrationTestCase):
 			limit=1,
 		)
 		self.assertEqual(latest[0].commerce_event, "menu_updated")
+
+
+class TestTheWordsOfTheTemplates(IntegrationTestCase):
+	def test_a_starter_template_has_its_words_in_the_three_languages_of_the_shop(self):
+		"""An automation made from one is named by them; the check of the catalogs reads no word kept in a list."""
+		for lang in ("fr", "de", "it"):
+			words = get_app_translations(lang)
+			missing = [
+				template[field]
+				for template in TEMPLATE_CATALOG
+				for field in ("title", "description")
+				if not words.get(template[field])
+			]
+			with self.subTest(lang=lang):
+				self.assertEqual(missing, [])
 
 
 @unittest.skipUnless(QUEST_HERE, "needs Quest Automations")

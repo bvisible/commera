@@ -10,13 +10,13 @@ import frappe
 from erpnext.stock.utils import get_or_make_bin
 
 from commera import guest_gates, sdk, seo, shop
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import mark_on_request
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog import shop_sheet, used_units
+from commera.webshop_catalog.storefront import mark_on_request
 
 
 def render_section(product, blocks=(), **settings):
@@ -212,17 +212,17 @@ class TestThePriceIsOnRequest(StorefrontPageCase):
 				self.assertFalse([line for line in marked if line.get(other)])
 
 	def test_the_cart_and_the_checkout_say_it(self):
-		macros = "components/macros/availability.html"
+		macros = "components/neo/availability.html"
 		template = f'{{% from "{macros}" import refused_label, checkout_blocked_notice %}}{{{{ refused_label() }}}}{{{{ checkout_blocked_notice() }}}}'
 		html = render_themed_template(template, {"commera": sdk})
 
 		self.assertRegex(html, r'<span x-show="!line.price_on_request">Not available in ')
 		self.assertRegex(html, r'<span x-cloak x-show="line.price_on_request">Price on request</span>')
 		self.assertRegex(
-			html, r'x-show="\$store.cart.is_blocked_by_a_price"[^>]*>Remove the items whose price'
+			html, r'x-show="is_blocked_by_a_price\(\$store.cart\)"[^>]*>Remove the items whose price'
 		)
 		self.assertRegex(
-			html, r'x-show="\$store.cart.is_blocked_by_a_market"[^>]*>Remove the items not available'
+			html, r'x-show="is_blocked_by_a_market\(\$store.cart\)"[^>]*>Remove the items not available'
 		)
 
 		lines = "components/macros/summary_line.html"

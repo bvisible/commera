@@ -1,5 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A deleted order gives its number back when it was the last one: the next order must not read the money of the first."""
+"""An order that bears the number of a deleted one must not read its money. The shop no longer gives it again by itself
+(orders/kept_number.py): here the counter is put back, as it can be by hand."""
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
@@ -13,6 +14,7 @@ from commera.commera_b2b.customizations import SALES_ORDER_FIELD
 from commera.orders.early_discount import read_given, read_taken
 from commera.orders.invoicing import get_order_due
 from commera.orders.payments import describe_payment, read_orders_payments_batch
+from commera.tests.test_a_deleted_order_keeps_its_number import put_the_counter_back
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
 from commera.tests.test_early_discount import DiscountCase
 from commera.tests.test_swiss_payments import ensure_bank_account
@@ -50,8 +52,9 @@ class TestADeletedOrderFreesItsPayments(IntegrationTestCase):
 				frappe.delete_doc(doctype, name)
 
 	def take_the_number_again(self):
+		put_the_counter_back(self.first)
 		order = self.make_order()
-		self.assertEqual(order.name, self.first.name, "Frappe gives the number of the last order again")
+		self.assertEqual(order.name, self.first.name)
 		self.assertNotEqual(order.customer, self.first.customer)
 		return order
 
@@ -177,7 +180,7 @@ class TestADeletedOrderFreesItsPayments(IntegrationTestCase):
 		self.cancel(second)
 		self.delete(("Sales Order", second.name))
 
-		self.check_it_owes_everything(self.make_order())
+		self.check_it_owes_everything(self.take_the_number_again())
 		self.assertEqual([len(self.read_comments(entry.name)) for entry in paid], [1, 1])
 		self.assertEqual(
 			[self.read_entry(entry.name).party for entry in paid], [self.first.customer, second.customer]
@@ -198,6 +201,7 @@ class TestTheDiscountOfADeletedOrder(DiscountCase):
 		with acting_as("client_admin"):
 			frappe.get_doc("Sales Order", self.order.name).cancel()
 			frappe.delete_doc("Sales Order", self.order.name)
+		put_the_counter_back(self.order)
 
 		with acting_as("client_admin"):
 			order = self.make_order()

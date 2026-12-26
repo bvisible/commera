@@ -1,5 +1,7 @@
 //// Neoffice — added file (no upstream equivalent): upstream's router reloads a tab opened before an update when it changes
 //// page. The two pieces App.vue loads by itself (the phone's shell, the first steps) stayed missing until a reload by hand.
+import { defineAsyncComponent } from 'vue'
+
 const GONE = /dynamically imported module|Importing a module script failed|Unable to preload CSS/
 const RELOADED_AT = 'commera:missing-piece-reload'
 const ONCE_IN = 60_000
@@ -44,3 +46,6 @@ export function pieceOfScreen(load, { fallback, view = globalThis.window, tell =
     }
   }
 }
+
+/** The lazy component of such a piece. */
+export const lazyPiece = (load, fallback) => defineAsyncComponent(pieceOfScreen(load, { fallback }))

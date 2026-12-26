@@ -27,7 +27,7 @@ function renderApp({ fullscreen = false, arriving = false, failed = false, route
     // The phone shell is lazy and <router-view> is the router's: both resolve to stubs here.
     Vue: {
       ...Vue,
-      defineAsyncComponent: (loader) => (String(loader).includes('MobileLayout') ? shellStub('mobile-shell') : nothing),
+      //// Neoffice — the lazy phone shell is stubbed by `lazyPiece` below
       resolveComponent: (name) => (name === 'router-view' ? Page : Vue.resolveComponent(name)),
       // The test renderer's nodes have no classList for a Transition to animate.
       Transition: (props, { slots }) => slots.default?.(),
@@ -49,7 +49,7 @@ function renderApp({ fullscreen = false, arriving = false, failed = false, route
     arrivalFailed: Vue.ref(failed),
     PageLoadError: shellStub('load-error'),
     //// Neoffice — the loader of a lazy piece, as it is: neoMissingPiece.test.js has the piece that is gone
-    pieceOfScreen: (load) => load,
+    lazyPiece: (load) => (String(load).includes('MobileLayout') ? shellStub('mobile-shell') : nothing),
     PageHeader: shellStub('placeholder-header'),
     Spinner: shellStub('spinner'),
     useIsMobile: () => isMobile,

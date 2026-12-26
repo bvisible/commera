@@ -1759,19 +1759,6 @@ document.addEventListener('alpine:init', () => {
 			return line.available !== false || Boolean(line.on_request);
 		},
 
-		//// Neoffice — what the payment waits for is told apart: a price that is asked for, a market that does not sell.
-		get is_blocked_by_a_price() {
-			return (this.cart?.lines ?? []).some(
-				(line) => !this.can_order(line) && line.price_on_request,
-			);
-		},
-
-		get is_blocked_by_a_market() {
-			return (this.cart?.lines ?? []).some(
-				(line) => !this.can_order(line) && !line.price_on_request,
-			);
-		},
-
 		//// Neoffice — what is missing for a free delivery, and how much of the way is done; null where none is promised.
 		get free_delivery() {
 			const above = this.cart?.free_delivery_above;

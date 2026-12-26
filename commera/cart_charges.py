@@ -6,12 +6,8 @@ from frappe import _
 from frappe.utils.data import cstr, flt
 
 from commera import neo_cart_charges  # //// Neoffice
-from commera.discounts.allocations import (
-	get_allocations,
-	get_discount_as_read,  # //// Neoffice
-	get_discount_rows,
-	get_price_discount_rows,
-)
+from commera.discounts.allocations import get_allocations, get_discount_rows, get_price_discount_rows
+from commera.discounts.neo_allocations import get_discount_as_read  # //// Neoffice
 from commera.shipping.base_class import RateItem
 from commera.shipping.coverage import (
 	get_store_shipping_rule,  # //// Neoffice — `delivers` replaces ships_to_address

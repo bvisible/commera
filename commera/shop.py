@@ -282,11 +282,6 @@ def get_price_list_of(stamp: str | None) -> str | None:
 	return frappe.db.get_value("Website Profile", shop, "price_list", cache=True) or None
 
 
-def narrows_catalog() -> bool:
-	"""The search index holds the whole catalogue at the main site's prices: this shop cannot use it."""
-	return get_listing_scope() is not None or bool(get_price_list())
-
-
 def get_cart_stamps() -> list:
 	"""The or-filters that keep a cart lookup to this request's shop: one open cart per shopper and per shop."""
 	if not get_profile() or not frappe.get_meta("Quotation").has_field(STAMP_FIELD):

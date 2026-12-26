@@ -7,14 +7,17 @@ from pathlib import Path
 import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
 
+from commera.api.admin import orders as admin_orders  # //// Neoffice
 from commera.api.orders import (
 	cancel_order,
 	create_refund_payment_entry,
 	get_sales_order_refund_status,
 )
 from commera.api.utils import ORDER_DETAIL_FIELDS, get_order_detail
+from commera.orders.packages import can_read_order_address  # //// Neoffice
 from commera.orders.refunds import make_refund_payment_entry, resolve_refund_amount
 from commera.patches import set_guest_order_link_days
+from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.shopper_auth import verify_otp
 from commera.tests.test_admin_orders import make_test_sales_order
 
@@ -191,6 +194,56 @@ class TestRefundAmountClamp(UnitTestCase):
 		self.assertEqual(resolve_refund_amount(remaining, None), remaining)
 		with self.assertRaises(frappe.ValidationError):
 			resolve_refund_amount(remaining, self.REFUNDABLE)
+
+
+# //// Neoffice — an address deleted after the order: Frappe answers that it does not exist, and the whole order was said missing.
+class TestAnOrderWhoseAddressIsGone(IntegrationTestCase):
+	def setUp(self):
+		self.gone = f"ZZ Gone {frappe.generate_hash(length=8)}-Shipping"
+		self.order = make_test_sales_order(order_type="Shopping Cart").name
+		sent_to = {"shipping_address_name": self.gone, "customer_address": self.gone}
+		frappe.db.set_value(
+			"Sales Order", self.order, {**sent_to, "shipping_address": "Rue du Midi 10<br>1003 Lausanne<br>"}
+		)
+		self.staff = make_staff_user(COMMERA_ADMIN)
+		self.addCleanup(frappe.set_user, "Administrator")
+
+	def test_the_order_opens_with_the_address_it_kept(self):
+		frappe.set_user(self.staff)
+
+		self.assertEqual(
+			admin_orders.get_order(self.order)["shipping_address"], "Rue du Midi 10\n1003 Lausanne"
+		)
+
+	def test_somebody_held_to_other_addresses_opens_it_without_the_address(self):
+		other = frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": self.gone,
+				"address_type": "Billing",
+				"address_line1": "1 Test Road",
+				"city": "Lausanne",
+				"country": "Switzerland",
+			}
+		).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": self.staff,
+				"allow": "Address",
+				"for_value": other.name,
+				"apply_to_all_doctypes": 0,
+				"applicable_for": "Address",
+			}
+		).insert(ignore_permissions=True)
+		frappe.set_user(self.staff)
+
+		self.assertIsNone(admin_orders.get_order(self.order)["shipping_address"])
+
+	def test_somebody_without_the_right_to_addresses_does_not_read_it(self):
+		frappe.set_user(make_website_user())
+
+		self.assertFalse(can_read_order_address(self.gone))
 
 
 class TestRefundEntryPoints(UnitTestCase):

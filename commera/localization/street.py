@@ -99,6 +99,13 @@ def format_address(address, keep_country: bool = False) -> str | None:
 	return "\n".join(get_address_lines(address, keep_country)) or None
 
 
+def can_read_address(name: str) -> bool:
+	"""Whether this person may read the Address an order names. One deleted since is judged by the same rights on its name
+	alone: Frappe answers that it does not exist, and the whole order would be said missing."""
+	doc = name if frappe.db.exists("Address", name) else frappe.get_doc({"doctype": "Address", "name": name})
+	return frappe.permissions.has_permission("Address", doc=doc, ptype="read", print_logs=False)
+
+
 def get_shop_country() -> str | None:
 	# Imported here: country_switcher reads the markets, which read modules that import this one.
 	from commera.localization.country_switcher import get_store_country

@@ -25,6 +25,8 @@ from commera.localization.routing import localize_request
 from commera.loyalty.recommendations import keep_offered
 from commera.sdk import cart as cart_sdk
 from commera.sdk import catalog
+from commera.search.engine_cache import clear_search_engine
+from commera.search.sqlite_product_search import SqliteProductSearch
 from commera.storefront_cache import bump_epochs
 from commera.tests import test_offline_payments as offline_tests
 from commera.tests import test_payment_hooks as hooks
@@ -85,6 +87,11 @@ class ShopCase(PageCase):
 		pictured = frappe.get_doc(PAGE, self.variant.name)
 		pictured.append("images", {"image": "/files/zz-shop.jpg"})
 		pictured.save(ignore_permissions=True)
+		# A site's own search index does not hold these products: the search is read in the database, on every site alike.
+		# What the index answers is in search/test_search_in_several_shops.py.
+		self.enterContext(patch.object(SqliteProductSearch, "INDEX_NAME", "zz_no_such_index.db"))
+		clear_search_engine()
+		self.addCleanup(clear_search_engine)
 
 	def add_to_cart(self, item_code: str) -> None:
 		frappe.set_user(CUSTOMER)

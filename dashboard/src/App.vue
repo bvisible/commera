@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, provide, ref, shallowReactive, watch } from 'vue'
+import { computed, provide, ref, shallowReactive, watch } from 'vue' //// Neoffice — the lazy pieces are made by lazyPiece
 import { START_LOCATION, routeLocationKey } from 'vue-router'
 import { useDebounceFn, useEventListener, useMounted } from '@vueuse/core'
 import { FrappeUIProvider, PageHeader, Spinner } from 'frappe-ui'
@@ -10,7 +10,7 @@ import { onboardingOpen } from './ia/onboarding'
 import { arrivalFailed, isArriving, shellRoute, visibleRoute } from './ia/settingsRoute'
 import { findPage } from './ia/plugins'
 import { isFullscreenAt, useIsMobile } from './utils/useIsMobile'
-import { pieceOfScreen } from './utils/neoMissingPiece' //// Neoffice — see its header
+import { lazyPiece } from './utils/neoMissingPiece' //// Neoffice — see its header
 import AppShell from './components/AppShell.vue'
 import PageLoadError from './components/PageLoadError.vue'
 import AppSettingsDialog from './components/settings/AppSettingsDialog.vue'
@@ -34,9 +34,7 @@ useEventListener('keydown', closeEmailOnEscape, { capture: true })
 // Sync, so the stored position is refit before the writer mounts and reads it.
 watch(() => emailWriterState.open, (open) => open && fitEmailWindow(), { flush: 'sync' })
 useEventListener('resize', useDebounceFn(keepEmailWindowOnScreen, 200))
-const MobileLayout = defineAsyncComponent(
-  pieceOfScreen(() => import('./components/MobileLayout.vue'), { fallback: AppShell }), //// Neoffice — an update took it away: reload
-)
+const MobileLayout = lazyPiece(() => import('./components/MobileLayout.vue'), AppShell) //// Neoffice — an update took it away: reload
 const Layout = computed(() => (isMobileViewport.value ? MobileLayout : AppShell))
 // The page renders once, outside both shells, and is teleported into whichever one is up: swapping
 // shells at the breakpoint would otherwise remount the page and drop whatever it held unsaved.
@@ -51,9 +49,7 @@ const isFullscreen = computed(() => {
   return isFullscreenAt(fullscreen, isMobileViewport.value)
 })
 const isShellPage = computed(() => isMounted.value && !onboardingOpen.value && !isFullscreen.value)
-const OnboardingFlow = defineAsyncComponent(
-  pieceOfScreen(() => import('./components/onboarding/OnboardingFlow.vue'), { fallback: PageLoadError }), //// Neoffice — the same
-)
+const OnboardingFlow = lazyPiece(() => import('./components/onboarding/OnboardingFlow.vue'), PageLoadError) //// Neoffice — the same
 
 // The add-product dialog reads collections and attributes as it mounts, which only exist once the
 // store setup has made the company, so during onboarding it waits for that.

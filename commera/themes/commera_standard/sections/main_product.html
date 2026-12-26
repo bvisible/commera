@@ -50,10 +50,9 @@
 {% set shown_size = page.sizes[variant.id] if variant else {} %}
 {% set is_closed = shown_size.sold or shown_size.notify %}
 {# //// Neoffice — a size on request among priced ones: while it is chosen, the page says so and leads to its price. #}
-{% set asks_some = not product.price_on_request and product.variants | selectattr("price_on_request") | list | length > 0 %}
-{% set asks_first = asks_some and variant and variant.price_on_request and not shown_size.sold %}
-{% set not_asked = (' x-show="!asks_price"' ~ (' style="display: none"' if asks_first else "")) if asks_some else "" %}
-{% set cart_shown = (["!closed"] if closes else []) + (["!asks_price"] if asks_some else []) %}
+{% set asks_first = page.asks_some and variant and variant.price_on_request and not shown_size.sold %}
+{% set not_asked = (' x-show="!asks_price"' ~ (' style="display: none"' if asks_first else "")) if page.asks_some else "" %}
+{% set cart_shown = (["!closed"] if closes else []) + (["!asks_price"] if page.asks_some else []) %}
 {% set cart_button = (' x-show="' ~ cart_shown | join(" && ") ~ '"' ~ (' style="display: none"' if is_closed or asks_first else "")) if cart_shown else "" %}
 {# //// Neoffice — nothing to buy on a product on request, without its price, on quotes or in a catalogue. #}
 {% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.catalogue_only or product.sign_in_to_order) %}
@@ -86,7 +85,7 @@
 			{% endif %}
 			{# //// Neoffice — price on request: no price to show, a way to ask below (only when the shop switched it on). #}
 			{% if product.price_on_request %}<p class="mt-3 text-[24px] font-semibold leading-normal text-ink-gray-9 md:mt-[18px]">{{ _("Price on request") }}</p>{% if quoted and quote.answer %}<p class="mt-[3px] text-[14px] leading-normal text-ink-gray-6">{{ quote.answer }}</p>{% endif %}{% elif product.prices_hidden %}{# //// Neoffice — a shop that hides its prices from a visitor (guest_gates.py). #}<p class="mt-3 text-2xl font-semibold text-ink-gray-9 md:mt-[18px]">{{ _("Sign in to see the price") }}</p>{% else %}
-			{% if asks_some %}<div x-show="asks_price"{% if not asks_first %} style="display: none"{% endif %}><p class="mt-3 text-[24px] font-semibold leading-normal text-ink-gray-9 md:mt-[18px]">{{ _("Price on request") }}</p>{% if quote.offered and quote.answer %}<p class="mt-[3px] text-[14px] leading-normal text-ink-gray-6">{{ quote.answer }}</p>{% endif %}</div>{% endif %}
+			{% if page.asks_some %}<div x-show="asks_price"{% if not asks_first %} style="display: none"{% endif %}><p class="mt-3 text-[24px] font-semibold leading-normal text-ink-gray-9 md:mt-[18px]">{{ _("Price on request") }}</p>{% if quote.offered and quote.answer %}<p class="mt-[3px] text-[14px] leading-normal text-ink-gray-6">{{ quote.answer }}</p>{% endif %}</div>{% endif %}
 			<p{{ not_asked }} class="tabular {{ 'mt-1.5 md:mt-3.5' if phone_height else 'mt-3 md:mt-[18px]' }} flex flex-wrap items-center gap-x-3 gap-y-1">
 				<span class="text-[24px] font-semibold leading-normal text-ink-gray-9"><span x-show="compare_at_price" class="sr-only">{{ _("Sale price") }}</span><span x-show="!compare_at_price" class="sr-only">{{ _("Price") }}</span>{# //// Neoffice — a shop on quotes: the price it starts from. #}{% if quote.is_cart %}<span x-show="price !== null" x-html="$el.dataset.template.replace('{0}', money(price))" data-template="{{ _('from {0}', context='The price of a quote depends on the quantity') | e }}">{{ _("from {0}", context="The price of a quote depends on the quantity").format(commera.format.money_html(shown_price, product.currency)) if shown_price is not none }}</span>{% else %}<span x-html="money(price)">{{ commera.format.money_html(shown_price, product.currency) if shown_price is not none }}</span>{% endif %}</span>
 				{% if b2b.wholesale_available %}<span x-show="price !== null">{{ wholesale_pill(_("Wholesale price")) }}</span>{% endif %}
@@ -218,7 +217,7 @@
 				{# //// Neoffice — sold, or waited for: these take the place of the button. #}
 				{{ sold_action(product, page, variant, "") }}
 				{{ notify_button(page, variant) }}
-				{% if asks_some %}{{ ask_price(product, quote, variant, asks_first) }}{% endif %}
+				{% if page.asks_some %}{{ ask_price(product, quote, variant, asks_first) }}{% endif %}
 				<button type="button" x-ref="add_button"{{ cart_button }} @click="add_to_cart()" :disabled="variant && !variant.available" :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent">
 					<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
 						{# //// Neoffice — what the shop has to order says so, in place of "Add to cart". #}
@@ -276,7 +275,7 @@
 		{{ sold_action(product, page, variant, "") }}
 		{{ notify_button(page, variant) }}
 		{# //// Neoffice — a size on request: the way to ask is in the place of the button. #}
-		{% if asks_some %}{{ ask_price(product, quote, variant, asks_first) }}{% endif %}
+		{% if page.asks_some %}{{ ask_price(product, quote, variant, asks_first) }}{% endif %}
 		<button type="button"{{ cart_button }} @click="add_to_cart()" :disabled="variant && !variant.available" :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent">
 			<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
 				{# //// Neoffice — as above. #}
@@ -300,7 +299,7 @@
 		<a href="{{ product.contact.page | e }}" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>
 	{% endif %}
 	{% endset %}
-	{% if action | trim %}{{ buy_bar(product, page, variant, shown_price, action, always=not for_sale, asks_some=asks_some) }}{% endif %}{# //// Neoffice — see above #}
+	{% if action | trim %}{{ buy_bar(product, page, variant, shown_price, action, always=not for_sale, asks_some=page.asks_some) }}{% endif %}{# //// Neoffice — see above #}
 	{% if page.photos %}{{ lightbox(product, page, fit) }}{% endif %}
 </section>
 {% endif %}

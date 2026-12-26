@@ -93,9 +93,9 @@ def is_this_one(result: RefundResult, row, known: set) -> bool:
 
 def look_up_for_order(order_id: str):
 	"""Before the order's money is counted: a refund nobody answered holds it."""
-	from commera.doc_events.payment_entry import read_order_gateway_requests
+	from commera.orders.sent_refunds import read_payment_requests
 
-	for request in read_order_gateway_requests(order_id):
+	for request in read_payment_requests(order_id):
 		look_up(request.name, quiet=True)
 
 

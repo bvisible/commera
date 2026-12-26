@@ -281,7 +281,12 @@ doc_events = {
 			"commera.refunds.void_requests_on_cancel",
 			"commera.discounts.neo_usage.release_discount_uses",  # the codes come back
 		],
-		"on_trash": "commera.discounts.neo_usage.release_discount_uses",  # a placed draft is deleted
+		"on_trash": [
+			"commera.doc_events.deleted_order.forget_the_order",  # its number can come back
+			"commera.discounts.neo_usage.release_discount_uses",  # a placed draft is deleted
+			"commera.orders.kept_number.put_the_series_aside",  # and no order of the shop gives its own back
+		],
+		"after_delete": "commera.orders.kept_number.give_the_series_back",
 	},
 	# A cancelled journal of a gift card gives the card its balance back, and the one of a credit note
 	# takes again what it gave (commera_loyalty)
