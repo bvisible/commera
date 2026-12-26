@@ -4,6 +4,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import CallbackManager
 from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
@@ -312,3 +313,61 @@ class TestDeletedCategory(CategoryCase):
 
 		self.assertFalse(frappe.db.exists("Item Group", group))
 		self.assertTrue(frappe.db.exists("Commera Collection", collection))
+
+
+class TestTheSitemapFollowsACategory(CategoryCase):
+	def setUp(self):
+		super().setUp()
+		clear = patch("commera.webshop_catalog.migration.clear_sitemaps")
+		self.clear = self.enterContext(clear)
+
+	def check_it_is_read_again(self):
+		"""Now, and once the change is committed: a page asked for in between keeps the former list."""
+		self.clear.assert_called()
+		self.clear.reset_mock()
+		frappe.db.after_commit.run()
+		self.clear.assert_called()
+		self.clear.reset_mock()
+
+	def test_a_category_switched_off_or_on_is_read_again(self):
+		self.enterContext(patch.object(frappe.db, "after_commit", CallbackManager()))
+		for shown in (0, 1):
+			group = frappe.get_doc("Item Group", self.tents)
+			group.show_in_website = shown
+			group.save()
+
+			self.check_it_is_read_again()
+
+	def test_a_category_renamed_or_deleted_is_read_again(self):
+		self.enterContext(patch.object(frappe.db, "after_commit", CallbackManager()))
+		group = self.make_group("Lamps", self.parent)
+		self.check_it_is_read_again()
+
+		renamed = frappe.rename_doc("Item Group", group, f"{group} 2", force=True)
+		self.check_it_is_read_again()
+
+		frappe.delete_doc("Item Group", renamed, force=True)
+		self.check_it_is_read_again()
+
+
+class TestTheOldShopsSitemapFollowsACategory(CategoryCase):
+	def test_a_category_switched_off_leaves_the_sitemap_at_once_and_comes_back(self):
+		try:
+			from webshop.webshop.seo import sitemaps
+		except ImportError:
+			self.skipTest("the old shop is not on this bench")
+		self.addCleanup(sitemaps.clear_caches)
+		route = f"tents-{self.suffix}"
+		carrying = "webshop.webshop.product_data_engine.catalogue_scope.groups_carrying_items"
+		groups = {"name": self.tents, "show_in_website": 1}
+		self.enterContext(
+			patch(carrying, side_effect=lambda: frappe.get_all("Item Group", groups, pluck="name"))
+		)
+
+		for shown in (1, 0, 1):
+			group = frappe.get_doc("Item Group", self.tents)
+			group.update({"show_in_website": shown, "route": route})
+			group.save()
+
+			listed = [link["route"] for link in sitemaps._category_links()]
+			self.assertEqual(route in listed, bool(shown), listed)

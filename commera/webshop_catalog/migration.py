@@ -951,6 +951,7 @@ def add_option_sizes(journal: dict, plan: dict, configurator: str, option: str, 
 				"attribute_name": option,
 				"display_name": plan["item_name"],
 				"is_published": 0,
+				"route": get_colour_address([code for _label, code in sizes]),
 			}
 		)
 		for label, code in sizes:
@@ -972,6 +973,17 @@ def add_option_sizes(journal: dict, plan: dict, configurator: str, option: str, 
 		)
 	note_option_rows(journal, page)
 	return len(sizes)
+
+
+def get_colour_address(item_codes: list) -> str | None:
+	"""A colour put on sale later keeps the address of its own Website Item, as the importer does for the first ones."""
+	rows = frappe.get_all(
+		"Website Item",
+		filters={"item_code": ["in", item_codes], "published": 1, "route": ["is", "set"]},
+		fields=["route"],
+		order_by="name asc",
+	)
+	return next((route for row in rows if slug.is_free(route := slug.get_address(row))), None)
 
 
 def note_option_rows(journal: dict, page: str):
@@ -1279,10 +1291,13 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 	)
 	for product, row in rows.items():
 		sizes_by_page = get_page_sizes(product)
-		for index, (page, sizes) in enumerate(sizes_by_page.items()):
+		addressed = get_addressed_page(sizes_by_page, product, row)
+		if not is_run and addressed:
+			free_the_address(sizes_by_page, addressed, row)
+		for page, sizes in sizes_by_page.items():
 			own = [row["variant_rows"][size] for size in sizes if size in row["variant_rows"]]
 			keeps_photos = not own and product not in sizes and is_photographed_off_sale(page)
-			write_page(journal, counts, page, product, row, own, index == 0, keeps_photos)
+			write_page(journal, counts, page, product, row, own, page == addressed, keeps_photos)
 		counts["descriptions"] += keep_own_description(journal, row)
 	if own_journal:
 		save_journal(journal)
@@ -1291,6 +1306,29 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 		for name, count in counts.items():
 			total[name] = total.get(name, 0) + count
 	return counts
+
+
+def get_addressed_page(sizes_by_page: dict, product: str, row: dict) -> str | None:
+	"""The page that shares the address of the Website Item: the one already there, else the one that sells its item,
+	else the first. A colour that is not on sale counts only when none is."""
+	pages = sorted(sizes_by_page)
+	pages = [page for page in pages if row["variant_rows"].keys() & set(sizes_by_page[page])] or pages
+	routes = dict(
+		frappe.get_all(PAGE, filters={"name": ["in", pages]}, fields=["name", "route"], as_list=True)
+	)
+	held = next((page for page in pages if routes.get(page) == slug.get_address(row)), None)
+	own = next((page for page in pages if row["item_code"] in sizes_by_page[page]), None)
+	return held or own or next(iter(pages), None)
+
+
+def free_the_address(sizes_by_page: dict, addressed: str, row: dict):
+	"""The importer makes a page for every colour and may give the address to one that is not on sale: it goes back
+	to its first name, and the page on sale takes the address."""
+	for page in sizes_by_page.keys() - {addressed}:
+		route, is_published = frappe.db.get_value(PAGE, page, ["route", "is_published"])
+		if route and route == slug.get_address(row) and not is_published:
+			first_name = cleanup_page_name(page).replace("_", "-")
+			frappe.db.set_value(PAGE, page, "route", first_name, update_modified=False)
 
 
 def get_website_rows(product_codes: list) -> dict[str, dict]:
@@ -1409,7 +1447,7 @@ def write_page(
 		if row.get(source):
 			counts["meta"] += set_value(journal, PAGE, page, field, row[source])
 	# //// Neoffice — the page keeps the address Google, the sitemap and the product feed already hold: the Website Item's
-	if kept := get_kept_route(page, row) if is_first else None:
+	if kept := get_kept_route(page, product, row) if is_first else None:
 		counts["routes"] += set_value(journal, PAGE, page, "route", kept)
 	else:
 		counts["routes"] += set_route(journal, page)
@@ -1443,10 +1481,14 @@ def get_focus(rows) -> str | None:
 	return next((focus for focus in chosen if focus != "Center"), chosen[0] if chosen else None)
 
 
-def get_kept_route(page: str, row: dict) -> str | None:
+def get_kept_route(page: str, product: str, row: dict) -> str | None:
 	"""The address the Website Item had under `products/`, when no other page holds it."""
-	route = cstr(row.get("route")).strip("/").removeprefix(old_addresses.PRODUCT_PREFIX)
-	if not route or "/" in route or frappe.db.exists(PAGE, {"route": route, "name": ["!=", page]}):
+	route = slug.get_address(row)
+	if "/" in route or not slug.is_free(route, page):
+		return None
+	# A colour speaks for the product once another one is off sale: its old address leads to its page already.
+	current = f"/{old_addresses.PRODUCT_PREFIX}{frappe.db.get_value(PAGE, page, 'route')}"
+	if row["item_code"] != product and old_addresses.get_recorded(row["route"]) == current:
 		return None
 	return route
 
@@ -1934,6 +1976,7 @@ def redirect_products(journal: dict, product_codes=None) -> int:
 			continue
 		# //// Neoffice — an address a page kept answers itself: nothing to redirect
 		new = f"{old_addresses.PRODUCT_PREFIX}{route}"
+		old_addresses.forget(new)
 		for old in {row.route, before.get(row.name, {}).get("route")}:
 			if old and old.strip("/") != new:
 				count += old_addresses.remember(old, f"/{new}")

@@ -182,9 +182,18 @@ doc_events = {
 		# A category made from the dashboard is on the shop (webshop_catalog/category_pages.py).
 		"before_insert": "commera.webshop_catalog.category_pages.show_new_category",
 		# The pages drawn with a site menu that shows the categories are drawn again
-		"on_update": "commera.site_menu_links.forget_the_pages",
-		"on_trash": "commera.site_menu_links.forget_the_pages",
-		"after_rename": "commera.site_menu_links.forget_the_pages",
+		"on_update": [
+			"commera.site_menu_links.forget_the_pages",
+			"commera.webshop_catalog.category_pages.forget_the_sitemaps",
+		],
+		"on_trash": [
+			"commera.site_menu_links.forget_the_pages",
+			"commera.webshop_catalog.category_pages.forget_the_sitemaps",
+		],
+		"after_rename": [
+			"commera.site_menu_links.forget_the_pages",
+			"commera.webshop_catalog.category_pages.forget_the_sitemaps",
+		],
 		# The page of a category deleted in the ERP goes with it, its old addresses lead above.
 		"after_delete": "commera.webshop_catalog.category_pages.follow_deleted_group",
 	},
