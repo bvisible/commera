@@ -1012,6 +1012,17 @@ def prune_sizes(journal: dict, included: list[dict], earlier: set[str]) -> int:
 	return removed
 
 
+def drop_size(product: str, item_code: str) -> None:
+	"""One size leaves the pages of its product, whoever made them. One made in the store and offline keeps its sizes:
+	the job publishes only those of an earlier run, which are emptied as prune_sizes does."""
+	created = get_journal().get("products", {}).get("created", {}).get(PAGE, [])
+	online = frappe.get_all(PAGE, filters={"item_style": product, "is_published": 1}, pluck="name")
+	made = set(created).intersection(frappe.get_all(PAGE, filters={"item_style": product}, pluck="name"))
+	if pages := list(made.union(online)):
+		for doctype in ("Color Size Item", VARIANT_OPTION_VALUE):
+			frappe.db.delete(doctype, {"parent": ["in", pages], "parenttype": PAGE, "item_code": item_code})
+
+
 def flag_price_on_request(journal: dict, included: list[dict]) -> int:
 	field = shop_sheet.PRICE_ON_REQUEST
 	if not shop_sheet.has_field(field):

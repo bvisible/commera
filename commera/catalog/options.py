@@ -429,9 +429,7 @@ def set_product_variants(
 	if switch_to_attribute and configurator.item_attribute != switch_to_attribute:
 		switch_option_attribute(item_template, configurator, switch_to_attribute)
 
-	# //// Neoffice — only a combination added back comes on sale again: one still listed and disabled was
-	# //// disabled in the ERP, and stays so (upstream re-enabled it on any save). Each item is saved as in the
-	# //// ERP (set_items_value), where upstream writes the table in chunks.
+	# //// Neoffice — only one added back is enabled: one listed and disabled was so in the ERP (upstream: any save).
 	restored_codes = [
 		code
 		for code in wanted_existing_codes
@@ -441,7 +439,8 @@ def set_product_variants(
 
 	# Disable removed items right before page sync so retries converge cleanly.
 	wanted_item_codes = set(item_code_by_key.values())
-	disabled_codes = [code for code in enabled_codes if code not in wanted_item_codes]
+	# //// Neoffice — not a variant its pages did not list (upstream: every other one)
+	disabled_codes = neo_options.get_taken_off(enabled_codes, wanted_item_codes, existing_listed_codes, mode)
 	neo_options.set_items_value(disabled_codes, "disabled", 1)  # //// Neoffice
 
 	sync_variant_options(

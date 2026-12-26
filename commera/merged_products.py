@@ -40,7 +40,11 @@ def merge_website_items_of(old: str, new: str):
 
 def merge_website_items(leaving: str, kept: str):
 	"""Called by the webshop in the place of its refusal: what links to the Website Item that leaves follows."""
-	merge_records("Website Item", leaving, kept)
+	frappe.flags.commera_merging_website_items = True
+	try:
+		merge_records("Website Item", leaving, kept)
+	finally:
+		frappe.flags.commera_merging_website_items = False
 
 
 def follow_merged_item(doc, method=None, old=None, new=None, merge=False):
