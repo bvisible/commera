@@ -1,4 +1,9 @@
-import { type BrowserContext, type Page, test as base } from '@playwright/test';
+import {
+	type BrowserContext,
+	type Page,
+	type Response, // //// Neoffice
+	test as base,
+} from '@playwright/test';
 
 export const openedContexts = new Set<BrowserContext>();
 
@@ -6,6 +11,14 @@ export async function blockTelemetry(context: BrowserContext) {
 	await context.route(/^https:\/\/pulse\.m\.frappe\.cloud\//, (route) =>
 		route.fulfill({ contentType: 'text/javascript', body: '' }),
 	);
+}
+
+// //// Neoffice — added function: a page drawn in a frame (the picture of a shop) asks beside the page under test.
+function asked_by(page: Page, response: Response) {
+	const request = response.request();
+	if (request.isNavigationRequest() || request.serviceWorker()) return '';
+	const frame = request.frame();
+	return frame === page.mainFrame() ? '' : ` (asked by ${frame.url()})`;
 }
 
 export function watchPage(page: Page, problems: string[]) {
@@ -18,7 +31,9 @@ export function watchPage(page: Page, problems: string[]) {
 	});
 	page.on('response', (response) => {
 		if (response.status() >= 400)
-			problems.push(`HTTP ${response.status()}: ${response.url()}`);
+			problems.push(
+				`HTTP ${response.status()}: ${response.url()}${asked_by(page, response)}`, // //// Neoffice
+			);
 	});
 }
 
