@@ -298,6 +298,73 @@ class TestOfflineOrders(OfflineCase):
 		)
 		self.assertIsNone(payment_request_of(order.name))
 
+	def test_the_terms_of_the_customer_hold_where_the_method_has_none(self):
+		"""ERPNext filled the schedule of a transfer order again from its cart, due the same day: the 2 % the customer had
+		for ten days were lost, with « Automatically Fetch Payment Terms from Order/Quotation » on."""
+		frappe.db.set_value("Customer", self.customer, "payment_terms", make_payment_terms())
+		self.set_until_the_end(
+			"Payment Terms Template Detail",
+			frappe.db.get_value("Payment Terms Template Detail", {"parent": PAYMENT_TERMS}),
+			{"discount_type": "Percentage", "discount": 2, "discount_validity": 10},
+		)
+		frappe.clear_document_cache("Payment Terms Template", PAYMENT_TERMS)
+		self.fetch_the_terms_of_the_order()
+
+		_result, order = self.check_out(TRANSFER)
+
+		self.assertEqual(order.payment_terms_template, PAYMENT_TERMS)
+		(term,) = order.payment_schedule
+		days = [add_days(order.transaction_date, days) for days in (30, 10)]
+		self.assertEqual([term.due_date, term.discount_date], [getdate(day) for day in days])
+
+	def set_until_the_end(self, doctype: str, name: str, values: dict):
+		before = frappe.db.get_value(doctype, name, list(values), as_dict=True)
+		self.addCleanup(frappe.db.set_value, doctype, name, before)
+		frappe.db.set_value(doctype, name, values)
+
+	def fetch_the_terms_of_the_order(self):
+		self.set_until_the_end(
+			"Accounts Settings", "Accounts Settings", {"automatically_fetch_payment_terms": 1}
+		)
+
+	def test_a_transfer_that_arrives_days_later_is_written_down(self):
+		"""The same setting copied the day of an order without terms to its invoice: « Due Date cannot be before Posting
+		Date », and the merchant could not write the money down."""
+		self.set_until_the_end("Company", self.quotation.company, {"payment_terms": None})
+		self.fetch_the_terms_of_the_order()
+		_result, order = self.check_out(TRANSFER)
+		(term,) = order.payment_schedule
+		self.assertFalse(order.payment_terms_template)
+		order.db_set("transaction_date", add_days(order.transaction_date, -3))
+		term.db_set("due_date", add_days(term.due_date, -3))
+		frappe.set_user(make_staff())
+
+		record_payment(order.name, flt(order.rounded_total or order.grand_total), "Bank transfer")
+
+		frappe.set_user("Administrator")
+		(name,) = invoices_of(order.name)
+		self.assertEqual(
+			frappe.db.get_value("Sales Invoice", name, ["due_date", "outstanding_amount"]), (getdate(), 0)
+		)
+
+	def test_only_the_last_day_of_an_order_in_parts_moves(self):
+		"""ERPNext refuses two parts due the same day, and looks at the last day alone."""
+		_result, order = self.check_out(TRANSFER)
+		parts = [*order.payment_schedule, frappe.copy_doc(order.payment_schedule[0])]
+		parts[1].db_insert()
+		today = getdate()
+
+		def moved(*days: int) -> list:
+			invoice = frappe.new_doc("Sales Invoice", posting_date=today)
+			for part, day in zip(parts, days, strict=True):
+				part.db_set("due_date", add_days(today, day))
+				invoice.append("payment_schedule", {"due_date": part.due_date})
+			offline.move_passed_days(invoice, [order.name])
+			return [(getdate(part.due_date) - today).days for part in invoice.payment_schedule]
+
+		self.assertEqual(moved(-4, -2), [-4, 0])
+		self.assertEqual(moved(-4, 25), [-4, 25])
+
 	# On account the invoice is born with the order, and the money comes later.
 	def test_an_account_order_is_invoiced_when_it_is_placed_on_its_terms(self):
 		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())
