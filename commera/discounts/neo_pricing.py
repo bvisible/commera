@@ -143,10 +143,20 @@ def hold_the_rule(doc, allocations: list[dict]) -> None:
 def get_goods_left(doc) -> float:
 	"""What a code may still take off the goods. A rule on the net total is counted without the tax inside the prices, the total with
 	it: a rule that took all of 100, 92.51 without tax, seemed to leave 7.49, and the code took them off the delivery."""
+	if (worth := document_shares.get_worth_without_tax(doc)) != 1:
+		return max(flt(flt(doc.net_total) / worth, doc.precision("discount_amount")), 0)
 	left = flt(doc.total) - flt(doc.discount_amount)
 	if flt(doc.discount_amount) and doc.apply_discount_on == "Net Total":
 		left = min(left, flt(doc.net_total))
 	return max(left, 0)
+
+
+def add_the_codes(doc, amount: float) -> None:
+	"""The codes join the discount as it is counted: 16.00 off prices with their tax, beside 90 off the net total, took
+	16.95 from the buyer. What each code gives stays the sum it says (allocations)."""
+	held = document_shares.count_without_tax(doc, amount)
+	set_discount(doc, flt(doc.discount_amount) + held)
+	doc.custom_code_order_discount = held
 
 
 def set_discount(doc, amount: float):

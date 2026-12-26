@@ -226,9 +226,9 @@ def apply_order_discount(doc, selections: list) -> list[dict]:
 		if not flt(doc.discount_amount):
 			doc.apply_discount_on = "Grand Total" if has_inclusive_tax(doc) else "Net Total"
 		# ERPNext's own percentage discount is kept as an amount, so this share can be added to it.
-		neo_pricing.set_discount(doc, flt(doc.discount_amount) + total)  # //// Neoffice — to the cent
+		# //// Neoffice — to the cent, and without the tax where that discount leaves it out
+		neo_pricing.add_the_codes(doc, total)
 		doc.additional_discount_percentage = 0
-		doc.custom_code_order_discount = total
 	return allocations
 
 

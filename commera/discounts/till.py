@@ -9,6 +9,7 @@ from commera.discounts import records
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import get_code_discount, normalize_code
+from commera.discounts.document_shares import get_codes_given
 from commera.discounts.neo_codes import get_coupon
 from commera.discounts.pricing import apply_code_discounts, remove_code_discounts
 from commera.discounts.selection import (
@@ -52,9 +53,10 @@ def prepare_invoice(doc, codes, walk_in: bool = False):
 
 
 def shop_total(doc) -> float:
-	"""What the shop took off a priced sale: its shares of the lines, and of the order."""
+	"""What the shop took off a priced sale: its shares of the lines, and of the order as its codes say them (beside a
+	discount of the net total, the field holds them without their tax)."""
 	lines = sum(flt(row.get("custom_code_discount")) * flt(row.get("qty")) for row in doc.get("items") or [])
-	return flt(lines + flt(doc.get("custom_code_order_discount")), 2)
+	return flt(lines + (get_codes_given(doc) or flt(doc.get("custom_code_order_discount"))), 2)
 
 
 def is_shop_code(code: str) -> bool:

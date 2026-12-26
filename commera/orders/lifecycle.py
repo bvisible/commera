@@ -52,6 +52,7 @@ ORDER_FIELDS = (
 	"custom_ecommerce_status",
 	"custom_delivery_option",
 	"custom_discount_allocations",
+	"custom_code_order_discount",  # //// Neoffice — see discounts/allocations.py get_discount_as_read
 	"custom_cart_attributes",
 	"shipping_address",
 	"shipping_address_name",

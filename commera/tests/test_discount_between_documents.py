@@ -1,20 +1,25 @@
 # //// Neoffice — added file (no upstream equivalent). The discount of an order billed or shipped in several documents.
 
 from itertools import product
+from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_return as return_package
 from frappe.utils.data import flt, today
 
+from commera.api.admin.analytics import get_base_discount_given
+from commera.api.admin.orders import get_order
+from commera.cart_charges import get_charge_summary
 from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
 from commera.discounts import document_shares
+from commera.discounts.till import shop_total
 from commera.doc_events.delivery_note import save_credit_note
 from commera.doc_events.neo_delivery_note import count_the_goods_alone
 from commera.orders.picking import build_delivery_note_for_picks
 from commera.tests import application_order
 from commera.tests import test_discount_codes as codes
-from commera.tests.test_discount_codes import as_role
+from commera.tests.test_discount_codes import _make_sales_order, as_role
 from commera.tests.test_discount_codes import make_sales_invoice_from_delivery_note as bill_package
 
 
@@ -25,6 +30,13 @@ class PackagesCase(codes.DiscountCodeTestCase):
 		self.addCleanup(frappe.db.set_single_value, "Stock Settings", "allow_negative_stock", held)
 		frappe.db.set_single_value("Stock Settings", "allow_negative_stock", 1)  # nothing here is in stock
 		frappe.db.set_value("Item", self.shirt, "valuation_rate", 1)
+
+	def ship(self, note):
+		for item in note.items:
+			item.allow_zero_valuation_rate = 1
+		note.insert()
+		note.submit()
+		return note
 
 
 # Who writes each document: without the theme, ERPNext lets no sales role make an invoice or a delivery note.
@@ -299,6 +311,220 @@ class TestAnOrderInParts(PackagesCase):
 				invoice.submit()
 			invoices.append(invoice)
 		return invoices
+
+
+# ERPNext rounds the net total, then its tax: a total with a discount before tax is right to one cent, two of them to two.
+ROUNDING = 0.021
+
+
+class TestACodeBesideADiscountBeforeTax(PackagesCase):
+	"""40 off the total before tax, by staff or by a rule of the ERP, and a code counted on prices that hold their tax."""
+
+	def setUp(self):
+		super().setUp()
+		self.company = frappe.db.get_single_value("Commera Settings", "company")
+		self.vat = self.make_tax("On Net Total", 8.1)
+		reduced = {"doctype": "Item Tax Template", "title": self.vat["account_head"], "company": self.company}
+		reduced["taxes"] = [{"tax_type": self.vat["account_head"], "tax_rate": 2.6}]
+		self.reduced = frappe.get_doc(reduced).insert(ignore_permissions=True).name
+
+	def make_tax(self, charge_type, rate) -> dict:
+		account = {"doctype": "Account", "company": self.company, "account_type": "Tax"}
+		parent = {"company": self.company, "is_group": 1, "root_type": "Liability"}
+		account["parent_account"] = frappe.db.get_value("Account", parent, order_by="lft desc")
+		account["account_name"] = f"ZZ VAT {frappe.generate_hash(length=6)}"
+		return {
+			"charge_type": charge_type,
+			"rate": rate,
+			"included_in_print_rate": 1,
+			"description": "ZZ VAT",
+			"account_head": frappe.get_doc(account).insert(ignore_permissions=True).name,
+			"cost_center": frappe.get_cached_value("Company", self.company, "cost_center"),
+		}
+
+	def fill(self, qty=4, caps=0, discount=40, taxes=()):
+		"""Shirts with 8.1 % in their price, caps with 2.6 %."""
+		lines = {item: count for item, count in ((self.shirt, qty), (self.cap, caps)) if count}
+		with as_role("sales_manager"):
+			cart = self.create_quotation(lines, taxes=(self.vat, *taxes))
+			for item in cart.items:
+				if item.item_code == self.cap:
+					item.item_tax_template = self.reduced
+			cart.update({"apply_discount_on": "Net Total", "discount_amount": discount})
+			cart.save()
+		return cart
+
+	def with_code(self, cart, code):
+		cart.custom_discount_codes = code
+		with as_role("sales_manager"):
+			cart.save()
+		return cart
+
+	def test_the_code_takes_off_what_it_says(self):
+		"""Counted with its tax and taken off without it, a code of 10.00 gave 10.81."""
+		cart = self.fill()
+		before, read = cart.grand_total, get_charge_summary(cart)
+		for off, code in (
+			(10, self.create_code(amount=10)),
+			(7.35, self.create_code(amount=7.35)),
+			(cart.total / 10, self.create_code(percentage=10)),
+		):
+			with self.subTest(off=off):
+				for _time in range(2):
+					self.with_code(cart, code)
+					self.assertAlmostEqual(cart.grand_total, before - off, delta=ROUNDING)
+				summary = get_charge_summary(cart)
+				self.assertEqual(
+					[row["amount"] for row in summary["discounts"]], [off, 40], "what the buyer reads"
+				)
+				self.assertAlmostEqual(summary["subtotal"], read["subtotal"], delta=ROUNDING)
+				self.with_code(cart, "")
+				self.assertEqual((cart.discount_amount, cart.grand_total), (40, before))
+
+	def test_a_code_worth_more_than_the_goods_leaves_nothing_of_them(self):
+		cart = self.with_code(self.fill(), self.create_code(percentage=100))
+		self.assertEqual((cart.net_total, cart.grand_total), (0, 0))
+
+	def test_its_order_is_billed_and_credited_in_parts_for_what_was_paid(self):
+		"""The parts of the code add up to the cent, on the invoices as on the notes that credit them."""
+		for off in (10, 5, 7.35):
+			with self.subTest(off=off):
+				cart = self.with_code(self.fill(), self.create_code(amount=off))
+				order = self.place_order(cart)
+				order.save()
+				self.assertEqual(
+					(order.discount_amount, order.grand_total), (cart.discount_amount, cart.grand_total)
+				)
+				order.submit()
+				invoices = self.bill(order, (1, 1, 2))
+				self.assert_adds_up(invoices, order)
+				for invoice, qty in zip(invoices, (1, 1, 2), strict=True):
+					self.assertAlmostEqual(invoice.grand_total, order.grand_total * qty / 4, delta=0.02)
+				self.assert_adds_up([self.credit(invoices[2], 1) for _time in range(2)], invoices[2], -1)
+
+	def test_a_discount_that_starts_after_the_cart_leaves_the_code_what_it_says(self):
+		code, without_code = self.create_code(amount=10), self.fill().grand_total
+		with as_role("sales_manager"):
+			cart = self.with_code(self.create_quotation({self.shirt: 4}, taxes=(self.vat,)), code)
+			cart.submit()
+			order = _make_sales_order(cart.name)
+			order.update({"delivery_date": today(), "apply_discount_on": "Net Total", "discount_amount": 50})
+			for _time in range(2):
+				order.save()
+				self.assertAlmostEqual(order.grand_total, without_code - 10, delta=0.011)
+
+	def test_goods_changed_at_the_desk_leave_the_code_what_it_says(self):
+		"""Twenty caps in the place of two: the code was still counted at the rates of the cart, 1.15 short."""
+		order = self.place_order(self.with_code(self.fill(4, 2), self.create_code(percentage=10)))
+		order.items[1].qty = 20
+		without_code = self.fill(4, 20).grand_total
+		with as_role("sales_manager"):
+			for _time in range(2):
+				order.save()
+				off = document_shares.get_codes_given(order)
+				self.assertAlmostEqual(order.grand_total, without_code - off, delta=ROUNDING)
+
+	def test_a_tax_by_the_unit_is_no_part_of_the_code(self):
+		"""A recycling tax of 2.00 a piece, inside the price: a code of 10.00 gave 9.72."""
+		by_unit = self.make_tax("On Item Quantity", 2)
+		cart = self.fill(3, 2, taxes=(by_unit,))
+		before = cart.grand_total
+		self.with_code(cart, self.create_code(amount=10))
+		self.assertAlmostEqual(cart.grand_total, before - 10, delta=ROUNDING)
+
+	def test_its_packages_and_their_invoices_take_their_part(self):
+		order = self.place_order(self.with_code(self.fill(), self.create_code(amount=10)))
+		order.submit()
+		notes, invoices = [], []
+		for qty in (1, 3):
+			with as_role("warehouse"):
+				note = make_delivery_note(order.name)
+				note.items[0].qty = qty
+				notes.append(self.ship(note))
+		self.assert_adds_up(notes, order)
+		for note in notes:
+			with as_role("accountant"):
+				invoice = bill_package(note.name)
+				invoice.insert()
+				invoice.submit()
+			self.assertEqual(invoice.custom_code_order_discount, note.custom_code_order_discount)
+			self.assertAlmostEqual(invoice.grand_total, note.grand_total, delta=0.011)
+			invoices.append(invoice)
+		self.assert_adds_up(invoices, order)
+
+	def test_the_rest_of_an_order_billed_beside_another_shares_what_staff_gave(self):
+		"""The cent lost on the lines of the first invoice passed for an amount somebody typed: the 40 were put whole on the
+		second one, 34.66 off a shirt and a cap."""
+		order = self.place_order(self.with_code(self.fill(4, 2), self.create_code(amount=10)))
+		order.submit()
+		other = self.place_order(self.fill(1, 1, discount=0))
+		other.submit()
+		with as_role("accountant"):
+			first = make_sales_invoice(other.name, target_doc=make_sales_invoice(order.name))
+			first.items = [
+				row for row in first.items if row.sales_order == other.name or row.item_code == self.shirt
+			]
+			next(row for row in first.items if row.sales_order == order.name).qty = 1
+			first.insert()
+			first.submit()
+			second = make_sales_invoice(order.name)
+			for item in second.items:
+				item.qty = 1
+			second.insert()
+			second.submit()
+			rest = make_sales_invoice(order.name)
+			rest.insert()
+			rest.submit()
+		part = second.total / order.total
+		self.assertAlmostEqual(second.discount_amount, order.discount_amount * part, delta=0.5)
+		billed = first.grand_total + second.grand_total + rest.grand_total
+		self.assertAlmostEqual(billed, order.grand_total + other.grand_total, delta=0.05)
+
+	def test_everybody_reads_what_the_code_says(self):
+		"""The merchant on the order, the till that compares it with what it showed, the figures of the month."""
+		cart = self.with_code(self.fill(), self.create_code(amount=10))
+		self.assertNotEqual(cart.custom_code_order_discount, 10)
+		order = self.place_order(cart)
+		order.submit()
+		with as_role("sales_manager"):
+			read = get_order(order.name)["order_discounts"]
+		self.assertEqual([row["amount"] for row in read], [10, 40])
+		self.assertEqual(shop_total(order), 10)
+		self.assertAlmostEqual(get_base_discount_given(order), 50 * order.conversion_rate, delta=0.01)
+
+	def test_an_order_placed_before_is_billed_for_what_was_paid(self):
+		"""It has the sum of the code whole in its discount: its invoice takes it as the order did."""
+		with patch.object(document_shares, "count_without_tax", lambda doc, amount: amount):
+			order = self.place_order(self.with_code(self.fill(), self.create_code(amount=10)))
+			order.submit()
+		self.assertEqual(order.discount_amount, 50)
+		self.assert_adds_up(self.bill(order, (1, 3)), order)
+
+	def bill(self, order, quantities) -> list:
+		invoices = []
+		for qty in quantities:
+			with as_role("accountant"):
+				invoice = make_sales_invoice(order.name)
+				invoice.items[0].qty = qty
+				invoice.insert()
+				invoice.submit()
+			invoices.append(invoice)
+		return invoices
+
+	def credit(self, invoice, qty):
+		with as_role("accountant"):
+			note = make_sales_return(invoice.name)
+			note.items[0].qty = -qty
+			note.insert()
+			note.submit()
+		return note
+
+	def assert_adds_up(self, parts, whole, sign=1):
+		for field in ("custom_code_order_discount", "discount_amount"):
+			self.assertEqual(flt(sum(part.get(field) for part in parts), 2), sign * whole.get(field), field)
+		self.assertAlmostEqual(
+			sum(part.grand_total for part in parts), sign * whole.grand_total, delta=0.011 * len(parts) + 0.01
+		)
 
 
 class TestSeveralOnOneInvoice(PackagesCase):
@@ -583,13 +809,6 @@ class TestSeveralOnOneInvoice(PackagesCase):
 				note.items = [self.get_line(note, item_code)]
 				notes.append(self.ship(note))
 		return sales_order, notes
-
-	def ship(self, note):
-		for item in note.items:
-			item.allow_zero_valuation_rate = 1
-		note.insert()
-		note.submit()
-		return note
 
 	def place_two(self) -> tuple:
 		with_code = self.place_with_vat({self.leggings: 1, self.shorts: 1}, self.create_code(amount=200))

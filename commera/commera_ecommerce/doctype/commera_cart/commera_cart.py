@@ -22,6 +22,7 @@ from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_price_discount_rows
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import get_code_discount, normalize_code  # //// Neoffice — see shop_discount
+from commera.discounts.document_shares import get_codes_given  # //// Neoffice
 from commera.discounts.preview import get_preview_quotation
 from commera.discounts.pricing import get_saving, select_discounts
 from commera.discounts.selection import (
@@ -318,7 +319,8 @@ class CommeraCart(Document):
 			**get_loyalty_block(self, quotation),  # //// Neoffice — the shopper's points (commera_loyalty)
 			"lines": lines,
 			"subtotal": flt(quotation.total),
-			"order_discount": flt(quotation.custom_code_order_discount),
+			# //// Neoffice — what the codes say, with their tax (discounts/allocations.py)
+			"order_discount": get_codes_given(quotation),
 			# //// Neoffice — before tax, the points come off the net shown (commera_loyalty)
 			"total": summary["total"] if inclusive else get_net_after_points(quotation),
 			**(
