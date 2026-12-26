@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 
-from commera import order_export  # //// Neoffice — the order as a spreadsheet (order_export.py)
+from commera import order_documents, order_export  # //// Neoffice — what a customer does with their order
 from commera.seo import apply_title_template, default_seo
 from commera.shop_themes.orders_view import build_order_detail_view
 
@@ -20,9 +20,7 @@ def get_context(context):
 	order_key = frappe.form_dict.get("key") or None
 	view = build_order_detail_view(order_id, order_key)
 	context.order_view = view
-	# //// Neoffice — the « Pay » form posts with the session's token (order_documents.py)
-	pay_url = (view.get("documents") or {}).get("pay_url")
-	context.pay_csrf_token = frappe.sessions.get_csrf_token() if pay_url else None
+	context.pay_csrf_token = order_documents.get_pay_token(context)  # //// Neoffice — see there
 	context.order_export_url = get_order_export_url(view)  # //// Neoffice — see above
 	context.seo = {
 		**default_seo(),

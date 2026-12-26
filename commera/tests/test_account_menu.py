@@ -442,6 +442,25 @@ class TestTheCustomersOfficeOrders(IntegrationTestCase):
 			{"dn": self.order, "dt": "Sales Order", "submit_doc": "1", "order_type": "Shopping Cart"},
 		)
 
+	def test_the_scripts_of_a_page_to_pay_send_the_token_of_its_form(self):
+		"""The form makes the token once the head of the page is written: each visit recorded from there answered 400."""
+		frappe.set_user(self.shopper)
+		use_request(self, "/account/orders/detail")
+		for holder, name in ((frappe.local, "form_dict"), (frappe.session.data, "csrf_token")):
+			self.addCleanup(setattr, holder, name, getattr(holder, name))
+		frappe.local.form_dict = frappe._dict(order_id=self.order)
+		frappe.session.data.csrf_token = None
+		# A request makes the environment of its templates once, with the token it finds then.
+		for environment in ("jenv_restricted", "jenv_unrestricted"):
+			setattr(frappe.local, environment, None)
+			self.addCleanup(setattr, frappe.local, environment, None)
+		with patch("erpnext.templates.pages.order.get_payment_details", return_value=(True, 12)):
+			html = render_starter_page("account/orders/detail")
+
+		sent = re.findall(r"""csrf_token["']?\s*[:=]\s*(null|["'][^"']*["'])""", html)
+		self.assertGreaterEqual(len(sent), 2)
+		self.assertEqual({token.strip("\"'") for token in sent}, {frappe.session.data.csrf_token})
+
 	def test_a_draft_and_another_customers_order_stay_closed(self):
 		frappe.set_user(self.shopper)
 
