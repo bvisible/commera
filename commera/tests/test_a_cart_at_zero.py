@@ -5,7 +5,9 @@ from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.pricing_rule import utils as engine
+from frappe.utils import flt
 
+from commera import cart_taxes
 from commera.core import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
 from commera.sdk import cart as cart_sdk
@@ -22,6 +24,7 @@ except ImportError:  # upstream Frappe, which the second CI lane runs, has no pe
 
 TOO_MUCH = {"rate_or_discount": "Discount Amount", "discount_amount": 150}
 ALL_OF_IT = {"rate_or_discount": "Discount Percentage", "discount_percentage": 100}
+IN_SWITZERLAND = {**BILLING_ADDRESS, "country": "Switzerland", "city": "Fribourg", "pincode": "1700"}
 CHOOSE = "choose_transaction_pricing_rules"
 
 
@@ -49,6 +52,7 @@ class TestACartAtZero(ShippingRuleTestCase):
 		if not values:
 			return super().make_rule()  # the delivery of the class
 		rule = {"doctype": "Pricing Rule", "title": "ZZ at zero", "selling": 1, "apply_on": "Item Code"}
+		rule["company"] = self.company  # not the first company of the site, where it has two
 		rule["currency"] = frappe.get_cached_value("Company", self.company, "default_currency")
 		return frappe.get_doc({**rule, **values}).insert(ignore_permissions=True)
 
@@ -71,7 +75,11 @@ class TestACartAtZero(ShippingRuleTestCase):
 		"""Its invoice, made with a free order and by the merchant for the others."""
 		from commera.compat import make_sales_invoice
 
-		made = frappe.get_all("Sales Invoice Item", {"sales_order": order.name}, pluck="parent", limit=1)
+		its_own = {
+			"sales_order": order.name,
+			"creation": (">=", order.creation),
+		}  # a copied site counts again
+		made = frappe.get_all("Sales Invoice Item", its_own, pluck="parent", limit=1)
 		if made:
 			return frappe.get_doc("Sales Invoice", made[0])
 		if order.docstatus == 0:
@@ -218,6 +226,84 @@ class TestACartAtZero(ShippingRuleTestCase):
 					cart = cart.save()
 					self.assertEqual((cart.grand_total, cart.items[0].net_amount), (SHIPPING_AMOUNT, 0))
 			frappe.db.set_value("Pricing Rule", {"title": "ZZ at zero"}, "disable", 1)
+
+	def test_a_code_and_the_rule_count_the_same_goods_at_two_rates_of_vat(self):
+		"""What the shopper reads, their order and its invoice, with 8.1 % on one article and 2.6 % on the other."""
+		self.needs_the_choice_of_erpnext()
+		self.enterContext(patch.object(cart_taxes, "count_store_tax_rules", return_value=0))
+		self.rule.append("countries", {"country": "Switzerland"})
+		self.rule.save(ignore_permissions=True)
+		self.set_settings(shipping_rule=self.rule.name, default_tax_template=None, prices_include_tax=None)
+		vat = self.make_two_rates()
+		sold = {"item_code": ("in", (self.item, self.other))}
+		frappe.db.set_value("Bin", sold, "actual_qty", 100)
+		codes = {10: self.make_code(value=10), 5: self.make_code(value=5, value_type="Fixed Amount")}
+		for included, theirs, amount, on in (
+			(1, 0, 150, "Net Total"),
+			(1, 10, 150, "Net Total"),
+			(0, 0, 150, "Net Total"),
+			(1, 0, 90, "Grand Total"),
+			(1, 10, 90, "Grand Total"),
+			(0, 0, 90, "Grand Total"),
+		):
+			for value, code in codes.items():
+				with self.subTest(included=included, theirs=theirs, amount=amount, code=value):
+					self.fill_from_switzerland({**vat, "included_in_print_rate": included})
+					if theirs:
+						customer = frappe.db.get_value("Quotation", self.cart, "party_name")
+						of_theirs = {**ALL_OF_IT, "discount_percentage": theirs, "applicable_for": "Customer"}
+						self.make_rule(**of_theirs, customer=customer, items=[{"item_code": self.item}])
+					the_sale = {**TOO_MUCH, "discount_amount": amount, "apply_on": "Transaction"}
+					self.make_rule(**the_sale, apply_discount_on=on)
+					frappe.set_user(self.shopper)
+					cart_sdk.add_discount_code(code)
+					state = checkout.set_addresses(IN_SWITZERLAND)
+					cart = frappe.get_doc("Quotation", self.cart)
+					off = min(cart.total * value / 100 if value == 10 else value, cart.total)
+					tax = 0 if included else 9.66  # 8.10 on 100 and 1.56 on 60
+					if amount == 90:
+						left = cart.total + tax - 90 - off
+					else:  # 150 of 160 without VAT, and of 150.99 or less with it inside
+						left = 0 if included or off > 10 else 5 * (1 + tax / 160)
+					self.assertEqual(cart.grand_total, flt(left + SHIPPING_AMOUNT, 2))
+					self.assertAlmostEqual(state["summary"]["total"], cart.grand_total, delta=0.03)
+					order = self.place(state)
+					self.assertEqual(order.grand_total, cart.grand_total)
+					self.assertEqual(self.bill(order).grand_total, cart.grand_total)
+				frappe.set_user("Administrator")
+				frappe.db.set_value("Pricing Rule", {"title": "ZZ at zero"}, "disable", 1)
+
+	def make_two_rates(self) -> dict:
+		"""An account of our own: the rates of the site leave it alone."""
+		parent = {"company": self.company, "is_group": 1, "root_type": "Liability"}
+		account = {
+			"doctype": "Account",
+			"account_name": f"ZZ VAT {frappe.generate_hash(length=6)}",
+			"company": self.company,
+			"parent_account": frappe.db.get_value("Account", parent, order_by="lft desc"),
+			"account_type": "Tax",
+		}
+		name = frappe.get_doc(account).insert(ignore_permissions=True).name
+		reduced = {"doctype": "Item Tax Template", "title": f"ZZ {name}", "company": self.company}
+		reduced["taxes"] = [{"tax_type": name, "tax_rate": 2.6}]
+		self.reduced = frappe.get_doc(reduced).insert(ignore_permissions=True).name
+		item = frappe.get_doc("Item", self.other)
+		item.append("taxes", {"item_tax_template": self.reduced})
+		item.save(ignore_permissions=True)
+		cost_center = frappe.get_cached_value("Company", self.company, "cost_center")
+		vat = {"charge_type": "On Net Total", "rate": 8.1, "description": "ZZ VAT"}
+		return {**vat, "account_head": name, "cost_center": cost_center}
+
+	def fill_from_switzerland(self, vat):
+		frappe.set_user(self.shopper)
+		cart_sdk.add_lines([{"item_code": item, "qty": 1} for item in (self.item, self.other)])
+		self.cart = checkout.set_addresses(IN_SWITZERLAND)["cart"]
+		frappe.set_user("Administrator")
+		with as_role("sales_user"):
+			cart = frappe.get_doc("Quotation", self.cart)
+			cart.append("taxes", vat)
+			cart.items[1].item_tax_template = self.reduced
+			cart.save()
 
 	def test_a_code_on_the_article_leaves_the_delivery_too(self):
 		"""The rule was held at 100, then the code brought the goods down to 90: the last 10 came off the delivery."""
