@@ -365,6 +365,53 @@ class TestOfflineOrders(OfflineCase):
 		self.assertEqual(moved(-4, -2), [-4, 0])
 		self.assertEqual(moved(-4, 25), [-4, 25])
 
+	def test_a_transfer_order_due_in_two_parts_still_asks_for_its_whole(self):
+		"""The goods leave when all the money is there: the bill and the page never ask for the first half alone."""
+		terms = make_payment_terms("ZZ Two Halves", {0: 50, 30: 50})
+		frappe.db.set_value("Customer", self.customer, "payment_terms", terms)
+		self.fetch_the_terms_of_the_order()
+
+		_result, order = self.check_out(TRANSFER)
+
+		total = flt(order.rounded_total or order.grand_total)
+		self.assertEqual([part.payment_amount for part in order.payment_schedule], [total / 2] * 2)
+		self.assertEqual(payment_request_of(order.name).grand_total, total)
+		frappe.set_user(self.shopper)
+		payment = build_order_detail_view(order.name)["payment_summary"]
+		self.assertEqual((payment["left_to_pay"], payment["early_discount"]), (total, None))
+
+	def test_the_terms_of_the_method_win_over_those_of_the_customer(self):
+		theirs = make_payment_terms("ZZ Two Halves", {0: 50, 30: 50})
+		frappe.db.set_value("Customer", self.customer, "payment_terms", theirs)
+		transfer = "Transfer Before Shipping Payment Settings"
+		self.set_method(transfer, payment_terms_template=make_payment_terms())
+		self.fetch_the_terms_of_the_order()  # it is put back at the end
+		for setting in (0, 1):
+			with self.subTest(automatically_fetch_payment_terms=setting):
+				order = frappe.new_doc("Sales Order", customer=self.customer, company=self.quotation.company)
+				order.update({"transaction_date": getdate(), "grand_total": 300, "base_grand_total": 300})
+				frappe.db.set_single_value("Accounts Settings", "automatically_fetch_payment_terms", setting)
+				offline.set_order_payment_terms(order, TRANSFER, self.quotation)
+				self.assertEqual(order.payment_terms_template, PAYMENT_TERMS)
+				self.assertEqual(len(order.payment_schedule), 1)
+
+	def test_an_invoice_on_account_that_is_late_stays_late(self):
+		self.set_until_the_end("Company", self.quotation.company, {"payment_terms": None})
+		self.fetch_the_terms_of_the_order()
+		_result, order = self.check_out(ACCOUNT)
+		(name,) = invoices_of(order.name)
+		past = add_days(getdate(), -5)
+		frappe.db.set_value("Sales Invoice", name, {"posting_date": past, "due_date": past})
+		frappe.db.set_value("Payment Schedule", {"parent": name}, "due_date", past)
+		frappe.set_user(make_staff())
+
+		record_payment(order.name, 5, "Bank transfer")
+
+		frappe.set_user("Administrator")
+		self.assertEqual(invoices_of(order.name), [name])
+		self.assertEqual(frappe.db.get_value("Sales Invoice", name, "due_date"), getdate(past))
+		self.assertEqual(frappe.db.get_value("Payment Schedule", {"parent": name}, "due_date"), getdate(past))
+
 	# On account the invoice is born with the order, and the money comes later.
 	def test_an_account_order_is_invoiced_when_it_is_placed_on_its_terms(self):
 		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())
@@ -928,22 +975,24 @@ def make_customer_group(name: str, *, parent: str | None = None, is_group: int =
 	return name
 
 
-def make_payment_terms() -> str:
-	if not frappe.db.exists("Payment Terms Template", PAYMENT_TERMS):
+def make_payment_terms(name: str = PAYMENT_TERMS, parts: dict | None = None) -> str:
+	"""`parts`: what is due so many days after the invoice, in percent."""
+	if not frappe.db.exists("Payment Terms Template", name):
 		frappe.get_doc(
 			{
 				"doctype": "Payment Terms Template",
-				"template_name": PAYMENT_TERMS,
+				"template_name": name,
 				"terms": [
 					{
-						"invoice_portion": 100,
+						"invoice_portion": portion,
 						"due_date_based_on": "Day(s) after invoice date",
-						"credit_days": 30,
+						"credit_days": days,
 					}
+					for days, portion in (parts or {30: 100}).items()
 				],
 			}
 		).insert(ignore_permissions=True)
-	return PAYMENT_TERMS
+	return name
 
 
 def make_terms():
