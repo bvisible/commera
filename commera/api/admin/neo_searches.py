@@ -45,27 +45,32 @@ def _ask_again(ask: Callable, doctype: str, text: str | None, fields=("name",)) 
 	return list(options.values())
 
 
+# permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
 def get_menu_options(doctype: str, search_text: str | None = None) -> list[dict]:
 	named, fields = MENU_NAMES.get(doctype, (doctype, ("name",)))
 	return _ask_again(partial(navigation.get_link_options, doctype), named, search_text, fields)
 
 
+# permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
 def get_setting_options(doctype: str, search_text: str | None = None) -> list[dict]:
 	return _ask_again(partial(settings.get_link_options, doctype), doctype, search_text)
 
 
+# permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
 def get_provider_options(doctype: str, search_text: str | None = None) -> list[dict]:
 	return _ask_again(partial(integrations.get_link_options, doctype), doctype, search_text)
 
 
+# permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
 def get_email_template_options(search_text: str | None = None) -> list[dict]:
 	return _ask_again(customer_emails.get_email_template_options, "Email Template", search_text)
 
 
+# permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
 def search_targets(target_type: str, search: str | None = None, sellable: int = 0) -> list[dict]:
 	ask = partial(discounts.search_targets, target_type, sellable=sellable)
@@ -104,6 +109,7 @@ def get_image_files(search: str | None = None, start: int = 0, page_length: int 
 	return _cut(_read_on(ask, [search, *words], "files", "file_url"), "files", max(cint(start), 0), length)
 
 
+# permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
 def get_preview_entries(
 	theme: str, page: str, search: str | None = None, start: int = 0, selected: str | None = None
@@ -118,6 +124,7 @@ def get_preview_entries(
 	return {**answer, **_cut(named, "entries", max(cint(start), 0), preview_entries.PAGE_SIZE)}
 
 
+# permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
 def get_reviews(
 	tab: str = "unpublished",

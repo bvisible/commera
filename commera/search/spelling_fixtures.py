@@ -12,6 +12,7 @@ from commera.search import spellings
 
 # who runs the shop, and no more
 OWNER = "essais+ci-commera-owner@neoemail.ch"
+BUYER = "essais+ci-commera-buyer@neoemail.ch"
 # a word: the ways it may be typed, without an accent
 WAYS = {
 	"zzrösti": ("zzroesti", "zzrosti"),
@@ -108,12 +109,21 @@ def put(doctype: str, name: str, **values):
 
 
 def make_owner():
+	_make_account(OWNER, COMMERA_ADMIN)
+
+
+def make_buyer():
+	"""A customer of the portal, signed in: nothing of the dashboard is theirs."""
+	_make_account(BUYER, "Customer")
+
+
+def _make_account(email: str, role: str):
 	frappe.get_doc(
 		doctype="User",
-		email=OWNER,
-		first_name="Zz Owner",
+		email=email,
+		first_name="Zz",
 		send_welcome_email=0,
-		roles=[{"role": COMMERA_ADMIN}],
+		roles=[{"role": role}],
 	).insert(ignore_permissions=True)
 
 

@@ -2,6 +2,7 @@
 """What stands at upstream's addresses (api/admin/neo_searches.py) finds a name in every way it is written
 (test_a_search_finds_every_spelling.py). Here, that it answers as upstream does: its totals, tabs, order, pages and refusals."""
 
+from itertools import product
 from unittest.mock import patch
 
 import frappe
@@ -10,7 +11,7 @@ from frappe.utils import add_days, now_datetime
 
 from commera.api.admin import navigation, reviews
 from commera.search import spellings
-from commera.search.spelling_fixtures import OWNER, EverySpelling, at, make_owner, put
+from commera.search.spelling_fixtures import BUYER, OWNER, EverySpelling, at, make_buyer, make_owner, put
 from commera.tests.test_admin_theme import STARTER_THEME as THEME
 from commera.tests.test_dashboard_refuses_the_others import acting_as
 
@@ -24,6 +25,7 @@ class TestTheDashboardsSearches(EverySpelling, IntegrationTestCase):
 		super().setUpClass()
 		cls.addClassCleanup(frappe.clear_cache)
 		make_owner()
+		make_buyer()
 		for at_row, dish in enumerate(DISHES):
 			put("Brand", dish, brand=dish)
 			put("Shop Web Page", dish, route=f"zz-dish-{at_row}", content="Zz", published=int(at_row < 2))
@@ -169,6 +171,7 @@ class TestTheDashboardsSearches(EverySpelling, IntegrationTestCase):
 			"settings.get_link_options": ("Warehouse", "zz"),
 			"theme_layout.get_preview_entries": (THEME, "page", "zz"),
 		}
-		for address, arguments in asked.items():
-			with self.subTest(address), acting_as("Guest"):
+		self.assertEqual(frappe.db.get_value("User", BUYER, "user_type"), "Website User")
+		for who, (address, arguments) in product(("Guest", BUYER), asked.items()):
+			with self.subTest(address, who=who), acting_as(who):
 				self.assertRaises(frappe.PermissionError, at(address), *arguments)
