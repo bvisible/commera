@@ -298,6 +298,9 @@ def add_category_collection_by_title(item_group, has_item_group, has_child_links
 			ITEM_GROUP_LINK_DOCTYPE, {"parenttype": CATEGORY, "parent": name}
 		):
 			return name
+	# //// Neoffice — two requests at once each found none and made one, at the same address: the second takes the first's.
+	if name := category_groups.get_made_meanwhile(filters, matches):
+		return name
 	collection = frappe.new_doc(CATEGORY)
 	collection.title = item_group
 	collection.enabled = 1
