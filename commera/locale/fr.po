@@ -11270,6 +11270,10 @@ msgstr "Retirez les espaces, #, ? et barres obliques inverses de l'URL."
 msgid "Remove the items not available in {0} to check out."
 msgstr "Retirez les articles non disponibles en {0} pour payer."
 
+#: commera/themes/commera_standard/components/macros/availability.html:13
+msgid "Remove the items whose price is on request to check out."
+msgstr "Retirez les articles à prix sur demande pour payer."
+
 #: dashboard/src/data/sampleProducts.js:18
 msgid "Remove them from Products when you add your own."
 msgstr "Retirez-les de Produits lorsque vous ajoutez les vôtres."
@@ -44935,3 +44939,30 @@ msgstr "Escompte pour paiement anticipé"
 #, python-brace-format
 msgid "This amount takes the discount off, and the company {0} has no « {1} » to book it: set it first."
 msgstr "Ce montant déduit l'escompte, mais la société {0} n'a pas de « {1} » pour le comptabiliser : configurez-le d'abord."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+#, python-brace-format
+msgid "This price enters your accounts without VAT. In its Shipping Rule, choose a template under « {0} » and tick « {1} », so buyers pay the same."
+msgstr "Ce prix entre dans vos comptes sans TVA. Dans sa règle de livraison, choisissez un modèle sous « {0} » et cochez « {1} », afin que les acheteurs paient le même montant."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
+msgstr "Ce prix entre dans vos comptes sans TVA : sa règle de livraison n'a pas de modèle de TVA. La personne qui tient vos comptes peut en ajouter un."
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Commera was updated"
+msgstr "Commera a été mis à jour"
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Save your work, then reload the page."
+msgstr "Enregistrez votre travail, puis rechargez la page."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "This payment was booked for order {0}, which was deleted."
+msgstr "Ce paiement a été comptabilisé pour la commande {0}, qui a été supprimée."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} (deleted)"
+msgstr "{0} (supprimée)"

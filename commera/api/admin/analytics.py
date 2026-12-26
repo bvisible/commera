@@ -309,6 +309,7 @@ def get_revenue_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0, websi
 				sales_order.currency,
 				sales_order.conversion_rate,
 				sales_order.custom_discount_allocations,
+				sales_order.custom_code_order_discount,  # //// Neoffice — see get_base_discount_given
 			]
 		)
 		.where(is_webshop_order(sales_order))
@@ -417,7 +418,9 @@ def get_base_discount_given(row) -> float:
 		for allocation in allocations
 		if allocation.get("discount_class") == "Order"
 	)
-	return codes + max(flt(row.base_discount_amount) - order_codes, 0)
+	# //// Neoffice — beside a discount of the net total, the field holds the codes without their tax (discounts/neo_pricing.py).
+	held = flt(row.get("custom_code_order_discount")) * (flt(row.conversion_rate) or 1) or order_codes
+	return codes + max(flt(row.base_discount_amount) - held, 0)
 
 
 def get_base_allocation_amount(row, allocation: dict) -> float:

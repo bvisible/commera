@@ -37,6 +37,7 @@ async function openForm({ mode = TRANSFER, answer } = {}) {
       ui: { Dialog, form: { on: (_doctype, events) => ({ refresh } = events) } },
       db: { get_value: async () => ({ message: { custom_ecommerce_payment_mode: mode } }) },
       datetime: { str_to_user: (day) => day },
+      utils: { escape_html: (text) => text },
       call: async (request) => {
         said.calls.push(request)
         return { message: answer }

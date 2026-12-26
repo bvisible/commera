@@ -141,15 +141,16 @@
 {% endmacro %}
 
 {# On a phone the price and the action stay at the bottom; a tablet keeps upstream's bar, once the button is passed. #}
-{% macro buy_bar(product, page, variant, shown_price, action, always=false) %}
+{# `asks_some`: one of its sizes is on request; the bar says it in place of the price. #}
+{% macro buy_bar(product, page, variant, shown_price, action, always=false, asks_some=false) %}
 {% set size = page.sizes[variant.id] if variant else {} %}
 {% set shown = size.stock.short if size.stock else size.note %}
 <div data-buy-bar {% if not always %}:class="{ 'md:hidden': !add_button_passed }" {% endif %}class="fixed inset-x-0 bottom-0 z-30 border-t border-outline-gray-2 bg-surface-base px-[var(--container-padding-phone,16px)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:hidden lg:hidden">
 	<p x-cloak x-show="error" x-text="error" class="pb-2 text-[13px] leading-normal text-ink-red-7 md:hidden"></p>
 	{# A long action ("See the same one, new, at …") takes two lines on a narrow phone instead of running out of its button. #}
 	<div class="flex items-center gap-3.5 [&_:is(.button-primary,.button-secondary)]:px-3 [&_:is(.button-primary,.button-secondary)]:leading-tight [&_:is(.button-primary,.button-secondary)]:whitespace-normal">
-		{% if shown_price is not none and not (product.price_on_request or product.prices_hidden) %}
-		<p class="shrink-0 leading-tight"><span class="tabular block whitespace-nowrap text-[16px] font-semibold text-ink-gray-9" x-html="money(price)">{{ commera.format.money_html(shown_price, product.currency) }}</span><span x-show="bar_note" x-text="bar_note" class="block text-[13px] leading-normal text-ink-gray-6"{% if not shown %} style="display: none"{% endif %}>{{ shown | e if shown }}</span></p>
+		{% if (shown_price is not none or asks_some) and not (product.price_on_request or product.prices_hidden) %}
+		<p class="shrink-0 leading-tight"><span class="tabular block whitespace-nowrap text-[16px] font-semibold text-ink-gray-9" x-html="{% if asks_some %}asks_price ? $el.dataset.asked : {% endif %}money(price)"{% if asks_some %} data-asked="{{ _('Price on request') | e }}"{% endif %}>{% if shown_price is not none %}{{ commera.format.money_html(shown_price, product.currency) }}{% elif variant and variant.price_on_request %}{{ _("Price on request") }}{% endif %}</span><span x-show="bar_note" x-text="bar_note" class="block text-[13px] leading-normal text-ink-gray-6"{% if not shown %} style="display: none"{% endif %}>{{ shown | e if shown }}</span></p>
 		{% endif %}
 		{{ action }}
 	</div>

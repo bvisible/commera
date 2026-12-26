@@ -3,6 +3,7 @@
 # The shop follows the Website Item: a product is made, published and withdrawn as its Website Item is
 # published, changed or taken off. Commera's own pages are a working copy.
 
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
@@ -960,6 +961,278 @@ class TestTheWebsiteItemTakesTheAddressOfItsPage(FollowCase):
 		migration.rollback(["pages"])
 
 		self.assertEqual(self.get_website_route(), self.NESTED)
+
+
+class TestEachColourKeepsItsAddress(FollowCase):
+	"""Colours put on sale one by one: none takes the address of another, and an address given does not move."""
+
+	def setUp(self):
+		super().setUp()
+		self.suffix = frappe.generate_hash(length=6)
+		self.names = [f"{word}{self.suffix}" for word in ("Red", "Grey", "Black")]
+		self.model, self.colours = self.make_model()
+
+	def make_model(self):
+		from erpnext.controllers.item_variant import create_variant
+
+		attribute = frappe.get_doc(
+			{
+				"doctype": "Item Attribute",
+				"attribute_name": f"Hue {self.suffix}",
+				"item_attribute_values": [{"attribute_value": name, "abbr": name} for name in self.names],
+			}
+		).insert()
+		item = frappe.new_doc("Item")
+		item.update({"item_code": f"LAMP-{self.suffix}", "item_group": self.item_group, "stock_uom": "Nos"})
+		item.update({"has_variants": 1, "variant_based_on": "Item Attribute"})
+		item.append("attributes", {"attribute": attribute.name})
+		item.insert()
+		colours = []
+		for name in self.names:
+			variant = create_variant(item.name, {attribute.name: name})
+			variant.insert()
+			self.make_price(variant.name, 10)
+			colours.append(variant.name)
+		return item.name, colours
+
+	def get_routes(self) -> dict:
+		"""{colour: address} of the pages of the model."""
+		rows = frappe.get_all(migration.PAGE, {"item_style": self.model}, ["attribute_value", "route"])
+		return {row.attribute_value.removesuffix(self.suffix).lower(): row.route for row in rows}
+
+	def get_sheet_route(self, item_code):
+		return frappe.db.get_value("Website Item", {"item_code": item_code}, "route")
+
+	def put_on_sale_one_by_one(self) -> list[dict]:
+		seen = []
+		for name, item_code in zip(self.names, self.colours, strict=True):
+			self.publish(item_code, route=f"lamp-{name}".lower())
+			self.sync(self.model)
+			seen.append(self.get_routes())
+			self.sync(self.model)
+			self.assertEqual(self.get_routes(), seen[-1])
+		return seen
+
+	def check_the_addresses(self, seen):
+		for routes in seen:
+			for colour, route in routes.items():
+				self.assertEqual(route, seen[-1][colour])
+				others = [name for name in ("red", "grey", "black") if name != colour and name in route]
+				self.assertEqual(others, [], routes)
+		self.assertEqual(set(seen[-1]), {"red", "grey", "black"})
+
+	def test_each_colour_has_the_address_of_its_own_website_item(self):
+		seen = self.put_on_sale_one_by_one()
+
+		self.check_the_addresses(seen)
+		own = {name: f"lamp-{name}{self.suffix}" for name in ("red", "grey", "black")}
+		# The old shop makes the Website Item of the model with the first colour, which shares its address.
+		if model := self.get_sheet_route(self.model):
+			own["red"] = model.removeprefix("products/")
+		self.assertEqual(seen[-1], own)
+		for name, item_code in zip(self.names[1:], self.colours[1:], strict=True):
+			route = self.get_sheet_route(item_code).removeprefix("products/")
+			self.assertEqual(route, f"lamp-{name}".lower())
+
+	def test_the_first_colour_on_sale_takes_the_address_of_the_model_and_keeps_it(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+
+		seen = self.put_on_sale_one_by_one()
+
+		self.check_the_addresses(seen)
+		self.assertEqual(seen[-1]["red"], f"lamp-model-{self.suffix}")
+		self.assertEqual(self.get_sheet_route(self.model), f"products/lamp-model-{self.suffix}")
+
+	def test_a_model_without_an_address_takes_the_one_of_a_colour_on_sale_and_keeps_it(self):
+		self.publish(self.model, route=None)
+
+		seen = self.put_on_sale_one_by_one()
+
+		self.check_the_addresses(seen)
+		self.assertEqual(self.get_sheet_route(self.model), f"products/{seen[0]['red']}")
+
+	def test_addresses_already_mixed_do_not_move(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		self.put_on_sale_one_by_one()
+		mixed = {
+			"red": f"lamp-grey{self.suffix}",
+			"grey": f"lamp-{self.suffix}-2",
+			"black": f"lamp-{self.suffix}",
+		}
+		for page in frappe.get_all(migration.PAGE, {"item_style": self.model}, ["name", "attribute_value"]):
+			colour = page.attribute_value.removesuffix(self.suffix).lower()
+			frappe.db.set_value(migration.PAGE, page.name, "route", f"moving-{page.name}")
+			frappe.db.set_value(migration.PAGE, page.name, "route", mixed[colour])
+		frappe.db.set_value("Website Item", {"item_code": self.model}, "route", f"products/{mixed['black']}")
+
+		for _time in range(2):
+			self.sync(self.model)
+
+			self.assertEqual(self.get_routes(), mixed)
+			self.assertEqual(self.get_sheet_route(self.model), f"products/{mixed['black']}")
+
+	def test_a_colour_taken_off_leaves_the_others_where_they_are(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		before = self.put_on_sale_one_by_one()[-1]
+
+		self.take_off(self.colours[0])
+		self.sync(self.model)
+
+		self.assertEqual(self.get_routes(), before)
+		self.assertIn(
+			self.get_sheet_route(self.model).removeprefix("products/"), (before["grey"], before["black"])
+		)
+
+		self.publish_again(self.colours[0])
+		self.sync(self.model)
+
+		self.assertEqual(self.get_routes(), before)
+
+	def publish_again(self, item_code):
+		frappe.db.set_value("Website Item", {"item_code": item_code}, "published", 1)
+
+	def test_a_page_named_before_does_not_move_when_its_colour_speaks_for_the_product(self):
+		self.put_on_sale_one_by_one()
+		grey = {"item_style": self.model, "attribute_value": self.names[1]}
+		frappe.db.set_value(migration.PAGE, grey, "route", f"lamp-{self.suffix}-2")
+		self.sync(self.model)
+		for item_code in (self.colours[0], self.colours[2]):
+			self.take_off(item_code)
+
+		self.sync(self.model)
+
+		self.assertEqual(self.get_routes()["grey"], f"lamp-{self.suffix}-2")
+
+	def test_a_new_address_given_to_the_model_goes_to_one_page_only(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		before = self.put_on_sale_one_by_one()[-1]
+		new = f"lamp-new-{self.suffix}"
+		self.change_address(self.model, f"products/{new}")
+
+		self.sync(self.model)
+
+		self.assertEqual(self.get_routes(), {**before, "red": new})
+		self.assertEqual(old_addresses.get_recorded(f"products/{before['red']}"), f"/products/{new}")
+
+	def change_address(self, item_code, route):
+		website_item = frappe.get_doc("Website Item", {"item_code": item_code})
+		website_item.route = route
+		website_item.save()
+
+	def test_a_new_address_given_to_a_colour_moves_its_own_page(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		before = self.put_on_sale_one_by_one()[-1]
+		new = f"lamp-new-{self.suffix}"
+		self.change_address(self.colours[1], f"products/{before['grey']}")
+
+		self.change_address(self.colours[1], f"products/{new}")
+		self.sync(self.model)
+
+		self.assertEqual(self.get_routes(), {**before, "grey": new})
+		self.assertIsNone(old_addresses.get_recorded(f"products/{new}"))
+		self.assertEqual(old_addresses.get_recorded(f"products/{before['grey']}"), f"/products/{new}")
+
+	def test_the_model_at_the_same_address_moves_with_the_colour(self):
+		self.publish(self.model, route=None)
+		before = self.put_on_sale_one_by_one()[-1]
+		new = f"lamp-new-{self.suffix}"
+		self.assertEqual(self.get_sheet_route(self.model), f"products/{before['red']}")
+		self.change_address(self.colours[0], f"products/{before['red']}")
+
+		self.change_address(self.colours[0], f"products/{new}")
+		self.sync(self.model)
+
+		self.assertEqual(self.get_routes(), {**before, "red": new})
+		self.assertEqual(self.get_sheet_route(self.model), f"products/{new}")
+		self.assertEqual(old_addresses.get_recorded(f"products/{before['red']}"), f"/products/{new}")
+
+	def test_an_address_another_page_has_is_refused(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		before = self.put_on_sale_one_by_one()[-1]
+
+		with self.assertRaises(frappe.ValidationError):
+			self.change_address(self.model, f"products/{before['black']}")
+
+		self.assertEqual(self.get_routes(), before)
+
+	def test_a_form_left_open_with_an_address_another_colour_has_is_mended(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		before = self.put_on_sale_one_by_one()[-1]
+		kept = f"products/{before['grey']}"
+		self.change_address(self.colours[1], kept)
+
+		self.change_address(self.colours[1], before["black"])
+
+		self.assertEqual(self.get_sheet_route(self.colours[1]), kept)
+		self.assertEqual(self.get_routes(), before)
+
+	def test_a_rule_of_the_old_shop_no_longer_answers_for_a_page_that_is_there(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		self.publish(self.colours[0])
+		self.sync(self.model)
+		taken = f"products/lamp-g-{self.suffix}"
+		rule = {"doctype": "Website Route Redirect", "source": re.escape(taken), "target": "/products/other"}
+		rule |= {
+			"parent": "Website Settings",
+			"parenttype": "Website Settings",
+			"parentfield": "route_redirects",
+		}
+		frappe.get_doc(rule).db_insert()
+
+		self.publish(self.colours[1], route=taken)
+		self.sync(self.model)
+
+		self.assertEqual(f"products/{self.get_routes()['grey']}", taken)
+		self.assertFalse(frappe.db.exists("Website Route Redirect", {"source": re.escape(taken)}))
+
+	def test_a_page_renamed_in_the_shop_leaves_the_address_of_the_model_alone(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		self.publish(self.colours[0])
+		self.sync(self.model)
+		self.publish(self.colours[1], route=f"lamps/lamp-g-{self.suffix}")
+		self.sync(self.model)
+
+		website_items.write_route(self.model, f"lamps/lamp-g-{self.suffix}", f"lamp-h-{self.suffix}")
+
+		self.assertEqual(self.get_sheet_route(self.model), f"products/lamp-model-{self.suffix}")
+		self.assertEqual(self.get_sheet_route(self.colours[1]), f"products/lamp-h-{self.suffix}")
+
+	def test_a_colour_added_later_keeps_an_address_that_names_its_category(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		self.publish(self.colours[0])
+		self.sync(self.model)
+
+		self.publish(self.colours[1], route=f"lamps/lamp-g-{self.suffix}")
+		self.sync(self.model)
+
+		self.assertEqual(self.get_routes()["grey"], f"lamps/lamp-g-{self.suffix}")
+
+	def test_an_address_that_led_elsewhere_answers_itself_once_a_colour_takes_it(self):
+		self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+		self.publish(self.colours[0])
+		self.sync(self.model)
+		taken = f"products/lamp-g-{self.suffix}"
+		old_addresses.remember(taken, f"/products/lamp-model-{self.suffix}")
+		self.assertTrue(old_addresses.get_recorded(taken))
+
+		self.publish(self.colours[1], route=taken)
+		self.sync(self.model)
+
+		self.assertEqual(f"products/{self.get_routes()['grey']}", taken)
+		self.assertIsNone(old_addresses.get_recorded(taken))
+
+	def test_the_address_of_the_model_goes_to_the_colour_on_sale_whichever_was_made_first(self):
+		for index, colour in enumerate(("red", "grey", "black")):
+			with self.subTest(colour=colour):
+				self.suffix = frappe.generate_hash(length=6)
+				self.names = [f"{word}{self.suffix}" for word in ("Red", "Grey", "Black")]
+				self.model, self.colours = self.make_model()
+				self.publish(self.model, route=f"products/lamp-model-{self.suffix}")
+				self.publish(self.colours[index])
+
+				self.sync(self.model)
+
+				self.assertEqual(self.get_routes(), {colour: f"lamp-model-{self.suffix}"})
 
 
 class TestTheSitemapsAreForgottenWhenAddressesMove(FollowCase):

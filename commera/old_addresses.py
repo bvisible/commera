@@ -2,6 +2,7 @@
 """Each webshop address recorded in `Commera Old Address` answers 301 with what Commera shows there; a Google feed answers
 the feed itself, at the address Google was given. Nothing moves until the migration, or a renamed page, records it."""
 
+import re
 from urllib.parse import parse_qs, urlencode
 
 import frappe
@@ -86,6 +87,19 @@ def check_no_loop(source: str, target: str):
 
 def forget(source: str):
 	frappe.db.delete(DOCTYPE, {"source": source})
+	# The old shop writes its own rules in Website Settings, read before any page: the one that leaves here goes too.
+	rules = frappe.get_all(
+		"Website Route Redirect", {"source": ["in", [source, re.escape(source)]]}, pluck="name"
+	)
+	if rules:
+		frappe.db.delete("Website Route Redirect", {"name": ["in", rules]})
+		forget_the_rules_read()
+		frappe.db.after_commit.add(forget_the_rules_read)
+
+
+def forget_the_rules_read():
+	frappe.cache.delete_key("website_redirects")
+	frappe.clear_document_cache("Website Settings", "Website Settings")
 
 
 def is_taken(source: str) -> bool:

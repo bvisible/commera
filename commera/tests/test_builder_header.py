@@ -63,7 +63,7 @@ class TestTheBridgeTheBuilderReads(IntegrationTestCase):
 		self.assertEqual(bridge["name"], "commera")
 		self.assertEqual(bridge["cart_url"], "/cart")
 		self.assertEqual(bridge["catalogue_url"], "/products")
-		self.assertEqual(bridge["search_url"], "/search")
+		self.assertEqual(bridge["search_url"], "/products")
 		self.assertEqual(bridge["login_url"], "/account/login")
 		self.assertEqual(bridge["account_url"], "/account/dashboard")
 		self.assertEqual(bridge["orders_url"], "/account/orders")

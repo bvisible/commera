@@ -29,6 +29,7 @@ from commera.shipping.item_specs import get_shipping_specs
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.providers import use_providers
 from commera.shipping.rule_price import CONSTRAINT_METHOD, CONSTRAINTS, get_rule_rows
+from commera.shipping.rule_services import create_missing_rule_services
 from commera.webshop_catalog import migration
 
 # Weight, size and price brackets are our ERPNext fork's: upstream ERPNext has no such mode.
@@ -243,6 +244,69 @@ class TestRuleServices(RuleServiceTestCase):  # role-check: ok the shop writes t
 		frappe.delete_doc("Shipping Rule", rule.name, ignore_permissions=True)
 
 		self.assertEqual(frappe.db.get_value("Shipping Service", title, "enabled"), 0)
+
+	def test_a_rule_made_again_under_the_same_name_takes_its_option_back(self):
+		label = f"_Test Again {frappe.generate_hash(length=6)}"
+		first = make_rule("Fixed", shipping_amount=9, label=label)
+		title = get_service(first).name
+
+		for amount in (10, 11, 12):
+			frappe.delete_doc("Shipping Rule", first.name, ignore_permissions=True)
+			self.assertFalse(frappe.db.get_value("Shipping Service", title, "enabled"))
+			first = make_rule("Fixed", shipping_amount=amount, label=label)
+
+			self.assertEqual(get_service(first), {"name": title, "enabled": 1})
+			self.assertEqual(flt(self.get_option(self.make_quotation(), first)["amount"]), amount)
+		self.assertEqual(frappe.db.count("Shipping Service", {"title": ["like", f"{label}%"]}), 1)
+
+	def test_the_text_of_the_deleted_rule_goes_and_the_shops_own_stays(self):
+		if not frappe.get_meta("Shipping Rule").has_field("description"):
+			self.skipTest("the Shipping Rule of this site has no text")
+		label = f"_Test Words {frappe.generate_hash(length=6)}"
+		rule = make_rule("Fixed", shipping_amount=9, label=label, description="Free above 100")
+		title = get_service(rule).name
+		frappe.delete_doc("Shipping Rule", rule.name, ignore_permissions=True)
+		rule = make_rule("Fixed", shipping_amount=9, label=label)
+		self.assertFalse(frappe.db.get_value("Shipping Service", title, "description"))
+
+		frappe.db.set_value("Shipping Service", title, "description", "Two working days")
+		frappe.delete_doc("Shipping Rule", rule.name, ignore_permissions=True)
+		make_rule("Fixed", shipping_amount=9, label=label)
+
+		self.assertEqual(frappe.db.get_value("Shipping Service", title, "description"), "Two working days")
+
+	def test_an_option_the_shop_made_itself_is_not_taken(self):
+		label = f"_Test Own {frappe.generate_hash(length=6)}"
+		own = {"doctype": "Shipping Service", "title": label, "enabled": 0, "backup_charge": 7}
+		self.insert(own)
+		self.insert({**own, "title": f"{label} - {get_company()}"})
+
+		rule = make_rule("Fixed", shipping_amount=9, label=label)
+
+		self.assertEqual(get_service(rule), {"name": f"{label} - {get_company()} 2", "enabled": 1})
+		self.assertEqual(
+			frappe.db.get_value("Shipping Service", label, ["enabled", "custom_shipping_rule"]), (0, None)
+		)
+
+	def test_an_option_the_shop_prices_by_bands_is_not_taken(self):
+		label = f"_Test Band {frappe.generate_hash(length=6)}"
+		self.insert({"doctype": "Shipping Service", "title": label, "enabled": 0})
+		make_rule(conditions=[{**band(0, 100, 5), "shipping_service": label}])
+
+		rule = make_rule("Fixed", shipping_amount=9, label=label)
+
+		self.assertEqual(get_service(rule).name, f"{label} - {get_company()}")
+		self.assertFalse(frappe.db.get_value("Shipping Service", label, "enabled"))
+
+	def test_an_option_taken_back_is_not_said_to_be_made(self):
+		label = f"_Test Back {frappe.generate_hash(length=6)}"
+		rule = make_rule("Fixed", shipping_amount=9, label=label)
+		title = get_service(rule).name
+		frappe.db.set_value("Shipping Service", title, {"enabled": 0, "custom_shipping_rule": None})
+
+		self.assertNotIn(title, create_missing_rule_services())
+
+		self.assertEqual(get_service(rule), {"name": title, "enabled": 1})
 
 	def test_a_list_read_before_the_change_is_final_does_not_outlive_it(self):
 		for outcome in ("after_commit", "after_rollback"):

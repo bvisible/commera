@@ -10,6 +10,7 @@ import NeoPaymentDrawer from '../neo/NeoPaymentDrawer.vue'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import { loadAllRules, methodRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
+import { isConnected, isOffered } from '../../utils/neoPaymentState'
 
 const ACCOUNT = 'on_account'
 
@@ -60,7 +61,7 @@ async function toggle(card, enabled) {
 }
 
 function meta(card) {
-  if (card.missing?.length) {
+  if (!isConnected(card)) {
     return card.read_only ? __('Not connected') : __('Not connected: switching it on opens « Configure »')
   }
   const rules = methodRules[card.slug]
@@ -71,7 +72,6 @@ function meta(card) {
   return parts.length ? parts.join(' · ') : (SHORT[card.slug] ?? __(card.blurb ?? ''))
 }
 
-const isConnected = (card) => !card.missing?.length
 // In which shops, and for whom: nothing ticked is everywhere, and everyone (resellers alone for an invoice).
 function where(card) {
   const { shops, customer_groups: groups } = methodRules[card.slug]
@@ -111,12 +111,12 @@ function where(card) {
             v-if="!card.read_only"
             size="sm"
             :aria-label="__('Offer {0} at checkout', [card.label])"
-            :model-value="card.enabled"
+            :model-value="isOffered(card)"
             :disabled="store.loading.value"
             @update:model-value="toggle(card, $event)"
           />
-          <span v-else class="neo-pill" :class="card.enabled ? 'neo-pill--success' : 'neo-pill--muted'">
-            {{ card.enabled ? __('Offered', null, 'Payment method') : __('Not offered', null, 'Payment method') }}
+          <span v-else class="neo-pill" :class="isOffered(card) ? 'neo-pill--success' : 'neo-pill--muted'">
+            {{ isOffered(card) ? __('Offered', null, 'Payment method') : __('Not offered', null, 'Payment method') }}
           </span>
         </div>
       </div>

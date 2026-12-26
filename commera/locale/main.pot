@@ -49583,3 +49583,34 @@ msgstr ""
 #, python-brace-format
 msgid "up to −{0}%"
 msgstr ""
+
+#: commera/themes/commera_standard/components/macros/availability.html:13
+msgid "Remove the items whose price is on request to check out."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+#, python-brace-format
+msgid "This price enters your accounts without VAT. In its Shipping Rule, choose a template under « {0} » and tick « {1} », so buyers pay the same."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
+msgstr ""
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Commera was updated"
+msgstr ""
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Save your work, then reload the page."
+msgstr ""
+
+#. //// Neoffice
+#, python-brace-format
+msgid "This payment was booked for order {0}, which was deleted."
+msgstr ""
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} (deleted)"
+msgstr ""

@@ -3,6 +3,7 @@
 in its own way, the codes in it, and the codes' part is copied whole."""
 
 from functools import partial
+from math import copysign
 from types import SimpleNamespace
 
 import frappe
@@ -47,18 +48,14 @@ def share_copied_discount(doc):
 	source, siblings, by_hand, used = get_shared(doc, link_field, source_doctype, source_name)
 	precision = doc.precision("discount_amount")
 	get_share = partial(get_share_of, doc, link_field, source, siblings)
-	codes_used = sum(  # tax included, also of an invoice that has them on its lines
-		flt(row["amount"])
-		for sibling in siblings
-		for row in get_allocations(sibling)
-		if row["discount_class"] == ORDER
-	)
+	codes_used = sum(map(partial(get_codes_taken, source), siblings))
 	# A package was given its share by hand already (orders/picking.py), beside the whole part of the codes.
 	is_package = doc.flags.commera_own_discount
 	own = flt(
 		max(flt(doc.discount_amount) - (codes if is_package else max(codes - codes_used, 0)), 0), precision
 	)
-	is_typed = own != flt(max(by_hand - used, 0), precision)
+	# A cent is what the lines of several orders lose in rounding, and not an amount somebody typed.
+	is_typed = abs(own - max(by_hand - used, 0)) > (0.011 if siblings else 0.001)
 	# ERPNext counts several orders tax excluded: with the figure of the order itself, it was typed too.
 	if order and not is_package and (is_typed or doc.apply_discount_on != source.apply_discount_on):
 		return take_the_codes_out(doc)
@@ -66,6 +63,18 @@ def share_copied_discount(doc):
 		own = get_share(by_hand, used)
 	doc.custom_code_order_discount = get_share(codes, codes_used)
 	doc.discount_amount = flt(own + doc.custom_code_order_discount, precision)
+
+
+def get_codes_taken(source, sibling) -> float:
+	"""What the codes took of a document, as its source counts its own discount: tax included, also of an invoice that has
+	them on its lines, but where the source has a discount of the net total."""
+	if source.apply_discount_on == "Net Total":
+		return flt(sibling.custom_code_order_discount)
+	return get_codes_given(sibling)
+
+
+def get_codes_given(doc) -> float:
+	return sum(flt(row["amount"]) for row in get_allocations(doc) if row["discount_class"] == ORDER)
 
 
 def share_by_hand_again(doc):
@@ -146,12 +155,12 @@ def gather_codes(doc) -> str | None:
 	with_code = pricing.get_discounted_order(doc, link_field)
 	packages = get_package_source(doc)
 	rows = [row for row in get_allocations(doc) if row["discount_class"] not in (ORDER, PRODUCT)]
-	fields = ["name", "custom_code_order_discount", ALLOCATIONS_FIELD]
+	fields = ["name", "apply_discount_on", "custom_code_order_discount", ALLOCATIONS_FIELD]
 	for order in frappe.get_all("Sales Order", {"name": ["in", list(names)]}, fields):
 		classes = (ORDER, PRODUCT) if order.name == with_code else (PRODUCT,)
 		rows += [row for row in get_allocations(order) if row["discount_class"] in classes]
 		if order.name == with_code:
-			taken = sum(flt(row["amount"]) for row in packages[0][ALLOCATIONS_FIELD]) if packages else None
+			taken = get_codes_taken(order, packages[0]) if packages else None
 			doc.custom_code_order_discount = flt(order.custom_code_order_discount if taken is None else taken)
 	set_allocations(doc, rows)
 	return with_code
@@ -259,6 +268,7 @@ def get_package_source(invoice):
 	if not rows:
 		return None
 	source = frappe._dict({"total": sum(flt(note.total) for note in notes), ALLOCATIONS_FIELD: rows})
+	source.custom_code_order_discount = sum(flt(note.custom_code_order_discount) for note in notes)
 	siblings = get_siblings(invoice, "delivery_note", packages)
 	return source, siblings, sum(flt(item.amount) for item in lines)
 
@@ -344,24 +354,68 @@ def has_borne_lines(doctype: str, parent, lines: list[str] | None = None) -> boo
 
 def count_as(doc, source, amount: float) -> float:
 	"""What the codes take, tax included, as this document counts its own discount: ERPNext leaves the tax out where
-	several orders meet."""
-	if not source or not amount:
+	several orders meet, and so does a discount of the net total."""
+	if not amount:
 		return amount
-	source = source[0]
-	if doc.get("is_return") and source.apply_discount_on == "Net Total" != doc.apply_discount_on:
-		return amount  # the form's box was changed: this total has the tax in it
-	if doc.get("is_return"):
-		whole = sum(flt(row["amount"]) for row in get_allocations(source) if row["discount_class"] == ORDER)
-		counted = flt(source.custom_code_order_discount)
-	elif doc.doctype in pricing.ORDER_LINK_FIELDS and doc.get("apply_discount_on") == "Net Total":
-		if source.apply_discount_on == "Net Total":
-			return amount
-		whole, counted = flt(source.discount_amount), get_borne(get_lines("Sales Order", source.name))
-	else:
-		return amount
-	return (
-		flt(amount * abs(counted / whole), doc.precision("discount_amount")) if whole and counted else amount
+	# The order of a cart counts as the cart did, until its goods are changed at the desk: they may have another rate.
+	if not source or (doc.doctype == "Sales Order" and abs(flt(doc.total) - flt(source[0].total)) > 0.005):
+		return count_without_tax(doc, amount)
+	source, siblings, doc_total = source
+	is_net, source_is_net = (
+		doc.get("apply_discount_on") == "Net Total",
+		source.apply_discount_on == "Net Total",
 	)
+	if source_is_net and not is_net:
+		return amount  # the form's box was changed: this total has the tax in it
+	if doc.get("is_return") or source_is_net:
+		whole, counted = get_codes_given(source), flt(source.custom_code_order_discount)
+	elif is_net and doc.doctype in pricing.ORDER_LINK_FIELDS:
+		whole, counted, siblings = (
+			flt(source.discount_amount),
+			get_borne(get_lines("Sales Order", source.name)),
+			None,
+		)
+	else:  # the discount of the net total came after the cart, or the box was changed
+		return count_without_tax(doc, amount)
+	if not (whole and counted):
+		return amount
+	share = flt(amount * abs(counted / whole), doc.precision("discount_amount"))
+	return share if siblings is None else complete(source, siblings, doc_total, share)
+
+
+def complete(source, siblings: list, doc_total: float, share: float) -> float:
+	"""The document that completes its source takes what the others left, so that the parts add up to the cent."""
+	covered = abs(doc_total) + abs(sum(flt(sibling.total) for sibling in siblings))
+	if covered < abs(flt(source.total)) - 0.005:
+		return share
+	taken = abs(sum(flt(sibling.custom_code_order_discount) for sibling in siblings))
+	left = flt(abs(flt(source.custom_code_order_discount)) - taken, 2)
+	# Further away, the others are not counted as the source is (a box changed on one of them).
+	return copysign(left, share) if abs(left - abs(share)) <= 0.01 * (len(siblings) + 1) + 0.001 else share
+
+
+def count_without_tax(doc, amount: float) -> float:
+	"""A sum that codes say, as the discount of this document counts it: never more than the goods still cost."""
+	if (worth := get_worth_without_tax(doc)) == 1:
+		return amount
+	left = min(abs(amount) * worth, abs(flt(doc.net_total)))
+	return copysign(flt(left, doc.precision("discount_amount")), amount)
+
+
+def get_worth_without_tax(doc) -> float:
+	"""What a franc of the prices is worth in the discount of a document: less than one where the prices hold their tax and
+	the discount is of the net total. ERPNext spreads that one over the goods by their net amounts."""
+	if doc.get("apply_discount_on") != "Net Total" or not pricing.has_inclusive_tax(doc):
+		return 1
+	net_total = flt(doc.net_total) + flt(doc.discount_amount)
+	# A tax by the unit (recycling) stays the same whatever the discount.
+	by_unit = sum(
+		flt(row.tax_amount)
+		for row in doc.taxes
+		if row.charge_type == "On Item Quantity" and row.included_in_print_rate
+	)
+	with_tax = flt(doc.total) - by_unit
+	return net_total / with_tax if with_tax and net_total else 1
 
 
 def get_lines(doctype: str, name: str, *fields) -> list:

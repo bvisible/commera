@@ -10,6 +10,7 @@ from frappe.utils import cint, create_batch, cstr, now
 from commera import doctype_owner, old_addresses
 from commera.catalog.media import can_be_reduced
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import slug
 from commera.webshop_catalog.put_online import COPIED_FIELDS, make_website_item
 
 # The imports of the publish rules are inside the functions: the admin API, which creates the products, imports this
@@ -136,6 +137,11 @@ def leave_out_off_sale(sizes_by_page: dict[str, list]) -> dict[str, list]:
 def keep_store_address(website_item, method=None) -> None:
 	"""A form opened before the page gave its address holds the former one: saving it would make the two
 	addresses redirect to each other."""
+	keep_page_address(website_item)
+	refuse_a_taken_address(website_item)
+
+
+def keep_page_address(website_item) -> None:
 	before = website_item.get_doc_before_save()
 	kept = cstr(before.route).strip("/") if before else ""
 	prefix = old_addresses.PRODUCT_PREFIX
@@ -144,6 +150,40 @@ def keep_store_address(website_item, method=None) -> None:
 	product = get_product_code(website_item.item_code)
 	if frappe.db.exists(PAGE, {"route": kept.removeprefix(prefix), "item_style": product}):
 		website_item.route = before.route
+
+
+def refuse_a_taken_address(website_item) -> None:
+	"""The old shop sends the former address to the new one: were another page there, this one would lead to it."""
+	page = get_moved_page(website_item)
+	if not page:
+		return
+	filters = {"route": page.address, "name": ["!=", page.name]}
+	if taken := frappe.db.get_value(PAGE, filters, "display_name"):
+		frappe.throw(_("{0} already has this address. Choose another one.").format(taken))
+
+
+def get_moved_page(website_item) -> dict | None:
+	"""The page at the address this Website Item is leaving, with both addresses; None when it leaves none."""
+	before = website_item.get_doc_before_save()
+	former, route = slug.get_address(before or {}), slug.get_address(website_item)
+	if not former or not route or former == route:
+		return None
+	filters = {"item_style": get_product_code(website_item.item_code), "route": former}
+	page = frappe.db.get_value(PAGE, filters, ["name", "item_style", "is_published"], as_dict=True)
+	return page and frappe._dict(page, former=former, address=route)
+
+
+def move_page(website_item) -> None:
+	"""A new address on a Website Item moves the page that was at the former one, and no other of its product."""
+	page = get_moved_page(website_item)
+	if not page or not slug.is_free(page.address, page.name):
+		return
+	frappe.db.set_value(PAGE, page.name, "route", page.address)
+	# Another Website Item of the product may say the same address (the model's): left there, it would send a page back.
+	write_held_route(page.item_style, page.former, page.address)
+	if page.is_published:
+		prefix = old_addresses.PRODUCT_PREFIX
+		old_addresses.remember(prefix + page.former, f"/{prefix}{page.address}")
 
 
 def get_product_code(item_code: str) -> str:
@@ -383,22 +423,26 @@ def write_title(product: str, title: str) -> None:
 def write_route(product: str, former: str, route: str) -> None:
 	"""The Website Items at the page's former address take the new one: the follow would put the former back. When none is
 	there, the first one it follows takes it, and the address that one had leads to the page."""
+	if write_held_route(product, former, route):
+		return
 	prefix = old_addresses.PRODUCT_PREFIX
-	family = get_family(product)
-	rows = (
-		frappe.get_all(
-			"Website Item", filters={"name": ["in", [row.name for row in family]]}, fields=["name", "route"]
-		)
-		if family
-		else []
-	)
-	held = [row for row in rows if cstr(row.route).strip("/") == prefix + former]
-	followed = get_followed_names(product, family)[:1]
-	for row in held or [row for row in rows if row.name in followed]:
-		if not held and row.route:
-			old_addresses.remember(row.route, f"/{prefix}{route}")
-		frappe.db.set_value("Website Item", row.name, "route", prefix + route)
-		frappe.clear_document_cache("Website Item", row.name)
+	for name in get_followed_names(product, get_family(product))[:1]:
+		if held := frappe.db.get_value("Website Item", name, "route"):
+			old_addresses.remember(held, f"/{prefix}{route}")
+		frappe.db.set_value("Website Item", name, "route", prefix + route)
+		frappe.clear_document_cache("Website Item", name)
+
+
+def write_held_route(product: str, former: str, route: str) -> list[str]:
+	"""The Website Items of the product at this address take the new one; returns them."""
+	if not (names := [row.name for row in get_family(product)]):
+		return []
+	rows = frappe.get_all("Website Item", filters={"name": ["in", names]}, fields=["name", "route"])
+	held = [row.name for row in rows if slug.get_address(row) == former]
+	for name in held:
+		frappe.db.set_value("Website Item", name, "route", old_addresses.PRODUCT_PREFIX + route)
+		frappe.clear_document_cache("Website Item", name)
+	return held
 
 
 def get_photos(page) -> list[dict]:

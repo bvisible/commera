@@ -8,6 +8,7 @@ from erpnext.accounts.doctype.pricing_rule import utils as engine
 from frappe.utils import flt
 
 from commera import cart_taxes
+from commera.cart_charges import get_charge_amount
 from commera.core import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
 from commera.sdk import cart as cart_sdk
@@ -237,6 +238,10 @@ class TestACartAtZero(ShippingRuleTestCase):
 		vat = self.make_two_rates()
 		sold = {"item_code": ("in", (self.item, self.other))}
 		frappe.db.set_value("Bin", sold, "actual_qty", 100)
+		# The money of the CI's site has no coin named, so ERPNext rounds to the unit there.
+		money = frappe.get_cached_value("Company", self.company, "default_currency")
+		frappe.db.set_value("Currency", money, "smallest_currency_fraction_value", 0.05)
+		frappe.db.value_cache.clear()  # Frappe 15 keeps what it read of it
 		codes = {10: self.make_code(value=10), 5: self.make_code(value=5, value_type="Fixed Amount")}
 		for included, theirs, amount, on in (
 			(1, 0, 150, "Net Total"),
@@ -245,9 +250,12 @@ class TestACartAtZero(ShippingRuleTestCase):
 			(1, 0, 90, "Grand Total"),
 			(1, 10, 90, "Grand Total"),
 			(0, 0, 90, "Grand Total"),
+			(1, 0, 90, "Net Total"),
+			(1, 10, 90, "Net Total"),
+			(0, 0, 90, "Net Total"),
 		):
 			for value, code in codes.items():
-				with self.subTest(included=included, theirs=theirs, amount=amount, code=value):
+				with self.subTest(included=included, theirs=theirs, amount=amount, on=on, code=value):
 					self.fill_from_switzerland({**vat, "included_in_print_rate": included})
 					if theirs:
 						customer = frappe.db.get_value("Quotation", self.cart, "party_name")
@@ -261,17 +269,27 @@ class TestACartAtZero(ShippingRuleTestCase):
 					cart = frappe.get_doc("Quotation", self.cart)
 					off = min(cart.total * value / 100 if value == 10 else value, cart.total)
 					tax = 0 if included else 9.66  # 8.10 on 100 and 1.56 on 60
-					if amount == 90:
+					if amount == 90 and on == "Net Total" and included:
+						before_tax = (cart.total - 60) / 1.081 + 60 / 1.026
+						left = cart.total * (1 - 90 / before_tax) - off  # the code says a sum with its tax
+					elif amount == 90 and on == "Net Total":
+						left = (cart.total - 90 - off) * (1 + tax / 160)
+					elif amount == 90:
 						left = cart.total + tax - 90 - off
 					else:  # 150 of 160 without VAT, and of 150.99 or less with it inside
 						left = 0 if included or off > 10 else 5 * (1 + tax / 160)
-					self.assertEqual(cart.grand_total, flt(left + SHIPPING_AMOUNT, 2))
+					# ERPNext rounds the net total, then its tax: worked back to a price with it, that is one cent.
+					cent = 0.011 if amount == 90 and on == "Net Total" and included else 0.001
+					self.assertAlmostEqual(cart.grand_total, flt(left + SHIPPING_AMOUNT, 2), delta=cent)
+					self.assertEqual(state["summary"]["total"], get_charge_amount(cart))
 					self.assertAlmostEqual(state["summary"]["total"], cart.grand_total, delta=0.03)
 					order = self.place(state)
 					self.assertEqual(order.grand_total, cart.grand_total)
 					self.assertEqual(self.bill(order).grand_total, cart.grand_total)
 				frappe.set_user("Administrator")
 				frappe.db.set_value("Pricing Rule", {"title": "ZZ at zero"}, "disable", 1)
+				# A case that fails leaves its cart open: the next one would sell what is in it too.
+				frappe.db.set_value("Quotation", {"name": self.cart, "docstatus": 0}, "docstatus", 2)
 
 	def make_two_rates(self) -> dict:
 		"""An account of our own: the rates of the site leave it alone."""

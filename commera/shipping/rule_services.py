@@ -6,6 +6,7 @@ from frappe.utils.data import cint, cstr
 
 from commera.shipping.coverage import get_store_shipping_rule
 from commera.shipping.pricing import clear_enabled_services
+from commera.shipping.providers import is_offline_provider
 from commera.utils import get_store_company
 
 SERVICE = "Shipping Service"
@@ -74,11 +75,14 @@ def create_missing_rule_services() -> list[str]:
 	linked = frappe.get_all(
 		SERVICE, filters={"custom_shipping_rule": ["is", "set"]}, pluck="custom_shipping_rule"
 	)
-	return [
+	# An option taken back was there before: the migration's undo deletes only the ones made here.
+	known = set(frappe.get_all(SERVICE, pluck="name"))
+	named = [
 		create_rule_service(rule)
 		for rule in rules
 		if rule.name not in linked and is_offered(rule, rule.name in banded)
 	]
+	return [name for name in named if name not in known]
 
 
 # //// Neoffice — added function: an option made before its rule's text was carried gets the text, if it has none.
@@ -103,14 +107,43 @@ def fill_empty_texts() -> list[str]:
 
 def create_rule_service(rule) -> str:
 	title = rule.label
-	if frappe.db.exists(SERVICE, title):
-		title = f"{title} - {rule.company}"
-	values = {"doctype": SERVICE, "title": title, "enabled": 1, "custom_shipping_rule": rule.name}
+	if frappe.db.exists(SERVICE, title) and not is_left_by_a_rule(title):
+		base = title = f"{title} - {rule.company}"
+		number = 1
+		while frappe.db.exists(SERVICE, title) and not is_left_by_a_rule(title):
+			number += 1
+			title = f"{base} {number}"
+	values = {"title": title, "enabled": 1, "custom_shipping_rule": rule.name}
 	# //// Neoffice — the rule's own text goes under its option, as the old shop showed it.
 	if text := cstr(rule.get(TEXT_FIELD)).strip():
 		values[TEXT_FIELD] = text
-	service = frappe.get_doc(values)
-	return service.insert(ignore_permissions=True).name
+	# A title names its option: a rule made again under the same name takes back the one it left.
+	exists = frappe.db.exists(SERVICE, title)
+	service = frappe.get_doc(SERVICE, title) if exists else frappe.new_doc(SERVICE)
+	service.update(values)
+	return service.save(ignore_permissions=True).name
+
+
+def is_left_by_a_rule(title: str) -> bool:
+	"""An option a deleted rule left (release_rule_service): off, tied to no rule, with no carrier and no price of its
+	own. One the shop prices itself, or by the bands of a rule, is not taken."""
+	fields = [
+		"enabled",
+		"custom_shipping_rule",
+		"provider",
+		"backup_charge",
+		"handling_fee",
+		"markup_percent",
+	]
+	option = frappe.db.get_value(SERVICE, title, fields, as_dict=True)
+	priced = option.backup_charge or option.handling_fee or option.markup_percent
+	return bool(
+		not option.enabled
+		and not option.custom_shipping_rule
+		and not priced
+		and is_offline_provider(option.provider)
+		and not frappe.db.exists("Shipping Rule Condition", {"shipping_service": title})
+	)
 
 
 def follow_renamed_rule(doc, method=None, *args):
@@ -123,7 +156,12 @@ def release_rule_service(doc, method=None):
 	if not frappe.get_meta(SERVICE).has_field("custom_shipping_rule"):
 		return
 	for name in frappe.get_all(SERVICE, filters={"custom_shipping_rule": doc.name}, pluck="name"):
-		frappe.db.set_value(SERVICE, name, {"enabled": 0, "custom_shipping_rule": None})
+		values = {"enabled": 0, "custom_shipping_rule": None}
+		# The rule's own text goes with it; the shop's words stay, until a rule made again brings its own.
+		text = cstr(doc.get(TEXT_FIELD)).strip()
+		if text and text == cstr(frappe.db.get_value(SERVICE, name, TEXT_FIELD)).strip():
+			values[TEXT_FIELD] = None
+		frappe.db.set_value(SERVICE, name, values)
 	clear_enabled_services()
 
 

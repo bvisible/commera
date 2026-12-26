@@ -12367,6 +12367,10 @@ msgstr "Entfernen Sie Leerzeichen, #, ? oder Backslashes aus der URL."
 msgid "Remove the items not available in {0} to check out."
 msgstr "Entfernen Sie die Artikel, die in {0} nicht verfügbar sind, um zur Kasse zu gehen."
 
+#: commera/themes/commera_standard/components/macros/availability.html:13
+msgid "Remove the items whose price is on request to check out."
+msgstr "Entfernen Sie die Artikel mit Preis auf Anfrage, um zur Kasse zu gehen."
+
 #: dashboard/src/data/sampleProducts.js:18
 msgid "Remove them from Products when you add your own."
 msgstr "Entfernen Sie sie aus den Produkten, sobald Sie eigene hinzufügen."
@@ -45442,3 +45446,30 @@ msgstr "Ihr alter Shop akzeptierte auch {0}. Käufer können so nicht bezahlen, 
 #. //// Neoffice
 msgid "Open payments"
 msgstr "Zahlungen öffnen"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+#, python-brace-format
+msgid "This price enters your accounts without VAT. In its Shipping Rule, choose a template under « {0} » and tick « {1} », so buyers pay the same."
+msgstr "Dieser Preis wird ohne MWST in Ihre Konten gebucht. Wählen Sie in der Versandregel unter « {0} » eine Vorlage und setzen Sie bei « {1} » ein Häkchen, damit die Käufer gleich viel bezahlen."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one."
+msgstr "Dieser Preis wird ohne MWST in Ihre Konten gebucht: Seine Versandregel hat keine MWST-Vorlage. Die Person, die Ihre Buchhaltung führt, kann eine hinzufügen."
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Commera was updated"
+msgstr "Commera wurde aktualisiert"
+
+#: dashboard/src/utils/neoMissingPiece.js
+msgid "Save your work, then reload the page."
+msgstr "Speichern Sie Ihre Arbeit und laden Sie die Seite neu."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "This payment was booked for order {0}, which was deleted."
+msgstr "Diese Zahlung wurde für Bestellung {0} verbucht, die gelöscht wurde."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} (deleted)"
+msgstr "{0} (gelöscht)"

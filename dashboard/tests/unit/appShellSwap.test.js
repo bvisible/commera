@@ -48,6 +48,8 @@ function renderApp({ fullscreen = false, arriving = false, failed = false, route
     isArriving: Vue.ref(arriving),
     arrivalFailed: Vue.ref(failed),
     PageLoadError: shellStub('load-error'),
+    //// Neoffice — the loader of a lazy piece, as it is: neoMissingPiece.test.js has the piece that is gone
+    pieceOfScreen: (load) => load,
     PageHeader: shellStub('placeholder-header'),
     Spinner: shellStub('spinner'),
     useIsMobile: () => isMobile,

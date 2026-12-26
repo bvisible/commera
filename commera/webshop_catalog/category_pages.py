@@ -217,6 +217,15 @@ def show_new_category(doc, method=None):
 		doc.show_in_website = 1
 
 
+def forget_the_sitemaps(*_args, **_kwargs):
+	"""The old shop keeps its sitemaps for hours: a category switched, moved, renamed or deleted is read again now, and
+	once the change is committed."""
+	from commera.webshop_catalog.migration import clear_sitemaps
+
+	clear_sitemaps()
+	frappe.db.after_commit.add(clear_sitemaps)
+
+
 def follow_deleted_group(doc, method=None):
 	"""after_delete of an Item Group: the empty collection that was its page goes, and the old addresses that led there
 	lead to the category above. One that still lists products, or that something else uses, keeps its page."""

@@ -4,9 +4,11 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.utils.data import flt
 
 from commera.api.admin.delivery_options import build_screen
+from commera.api.admin.neo_delivery_options import get_rule_facts
 from commera.b2b.quotes import set_quote_shipping_row
 from commera.cart_charges import (
 	add_cod_charge,
@@ -23,6 +25,7 @@ from commera.checkout_state import CheckoutPriceChangedError  # //// Neoffice â€
 from commera.core import COD_PAYMENT_MODE
 from commera.tests.test_shipping_rule_services import (
 	RuleServiceTestCase,
+	band,
 	get_account,
 	get_company,
 	get_service,
@@ -270,6 +273,61 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 
 		self.assertEqual(before, {"rule": self.store_rule.name})
 		self.assertIsNone(build_screen()["fee_vat_gap"])
+
+	def get_told_of(self, tax_status: str = "erp_rules") -> set[str]:
+		with patch("commera.taxes.service.get_tax_status", return_value=tax_status):
+			return {option["name"] for option in build_screen()["options"] if option.get("without_vat")}
+
+	def test_the_shop_admin_is_told_of_each_erp_rule_that_asks_a_price_without_vat(self):
+		self.give_the_store_rule_its_vat()
+		fixed = make_rule("Fixed", shipping_amount=9)
+		by_weight = make_rule("Net Weight", conditions=[band(0, 5, 0), band(5, 0, 12)])
+		template = frappe.db.get_value("Shipping Rule", self.store_rule.name, "taxable_account")
+		make_rule("Fixed", shipping_amount=9, taxable_account=template)
+		make_rule("Fixed", shipping_amount=0)
+		make_rule(conditions=[band(0, 0, 0)])
+		make_rule(conditions=[{**band(0, 0, 9), "free_shipping": 1}])
+		switched_off = get_service(make_rule("Fixed", shipping_amount=9)).name
+		frappe.db.set_value("Shipping Service", switched_off, "enabled", 0)
+
+		self.assertEqual(self.get_told_of(), {get_service(fixed).name, get_service(by_weight).name})
+
+	def test_a_rule_that_only_delivers_abroad_needs_no_vat(self):
+		home = frappe.get_cached_value("Company", get_company(), "country")
+		abroad = frappe.db.get_value("Country", {"name": ["!=", home]}, "name")
+		make_rule("Fixed", shipping_amount=9, countries=[abroad])
+		both = make_rule("Fixed", shipping_amount=9, countries=[home, abroad])
+
+		self.assertEqual(self.get_told_of(), {get_service(both).name})
+
+	def test_the_rule_of_the_store_is_told_of_too_when_it_is_an_option(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+		self.set_store_rule(rule.name)
+
+		self.assertEqual(self.get_told_of(), {get_service(rule).name})
+
+	def test_only_who_may_change_a_rule_is_led_to_it(self):
+		option = get_service(make_rule("Fixed", shipping_amount=9)).name
+		self.addCleanup(frappe.set_user, frappe.session.user)
+
+		may_open = {}
+		for role in ("Commera Admin", "Accounts Manager"):
+			frappe.set_user("Administrator")
+			create_user(email := f"{frappe.scrub(role)}@delivery-vat.test", role)
+			frappe.set_user(email)
+			with patch("commera.taxes.service.get_tax_status", return_value="erp_rules"):
+				may_open[role] = get_rule_facts([frappe.get_doc("Shipping Service", option)])[option]
+
+		self.assertEqual(
+			{role: (facts["without_vat"], facts.get("may_change_rule")) for role, facts in may_open.items()},
+			{"Commera Admin": (True, False), "Accounts Manager": (True, True)},
+		)
+
+	def test_a_company_without_vat_is_told_of_no_rule(self):
+		service = get_service(make_rule("Fixed", shipping_amount=9)).name
+
+		self.assertEqual(self.get_told_of(), {service})
+		self.assertEqual(self.get_told_of(tax_status="off"), set())
 
 	def test_a_sale_abroad_bears_no_vat_so_needs_no_template(self):
 		if not frappe.get_meta("Tax Category").has_field("vat_foreign"):

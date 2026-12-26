@@ -31,7 +31,8 @@ def get_bridge(shop_page: bool = False) -> dict | None:
 	return {
 		"name": "commera",
 		"cart_url": url("/cart"),
-		"search_url": url("/search"),
+		# //// Neoffice — the list, where the shop's own search window opens: /search is Frappe's page, which finds no product.
+		"search_url": url("/products"),
 		"login_url": url("/account/login"),
 		"account_url": url("/account/dashboard"),
 		"orders_url": url("/account/orders"),

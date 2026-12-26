@@ -6,6 +6,7 @@ import frappe
 from frappe.utils.data import cint, cstr, flt  # //// Neoffice — flt
 
 from commera.api.admin.docfields import get_editable_docfields
+from commera.api.admin.neo_delivery_options import get_rule_facts  # //// Neoffice
 from commera.api.admin.settings import coerce_field_value
 from commera.api.admin.shipping_rates import (
 	delete_rule_row,
@@ -18,7 +19,6 @@ from commera.commera_b2b.method_rules import GROUPS_FIELD, SHOPS_FIELD  # //// N
 from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.audience import attach_audience, read_rules, write_rules  # //// Neoffice
 from commera.shipping.fee_vat import get_fee_vat_gap  # //// Neoffice
-from commera.shipping.free_delivery import get_free_from  # //// Neoffice
 from commera.shipping.providers import find_offline_profile, get_enabled_profiles, is_offline_provider
 from commera.shipping.shown_total import ShopSums  # //// Neoffice
 from commera.utils import get_store_currency
@@ -45,41 +45,18 @@ OPTION_FIELDS = (
 )
 
 
-# //// Neoffice — the ERP rule that asks the same price of every cart: the list then says the price, not the rule's name.
-def get_fixed_prices(rules: list[str]) -> dict:
-	filters = {"name": ["in", rules or [""]], "calculate_based_on": "Fixed", "disabled": 0}
-	rows = frappe.get_all("Shipping Rule", filters=filters, fields=["name", "shipping_amount", "company"])
-	return {
-		row.name: {
-			"amount": flt(row.shipping_amount),
-			"currency": frappe.get_cached_value("Company", row.company, "default_currency"),
-		}
-		for row in rows
-	}
-
-
-# //// Neoffice — a rule typed in the ERP counts before tax: the list says the sum buyers read, and the rule's own.
-def get_free_sums(rules: list[str]) -> dict:
-	sums = ShopSums()
-	names = frappe.get_all("Shipping Rule", {"name": ["in", rules or [""]], "disabled": 0}, pluck="name")
-	starts = {name: get_free_from(frappe.get_cached_doc("Shipping Rule", name)) for name in names}
-	return {name: {"net": net, "shown": sums.to_shown(net)} for name, net in starts.items() if net}
-
-
 def build_options() -> list[dict]:
 	options = frappe.get_all(SERVICE_DOCTYPE, fields=list(OPTION_FIELDS), order_by="enabled desc, title asc")
 	# //// Neoffice — the shops and customer groups each option is offered to
 	audience = {row["name"]: row for row in attach_audience([{"name": option.name} for option in options])}
-	rules = [option.custom_shipping_rule for option in options if option.custom_shipping_rule]
-	prices, free_sums = get_fixed_prices(rules), get_free_sums(rules)
+	facts = get_rule_facts(options)  # //// Neoffice — what the ERP rule behind each option asks
 	return [
 		{
 			**option,
 			"is_live": not is_offline_provider(option.provider),
 			"shops": audience[option.name][SHOPS_FIELD],  # //// Neoffice
 			"customer_groups": audience[option.name][GROUPS_FIELD],  # //// Neoffice
-			"fixed_price": prices.get(option.custom_shipping_rule),  # //// Neoffice
-			"free_from": free_sums.get(option.custom_shipping_rule),  # //// Neoffice
+			**facts[option.name],  # //// Neoffice
 		}
 		for option in options
 	]

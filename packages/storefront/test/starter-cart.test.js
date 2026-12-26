@@ -167,6 +167,35 @@ test('a cart with a line the market does not price is flagged', () => {
 	assert.equal(cart.has_unavailable, false);
 });
 
+//// Neoffice — the shopper reads why the payment waits: a price to ask for, or a market that does not sell.
+test('a line whose price is asked for is not said to be unavailable', () => {
+	const { cart } = load_starter();
+	const read = (...lines) => {
+		cart.cart = { lines };
+		return [
+			cart.has_unavailable,
+			cart.is_blocked_by_a_price,
+			cart.is_blocked_by_a_market,
+		];
+	};
+	const sold = { available: true };
+	const asked = { available: false, price_on_request: true };
+	const gone = { available: false };
+	assert.deepEqual(read(sold), [false, false, false]);
+	assert.deepEqual(read(sold, asked), [true, true, false]);
+	assert.deepEqual(read(sold, gone), [true, false, true]);
+	assert.deepEqual(read(asked, gone), [true, true, true]);
+	// In a cart that is a request it is asked for with the others.
+	assert.deepEqual(read({ available: false, on_request: true }), [
+		false,
+		false,
+		false,
+	]);
+	cart.cart = null;
+	assert.equal(cart.is_blocked_by_a_price, false);
+	assert.equal(cart.is_blocked_by_a_market, false);
+});
+
 test('a code a market switch removed is a notice, not a chip', () => {
 	const { context } = load_starter();
 	const summary = context.order_summary();

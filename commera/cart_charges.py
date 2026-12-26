@@ -6,7 +6,12 @@ from frappe import _
 from frappe.utils.data import cstr, flt
 
 from commera import neo_cart_charges  # //// Neoffice
-from commera.discounts.allocations import get_allocations, get_discount_rows, get_price_discount_rows
+from commera.discounts.allocations import (
+	get_allocations,
+	get_discount_as_read,  # //// Neoffice
+	get_discount_rows,
+	get_price_discount_rows,
+)
 from commera.shipping.base_class import RateItem
 from commera.shipping.coverage import (
 	get_store_shipping_rule,  # //// Neoffice — `delivers` replaces ships_to_address
@@ -249,7 +254,7 @@ def get_checkout_summary(quotation) -> dict:
 def get_charge_summary(quotation) -> dict:
 	charge_lines = get_charge_lines(quotation.taxes, quotation.shipping_rule, quotation)
 	charges = neo_cart_charges.get_added_charges(charge_lines)  # //// Neoffice
-	discount_amount = flt(quotation.discount_amount)
+	discount_amount = get_discount_as_read(quotation)  # //// Neoffice — with the tax a code has in it
 	# Derived rather than read: with a Grand Total discount the stored net_total is already partly discounted.
 	subtotal = flt(flt(quotation.grand_total) + discount_amount - charges, quotation.precision("grand_total"))
 	line_discount = sum(flt(item.get("custom_code_discount")) * flt(item.qty) for item in quotation.items)

@@ -61,8 +61,7 @@ function where({ shops, customer_groups: groups }) {
 }
 
 // The desk opens on the rule to complete, or on the field where one is chosen.
-function openFeeVatRule() {
-  const rule = store.feeVatGap.value?.rule
+function openFeeVatRule(rule) {
   window.location.href = rule ? `/app/shipping-rule/${encodeURIComponent(rule)}` : '/app/commera-settings#shipping_rule'
 }
 
@@ -70,6 +69,16 @@ const feeVatMessage = computed(() =>
   store.feeVatGap.value?.rule
     ? __("Buyers are not offered your paid delivery prices: the store's Shipping Rule has no VAT template.")
     : __('Buyers are not offered your paid delivery prices: the store has no Shipping Rule with a VAT template.'),
+)
+
+// The two fields as the desk names them: ERPNext's words, not ours to translate.
+const RULE_FIELDS = ['Taxable account', 'Tax is included in the price']
+const fillRuleMessage = __(
+  'This price enters your accounts without VAT. In its Shipping Rule, choose a template under « {0} » and tick « {1} », so buyers pay the same.',
+  RULE_FIELDS.map((label) => __(label)),
+)
+const askForRuleMessage = __(
+  'This price enters your accounts without VAT: its Shipping Rule has no VAT template. The person who keeps your accounts can add one.',
 )
 </script>
 
@@ -93,7 +102,7 @@ const feeVatMessage = computed(() =>
     <template v-else>
       <div v-if="store.feeVatGap.value" class="neo-note flex-wrap items-center justify-between">
         <span class="min-w-0 flex-1">{{ feeVatMessage }}</span>
-        <Button variant="outline" :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')" @click="openFeeVatRule" />
+        <Button variant="outline" :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')" @click="openFeeVatRule(store.feeVatGap.value.rule)" />
       </div>
       <div class="neo-set" role="list">
         <div v-for="option in options" :key="option.name" class="neo-set__row" role="listitem">
@@ -102,6 +111,17 @@ const feeVatMessage = computed(() =>
             <p class="neo-line__name m-0">{{ option.title }}</p>
             <p class="neo-line__meta m-0">{{ meta(option) }}</p>
             <p class="neo-set__where">{{ where(option) }}</p>
+            <div v-if="option.without_vat" class="neo-note neo-note--warn neo-note--act mt-2 w-full" data-without-vat>
+              <p>{{ option.may_change_rule ? fillRuleMessage : askForRuleMessage }}</p>
+              <Button
+                v-if="option.may_change_rule"
+                variant="outline"
+                size="sm"
+                :label="__('Open the rule')"
+                :aria-label="`${__('Open the rule')} ${option.custom_shipping_rule}`"
+                @click="openFeeVatRule(option.custom_shipping_rule)"
+              />
+            </div>
           </div>
           <div class="neo-set__acts">
             <Button

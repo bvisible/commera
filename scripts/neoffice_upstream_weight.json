@@ -20,7 +20,7 @@
 		"commera/api/admin/customer_emails.py": 66,
 		"commera/api/admin/customer_payments.py": 7,
 		"commera/api/admin/customers.py": 109,
-		"commera/api/admin/delivery_options.py": 84,
+		"commera/api/admin/delivery_options.py": 61,
 		"commera/api/admin/discounts.py": 136,
 		"commera/api/admin/docfields.py": 11,
 		"commera/api/admin/fulfilment.py": 16,

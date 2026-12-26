@@ -162,8 +162,8 @@ def is_of_the_shop(doc) -> bool:
 
 
 def put_right(item, answer: dict) -> dict:
-	"""ERPNext looks for the article itself among the groups, the brands or the models a rule on several articles names, does not
-	find it and leaves out the price or the amount of the rule. And a price in another currency was written as 0."""
+	"""A rule on several articles gives its price or its amount to the lines it names by their model, their group or their brand.
+	ERPNext does it too since 26.12.2026 (is_named_by_rule). And a price in another currency was written as 0."""
 	named = frappe.parse_json(answer.get("apply_rule_on_other_items") or "[]")
 	if get_names(item, answer).intersection(named):
 		answer = {**answer, "apply_rule_on_other_items": None}

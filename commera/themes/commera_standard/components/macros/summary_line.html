@@ -1,4 +1,4 @@
-{% from "components/macros/availability.html" import unavailable_label %}
+{% from "components/macros/availability.html" import refused_label %}{# //// Neoffice — upstream: unavailable_label #}
 {% from "components/macros/icons.html" import icon %}
 
 {# `amount`: an expression for commera.format.money HTML. `unavailable`: an expression true for a line
@@ -28,7 +28,7 @@
 		{%- endif %}
 		{%- if unavailable %}
 		<div x-show="{{ unavailable }}" class="mt-1 flex flex-wrap items-center gap-x-3">
-			<p class="text-base text-ink-red-7">{{ unavailable_label() }}</p>
+			<p class="text-base text-ink-red-7">{{ refused_label() }}</p>{# //// Neoffice — see the import #}
 			<button type="button" @click="{{ remove }}" :disabled="$store.cart.busy" class="text-base text-ink-gray-6 link hover:text-ink-gray-9">{{ _("Remove") }}</button>
 		</div>
 		{%- endif %}

@@ -337,7 +337,7 @@ def get_ways(rule: dict, line: dict) -> tuple:
 		if column in ("name", "item_group"):
 			units = [unit for unit in units if unit in ("", line["uom"])]
 		ways += [(column, unit) for unit in units]
-		if column != "variant_of" and line[column] in rule["given_to"][field]:
+		if line[column] in rule["given_to"][field]:
 			ways.append((column, rule["given_to"][field][line[column]]))
 	return tuple(ways)
 
@@ -418,7 +418,7 @@ def ask_the_erp(prices, line: dict) -> Effect:
 		# The cart says why it refuses; a page that only shows a price stays open, at the price of the list.
 		frappe.log_error("Shown prices: ERPNext refused a pricing rule", frappe.get_traceback())
 		return Effect()
-	kept, written = is_kept_for_another(answer, line), is_written(cart, row, answer)
+	kept, written = is_kept_for_another(row, answer), is_written(cart, row, answer)
 	# A margin is read again on every rule the line was found under, even one for another article (calculate_margin).
 	return Effect(
 		rate=flt(answer.get("price_list_rate")) if written else 0.0,
@@ -515,12 +515,13 @@ def is_written(cart, row, answer: dict) -> bool:
 	return row.discount_percentage is not None
 
 
-def is_kept_for_another(answer: dict, line: dict) -> bool:
+def is_kept_for_another(row, answer: dict) -> bool:
 	"""A discount on another article is found from the article that gives it too, and is not taken off that one
-	(set_missing_item_details). Nor is a share or an amount set on several models off their sizes."""
-	others = frappe.parse_json(answer.get("apply_rule_on_other_items") or "[]")
-	field = answer.get("apply_rule_on") or "item_code"
-	return bool(others) and (line["name"] if field == "item_code" else line.get(field)) not in others
+	(set_missing_item_details). The page knows the article by the names the cart does: its own, its model's, its group, its brand."""
+	from commera.doc_events.web_cart import get_names
+
+	named = frappe.parse_json(answer.get("apply_rule_on_other_items") or "[]")
+	return bool(named) and not get_names(row, answer).intersection(named)
 
 
 # ---------------------------------------------------------------------------------------------
