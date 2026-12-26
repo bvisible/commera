@@ -522,7 +522,8 @@ def hold_orders_unpaid_by(payment_entry, method=None):
 	# invoice: the order the money came for is still written on the entry.
 	orders = {*read_paid_orders(payment_entry), payment_entry.get(SALES_ORDER_FIELD)}
 	for order in sorted(filter(None, orders)):
-		hold_unpaid_transfer_order(order)
+		if frappe.db.exists("Sales Order", order):  # its payment outlives an order that was deleted
+			hold_unpaid_transfer_order(order)
 
 
 def hold_unpaid_transfer_order(sales_order_name: str):

@@ -45509,3 +45509,13 @@ msgstr "Commera è stato aggiornato"
 #: dashboard/src/utils/neoMissingPiece.js
 msgid "Save your work, then reload the page."
 msgstr "Salvi il lavoro, poi ricarichi la pagina."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "This payment was booked for order {0}, which was deleted."
+msgstr "Questo pagamento è stato contabilizzato per l'ordine {0}, che è stato eliminato."
+
+#. //// Neoffice
+#, python-brace-format
+msgid "{0} (deleted)"
+msgstr "{0} (eliminato)"
