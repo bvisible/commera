@@ -43065,3 +43065,8 @@ msgstr "Ce paiement a été comptabilisé pour la commande {0}, qui a été supp
 #, python-brace-format
 msgid "{0} (deleted)"
 msgstr "{0} (supprimée)"
+
+#. //// Neoffice
+#: commera/themes/commera_standard/components/cart_contents.html
+msgid "This item had already been removed."
+msgstr "Cet article a déjà été retiré."

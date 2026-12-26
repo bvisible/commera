@@ -45473,3 +45473,8 @@ msgstr "Diese Zahlung wurde für Bestellung {0} verbucht, die gelöscht wurde."
 #, python-brace-format
 msgid "{0} (deleted)"
 msgstr "{0} (gelöscht)"
+
+#. //// Neoffice
+#: commera/themes/commera_standard/components/cart_contents.html
+msgid "This item had already been removed."
+msgstr "Dieser Artikel wurde bereits entfernt."

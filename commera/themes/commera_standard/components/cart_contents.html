@@ -3,10 +3,13 @@
 {% from "components/macros/availability.html" import refused_label %}{# //// Neoffice — upstream: unavailable_label #}
 {# //// Neoffice — `in_drawer`: set by the cart's window, whose totals follow the lines. #}
 {% from "components/macros/cart_delivery.html" import free_delivery_progress, delivery_row %}
+{% from "components/neo/order_summary.html" import discount_rows %}{# //// Neoffice — see the totals below #}
 {% set edge = "px-4 sm:px-6" if in_drawer else "px-4 md:px-5" %}{# //// Neoffice — upstream: px-5, see cart.html #}
 {# //// Neoffice — in a shop that sells on quotes these lines are a request: « from », « On request », and no total. #}
 {% set as_request = get_quote_offer().is_cart %}
 
+{# //// Neoffice — a line taken out in another tab: said outside the list, which hides when none is left (neo_storefront.js). #}
+<template x-if="cart_line_gone($store.cart)"><p x-init="$el.scrollIntoView({ block: 'center' })" role="status" class="py-3 text-base text-ink-gray-7 {{ edge }}">{{ _("This item had already been removed.") }}</p></template>
 {# Loading, unreadable and empty used to look the same: a cart that is not read yet showed as empty. #}
 <div x-show="$store.cart.status === 'loading'" class="flex flex-1 items-center justify-center px-5" aria-busy="true">
 	{{ spinner("true", "size-6 text-ink-gray-6") }}
@@ -73,7 +76,8 @@
 	{# //// Neoffice — the totals of the cart's window; the cart page has its own summary. #}
 	{% if in_drawer and not as_request %}
 	<li class="flex flex-col gap-[9px] border-b-0! pb-4 pt-[18px] text-[15px] leading-normal">
-		<div class="flex justify-between gap-3"><span class="text-ink-gray-6">{{ _("Subtotal") }}</span><span class="tabular shrink-0 whitespace-nowrap" x-html="$store.cart.money($store.cart.cart?.total)"></span></div>
+		<div class="flex justify-between gap-3"><span class="text-ink-gray-6">{{ _("Subtotal") }}</span><span class="tabular shrink-0 whitespace-nowrap" x-html="$store.cart.money(cart_subtotal($store.cart.cart))"></span></div>
+		{{ discount_rows("$store.cart.cart?.discounts ?? []", "$store.cart.signed_money") }}
 		{{ delivery_row() }}
 		<p x-show="$store.cart.cart && !$store.cart.cart.tax_summary" class="text-[13px] text-ink-gray-6">{{ _("Taxes calculated at checkout.") }}</p>
 	</li>

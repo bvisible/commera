@@ -48107,3 +48107,8 @@ msgstr ""
 #, python-brace-format
 msgid "{0} (deleted)"
 msgstr ""
+
+#. //// Neoffice
+#: commera/themes/commera_standard/components/cart_contents.html
+msgid "This item had already been removed."
+msgstr ""

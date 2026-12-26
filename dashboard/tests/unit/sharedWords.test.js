@@ -6,7 +6,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/ar-kw.js'
 import 'dayjs/locale/de.js'
 import 'dayjs/locale/fr.js'
-import sharedWords, { SHARED_WORDS, translateWords } from '../../sharedWords.js'
+import sharedWords, { SHARED_WORDS, UPSTREAM_WORDS, translateWords } from '../../sharedWords.js'
 
 const ROOTS = ['../../node_modules/@framework/ui/src', '../../node_modules/frappe-ui/src'].map((path) => new URL(path, import.meta.url))
 
@@ -25,6 +25,31 @@ for (const [end, rules] of Object.entries(SHARED_WORDS)) {
     assert.notEqual(translated, code)
   })
 }
+
+for (const [end, rules] of Object.entries(UPSTREAM_WORDS)) {
+  test(`every text replaced in ${end} is still there`, () => {
+    const missed = []
+    translateWords(readFileSync(new URL(`../..${end.replace('/dashboard', '')}`, import.meta.url), 'utf8'), rules, (from) => missed.push(from))
+    assert.deepEqual(missed, [])
+  })
+}
+
+test('the lists still kept in the desk are named in the reader’s language', () => {
+  const end = '/dashboard/src/components/settings/AdvancedSettings.vue'
+  const source = readFileSync(new URL('../../src/components/settings/AdvancedSettings.vue', import.meta.url), 'utf8')
+  const code = sharedWords().transform.call({ warn() {} }, source, `/x${end}`)?.code ?? source
+  assert.deepEqual(code.match(/\{\{ [^}]*table\.\w+[^}]* \}\}/g), ['{{ __(table.label) }}', '{{ __(table.options) }}'])
+})
+
+test('a choice of several says all its words in the reader’s language', (t) => {
+  const end = '/components/MultiSelect/MultiSelect.vue'
+  const source = read(end)
+  if (!source) return t.skip('the shared packages are not installed here')
+  const code = translateWords(source, SHARED_WORDS[end])
+  assert.deepEqual(code.match(/^\s*(Select|Clear) All$/gm), null)
+  assert.doesNotMatch(code, /'No results',|\} selected`/)
+  for (const words of ['Select all', 'Clear All', 'No results', '{0} selected']) assert.ok(code.includes(`__('${words}'`), words)
+})
 
 test('the first card of the import is named Neoffice, never ERPNext', () => {
   const url = new URL('../../src/components/import/steps/SourceStep.vue', import.meta.url)

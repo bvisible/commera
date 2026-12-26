@@ -66,7 +66,14 @@ export const SHARED_WORDS = {
   '/components/SettingsDialog/SettingsDialog.vue': [
     ['Manage your settings across the tabs in this dialog.', "{{ __('Manage your settings across the tabs in this dialog.') }}"],
   ],
-  '/components/MultiSelect/MultiSelect.vue': [SELECT_OPTION],
+  '/components/MultiSelect/MultiSelect.vue': [
+    SELECT_OPTION,
+    ["emptyText: 'No results',", "emptyText: () => globalThis.__('No results'),"],
+    ['`${selectedOptions.value.length} selected`', "globalThis.__('{0} selected', [selectedOptions.value.length])"],
+    ['`${maxCount} selected`', "globalThis.__('{0} selected', [maxCount])"],
+    ['Clear All', "{{ __('Clear All') }}"],
+    ['Select All', "{{ __('Select all') }}"],
+  ],
   '/charts/measureText.ts': [["'InterVar, Inter, sans-serif'", "'Karla, sans-serif'"]],
   // The site's number format, as every other figure of the dashboard: 2'633 and 2.5 k (`chartFigure`, data/format.js).
   '/charts/format.ts': [
@@ -101,6 +108,11 @@ import EarlyDiscountChoice from './EarlyDiscountChoice.vue'
 import { collectionHint } from './earlyDiscount'`
 
 export const UPSTREAM_WORDS = {
+  // The lists still edited in the desk: the server sends their names as the doctype writes them.
+  '/dashboard/src/components/settings/AdvancedSettings.vue': [
+    ['{{ table.label }}', '{{ __(table.label) }}'],
+    ['{{ table.options }}', '{{ __(table.options) }}'],
+  ],
   '/dashboard/src/components/import/steps/SourceStep.vue': [["title: 'ERPNext'", "title: __('ERPNext')"]],
   // A price reads 12.50 and 38.00, as in the list of products: upstream's `money` is in whole francs.
   '/dashboard/src/components/import/steps/ReviewStep.vue': [['import { money } from', 'import { fullMoney as money } from']],

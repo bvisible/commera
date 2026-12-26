@@ -4,6 +4,18 @@ asked for before the sums, a gift card, the points and the level of the buyer, a
 {% from "components/macros/loyalty.html" import cart_level, cart_points %}
 {% from "components/macros/gift_card.html" import paying_card %}
 
+{# What is taken off, row by row: here, and under the lines of the cart's window (cart_contents.html). #}
+{% macro discount_rows(discounts, signed_money) -%}
+	<template x-for="(discount, index) in {{ discounts }}" :key="index">
+		<div class="flex justify-between gap-3 text-ink-gray-7">
+			{# A gift card is named alone. #}
+			<span x-show="discount.kind" class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span>
+			<span x-show="!discount.kind" class="min-w-0 [overflow-wrap:anywhere]" :title='{{ _("Discount") | tojson }} + (discount.label ? " (" + discount.label + ")" : "")'>{{ _("Discount") }}<span x-show="discount.label"><bdi x-text="' (' + discount.label + ')'"></bdi></span></span>
+			<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="{{ signed_money }}(-discount.amount)"></span>
+		</div>
+	</template>
+{%- endmacro %}
+
 {# `get_link_code_refusal`: the code of a link the shop refused as it drew the page, and why (referral_links.py). #}
 {% macro order_summary(total="cart?.total", unavailable="false", plugin_fees=true) -%}
 {% from "components/order_summary.html" import tax_disclosure %}{# here: that file imports this one #}
@@ -40,14 +52,7 @@ asked for before the sums, a gift card, the points and the level of the buyer, a
 		<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("Subtotal") }}">{{ _("Subtotal") }}</span>
 		<span class="shrink-0 whitespace-nowrap" x-html="money(subtotal)"></span>
 	</div>
-	<template x-for="(discount, index) in discounts" :key="index">
-		<div class="flex justify-between gap-3 text-ink-gray-7">
-			{# A gift card is named alone. #}
-			<span x-show="discount.kind" class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span>
-			<span x-show="!discount.kind" class="min-w-0 [overflow-wrap:anywhere]" :title='{{ _("Discount") | tojson }} + (discount.label ? " (" + discount.label + ")" : "")'>{{ _("Discount") }}<span x-show="discount.label"><bdi x-text="' (' + discount.label + ')'"></bdi></span></span>
-			<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span>
-		</div>
-	</template>
+	{{ discount_rows("discounts", "signed_money") }}
 	{% if plugin_fees %}
 	<template x-for="(fee, index) in cart?.plugin_fees ?? []" :key="index">
 		<div class="flex justify-between gap-3">

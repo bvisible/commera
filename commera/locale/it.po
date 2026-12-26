@@ -45519,3 +45519,8 @@ msgstr "Questo pagamento è stato contabilizzato per l'ordine {0}, che è stato 
 #, python-brace-format
 msgid "{0} (deleted)"
 msgstr "{0} (eliminato)"
+
+#. //// Neoffice
+#: commera/themes/commera_standard/components/cart_contents.html
+msgid "This item had already been removed."
+msgstr "Questo articolo è già stato rimosso."
