@@ -13,6 +13,7 @@ from commera.order_notice import get_money_to_send
 from commera.orders import payments, till
 from commera.orders.queries import get_permitted_orders_query
 from commera.orders.reconciled import build_reconciled_refunds
+from commera.orders.refund_offer import read_offer
 from commera.orders.sent_refunds import get_sent_refund, read_for_the_order
 from commera.sdk import STORE_ORDER_TYPE
 
@@ -28,6 +29,8 @@ def complete_refund_status(order_id: str, status: dict) -> dict:
 	if status["manual"] and status["receipt"]:
 		told["tills"] = till.offer_give_back(order_id, status["receipt"])
 	asks = not told.keys() & {"sent_by", "doubt"}
+	if asks:
+		told.update(read_offer(order_id, status))  # refund_offer.py
 	told["to_give_back"] = get_money_to_give_back(order_id, status) if asks else 0
 	told["perhaps_given_back"] = told["to_give_back"] and find_payout_in_the_erp(order_id)
 	return told

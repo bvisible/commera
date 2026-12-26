@@ -46,6 +46,17 @@ def get_shop_return(delivery_note):
 	return ShopReturn(delivery_note, order) if order else None
 
 
+def gives_back_no_more(receipt) -> bool:
+	"""The payments app's providers give back one payment once: a second part goes back another way."""
+	gateway = get_gateway_class(receipt.mode_of_payment)
+	if gateway is None or not issubclass(gateway, IntentGateway):
+		return False
+	if is_given_back(receipt.reference_no):
+		return True
+	filters = {"order_ref": receipt.reference_no, "gateway": receipt.mode_of_payment}
+	return flt(frappe.db.get_value("Gateway Payment Request", filters, "refund_amount")) > 0
+
+
 class ShopReturn:
 	def __init__(self, delivery_note, order):
 		self.delivery_note = delivery_note
@@ -188,14 +199,7 @@ class ShopReturn:
 		}
 
 	def gives_back_no_more(self, receipt) -> bool:
-		"""The payments app's providers give back one payment once: a second part goes back another way."""
-		gateway = get_gateway_class(receipt.mode_of_payment)
-		if gateway is None or not issubclass(gateway, IntentGateway):
-			return False
-		if is_given_back(receipt.reference_no):
-			return True
-		filters = {"order_ref": receipt.reference_no, "gateway": receipt.mode_of_payment}
-		return flt(frappe.db.get_value("Gateway Payment Request", filters, "refund_amount")) > 0
+		return gives_back_no_more(receipt)
 
 	def require_nothing_sent(self):
 		"""Money that went back, or may have, is neither paid again by hand nor kept as the customer's credit."""

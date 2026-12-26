@@ -36,17 +36,23 @@ function openRefundDialog(status) {
   const toasts = []
   const sent = []
   const refundAction = { data: 'ACC-PAY-0001' }
+  const __ = (text, args = []) => text.replace(/\{(\d+)\}/g, (_, index) => String(args[index] ?? ''))
   const RefundDialog = loadComponent('components/RefundDialog', {
     ...moneyFunctionsOf('components/RefundDialog'),
     Button: shell,
     Dialog: shell,
+    RefundAmount: loadComponent('components/order/RefundAmount', {
+      ...moneyFunctionsOf('components/order/RefundAmount'),
+      TextInput: shell,
+      __,
+    }),
     toast: { success: (message) => toasts.push(message) },
     useMethodAction: () => refundAction,
     trySubmit: async (_action, args) => {
       sent.push(args)
       return true
     },
-    __: (text, args = []) => text.replace(/\{(\d+)\}/g, (_, index) => String(args[index] ?? '')),
+    __,
   })
   const { root } = mount({
     render: () => Vue.h(RefundDialog, { open: true, orderId: 'ORD-0001', status }),

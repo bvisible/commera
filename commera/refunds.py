@@ -826,8 +826,9 @@ def require_whole_credit(order_id: str):
 			)
 
 
-def get_credit_to_give(order_id: str, full: bool = True) -> float:
-	"""What the credit notes owe the customer on this order; with `full`, what the rest of them would add."""
+def get_credit_to_give(order_id: str, full: bool = True, settled: bool = False) -> float:
+	"""What the credit notes owe the customer on this order; with `full`, what the rest of them would add. `settled`: as
+	once its own money is on its invoices (set_money_against_invoices), which only the refund itself does."""
 	notes = get_open_credit_notes(order_id)
 	# What went back already and no note shows any more (amended, unreconciled) is not given twice.
 	apart = get_refunded_apart(order_id)
@@ -842,9 +843,11 @@ def get_credit_to_give(order_id: str, full: bool = True) -> float:
 		owed[note.return_against] = owed.get(note.return_against, 0) - get_account_total(note)
 	# Settling sets the notes against all their invoice still asks, another order's part included: one customer
 	# owes it. Only what is left comes back.
+	shares = get_order_shares(order_id) if settled else {}
 	available = 0.0
 	for invoice, amount in owed.items():
-		outstanding = flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount"))
+		own = shares.get(invoice) == 1
+		outstanding = 0 if own else flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount"))
 		available += max(0, amount - max(0, outstanding))
 	return flt(max(0, available - apart), 2)
 
@@ -869,11 +872,13 @@ def require_credit(order_id: str, amount: float, full: bool):
 
 
 def throw_credit_note_needed(order_id: str):
-	frappe.throw(
-		_(
-			"Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it."
-		).format(", ".join(get_invoices(order_id)))
-	)
+	frappe.throw(say_credit_note_needed(order_id))
+
+
+def say_credit_note_needed(order_id: str) -> str:
+	return _(
+		"Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it."
+	).format(", ".join(get_invoices(order_id)))
 
 
 def credit_the_rest(order_id: str):

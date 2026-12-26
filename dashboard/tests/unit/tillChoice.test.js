@@ -20,7 +20,7 @@ function openRefund(tills) {
   const RefundDialog = loadComponent('components/RefundDialog', {
     Button: shell,
     Dialog: shell,
-    TextInput: shell,
+    RefundAmount: loadComponent('components/order/RefundAmount', { TextInput: shell, moneyIn: String, symbolFor: String, __ }),
     noTillText: pickupView.noTillText,
     TillPicks: {
       props: ['session'],
@@ -35,7 +35,6 @@ function openRefund(tills) {
     useMethodAction: () => ({ data: 'ACC-PAY-0001' }),
     trySubmit: async (_action, args) => sent.push(args),
     moneyIn: String,
-    symbolFor: String,
     __,
   })
   const status = { can_refund: true, manual: true, refundable_amount: 62, version: 'v1', tills }

@@ -25,6 +25,11 @@ frappe.ui.form.on('Sales Order', {
 				confirm_and_process_refund(frm, r.refundable_amount, r);
 				return;
 			}
+			// //// Neoffice — a part of the order came back: its price first, all the money if it is ticked (refund_offer.js).
+			if ('came_back' in r) {
+				offer_what_came_back(frm, r);
+				return;
+			}
 			const d = new frappe.ui.Dialog({
 				title: __('Refund Options'), // //// Neoffice — translated
 				fields: [
