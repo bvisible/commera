@@ -42,7 +42,10 @@ before_request = [
 	# A link with ?sp= or ?coupon= keeps its code for the cart and the checkout (referral_links.py)
 	"commera.referral_links.remember_link_codes",
 ]
+# A visitor who comes in by a link keeps the cart they filled: read at the sign-in, moved again at the end of its request.
+on_session_creation = ["commera.neo_sign_in_link.remember_guest_cart"]
 after_request = [
+	"commera.neo_sign_in_link.keep_guest_cart_of_a_link",
 	# The answer that makes a partner API key is kept by no cache (partner_api/key_response.py).
 	"commera.commera_b2b.partner_api.key_response.keep_a_key_out_of_caches",
 	# The old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
