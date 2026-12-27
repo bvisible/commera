@@ -93,6 +93,31 @@ def choose_the_better(args, doc=None) -> list:
 	)
 
 
+def choose_the_stronger(args, doc=None) -> list:
+	"""An app that takes the stronger of two offers of the same rank (hook `choose_pricing_rules`), where ERPNext refuses the
+	sale (MultiplePricingRuleConflict)."""
+
+	def cost(rules):
+		price = flt(args.price_list_rate)
+		for rule in rules:
+			price = rule.rate if rule.rate_or_discount == "Rate" else price
+			price -= price * flt(rule.discount_percentage) / 100 + flt(rule.discount_amount)
+		return price
+
+	seen = set()
+	# Asked as an order: of a shop's cart ERPNext takes the first of two offers without a word, where it refuses the order.
+	as_an_order = frappe._dict(args, for_shopping_cart=0, order_type=None)
+	try:
+		return engine.get_pricing_rules(as_an_order, doc, keep=lambda rule: not seen.add(rule.name))
+	except engine.MultiplePricingRuleConflict:
+		frappe.clear_last_message()
+		alone = [
+			engine.get_pricing_rules(as_an_order, doc, keep=lambda rule, one=one: rule.name == one)
+			for one in seen
+		]
+		return min(alone, key=cost)
+
+
 class ShownPriceCase(PromotionCase):
 	create_shopper = test_cart_checkout.TestCartCheckout.create_shopper
 
@@ -213,6 +238,34 @@ class ShownPriceCase(PromotionCase):
 		self.assertEqual(self.read_page()[self.second_size], (price, before))
 		self.assertEqual(self.read_card(), (price, before))
 		self.assertEqual(self.pay(), price)
+
+	def choose_by(self, choice):
+		"""The rules chosen as an app chooses them, by the hook of our ERPNext."""
+		if "keep" not in engine.get_pricing_rules.__code__.co_varnames:
+			self.skipTest("this ERPNext lets no app choose between two rules")
+		hooks, chosen = frappe.get_hooks, [f"{__name__}.{choice.__name__}"]
+		self.enterContext(
+			patch.object(
+				frappe,
+				"get_hooks",
+				lambda hook=None, *rest, **named: (
+					chosen if hook == "choose_pricing_rules" else hooks(hook, *rest, **named)
+				),
+			)
+		)
+
+	def assert_kept_answers_are_right(self, price, user):
+		"""The article at another price stands for another article: no epoch moves, so the answers kept serve."""
+		where = {"item_code": self.second_size, "price_list": self.default_price_list}
+		frappe.db.set_value("Item Price", frappe.db.exists("Item Price", where), "price_list_rate", price)
+		self.forget_the_request()
+		frappe.set_user(user)
+		self.assertEqual(self.read_rate(MarketPrices.current()), self.pay(user=user))
+		frappe.set_user("Administrator")
+
+	def read_rate(self, prices) -> float:
+		sale, compare_at = prices.get_shown_rates([self.second_size])
+		return prices.price(sale.get(self.second_size), compare_at.get(self.second_size))
 
 	def list_pages(self, sort="default", **filters) -> list[str]:
 		names = [self.variant.name, self.second.name]
@@ -370,6 +423,33 @@ class TestShownPrices(ShownPriceCase):
 		self.make_rule([self.second_size], discount_percentage=10, priority="1")
 		self.make_rule([self.second_size], discount_percentage=30, priority="5")
 		self.assert_shown(7, 10)
+
+	def test_of_two_rules_of_the_same_rank_the_stronger_at_every_price(self):
+		"""20 % off, or 5.00 off: a visitor reads and pays the first above 25.00, the second below."""
+		self.choose_by(choose_the_stronger)
+		off = {**AMOUNT, "discount_amount": 5}
+		for says, rules, prices in (
+			("a share and an amount", [{"discount_percentage": 20}, off], {20: 15, 25: 20, 30: 24, 50: 40}),
+			(
+				"a share and a price",
+				[{"discount_percentage": 20}, {**FIXED, "rate": 16}],
+				{18: 14.4, 20: 16, 30: 16},
+			),
+			(
+				"three of them",
+				[{"discount_percentage": 20}, off, {**FIXED, "rate": 30}],
+				{10: 5, 30: 24, 50: 30},
+			),
+		):
+			made = [self.make_rule([self.second_size], **rule) for rule in rules]
+			for order in (list(prices), list(prices)[::-1]):
+				with self.cache_on():
+					for price in order:
+						with self.subTest(says, price=price):
+							self.assert_kept_answers_are_right(price, VISITOR)
+							self.assertEqual(self.pay(user=VISITOR), prices[price])
+			for rule in made:
+				self.drop_rule(rule)
 
 	def test_two_rules_that_add_up(self):
 		self.set_list_price(self.second_size, 80)
@@ -732,18 +812,7 @@ class TestShownPricesOfOneCustomer(ShownPriceCase):
 		self.assertNotEqual(*files)
 
 	def test_their_own_offer_against_the_shops(self):
-		if "keep" not in engine.get_pricing_rules.__code__.co_varnames:
-			self.skipTest("this ERPNext lets no app choose between two rules")
-		hooks, chosen = frappe.get_hooks, [f"{__name__}.choose_the_better"]
-		self.enterContext(
-			patch.object(
-				frappe,
-				"get_hooks",
-				lambda hook=None, *rest, **named: (
-					chosen if hook == "choose_pricing_rules" else hooks(hook, *rest, **named)
-				),
-			)
-		)
+		self.choose_by(choose_the_better)
 		self.sell_by_the_box()
 		mine = {"applicable_for": "Customer", "customer": self.customer[self.buyer]}
 		together = {"apply_multiple_pricing_rules": 1}
@@ -768,22 +837,9 @@ class TestShownPricesOfOneCustomer(ShownPriceCase):
 				with self.cache_on():
 					for price in order:
 						with self.subTest(says, price=price):
-							self.assert_kept_answers_are_right(price)
+							self.assert_kept_answers_are_right(price, self.buyer)
 			for rule in made:
 				self.drop_rule(rule)
-
-	def assert_kept_answers_are_right(self, price):
-		"""The article at another price stands for another article: no epoch moves, so the answers kept serve."""
-		where = {"item_code": self.second_size, "price_list": self.default_price_list}
-		frappe.db.set_value("Item Price", frappe.db.exists("Item Price", where), "price_list_rate", price)
-		self.forget_the_request()
-		frappe.set_user(self.buyer)
-		self.assertEqual(self.read_rate(MarketPrices.current()), self.pay(user=self.buyer))
-		frappe.set_user("Administrator")
-
-	def read_rate(self, prices) -> float:
-		sale, compare_at = prices.get_shown_rates([self.second_size])
-		return prices.price(sale.get(self.second_size), compare_at.get(self.second_size))
 
 	def test_two_shops_whose_visitors_are_not_in_the_same_group(self):
 		club = self.make_pro()

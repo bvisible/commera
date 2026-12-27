@@ -361,19 +361,27 @@ def get_place(rules: list[dict], line: dict, known: bool) -> tuple:
 	if any(word in (rule["condition"] or "") for rule in rules for word in ("items", "total")):
 		return line["name"], price
 	offers = [rule for rule in rules if rule["price_or_product_discount"] == "Price"]
-	# An amount or a price in another unit, or with what was sold before; three offers and more, of which two can add up.
+	# An amount or a price in another unit, or with what was sold before; an article given for one piece, whose worth is not the
+	# price of this line; for a known buyer, three offers and more, of which two can add up against their own.
 	otherwise = [rule for rule in rules if rule["counts_otherwise"]]
-	if any(has_amount(rule) or (known and rule["rate_or_discount"] == "Rate") for rule in otherwise):
+	if any(
+		has_amount(rule) or (len(offers) > 1 and rule["rate_or_discount"] == "Rate") for rule in otherwise
+	):
 		return (price,)
-	if known and len(offers) > 2:
+	if (known and len(offers) > 2) or any(gives_for_one_piece(rule, line) for rule in rules):
 		return (price,)
-	points = get_turning_points(rules, offers if known else [], line["factor"])
+	points = get_turning_points(rules, offers, line["factor"])
 	return bisect_left(points, price), bisect_right(points, price)
 
 
+def gives_for_one_piece(rule: dict, line: dict) -> bool:
+	is_a_gift = rule["price_or_product_discount"] == "Product"
+	return is_a_gift and (cint(rule["is_cumulative"]) or flt(rule["min_qty"]) <= line["factor"])
+
+
 def get_turning_points(rules: list[dict], offers: list[dict], factor: float) -> list[float]:
-	"""The prices on each side of which the ERP may choose another rule: the amounts a rule asks for and, for a customer with
-	an offer of their own, the price at which two offers are worth the same (the better one wins, hook `choose_pricing_rules`)."""
+	"""The prices on each side of which the ERP may choose another rule: the amounts a rule asks for, and the price at which two offers
+	are worth the same, whoever they are for: the better one wins (hook `choose_pricing_rules`)."""
 	points = {flt(rule[field]) for rule in rules for field in ("min_amt", "max_amt")}
 	for one, other in combinations([get_offer(rule, factor) for rule in offers], 2):
 		if one[0] != other[0]:
