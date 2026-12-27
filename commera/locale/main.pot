@@ -48164,3 +48164,19 @@ msgstr ""
 #: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
 msgid "What the takeover of the former shop made and changed here, read to undo it and to take a product off sale."
 msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:53
+#: commera/themes/commera_standard/components/macros/product_card.html:15
+msgctxt "A class, a room, a tent"
+msgid "Book"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_card.html:15
+#, python-brace-format
+msgctxt "A class, a room, a tent"
+msgid "Book {0}"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js:35
+msgid "Bookings, which Google does not take"
+msgstr ""

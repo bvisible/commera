@@ -13,6 +13,7 @@ from frappe.utils import create_batch, cstr, flt
 from commera import guest_gates, shop
 from commera import merchant_feed_languages as languages
 from commera import merchant_feed_rules as rules
+from commera.booked_items import get_booked_items
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import get_localization, theme_content
 from commera.localization.market_prices import MarketPrices
@@ -142,6 +143,8 @@ class ShopFeed(MerchantFeed):
 		code = size["item_code"]
 		if {code, product.item_style} & self.gift_cards:
 			return "gift_card"
+		if code in batch.booked_items:
+			return "booked"
 		return rules.why_left_out(
 			code,
 			product.item_style,
@@ -214,6 +217,8 @@ class ShopBatch(ProductBatch):
 	def __init__(self, products: list, prices: MarketPrices, warehouse: str | None):
 		super().__init__(products, prices, warehouse)
 		self.excluded_items = rules.get_excluded_items(set(self.items))
+		# Google takes goods that are sent: not a class nor a room, booked for a day.
+		self.booked_items = get_booked_items(self.items)
 		self.categories = rules.get_categories(
 			(size["item_code"], product.item_style, product.item_group)
 			for product in self.products

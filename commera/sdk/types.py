@@ -497,8 +497,9 @@ class ProductCard(TypedDict):
 	price_from: NotRequired[str]  # "from {0}": its sizes do not cost the same, and `price` is the lowest
 	top_saving: NotRequired[str]  # "up to -80%": its sizes do not save the same
 	size_count: NotRequired[int]
-	# //// Neoffice — add its one size, choose a size, ask for the e-mail of its return, or ask for its price.
-	action: NotRequired[Literal["add", "choose", "notify", "ask"]]
+	# //// Neoffice — add its one size, choose a size, ask for the e-mail of its return, ask for its price, or book it.
+	action: NotRequired[Literal["add", "choose", "notify", "ask", "book"]]
+	booking: NotRequired[str]  # //// Neoffice — the page where its day is chosen (booked_items.py)
 	# //// Neoffice — "option" when what is chosen is not a size.
 	choice: NotRequired[Literal["option"]]
 	stock_line: NotRequired[StockLine]

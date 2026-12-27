@@ -1,0 +1,10 @@
+{#- //// Neoffice — added file (no upstream equivalent): in place of the cart, the way to the page where a day is chosen (booked_items.py). From
+sections/main_product.html: product, page, variant, section, asks. On a phone the bar at the bottom holds the button. -#}
+{% from "components/macros/product_buy.html" import book_button, save_button with context %}
+{% from "components/macros/quote.html" import question_link with context %}
+<div class="mt-4 flex flex-wrap gap-2 max-md:hidden">
+	{{ book_button(page.booking, variant) }}
+	{% if section.settings.show_wishlist %}{{ save_button() }}{% endif %}
+</div>
+{# The site takes no booking: whoever wants one asks the shop. #}
+{% if page.booking.contact %}{{ question_link(page.booking.contact, product.title, "mt-3", in_panel=asks) }}{% endif %}

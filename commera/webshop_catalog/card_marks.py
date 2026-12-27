@@ -11,6 +11,7 @@ from frappe.utils import cint, flt, strip_html
 from frappe.utils.caching import request_cache
 
 from commera import guest_gates
+from commera.booked_items import get_booked_items
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import theme_content
 from commera.localization.market_prices import MarketPrices
@@ -24,9 +25,10 @@ from commera.webshop_catalog.quantities import get_measured_units
 from commera.webshop_catalog.sold_units import get_sold_items
 from commera.webshop_catalog.used_units import get_grade, get_grades
 
-# One click adds the product, opens the choice of its size, asks for the e-mail of its return, or asks for its price.
+# One click adds the product, opens the choice of its size, asks for the e-mail of its return, asks for its price, or
+# leads to the page where its day is chosen.
 PRODUCT_DOCTYPE = "Style Attribute Variant"
-ADD, CHOOSE, NOTIFY, ASK = "add", "choose", "notify", "ask"
+ADD, CHOOSE, NOTIFY, ASK, BOOK = "add", "choose", "notify", "ask", "book"
 SUMMARY_LENGTH = 160
 DEFAULT_ANSWER = "We reply within one working day."
 
@@ -51,6 +53,7 @@ class Facts:
 	with_film: set[str]
 	summaries: dict[str, str]
 	prices: dict[str, tuple[float, int]]
+	booked: dict[str, str]
 
 
 def add_card_marks(product_cards: list[dict], cards: list[dict], stock: dict, sellable: set[str]) -> None:
@@ -65,6 +68,7 @@ def add_card_marks(product_cards: list[dict], cards: list[dict], stock: dict, se
 		marks = {
 			"action": (action := get_action(product_card, sizes, facts)),
 			"choice": action == CHOOSE and card["name"] in facts.with_other_options and "option",
+			"booking": action == BOOK and get_booking(sizes, facts),
 			"stock_line": get_card_line(product_card, sizes, facts),
 			"condition": get_shared_condition(sizes, facts),
 			"has_video": style in facts.with_film,
@@ -102,6 +106,7 @@ def read_facts(cards: list[dict], stock: dict, sellable: set[str]) -> Facts:
 		with_film=read_pages_with_film(styles),
 		summaries=read_summaries(styles),
 		prices=read_prices(cards),
+		booked=get_booked_items(codes),
 	)
 
 
@@ -150,6 +155,8 @@ def get_price_words(sizes: list[str], facts: Facts) -> dict[str, str]:
 def get_action(product_card: dict, sizes: list[str], facts: Facts) -> str | None:
 	if product_card.get("price_on_request"):
 		return ASK
+	if (booking := get_booking(sizes, facts)) is not None:  # the cart asks for no day
+		return BOOK if booking and not product_card.get("prices_hidden") else None
 	if not facts.sells_here or product_card.get("sign_in_to_order") or product_card["price"] is None:
 		return None
 	if facts.gift_cards.intersection(sizes):  # its amount is chosen on its page
@@ -158,6 +165,11 @@ def get_action(product_card: dict, sizes: list[str], facts: Facts) -> str | None
 		return ADD if len(sizes) == 1 else CHOOSE
 	# A used unit never comes back: there is no e-mail to promise.
 	return NOTIFY if facts.writes_back and not facts.used.issuperset(sizes) else None
+
+
+def get_booking(sizes: list[str], facts: Facts) -> str | None:
+	"""Where one of these sizes is booked for a day, "" where the site takes no booking; None for what a cart takes."""
+	return next((facts.booked[code] for code in sizes if code in facts.booked), None)
 
 
 def read_pages_with_other_options(pages: list[str]) -> set[str]:
@@ -179,6 +191,8 @@ def get_card_line(product_card: dict, sizes: list[str], facts: Facts) -> dict | 
 		return facts.answer and {"text": facts.answer, "tone": "green"}
 	if product_card["price"] is None and not product_card.get("prices_hidden"):
 		return None  # the line of the price already says that it is not for sale
+	if get_booking(sizes, facts) is not None:
+		return None  # the page where it is booked says what is free
 	line = get_line_of_all(sizes, facts) if product_card["available"] else get_sold_out_line(sizes, facts)
 	return line and {"text": line["text"], "tone": line["tone"]}
 
