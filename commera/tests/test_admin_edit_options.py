@@ -15,10 +15,17 @@ from commera.product_options import (
 	TITLE_MAX_LENGTH,
 	get_variant_title,
 )
+from commera.tests.shop_sheet_support import use_sheets  # //// Neoffice
 from commera.tests.test_admin_add_product import AddProductTestCase
 
 
 class TestEditOptions(AddProductTestCase):
+	# //// Neoffice — on Frappe 15 the Website Item comes with the webshop, which CI does not install: it stands in here.
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		use_sheets(cls)
+
 	def setUp(self):
 		super().setUp()
 		self.shade = create_attribute(f"Edit Shade {self.suffix}", "Black, Blue")["name"]
@@ -129,9 +136,10 @@ class TestEditOptions(AddProductTestCase):
 		self.save((self.shade, ["Black"]), (weight, ["1 kg", "2 kg"]))
 		left = self.get_listed()[("Black", "2 kg")]["item_code"]
 		frappe.db.set_value("Style Attribute Variant", {"item_style": self.item_template}, "is_published", 1)
-		frappe.delete_doc(
-			"Website Item", frappe.db.get_value("Website Item", {"item_code": left}), force=True
-		)
+		# //// Neoffice — a missing one was deleted without a word, and the test then blamed the shop.
+		website_item = frappe.db.get_value("Website Item", {"item_code": left})
+		self.assertTrue(website_item, "the size has no Website Item: nothing would be deleted")
+		frappe.delete_doc("Website Item", website_item, force=True)
 		self.assertNotIn(("Black", "2 kg"), self.get_listed())
 
 		result = self.save((self.shade, ["Black"]), (weight, ["1 kg", "3 kg"]))
