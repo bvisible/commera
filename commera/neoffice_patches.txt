@@ -1,6 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent): our patches. They run after upstream's (patches.txt, which stays
 # upstream's); commera/neoffice_patches.py reads both, and says which of upstream's do not run here.
 [pre_model_sync]
+# The journal of the takeover leaves Commera Settings, whose date it changed at each product saved. First of all: others read it
+commera.patches.give_the_takeover_journal_its_own_record
 
 [post_model_sync]
 # The numbering of a site is its own: see the patch.

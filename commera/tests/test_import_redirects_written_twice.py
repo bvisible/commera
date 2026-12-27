@@ -13,8 +13,6 @@ class TestTheRedirectsTheImportWroteTwice(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		self.addCleanup(frappe.db.rollback)
-		if not migration.has_journal_field():
-			self.skipTest("the shop never had the migration tool")
 		self.suffix = frappe.generate_hash(length=6)
 		frappe.db.delete(old_addresses.DOCTYPE)
 		frappe.db.delete(ROW, {"parent": patch_module.SETTINGS})

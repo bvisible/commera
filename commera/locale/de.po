@@ -22057,7 +22057,8 @@ msgstr "Videos, Registerkarten und Angebote"
 msgid "Watch the video"
 msgstr "Video ansehen"
 
-#: commera/webshop_catalog/fields.py:32
+#. Label of the journal (Long Text) field in DocType 'Commera Takeover Journal'
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
 msgid "Webshop Migration Journal"
 msgstr "Protokoll der Webshop-Migration"
 
@@ -45519,3 +45520,13 @@ msgstr "Nachfassen bei Angeboten"
 #. //// Neoffice
 msgid "Wait 3 days after you send a quote, then remind the buyer if they can still pay it."
 msgstr "Nach dem Versand einer Offerte 3 Tage warten, dann den Käufer erinnern, sofern er sie noch bezahlen kann."
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
+msgid "Commera Takeover Journal"
+msgstr "Commera-Übernahmejournal"
+
+#. Description of a DocType
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
+msgid "What the takeover of the former shop made and changed here, read to undo it and to take a product off sale."
+msgstr "Was die Übernahme des früheren Shops hier angelegt und geändert hat. Zum Rückgängigmachen lesen und um ein Produkt aus dem Verkauf zu nehmen."

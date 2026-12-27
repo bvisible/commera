@@ -101,18 +101,6 @@ FIELDS = {
 			},
 		],
 	},
-	"migration": {
-		"Commera Settings": [
-			{
-				"fieldname": "custom_webshop_migration_journal",
-				"fieldtype": "Long Text",
-				"label": "Webshop Migration Journal",
-				"insert_after": "ecommerce_warehouse",
-				"hidden": 1,
-				"read_only": 1,
-			}
-		]
-	},
 	# //// Neoffice — a demo product is marked in the shop (sample_products.py): upstream marks the ERP's Item.
 	"samples": {
 		"Style Attribute Configurator": [
