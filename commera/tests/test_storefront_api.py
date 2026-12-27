@@ -47,6 +47,7 @@ DATA_KEYS = frozenset(
 		"action",  # //// Neoffice — nothing to do from the card of a product the market does not sell
 		"backorder",
 		"banner",  # //// Neoffice — only for a category with a picture
+		"booking",  # //// Neoffice — only on what is booked for a day (booked_items.py)
 		"catalogue_only",  # //// Neoffice — only in a shop that sells nothing online
 		"choice",
 		"condition",
