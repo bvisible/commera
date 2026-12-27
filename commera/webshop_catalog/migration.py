@@ -88,7 +88,8 @@ CARD_SETTINGS = "Commera Gift Card Settings"
 POINTS_SETTINGS = "Commera Loyalty Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
-JOURNAL_FIELD = "custom_webshop_migration_journal"
+# The journal has a record of its own, one a site: kept in Commera Settings, it changed their date at each product saved.
+JOURNAL, RECORD = "Commera Takeover Journal", "Former shop"
 FOLLOW_FLAG = "commera_follow"  # set while a page is rebuilt from its Website Item: the page then mirrors it
 MENU_TITLE = "Webshop categories"
 MAX_MENU_DEPTH = 3
@@ -152,17 +153,22 @@ def get_active_journal() -> dict | None:
 
 
 def get_journal() -> dict:
-	raw = frappe.db.get_single_value("Commera Settings", JOURNAL_FIELD) if has_journal_field() else None
+	raw = frappe.db.get_value(JOURNAL, RECORD, "journal") if has_journal() else None
 	return frappe.parse_json(raw) if raw else {}
 
 
 def save_journal(journal: dict):
-	if has_journal_field():
-		frappe.db.set_single_value("Commera Settings", JOURNAL_FIELD, frappe.as_json(journal))
+	if not has_journal():
+		return
+	if not frappe.db.exists(JOURNAL, RECORD):
+		record = frappe.get_doc({"doctype": JOURNAL, "name": RECORD})
+		record.insert(ignore_permissions=True, ignore_if_duplicate=True)
+	frappe.db.set_value(JOURNAL, RECORD, "journal", frappe.as_json(journal))
 
 
-def has_journal_field() -> bool:
-	return bool(frappe.get_meta("Commera Settings").has_field(JOURNAL_FIELD))
+def has_journal() -> bool:
+	"""Not between the update of the code and the migrate that makes its type."""
+	return bool(frappe.db.exists("DocType", JOURNAL))
 
 
 class Tracker:

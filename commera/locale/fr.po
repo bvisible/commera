@@ -20205,7 +20205,8 @@ msgstr "Vidéo ajoutée"
 msgid "Videos, Tabs And Offers"
 msgstr "Vidéos, onglets et offres"
 
-#: commera/webshop_catalog/fields.py:32
+#. Label of the journal (Long Text) field in DocType 'Commera Takeover Journal'
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
 msgid "Webshop Migration Journal"
 msgstr "Journal de migration de la boutique en ligne"
 
@@ -43111,3 +43112,13 @@ msgstr "Relance de devis"
 #. //// Neoffice
 msgid "Wait 3 days after you send a quote, then remind the buyer if they can still pay it."
 msgstr "Attendez 3 jours après avoir envoyé un devis, puis relancez l'acheteur s'il peut encore le payer."
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
+msgid "Commera Takeover Journal"
+msgstr "Journal de la reprise Commera"
+
+#. Description of a DocType
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
+msgid "What the takeover of the former shop made and changed here, read to undo it and to take a product off sale."
+msgstr "Ce que la reprise de l'ancienne boutique a créé et modifié ici, à consulter pour l'annuler ou retirer un produit de la vente."

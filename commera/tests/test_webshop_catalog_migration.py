@@ -67,8 +67,7 @@ class MigrationCase(PreflightTestCase):
 		self.addCleanup(no_payments.stop)
 		# A site that was really moved holds the journal of that run, and a rollback undoes the whole journal: a test
 		# starts from a site never moved, so its rollback undoes what the test made and nothing of the real run.
-		if migration.has_journal_field():
-			frappe.db.set_single_value("Commera Settings", migration.JOURNAL_FIELD, None)
+		migration.save_journal({})
 		frappe.local.lang = "en"
 		self.template, self.variants = self.make_template()
 		self.plain = self.make_priced_plain_item()
@@ -480,8 +479,8 @@ class TestSettings(MigrationCase):
 		self.assertNotIn("sale_price_list", report["settings"]["set"])
 
 	def get_choices(self):
-		"""What the shop's settings say, without the journal of the takeover and the date of the last save."""
-		kept = (migration.JOURNAL_FIELD, "modified", "modified_by")
+		"""What the shop's settings say, without the date of the last save."""
+		kept = ("modified", "modified_by")
 		settings = frappe.db.get_singles_dict("Commera Settings")
 		return {name: value for name, value in settings.items() if value and name not in kept}
 
@@ -677,7 +676,7 @@ class TestTheGoogleFeed(MigrationCase):
 
 		self.run_migration("settings")
 
-		self.assertNotIn(self.TOKEN, frappe.db.get_single_value("Commera Settings", migration.JOURNAL_FIELD))
+		self.assertNotIn(self.TOKEN, frappe.db.get_value(migration.JOURNAL, migration.RECORD, "journal"))
 
 	def test_a_feed_that_was_off_stays_off_and_keeps_its_token(self):
 		self.set_old_feed(on=0, token=self.TOKEN)

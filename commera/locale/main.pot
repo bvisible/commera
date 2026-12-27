@@ -30821,7 +30821,8 @@ msgstr ""
 msgid "Webhooks are only listed for a role that can read them."
 msgstr ""
 
-#: commera/webshop_catalog/fields.py:121
+#. Label of the journal (Long Text) field in DocType 'Commera Takeover Journal'
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
 msgid "Webshop Migration Journal"
 msgstr ""
 
@@ -48152,4 +48153,14 @@ msgstr ""
 
 #. //// Neoffice
 msgid "Wait 3 days after you send a quote, then remind the buyer if they can still pay it."
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
+msgid "Commera Takeover Journal"
+msgstr ""
+
+#. Description of a DocType
+#: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
+msgid "What the takeover of the former shop made and changed here, read to undo it and to take a product off sale."
 msgstr ""
