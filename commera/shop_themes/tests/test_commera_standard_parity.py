@@ -152,6 +152,7 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 
 		with (
 			patch("commera.sdk.shop.get_page", return_value=page),
+			# //// Neoffice — answers only the share image read (see get_value above).
 			patch("frappe.db.get_value", side_effect=get_value),
 		):
 			status, html = self.render("pages/shop_web_page.html", "/en/about-us", route="about-us")
