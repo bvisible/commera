@@ -820,7 +820,7 @@ def get_refund_status(
 	# same, once. Upstream counts the payouts of the capture's reference only.
 	counted = {entry["name"] for rows in refund_entries.values() for entry in rows}
 	for name, amount in refunds.get_desk_refunds(order, [row["entry"] for row in payments], counted).items():
-		total_refunded += amount
+		total_refunded += amount - refunds.get_what_was_freed(name, amount)  # //// Neoffice — said there
 		if permitted_payments is None or name in permitted_payments:
 			displayed_refunded += amount
 

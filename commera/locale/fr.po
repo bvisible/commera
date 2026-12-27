@@ -22163,6 +22163,10 @@ msgid "This customer has money tied to no order and no invoice: {0}. Reconcile i
 msgstr "Ce client a un montant qui n'est lié à aucune commande ni à aucune facture : {0}. Rapprochez-le dans Neoffice, puis réessayez."
 
 # //// Neoffice
+msgid "Payment {0} is in two currencies: this order's part of it cannot be given back here. In ERPNext, take the order off this payment and pay the customer, then cancel again."
+msgstr "Le paiement {0} est en deux devises : la part de cette commande ne peut pas être remboursée ici. Dans Neoffice, retirez la commande de ce paiement et remboursez le client, puis annulez à nouveau la commande."
+
+# //// Neoffice
 msgid "Freed by a Cancelled Order"
 msgstr "Libéré par une commande annulée"
 
