@@ -293,6 +293,15 @@ def get_desk_refunds(order, entries: list, counted) -> dict[str, float]:
 	return refunded
 
 
+def get_what_was_freed(payout: str, amount: float) -> float:
+	"""What the order received with the payment that its cancel freed and this payout gives back (orders/shared_receipts.py):
+	its other payments do not hold it. In the currency of `amount`, what the payout gave back."""
+	entry = frappe.db.get_value(
+		"Payment Entry", payout, ["received_amount", FREED_AMOUNT_FIELD], as_dict=True
+	)
+	return amount * flt(entry.get(FREED_AMOUNT_FIELD)) / flt(entry.received_amount)
+
+
 def get_provider_rate(currency: str, request_amount: float, capture) -> float:
 	"""Units of the provider's currency for one of the books': the books hold a foreign order in their own."""
 	if currency == capture.paid_from_account_currency:
@@ -679,17 +688,15 @@ def get_loose_payments(order) -> list:
 	return [row for row in take_off_reconciled("Payment Entry", rows) if abs(row.amount) > CENT]
 
 
-def note_freed_money(order_id: str) -> float:
+def note_freed_money(order_id: str) -> None:
 	"""Before the order's cancel: what an entry of several orders, or of none, holds for this one is about to be
-	freed from it, and stays this order's. Kept on the entry, so that it is not taken for another order's.
-	Returns what is freed: money that leaves the order's reach with its cancel."""
+	freed from it, and stays this order's. Kept on the entry, so that it is not taken for another order's."""
 	filters = {
 		"reference_doctype": "Sales Order",
 		"reference_name": order_id,
 		"docstatus": 1,
 		"allocated_amount": [">", 0],
 	}
-	left_reach = 0.0
 	for row in frappe.get_all(
 		"Payment Entry Reference", filters=filters, fields=["parent", "allocated_amount"]
 	):
@@ -698,8 +705,6 @@ def note_freed_money(order_id: str) -> float:
 		if entry.get(SALES_ORDER_FIELD) != order_id:
 			freed = flt(entry.get(FREED_AMOUNT_FIELD)) + flt(row.allocated_amount)
 			frappe.db.set_value("Payment Entry", row.parent, FREED_AMOUNT_FIELD, freed, update_modified=False)
-			left_reach += flt(row.allocated_amount)
-	return left_reach
 
 
 def get_loose_journals(order) -> list:

@@ -17869,6 +17869,11 @@ msgstr ""
 msgid "Payment request"
 msgstr ""
 
+#: commera/orders/shared_receipts.py:122
+#, python-brace-format
+msgid "Payment {0} is in two currencies: this order's part of it cannot be given back here. In ERPNext, take the order off this payment and pay the customer, then cancel again."
+msgstr ""
+
 #: packages/storefront/webmcp/checkout_tools.js:250
 #, python-brace-format
 msgid "Payment: {0}"

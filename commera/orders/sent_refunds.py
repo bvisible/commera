@@ -11,6 +11,7 @@ from commera.commera_payment_gateways.connectors import get_gateway_class
 from commera.commera_swiss_payments.gateway import IntentGateway
 from commera.core import latest_committed_reads, system_user_session
 from commera.doc_events.payment_entry import read_gateway_requests, read_order_gateway_requests
+from commera.orders import shared_receipts
 from commera.orders.neo_refunds import get_books_rate, is_full_refund
 from commera.orders.payments import can_record_payment
 from commera.orders.refunds import (
@@ -40,7 +41,9 @@ def read_sent_refunds(order_id: str, for_update: bool = False):
 	not written down here, `elsewhere` the order it is for, `shared` if nobody can say which, `by_hand` what may show it."""
 	for request in read_payment_requests(order_id):
 		unbooked = refunds.get_unbooked_refunds(request.name, for_update)
-		if not unbooked and not went_back_by_itself(request):
+		if request.out_of_reach:
+			unbooked = [row for row in unbooked if row.reference == order_id]
+		if not unbooked and (request.out_of_reach or not went_back_by_itself(request)):
 			continue
 		if request.get("ref_doctype") == INVOICE and not is_its_money(order_id, request):
 			continue
@@ -65,6 +68,12 @@ def read_payment_requests(order_id: str) -> list:
 	if either:
 		rows = frappe.get_all(REQUEST, {"ref_doctype": INVOICE}, fields, or_filters=either, order_by="name")
 		requests.update({row.name: row for row in rows})
+	# A cancel takes the order off a payment of several: what a provider gave back for it is still to be written here.
+	asked = {"reference": order_id, "status": ["!=", "Failed"]}
+	asked = {*frappe.get_all("Gateway Refund", asked, pluck="payment_request")} - {*requests}
+	if asked:
+		for row in frappe.get_all(REQUEST, {"name": ["in", sorted(asked)]}, fields, order_by="name"):
+			requests[row.name] = row.update(out_of_reach=True)
 	return list(requests.values())
 
 
@@ -125,10 +134,16 @@ def owes_less_than_it_holds(order: str) -> bool:
 
 
 def count_uncounted(order_id: str, reference: str | None = None) -> float:
-	"""What went back of the payments that stay on an invoice, of one of them with `reference`, in the books and not
-	rounded: the refund plan still counts it as the order's money."""
-	rows = [row for row in read_sent_refunds(order_id, for_update=True) if row.on_invoice and is_known(row)]
+	"""What went back of these payments, of one of them with `reference`, in the books and not rounded."""
+	rows = read_uncounted(order_id)
 	return sum(row.amount / row.rate for row in rows if reference in (None, row.paid_with))
+
+
+def read_uncounted(order_id: str) -> list:
+	"""What went back of the payments that stay on an invoice, or whose request names another order it pays too: the refund plan
+	still counts it as this order's money."""
+	rows = [row for row in read_sent_refunds(order_id, for_update=True) if is_known(row)]
+	return [row for row in rows if row.on_invoice or row.named_order != order_id]
 
 
 def describe(order_id: str, request, sent, receipt):
@@ -268,7 +283,13 @@ def read_payments_by_hand(order_id: str, receipt, since=None) -> list:
 	filters = {"name": ["in", sorted(set(names) - set(tied)) or [""]]}
 	if since:
 		filters["creation"] = [">", since]
-	return frappe.get_all("Payment Entry", filters, ["name", "paid_amount"], order_by="creation asc")
+	fields = ["name", "paid_amount", "reference_no"]
+	rows = frappe.get_all("Payment Entry", filters, fields, order_by="creation asc")
+	for row in rows:
+		# What gives back a payment the cancel freed is no refund of the others (shared_receipts.py).
+		if not shared_receipts.is_for(receipt, row):
+			row.paid_amount -= refunds.get_what_was_freed(row.name, row.paid_amount)
+	return [row for row in rows if row.paid_amount > refunds.CENT]
 
 
 def find_payment_by_hand(orders: list, sent, receipt, of_none=()) -> str | None:
@@ -395,7 +416,9 @@ def write_down(order_id: str, sent, amount: float | None = None, expected_versio
 		with system_user_session():
 			refunds.set_money_against_invoices(order_id)
 			refunds.require_credit(order_id, sent.worth, full)
-	return book_sent_refund(order_id, sent, sent.credit_note, full=full)
+	payout = book_sent_refund(order_id, sent, sent.credit_note, full=full)
+	shared_receipts.note_a_late_refund(order_id, payout, sent.receipt.name)
+	return payout
 
 
 def write_down_all(order_id: str):

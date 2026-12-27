@@ -1,6 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The money of a cancelled or a credited order: what is given back, by whom, written before the provider is asked."""
 
+from functools import partial
+
 import frappe
 from frappe import _
 from frappe.utils import flt
@@ -9,7 +11,7 @@ from commera import refunds
 from commera.cart_charges import get_charge_amount
 from commera.core import latest_committed_reads, system_user_session
 from commera.discounts.neo_usage import release_discount_uses
-from commera.orders import early_discount
+from commera.orders import early_discount, shared_receipts
 from commera.orders import refunds as upstream
 from commera.orders.payments import can_record_payment, require_payment_permission
 from commera.orders.status import update_sales_order_ecommerce_status
@@ -81,26 +83,27 @@ def cancel_held_order(order_id: str) -> float:
 			cancel_by_credit_note(order_doc, money, gateway_requests)
 			return 0.0
 
-		provider_refund = None
+		# a transfer that paid several orders loses this order's part with the cancel: it is counted before, and written as
+		# given back after, whatever else gives money back (shared_receipts.py).
+		parts = shared_receipts.read_parts(order_id)
+		if desk and shared_receipts.is_owed(parts):
+			require_payment_permission(order_id)
+		shared_receipts.require_writable(order_id, parts, partial(refuse_to_cancel, order_id, desk))
+
+		provider_refund = waiting = None
 		if money:
 			# the provider is asked before the order is cancelled: a refusal leaves it as it was.
 			provider_refund, order_doc, gateway_requests = ask_the_provider_for_a_cancel(order_doc, money)
+			# Its call takes seconds: the accountant may have written a payment meanwhile.
+			waiting = money if provider_refund and provider_refund.status != "Processed" else None
+			parts = shared_receipts.read_parts(order_id, waiting)
 
 		order_doc.flags.ignore_permissions = True
 		cancelling = True
 		# Ownership is checked above. ERPNext's get_item_details checks Item permission directly on
 		# submit, which a shopper lacks and ignore_permissions does not reach.
-		# the whole of the order's money, said before the cancel: a transfer that paid several orders
-		# loses this order's part with it, and what is out of the order's reach goes back at once (see below).
-		whole, conversion = get_the_whole_of_its_money(order_id) if money or sent else (0.0, 1.0)
 		with system_user_session():
-			left_reach = refunds.note_freed_money(order_id)  # what the cancel detaches stays this order's
-		if not money and min(whole, left_reach) > refunds.CENT:
-			from commera.orders.sent_refunds import already_given_back, get_sent_refund
-
-			# Nothing would write what the cancel detaches: once Refund on the order has written that one, the cancel does.
-			refuse_to_cancel(order_id, desk, already_given_back(get_sent_refund(order_id)))
-		with system_user_session():
+			refunds.note_freed_money(order_id)  # what the cancel detaches stays this order's
 			order_doc.flags.commera_cancel = True  # voids its Payment Request (refunds.py)
 			if order_doc.docstatus == 1:
 				order_doc.cancel()
@@ -112,27 +115,21 @@ def cancel_held_order(order_id: str) -> float:
 		# The on_cancel hook only enqueues this, so the page would reload onto the old status.
 		update_sales_order_ecommerce_status(order_id)
 
-		# what a provider gave back is booked as paid out at once. Money nobody has sent back (a
-		# transfer, cash) stays this order's, for the merchant to give back once it is sent: unless the cancel took
-		# a part of it out of the order's reach (a transfer that paid several orders).
-		# a part of the order's money left its reach with the cancel (a transfer that paid several
-		# orders): all of the order's money goes back at once, as it did before the receipts were read one by one.
-		out_of_reach = bool(money and left_reach > refunds.CENT and not provider_refund)
+		# what a provider gave back is booked as paid out at once. Money nobody has sent back (a transfer, cash) stays this
+		# order's, for the merchant to give back once it is sent: unless the cancel took it out of its reach (parts).
 		written_unsent = 0.0
-		if money and (provider_refund or out_of_reach or not keeps_its_money(order_id, money)):
-			amount = max(money[1], whole) if out_of_reach else money[1]
+		if provider_refund or (money and not parts and not keeps_its_money(order_id, money)):
 			# the payout carries the locked gateway requests, so a failed one is cancelled first.
 			upstream.submit_refund_payment_entry(
-				order_id,
-				money[0],
-				amount,
-				provider_refund=provider_refund,
-				gateway_requests=gateway_requests[2],
+				order_id, *money, provider_refund=provider_refund, gateway_requests=gateway_requests[2]
 			)
 			if not provider_refund:
-				written_unsent = flt(amount / conversion, 2)
-		if sent:
+				rate = get_books_rate(order_doc, money[0].paid_from_account_currency)
+				written_unsent = flt(money[1] / rate, 2)
+		if sent:  # before the parts: a payment out of the same amount would read as this one
 			write_down_sent_refunds(order_id)
+		written_unsent += shared_receipts.write_parts(order_id, parts)
+		shared_receipts.note_what_was_freed(order_id, parts, waiting)
 		return written_unsent
 	except Exception as error:
 		# A refusal from the order's own cancel (an app's before_cancel) is meant for the user, not a bug.
@@ -172,19 +169,6 @@ def write_down_sent_refunds(order_id: str):
 	write_down_all(order_id)
 
 
-# Everything the order holds, in the receipt's currency: what a cancel gives back when a part of it
-# leaves the order's reach, where the status offers one receipt's worth at a time. With the receipt's conversion.
-def get_the_whole_of_its_money(order_id: str) -> tuple[float, float]:
-	with latest_committed_reads():
-		status = upstream.get_refund_status(order_id)
-	if not status["can_refund"]:
-		return 0.0, 1.0
-	from commera.orders.sent_refunds import count_uncounted
-
-	conversion = flt(status["receipt_conversion"]) or 1.0
-	return flt(status["remaining_captured"]) * conversion - count_uncounted(order_id), conversion
-
-
 # What a cancel gives back: the whole of the order's money, or nothing when nobody has paid it.
 def plan_the_money_back(order_id: str, gateway_requests) -> tuple | None:
 	with latest_committed_reads():
@@ -199,6 +183,11 @@ def plan_the_money_back(order_id: str, gateway_requests) -> tuple | None:
 	if not gone:
 		return plan
 	left = plan[1] - gone
+	if not refunds.get_invoices(order_id):
+		# Of a payment that paid several orders, the plan's limit may count it already.
+		shared = {part.receipt: part for part in shared_receipts.read_parts(order_id)}
+		if part := shared.get(plan[0].name):
+			left = flt(part.worth * part.left / part.held, 2)
 	return (plan[0], left) if left > refunds.CENT else None
 
 

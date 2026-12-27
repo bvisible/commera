@@ -8,7 +8,7 @@ from frappe.query_builder.functions import IfNull, Sum
 from frappe.utils.data import cint, flt
 
 from commera import refunds
-from commera.commera_b2b.customizations import SALES_ORDER_FIELD
+from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_FIELD
 from commera.order_notice import get_money_to_send
 from commera.orders import payments, till
 from commera.orders.queries import get_permitted_orders_query
@@ -99,7 +99,9 @@ def find_with_a_payment() -> list:
 	order, entry = frappe.qb.DocType("Sales Order"), frappe.qb.DocType("Payment Entry")
 	reconciled = build_reconciled_refunds(by_reference=False).as_("reconciled")
 	received = (entry.unallocated_amount + IfNull(reconciled.amount, 0)) * entry.source_exchange_rate
-	paid_out = entry.unallocated_amount * entry.target_exchange_rate
+	# A payout may give back a payment that is no more the order's: it is no refund of the others.
+	freed = IfNull(getattr(entry, FREED_AMOUNT_FIELD), 0)
+	paid_out = (entry.unallocated_amount - freed) * entry.target_exchange_rate
 	left = Sum(Case().when(entry.payment_type == "Receive", received).else_(-paid_out))
 	query = (
 		get_orders_query()

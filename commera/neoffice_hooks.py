@@ -270,6 +270,7 @@ doc_events = {
 			"commera.commera_loyalty.orders.prepare_order",  # the gift card (commera_loyalty)
 			"commera.commera_loyalty.points_orders.prepare_order",
 			"commera.orders.pickup.hold_goods_at_the_place",  # reserved where it is collected
+			"commera.orders.kept_number.leave_the_deleted_amendments_theirs",
 		],
 		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # points
 		"after_insert": "commera.discounts.neo_usage.record_uses_on_placement",

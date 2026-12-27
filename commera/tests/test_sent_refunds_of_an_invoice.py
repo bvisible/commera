@@ -650,22 +650,21 @@ class TestAPaymentMovedAfterwards(GivenBackCase):
 		self.cancel(self.first.name)
 
 		self.assertEqual(self.asked(), [])
+		# The rest came in online: the provider gives it back, once Refund asks.
+		self.assert_booked_so_far(half + PART)
+		self.press_refund(self.first.name, self.assert_offers(self.first.name, half - PART, sent_by=None))
+		self.assertEqual(self.asked(), [half - PART])
 		self.assert_booked_so_far(TOTAL)
 
 	def test_a_cancel_loses_nothing_of_a_shared_transfer(self):
-		"""The payment online came first and is all gone: the cancel would detach the transfer's half, and nobody would know."""
+		"""The payment online came first and is all gone: the cancel writes it, and the transfer's half that it detaches."""
 		with acting_as("head_accountant"):
 			self.invoice.cancel()
 		half = TOTAL / 2
 		self.pay_and_lose_the_invoice(half)
 		self.pay_both_by_transfer(half)
 		self.give_back_at_the_provider(half)
-		with self.assertRaisesRegex(frappe.ValidationError, "settle that one first"):
-			self.cancel(self.first.name)
-		frappe.set_user("Administrator")
-		self.assertEqual(frappe.db.get_value("Sales Order", self.first.name, "docstatus"), 1)
 
-		self.press_refund(self.first.name, self.assert_offers(self.first.name, half))
 		self.cancel(self.first.name)
 
 		self.assertEqual(self.asked(), [])

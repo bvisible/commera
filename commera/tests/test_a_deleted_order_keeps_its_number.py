@@ -11,7 +11,7 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from frappe.core.doctype.deleted_document.deleted_document import restore
 from frappe.model.naming import revert_series_if_last
 from frappe.tests import IntegrationTestCase
-from frappe.utils import nowdate
+from frappe.utils import flt, nowdate
 
 from commera import plugin_events
 from commera.api.orders import create_refund_payment_entry
@@ -56,6 +56,15 @@ class NumberCase:
 			for paper in papers:
 				frappe.delete_doc(paper.doctype, paper.name)
 
+	def amend(self, order):
+		"""The desk's Amend: a copy that names the cancelled one, saved then submitted."""
+		with acting_as("client_admin"):
+			again = frappe.copy_doc(frappe.get_doc("Sales Order", order.name))
+			again.update({"amended_from": order.name, "docstatus": 0})
+			again.insert()
+			again.submit()
+		return again
+
 	def cancel_and_delete(self, *papers):
 		"""The order comes last: the ERP keeps it while another paper names it."""
 		self.cancel(*papers)
@@ -93,6 +102,27 @@ class TestTheNumberOfADeletedOrder(NumberCase, IntegrationTestCase):
 		self.delete(parcel, order)
 
 		self.assertNotEqual(self.make_order().name, order.name)
+
+	def test_nor_is_the_number_of_an_amended_one(self):
+		"""Cancelled, amended, that one deleted, and the first amended again: Frappe wrote the same « -1 » twice."""
+		first = self.make_order()
+		self.cancel(first)
+		names = []
+		for _time in range(3):
+			again = self.amend(first)
+			names.append(again.name)
+			self.cancel_and_delete(again)
+
+		self.assertEqual(names, [f"{first.name}-{n}" for n in (1, 2, 3)])
+
+	def test_an_order_amended_already_is_not_amended_twice(self):
+		first = self.make_order()
+		self.cancel(first)
+		self.cancel_and_delete(self.amend(first))
+		self.amend(first)
+
+		with self.assertRaises(frappe.DuplicateEntryError):
+			self.amend(first)
 
 	def test_the_bin_keeps_the_whole_order(self):
 		# Restoring checks each link of the order: a mode of payment that every site has.
@@ -143,6 +173,23 @@ class TestItsGiftCard(NumberCase, GiftCardCartCase):
 
 		self.cancel(again)
 
+		self.assertEqual(balance_of(card), 30)
+
+	def test_the_card_of_an_order_amended_again_is_debited(self):
+		"""The amended one was cancelled then deleted, and the first is amended a second time."""
+		card = make_card(30)
+		first = self.place(card)
+		self.cancel(first)
+		amended = self.amend(first)
+		self.assertEqual((amended.name, balance_of(card)), (f"{first.name}-1", 0))
+		self.cancel_and_delete(amended)
+		self.assertEqual(balance_of(card), 30)
+
+		again = self.amend(first)
+
+		self.assertEqual((again.custom_gift_card, flt(again.custom_gift_card_amount)), (card.name, 30))
+		self.assertEqual(balance_of(card), 0)
+		self.cancel(again)
 		self.assertEqual(balance_of(card), 30)
 
 
