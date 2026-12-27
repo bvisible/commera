@@ -146,7 +146,8 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 		real_get_value = frappe.db.get_value
 
 		def get_value(*args, **kwargs):
-			if "default_share_image" in args or kwargs.get("fieldname") == "default_share_image":
+			# //// Neoffice — the page asks for the og_image of its Shop Web Page (pages/shop_web_page.py).
+			if "og_image" in args or kwargs.get("fieldname") == "og_image":
 				return "/files/about-og.jpg"
 			return real_get_value(*args, **kwargs)
 
