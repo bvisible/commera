@@ -46,6 +46,14 @@
 <button type="button" @click="toggle_wishlist()" :disabled="wishlist_busy" :aria-pressed="saved" :aria-busy="wishlist_busy" :class="saved && '[&_svg]:fill-current'" class="{{ class }} relative grid size-12 shrink-0 place-items-center rounded-lg border border-outline-gray-3 bg-surface-base text-ink-gray-8 hover:border-outline-gray-3 aria-busy:text-transparent" aria-label="{{ _('Add to wishlist') }}">{{ icon("heart") }}{{ spinner("wishlist_busy", "size-5 text-ink-gray-8 *:fill-none", overlay=true) }}</button>
 {% endmacro %}
 
+{# In place of the cart button of what is booked for a day (booked_items.py): the page that asks for the day, of the size shown. #}
+{% macro book_button(booking, variant) %}
+{% set address = booking.sizes[variant.id] if variant and variant.id in booking.sizes else booking.sizes.values() | first %}
+{% if address %}
+<a href="{{ address | e }}"{% if booking.sizes | length > 1 %} :href='{{ booking.sizes | tojson }}[variant?.id] || $el.getAttribute("href")'{% endif %} class="button-primary min-w-0 flex-1 tracking-normal text-center">{{ _("Book", context="A class, a room, a tent") }}</a>
+{% endif %}
+{% endmacro %}
+
 {# In place of the cart button of a sold-out size: one e-mail when it is back. #}
 {% macro notify_button(page, variant) %}
 {% if page.sizes.values() | selectattr("notify") | list %}
@@ -86,6 +94,8 @@
 {% set gone = page.sizes and page.sizes.values() | selectattr("sold") | list | length == page.sizes | length %}
 {% set all_used = page.used and page.used | length == page.sizes | length %}
 {% set trust = product.trust or {} %}
+{# What is booked for a day is neither delivered nor sent back. #}
+{% if page.booking %}{% set trust = {"items": trust.get("items"), "note": trust.note} if trust.get("items") or trust.note else {} %}{% endif %}
 {% set own = blocks | selectattr("type", "equalto", "promise") | list %}
 {# The shop's delay is that of what it holds: a supplier's stock says its own above, and a sold-out size leaves nowhere. #}
 {% set held = not variant or variant.price_on_request or (variant.available and not page.sizes[variant.id].to_order) %}

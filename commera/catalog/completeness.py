@@ -6,6 +6,7 @@ import frappe
 from frappe.utils import create_batch, cstr, nowdate, strip_html
 
 from commera import merchant_feed_rules as feed
+from commera.booked_items import get_booked_items
 from commera.commera_loyalty.sales import get_card_items
 from commera.merchant_feed import get_images
 from commera.seo import get_gtins
@@ -81,13 +82,14 @@ def add_advice(missing: dict, items: dict, pages: dict, sizes: dict, codes: list
 	manufacturer's number; and a category of its list."""
 	excluded_items, excluded_groups = feed.get_excluded_items({*items, *codes}), feed.get_excluded_groups()
 	second_hand, conditions = feed.sends_second_hand(), get_conditions(codes)
-	gift_cards = get_card_items()  # Google takes none
+	# Google takes no gift card, nor what is booked for a day.
+	kept_out = get_card_items() | {*get_booked_items(codes)}
 	sent = [
 		(code, product, page.item_group)
 		for product, own in pages.items()
 		for page in own
 		for code in sizes.get(page.name, [])
-		if not {code, product} & gift_cards
+		if not {code, product} & kept_out
 		and not feed.why_left_out(
 			code,
 			product,

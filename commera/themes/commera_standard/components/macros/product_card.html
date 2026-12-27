@@ -7,6 +7,7 @@
 {% set card_fit = "object-contain p-[8%]" if theme.card_image_fit == "Fit" else "object-cover object-top" %}
 {# //// Neoffice — what one click on the card does, by the `action` the catalogue gave it (webshop_catalog/card_marks.py). #}
 {% set card_actions = {
+	"book": {"icon": "calendar", "label": _("Book", context="A class, a room, a tent"), "name": _("Book {0}", context="A class, a room, a tent")},
 	"add": {"icon": "cart", "label": _("Add to cart"), "name": _("Add {0} to cart")},
 	"choose": {"icon": "cart", "label": _("Choose a size"), "name": _("{0}: choose a size")},
 	"option": {"icon": "cart", "label": _("Choose an option"), "name": _("{0}: choose an option")},
@@ -87,8 +88,8 @@
 			<button type="button" @click="add_one()" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
 		</div>
 		{% endif %}
-		{% if action == "ask" %}
-		<a href="{{ product_link }}" data-action="ask" class="card-button" aria-label="{{ shown.name.format(title) | e }}">{{ icon(shown.icon, "size-[18px]") }}<span>{{ shown.label }}</span></a>
+		{% if action in ("ask", "book") %}{# //// Neoffice — what is booked for a day has a page of its own. #}
+		<a href="{{ product.booking | e if action == "book" else product_link }}" data-action="{{ action }}" class="card-button" aria-label="{{ shown.name.format(title) | e }}">{{ icon(shown.icon, "size-[18px]") }}<span>{{ shown.label }}</span></a>
 		{% else %}
 		<button type="button" @click="{{ 'choose()' if several else 'add()' if action == 'add' else 'notify()' }}" data-action="{{ action }}" :aria-busy="['add', 'choose', 'notify'].includes(busy)"{% if action == "notify" %} :data-done="awaited" :aria-disabled="awaited"{% else %} :data-done="added"{% endif %} class="card-button" aria-label="{{ shown.name.format(title) | e }}">
 			{{ icon(shown.icon, "size-[18px]") }}

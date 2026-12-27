@@ -11,6 +11,7 @@ from babel.numbers import format_decimal
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from commera.booked_items import describe_booking
 from commera.sdk import format as formats
 from commera.seo import get_gtins
 from commera.shipping.free_delivery import get_product_threshold
@@ -61,17 +62,21 @@ def describe_product_page(product, settings=None) -> dict:
 	variants = product.get("variants") or []
 	item_codes = [variant["id"] for variant in variants]
 	references = get_references(item_codes, settings)
+	booking = describe_booking(product)
+	booked = booking["sizes"] if booking else {}
 	units = get_measured_units(item_codes)
 	prices_hidden = bool(product.get("prices_hidden"))
 	supply = restock.describe_supply(variants)
-	asked = get_asked_sizes(product, settings, used)
+	asked = [code for code in get_asked_sizes(product, settings, used) if code not in booked]
 	awaited = restock.get_awaited(asked)
 	sizes, by_source = {}, {}
 	for variant in variants:
 		code = variant["id"]
 		sizes[code] = {
 			"references": references.get(code, {}),
-			"stock": get_stock_line(variant, settings, units.get(code), prices_hidden, supply.get(code)),
+			"stock": get_stock_line(variant, settings, units.get(code), prices_hidden, supply.get(code))
+			if code not in booked
+			else None,
 			"to_order": bool(variant.get("backorder")),
 			"notify": code in asked,
 			"awaited": code in awaited,
@@ -96,7 +101,8 @@ def describe_product_page(product, settings=None) -> dict:
 		"sources": by_source,
 		"photos": photos,
 		"videos": [describe_video(video, photos) for video in videos],
-		"free_delivery_from": get_free_delivery(product, settings),
+		"free_delivery_from": None if booked else get_free_delivery(product, settings),
+		"booking": booking,
 		"rating": get_rating_text(product.get("rating")),
 		"bundles": bundles,
 		"used": used,

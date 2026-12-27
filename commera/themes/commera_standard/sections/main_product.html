@@ -7,7 +7,7 @@
 {# //// Neoffice — the page validated on 2026-12-22: films and full screen in the gallery, references, stock, promises, open panels, and the bar of a phone. #}
 {% from "components/macros/product_gallery.html" import gallery with context %}
 {% from "components/macros/product_lightbox.html" import lightbox with context %}
-{% from "components/macros/product_buy.html" import reference_line, rating_line, stock_line, notify_button, answer_time, panel, specifications, offers, buy_bar, quantity_stepper, save_button with context %}
+{% from "components/macros/product_buy.html" import reference_line, rating_line, stock_line, notify_button, answer_time, panel, specifications, offers, buy_bar, quantity_stepper, save_button, book_button with context %}
 {% from "components/macros/product_parts.html" import for_size, saving_badge, bundle_parts, unit_condition, sold_action, used_offer with context %}
 {% from "components/macros/wholesale.html" import retail_prices_notice, wholesale_pill %}
 {# //// Neoffice — a quote for a price on request, for a size sold out, and in a shop that sells on quotes. #}
@@ -54,8 +54,8 @@
 {% set not_asked = (' x-show="!asks_price"' ~ (' style="display: none"' if asks_first else "")) if page.asks_some else "" %}
 {% set cart_shown = (["!closed"] if closes else []) + (["!asks_price"] if page.asks_some else []) %}
 {% set cart_button = (' x-show="' ~ cart_shown | join(" && ") ~ '"' ~ (' style="display: none"' if is_closed or asks_first else "")) if cart_shown else "" %}
-{# //// Neoffice — nothing to buy on a product on request, without its price, on quotes or in a catalogue. #}
-{% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.catalogue_only or product.sign_in_to_order) %}
+{# //// Neoffice — nothing to buy on a product on request, without its price, on quotes or in a catalogue, nor what is booked for a day. #}
+{% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.catalogue_only or product.sign_in_to_order or page.booking) %}
 {# //// Neoffice — a gift card has a page of its own, the drawing and the amount. #}
 {% if gift and for_sale %}{% include "components/gift_card_product.html" %}{% else %}
 {# //// Neoffice — `product_page` (scripts/product_page.js) adds the gallery's films, the full screen view and the stock line to upstream's form. #}
@@ -101,7 +101,7 @@
 			{# //// Neoffice — what one unit earns in loyalty points, size by size, where the shop offers them (commera_loyalty). #}
 			{% for code, line in (get_points_lines(product, theme) if not (product.price_on_request or product.prices_hidden) else []) %}<p{{ for_size(page, variant, code) if code }} class="mt-1.5 text-base text-ink-gray-6">{{ line | e }}</p>{% endfor %}
 			{# //// Neoffice — nothing to check out on a product on request, nor where nobody buys online. #}
-			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode or product.catalogue_only) %}
+			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode or product.catalogue_only or page.booking) %}
 			{% set store_tax = get_store_tax_context() %}
 			{# //// Neoffice — a used unit gives the price of the new one first; there and on a bundle, a phone has room for no more. #}
 			{% set new_prices = page.used.items() | selectattr("1.new.price") | list %}
@@ -165,8 +165,8 @@
 				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 tracking-normal text-center">{{ _("Sign in to see the price") }}</button>
 			</div>
 			{# //// Neoffice — a shop that only shows its products leaves the heart alone. #}
-			{# //// Neoffice — a quote is asked for on its own page, or with the cart where the cart is the request. #}
-			{% elif quoted %}
+			{# //// Neoffice — what is booked for a day leads to the page that asks for it; a quote is asked for on its own page, or with the cart where the cart is the request. #}
+			{% elif page.booking %}{% include "components/neo/product_booked.html" %}{% elif quoted %}
 			<div class="mt-4 flex flex-wrap gap-2 max-md:hidden">
 				{% if section.settings.show_quantity %}{{ quantity_stepper() }}{% endif %}
 				{{ ask_button(product, quote, variant) }}
@@ -261,7 +261,7 @@
 				{% call panel("offers", _("Offers")) %}{{ offers(content.offers) }}{% endcall %}
 				{% endif %}
 				{# //// Neoffice — the theme's own sentence speaks of a checkout: a shop that sells nothing online has none. #}
-				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not (product.catalogue_only and block.settings.text == "Delivery and return options are shown at checkout.") %}
+				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not ((product.catalogue_only or page.booking) and block.settings.text == "Delivery and return options are shown at checkout.") %}
 				{% call panel("block-" ~ loop.index, _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title, block.editor_attributes) %}<p dir="auto" class="max-w-[62ch]">{{ _("Delivery and return options are shown at checkout.") if block.settings.text == "Delivery and return options are shown at checkout." else block.settings.text | e }}</p>{% endcall %}
 				{% endfor %}
 			</div>
@@ -289,9 +289,9 @@
 			{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
 		</button>
 	{# //// Neoffice — the cases without a price: sign in, then ask. #}
-	{% elif not product.price_on_request and (product.prices_hidden or (product.sign_in_to_order and not product.quote_mode)) %}
+	{% elif not product.price_on_request and (product.prices_hidden or (product.sign_in_to_order and not product.quote_mode and not page.booking)) %}
 		<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Sign in to see the price") if product.prices_hidden else _("Sign in to order") }}</button>
-	{% elif quoted %}{# //// Neoffice — the way to a quote. #}
+	{% elif page.booking %}{{ book_button(page.booking, variant) }}{% elif quoted %}{# //// Neoffice — the way to a day, or to a quote. #}
 		{{ ask_button(product, quote, variant) }}
 	{% elif product.contact and product.contact.email %}
 		<a href="mailto:{{ product.contact.email | e }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>

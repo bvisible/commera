@@ -32,6 +32,7 @@ const REASONS = {
   excluded: () => __('Left out by you'),
   second_hand: () => __('Second-hand, which you do not send'),
   gift_card: () => __('Gift cards, which Google does not take'),
+  booked: () => __('Bookings, which Google does not take'),
   not_translated: () => __('Not translated yet'),
   error: () => __('Could not be read'),
 }

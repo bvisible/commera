@@ -45576,3 +45576,19 @@ msgstr "Giornale della ripresa Commera"
 #: commera/commera_ecommerce/doctype/commera_takeover_journal/commera_takeover_journal.json
 msgid "What the takeover of the former shop made and changed here, read to undo it and to take a product off sale."
 msgstr "Ciò che la ripresa del negozio precedente ha creato e modificato qui, da leggere per annullarla e per ritirare un prodotto dalla vendita."
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:53
+#: commera/themes/commera_standard/components/macros/product_card.html:15
+msgctxt "A class, a room, a tent"
+msgid "Book"
+msgstr "Prenota"
+
+#: commera/themes/commera_standard/components/macros/product_card.html:15
+#, python-brace-format
+msgctxt "A class, a room, a tent"
+msgid "Book {0}"
+msgstr "Prenota {0}"
+
+#: dashboard/src/data/googleMerchant.js:35
+msgid "Bookings, which Google does not take"
+msgstr "Prenotazioni, che Google non accetta"
