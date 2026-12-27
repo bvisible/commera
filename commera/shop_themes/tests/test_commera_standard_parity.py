@@ -141,9 +141,18 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 			"seo": {"title": "About Us", "custom_title": False, "description": "About page", "noindex": 0},
 			"updated_at": "2026-01-01",
 		}
+		# //// Neoffice — only the share image is answered; every other read reaches the database, because a
+		# //// patch answering them all gave the header's Error Log lookup a string for a document.
+		real_get_value = frappe.db.get_value
+
+		def get_value(*args, **kwargs):
+			if "default_share_image" in args or kwargs.get("fieldname") == "default_share_image":
+				return "/files/about-og.jpg"
+			return real_get_value(*args, **kwargs)
+
 		with (
 			patch("commera.sdk.shop.get_page", return_value=page),
-			patch("frappe.db.get_value", return_value="/files/about-og.jpg"),
+			patch("frappe.db.get_value", side_effect=get_value),
 		):
 			status, html = self.render("pages/shop_web_page.html", "/en/about-us", route="about-us")
 
