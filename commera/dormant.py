@@ -111,14 +111,15 @@ def belongs_to_app(method) -> bool:
 
 
 def hide_web_pages(package: str):
-	"""Frappe looks for a web page in the last installed app first: a sleeping Commera would answer `/`, `/404` and `/sitemap.xml`."""
+	"""Frappe looks for a web page in the last installed app first: a sleeping Commera would answer `/`, `/404` and `/sitemap.xml`.
+	Awake, it leaves the site its own not-found page until the webshop's shop is taken over."""
 	from frappe.website import router
 	from frappe.website.page_renderers.template_page import TemplatePage
 
 	original_options = TemplatePage.get_index_path_options
 
 	def get_index_path_options(search_path):
-		if not is_active() and (os.path.abspath(search_path) + os.sep).startswith(package):
+		if (os.path.abspath(search_path) + os.sep).startswith(package) and not serves_page(search_path):
 			return iter(())
 		return original_options(search_path)
 
@@ -131,10 +132,21 @@ def hide_web_pages(package: str):
 	router.get_pages_from_path = get_pages_from_path
 
 
+def serves_page(path: str) -> bool:
+	"""Whether Commera answers with this page of its own, asked by its address or by the name of its template."""
+	if not is_active():
+		return False
+	if os.path.splitext(os.path.basename(path))[0] != "404":
+		return True
+	from commera.webshop_catalog import takeover  # this file is loaded before any site is
+
+	return not takeover.is_awaited()
+
+
 def hide_templates():
 	"""Frappe also finds a template by its bare name in the last installed app first: `www/404.html` would be Commera's."""
 	import frappe.utils.jinja as jinja
-	from jinja2 import BaseLoader, TemplateNotFound
+	from jinja2 import BaseLoader, ChoiceLoader, TemplateNotFound
 
 	from commera.neoffice_templates import NAMES_OF_OTHER_APPS, OwnTemplates
 
@@ -143,12 +155,28 @@ def hide_templates():
 			self.loader = loader
 
 		def get_source(self, environment, template):
-			if is_active() and template not in NAMES_OF_OTHER_APPS:
+			if serves_page(template) and template not in NAMES_OF_OTHER_APPS:
 				return self.loader.get_source(environment, template)
 			raise TemplateNotFound(template)
 
 		def list_templates(self):
 			return self.loader.list_templates() if is_active() else []
+
+	class NotFoundPage(BaseLoader):
+		"""Frappe 16 keeps a compiled template until its file changes: this one changes when the shop is taken over too."""
+
+		def __init__(self, loaders):
+			self.loader = ChoiceLoader(loaders)
+
+		def get_source(self, environment, template):
+			if template != "www/404.html":
+				raise TemplateNotFound(template)
+			ours = serves_page(template)
+			source, path, is_current = self.loader.get_source(environment, template)
+			return source, path, lambda: is_current() and serves_page(template) == ours
+
+		def list_templates(self):
+			return []  # the loaders after it name them all
 
 	original = jinja.get_jloader
 
@@ -162,6 +190,7 @@ def hide_templates():
 			for each in loader.loaders:
 				if APP in getattr(each, "mapping", {}):
 					each.mapping[APP] = OwnTemplates(each.mapping[APP])
+			loader.loaders.insert(0, NotFoundPage(loader.loaders[:]))
 			loader.commera_dormant = True
 		return loader
 

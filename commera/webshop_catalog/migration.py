@@ -242,8 +242,8 @@ def run_steps(steps=None, codes=None) -> dict:
 				save_journal(journal)
 				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
 		if opens and takeover.mark_end():  # //// Neoffice
-			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the shop opens on what the steps saved
 			takeover.change_shop()
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the shop opens on what the steps saved
 	finally:
 		frappe.local.webshop_migration_journal = None
 	# //// Neoffice — several shops: the pages take the shops of their Website Items.
