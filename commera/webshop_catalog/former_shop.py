@@ -81,7 +81,7 @@ def give_back_card_prices(journal: dict) -> tuple[int, set[str]]:
 		if noted["old"] is None:
 			removed.append(name)
 		else:
-			frappe.db.set_value("Item Price", name, "price_list_rate", noted["old"])
+			put_price_back(name, noted["old"])
 	# The first takeovers noted the row they made, not its rate: saved again since, it is the merchant's.
 	made = journal.get("settings_rows", {}).pop("gift_card_price", [])
 	fields = ["name", "item_code", "creation", "modified"]
@@ -94,6 +94,15 @@ def give_back_card_prices(journal: dict) -> tuple[int, set[str]]:
 	if items:
 		show_new_amounts(items)
 	return len(removed), items
+
+
+def put_price_back(name: str, rate: float):
+	"""Saved as a document, for the ERP keeps the price of the article elsewhere too (its base price). The rest of the row stays
+	as it is: a list switched off since, which ERPNext refuses on a price, stops neither an update nor a way back."""
+	price = frappe.get_doc("Item Price", name)
+	price.price_list_rate = rate
+	price.flags.ignore_validate = price.flags.ignore_links = price.flags.ignore_mandatory = True
+	price.save(ignore_permissions=True)
 
 
 def take_lists(saved: dict, currency: str, picked: str | None) -> str | None:

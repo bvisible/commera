@@ -36,6 +36,10 @@ from commera.webshop_catalog.storefront import find_unpriced_sizes
 
 SETTINGS = "Commera Gift Card Settings"
 HAS_THE_TILL = "pos_next" in frappe.get_installed_apps()
+# The base price of an article, which our theme keeps beside the lists of the ERP.
+HAS_A_BASE_PRICE = "neoffice_theme" in frappe.get_installed_apps() and frappe.get_meta("Item").has_field(
+	"view_item_price"
+)
 IN_THE_LIST = {"at zero": 0, "without a price": None, "at a price of the till": 30}
 
 
@@ -542,6 +546,50 @@ class TestAPriceTheShopWrote(IntegrationTestCase):
 		give_the_gift_card_its_price_back.execute()
 		self.assertEqual((self.get_rate(made), self.get_rate(his)), (None, 25))
 		self.assertEqual(migration.get_journal()["settings_rows"], {"trust": []})
+
+	def take_back(self, back, *raised):
+		noted = {name: {"old": 0.0, "written": 10.0} for name in raised}
+		migration.save_journal({"settings": {}, "gift_card_prices": noted})
+		back()
+
+	BACK = (give_the_gift_card_its_price_back.execute, lambda: migration.rollback(["settings"]))
+
+	def test_the_erp_hears_of_the_price_put_back(self):
+		"""What it keeps of a price elsewhere follows the document, not the row."""
+		for back in self.BACK:
+			raised, heard = self.make_price(10), {}
+			with (
+				self.subTest(back=back),
+				patch(
+					"commera.storefront_cache.bump_prices",
+					lambda doc, *_: heard.update({doc.name: doc.price_list_rate}),
+				),
+			):
+				self.take_back(back, raised)
+				self.assertEqual(heard, {raised: 0})
+
+	@skipUnless(HAS_A_BASE_PRICE, "the theme keeps the base price of an article")
+	def test_the_base_price_of_the_card_follows(self):
+		frappe.db.set_single_value("Selling Settings", "selling_price_list", self.LIST)
+		for back in self.BACK:
+			with self.subTest(back=back):
+				raised = self.make_price(10)
+				card = frappe.db.get_value("Item Price", raised, "item_code")
+				self.assertEqual(frappe.db.get_value("Item", card, "view_item_price"), 10)
+				self.take_back(back, raised)
+				self.assertEqual(frappe.db.get_value("Item", card, "view_item_price"), 0)
+
+	def test_a_price_the_erp_would_refuse_today_is_put_back_all_the_same(self):
+		"""Its list is off since: neither an update nor a way back stops there, and the row keeps the rest."""
+		for back in self.BACK:
+			with self.subTest(back=back):
+				raised = self.make_price(10)
+				frappe.db.set_value("Item Price", raised, "item_name", "As it was")
+				frappe.db.set_value("Price List", self.LIST, "enabled", 0)
+				self.take_back(back, raised)
+				frappe.db.set_value("Price List", self.LIST, "enabled", 1)
+				kept = frappe.db.get_value("Item Price", raised, ["price_list_rate", "item_name"])
+				self.assertEqual(kept, (0, "As it was"))
 
 	def test_a_shop_updated_in_its_sleep_has_it_back_when_it_wakes_up(self):
 		"""Its patches are marked as done there, and none is run."""
