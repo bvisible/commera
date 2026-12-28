@@ -4,7 +4,7 @@
 import frappe
 from frappe.utils.data import cint
 
-from commera import shop, telemetry  # //// Neoffice — shop
+from commera import site_home, telemetry  # //// Neoffice — site_home
 from commera.api.admin.closure import get_closure  # //// Neoffice — see get_home
 from commera.api.admin.integrations import is_profile_enabled
 from commera.api.admin.neo_theme_pictures import forget_lost_pictures  # //// Neoffice
@@ -88,9 +88,9 @@ def has_stock(warehouse):
 
 
 def get_store_preview(theme: str | None) -> dict:
-	# //// Neoffice — the shop's own home page, made in Builder and set on its Website Profile, is what "/" answers.
-	if shop.has_own_home():
-		image = shop.get_home_preview()
+	# //// Neoffice — the website's own home page is what "/" answers.
+	if site_home.get_route():
+		image = site_home.get_preview()
 		return {"image": image, "image_dark": image}
 	if not theme:
 		return {"image": None, "image_dark": None}

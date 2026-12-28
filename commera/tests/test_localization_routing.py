@@ -38,6 +38,9 @@ STOREFRONT_API_PATHS = (
 
 class RoutingTestCase(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — whatever home of its own the site the tests run on has (site_home.py)
+		self.enterContext(patch("commera.site_home.find", return_value=None))
+		self.enterContext(patch("commera.site_home.has_page_at_root", return_value=False))
 		use_storefront_languages(self, "en", published=("en", "ar"))
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
 		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))

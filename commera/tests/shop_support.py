@@ -40,6 +40,11 @@ def leave_shop(test) -> None:
 		setattr(frappe.local, attribute, None)
 
 
+def open_on_the_shop(test) -> None:
+	"""A website that named no home of its own, whatever the site the tests run on named: "/" is the shop's."""
+	test.enterContext(patch("commera.site_home.find", return_value=None))
+
+
 def put_public_files(test, *addresses: str | None) -> None:
 	"""A file behind each `/files/…` address until the test ends; one the site has already is left as it is."""
 	for address in filter(None, addresses):

@@ -54,6 +54,7 @@ after_request = [
 	# The old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
 	# follows them to where they lead (listed_addresses.py). Delete with the old shop.
 	"commera.listed_addresses.follow_the_card",
+	"commera.site_home.leave_out_the_shops_text",
 ]
 website_route_rules = [
 	{"from_route": "/cart/quote", "to_route": "/cart/quote"},  # asks for a quote, no cart link

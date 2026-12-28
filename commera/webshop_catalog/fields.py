@@ -9,7 +9,8 @@ from commera import (
 	guest_gates,
 	merchant_feed_rules,
 	shop,
-)  # //// Neoffice — a closed shop, the words of « Who Sees The Prices », the feed, how one buys
+	site_home,
+)  # //// Neoffice — a closed shop, the words of « Who Sees The Prices », the feed, how one buys, its home
 from commera.webshop_catalog import carriers, filter_layout  # //// Neoffice — see their fields below
 from commera.webshop_catalog.item_fields import create_custom_fields
 
@@ -73,6 +74,14 @@ FIELDS = {
 				"insert_after": "custom_only_listed_products",
 				"description": "Quote requests: the cart becomes a request, nobody pays online. "
 				"Catalogue only: the products are shown, without a cart.",
+			},
+			{
+				"fieldname": site_home.FIELD,
+				"fieldtype": "Check",
+				"label": "Opens on the Home Page of the Shop",
+				"insert_after": "home_page",
+				"depends_on": "eval:!doc.home_page",
+				"description": "Off: the website's own home page opens first, when it has one.",
 			},
 			{
 				"fieldname": closure.OF_ONE[0],

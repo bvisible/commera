@@ -17,7 +17,7 @@ from commera.shopper_auth import create_shopper_user, enqueue_shopper_otp
 from commera.tests import test_offline_payments as offline_tests
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.guest_gate_support import CUSTOMER, STAFF, VISITOR, set_gate
-from commera.tests.shop_support import TRADE_SHOP, leave_shop, use_shop
+from commera.tests.shop_support import TRADE_SHOP, leave_shop, open_on_the_shop, use_shop
 from commera.tests.test_guest_gates import PageCase, call_api
 from commera.tests.test_localization import use_storefront_languages
 
@@ -190,6 +190,7 @@ class TestEachShopItsOwnPages(PageCase):
 
 	def test_a_shop_with_a_home_page_of_its_own_keeps_it(self):
 		self.addCleanup(setattr, frappe.local.flags, "home_page", frappe.local.flags.home_page)
+		open_on_the_shop(self)
 		for home, expected in (("zz-trade-home", "zz-trade-home"), (None, "index")):
 			with self.subTest(home=home):
 				use_shop(self, home_route=home)

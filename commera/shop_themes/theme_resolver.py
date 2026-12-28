@@ -10,6 +10,7 @@ from jinja2 import BaseLoader, BytecodeCache, TemplateNotFound
 from jinja2.utils import LRUCache
 
 import commera.sdk
+from commera import site_home  # //// Neoffice — see find_theme_page
 from commera.localization import get_localization, get_request_path, get_route_path, url
 from commera.localization.routing import localize_path
 from commera.neoffice_templates import ask_for_lib  # //// Neoffice — see read_template_source
@@ -284,6 +285,8 @@ class ThemePageRenderer:
 
 def find_theme_page(request_path, language_code=None):
 	"""(theme dirs, template path, requires_auth, match) of the active theme's page, or None."""
+	if not request_path and site_home.is_kept():  # //// Neoffice — "/" is a page of the website
+		return None
 	theme_context = get_render_theme_context()
 	if not theme_context["theme_name"] or not theme_context["dirs"]:
 		return None

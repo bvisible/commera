@@ -13,7 +13,7 @@ from frappe.website.page_renderers.not_found_page import NotFoundPage
 from frappe.website.utils import build_response
 from werkzeug.wrappers import Response
 
-from commera import closure, dormant, guest_gates, shop
+from commera import closure, dormant, guest_gates, shop, site_home
 from commera import storefront_access as upstream
 from commera.b2b import visitor_request
 from commera.builder_themes.pages import is_builder_theme_path
@@ -65,7 +65,7 @@ def get_standing_closure() -> str | None:
 
 def get_page_closure(path: str) -> str | None:
 	"""Why this request meets a closed page at the address `path` (storefront_access.PrivateStorefrontPage), or None."""
-	if get_closure() is None:
+	if site_home.is_the_websites() or get_closure() is None:
 		return None
 	reason = get_closure_at(get_asked_pages(path))
 	# A shop not taken over yet leaves the website's home and the sitemaps as they were.

@@ -24,6 +24,12 @@ const choice = {
     return h('div', this.options.map(({ label, value }) => h('option', { onClick: () => this.$emit('update:modelValue', value) }, label)))
   },
 }
+// A list one picks in, told apart by its name: what it shows, and the choices it offers.
+const picker = {
+  props: ['options', 'modelValue'],
+  emits: ['update:modelValue'],
+  render() { return h('picker', { shown: this.modelValue, offers: this.options, pick: (value) => this.$emit('update:modelValue', value) }) },
+}
 const door = { props: ['open', 'closure'], render() { return h('div', this.open ? 'the window is open' : '') } }
 
 function openSheet(server) {
@@ -38,19 +44,20 @@ function openSheet(server) {
   }
   const nothing = () => {}
   const ShopSheet = loadComponent('components/neo/ShopSheet', {
-    Button: shell, CloseShopDialog: door, Combobox: shell, Select: shell, SettingsBody: shell, SettingsHeader: shell,
+    Button: shell, CloseShopDialog: door, Combobox: picker, Select: shell, SettingsBody: shell, SettingsHeader: shell,
     Skeleton: shell, Switch: shell, TabButtons: choice, TextInput: shell, NeoTagPicker: shell,
     toast: { error: nothing }, useAdminRead: () => (reload(), request),
     errorMessage: String, count: String, monthName: () => 'December', shopsPage: ref({ shops: [] }),
     callClosure: async (method, params) => (calls.push([method, params]), (server.closed = null), { data: {}, error: null }),
     describeClosing: () => 'closed until you open it', isClosedByItsSite: (closed) => closed?.by === 'site_offline',
-    callShops: async () => ({ data: null, error: null }), canVisitShop: () => false, shopState: () => ({ label: '', tone: '' }),
+    callShops: async (method, params) => (calls.push([method, params]), { data: null, error: null }), canVisitShop: () => false, shopState: () => ({ label: '', tone: '' }),
     domainStateOf: () => 'ok', servesThisPage: () => true, __: words, askConfirm: nothing, useEscapeBack: nothing,
   })
   const active = ref(true)
   const view = mount({ render: () => h(ShopSheet, { shop: SHOP.name, active: active.value, choices: null }) })
   const press = (label) => findNode(view.root, (node) => node.type === 'option' && node.text === label).props.onClick()
-  return { active, calls, press, reads, says: (text) => Boolean(findNode(view.root, (node) => node.text.includes(text))) }
+  const pickerOf = (name) => findNode(view.root, (node) => node.type === 'picker' && node.props['aria-label'] === name).props
+  return { active, calls, pickerOf, press, reads, says: (text) => Boolean(findNode(view.root, (node) => node.text.includes(text))) }
 }
 async function settle() {
   for (let turn = 0; turn < 5; turn++) await nextTick()
@@ -91,4 +98,32 @@ test('« Closed » asks what the visitors read before anything is written, « Op
   await settle()
   assert.deepEqual(closed.calls, [['open_shop', { shop: 'Boutique' }]])
   assert.ok(!closed.says('closed until you open it'))
+})
+
+test('the home page says which one the address opens, and the website\'s is offered where it has one', async () => {
+  const website = { title: 'Welcome', route: 'welcome' }
+  for (const [answer, shown, offered] of [
+    [{ home: 'shop', website_home: null }, "The shop's home page", ["The shop's home page"]],
+    [{ home: 'website', website_home: website }, "The website's home page", ["The website's home page", "The shop's home page"]],
+    [{ home: 'shop', website_home: website }, "The shop's home page", ["The website's home page", "The shop's home page"]],
+    [{ home: 'page', home_page: 'page-1', home_page_title: 'Winter', website_home: website }, 'Winter',
+      ["The website's home page", "The shop's home page", 'Winter']],
+  ]) {
+    const sheet = openSheet({ ...SHOP, ...answer })
+    await settle()
+    const { offers, shown: value } = sheet.pickerOf('Home page')
+    assert.deepEqual(offers.map(({ label }) => label), offered)
+    assert.equal(offers.find((offer) => offer.value === value)?.label, shown)
+  }
+})
+
+test('each home page is saved as what it is', async () => {
+  const sheet = openSheet({ ...SHOP, home: 'page', home_page: 'page-1', website_home: { title: 'Welcome', route: 'welcome' } })
+  await settle()
+  for (const [place, sent] of [[0, { home: 'website' }], [1, { home: 'shop' }], [2, { home_page: 'page-1' }]]) {
+    const { offers, pick } = sheet.pickerOf('Home page')
+    pick(offers[place].value)
+    await settle()
+    assert.deepEqual(sheet.calls.at(-1), ['save_shop', { shop: 'Boutique', values: JSON.stringify(sent) }])
+  }
 })

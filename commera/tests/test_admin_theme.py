@@ -50,6 +50,8 @@ def render_live_home_page(test_case):
 
 class TestAdminTheme(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — whatever home of its own the site the tests run on has (site_home.py)
+		self.enterContext(patch("commera.site_home.find", return_value=None))
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.clear_cache)

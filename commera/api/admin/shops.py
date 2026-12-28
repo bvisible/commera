@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.rename_doc import rename_doc
 from frappe.utils import cint, cstr, get_url, now_datetime, strip_html, today
 
-from commera import closure, guest_gates, shop_catalogue
+from commera import closure, guest_gates, shop_catalogue, site_home
 from commera import shop as shops
 from commera.api.admin.orders import WEB_ORDER_FILTERS
 from commera.b2b import quote_settings
@@ -26,12 +26,11 @@ from commera.roles import has_app_permission, is_commera_admin
 PROFILE = "Website Profile"
 PAGE = shops.PAGE
 LISTING = shops.LISTING
-# The theme's field that keeps a page of the site for one shop.
-PAGE_SHOP = "neo_website_profile"
+PAGE_SHOP = site_home.PAGE_SHOP
 # The width of the record's name.
 TITLE_MAX = 140
 FIELDS = ("title", "domain", "audience", "groups", "new_account_group", "price_list", "hide_prices")
-FIELDS += ("catalogue", "home_page", "languages", "login_required", "buying")
+FIELDS += ("catalogue", "home_page", "home", "languages", "login_required", "buying")
 # The name servers systemd-resolved asks: asked itself, it answers from the server's own hosts file.
 UPSTREAM_SERVERS = "/run/systemd/resolve/resolv.conf"
 DNS_SECONDS = 4
@@ -229,6 +228,7 @@ def detail(doc) -> dict:
 		"store_wide": get_store_wide(),
 		"home_page": home,
 		"home_page_title": title,
+		**site_home.describe(doc),
 		"languages": [get_name_in(code, frappe.local.lang) for code in languages],
 		"language_codes": languages,
 		"card": card_of(doc),
@@ -510,7 +510,12 @@ def apply(doc, values: dict) -> None:
 		home = cstr(values["home_page"]).strip() or None
 		if home and not frappe.db.exists("Builder Page", home):
 			frappe.throw(_("This page does not exist."))
+		site_home.choose(doc, site_home.SITE)
 		doc.home_page = home
+	if "home" in values:
+		if values["home"] not in (site_home.SITE, site_home.SHOP):
+			frappe.throw(_("What was sent cannot be read."))
+		site_home.choose(doc, values["home"])
 	if "languages" in values:
 		set_languages(doc, values["languages"])
 	if {"audience", "groups", "new_account_group"} & set(values):

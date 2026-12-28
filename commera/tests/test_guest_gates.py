@@ -152,7 +152,10 @@ class PageCase(GateCase):
 		frappe.set_user(user)
 		set_request(method="GET", path=address)
 		neo_storefront_access.install_site_search_guard()
-		with patch("frappe.website.path_resolver.get_home_page", return_value="index"):
+		with (
+			patch("frappe.website.path_resolver.get_home_page", return_value="index"),
+			patch("commera.site_home.find", return_value=None),
+		):
 			try:
 				localize_request()
 			except HTTPException as answer:

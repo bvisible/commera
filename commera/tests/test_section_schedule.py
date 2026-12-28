@@ -19,6 +19,7 @@ from commera.localization.routing import localize_request
 from commera.roles import COMMERA_ADMIN
 from commera.shop_themes import schedule
 from commera.tests.builder_header_support import without_builder_chrome
+from commera.tests.shop_support import open_on_the_shop
 from commera.www import theme_editor_preview
 
 THEME = "Commera Standard"
@@ -36,6 +37,7 @@ class TestSectionSchedule(IntegrationTestCase):
 		self.enterContext(without_builder_chrome())
 		self.enterContext(patch("commera.storefront_access.is_storefront_published", return_value=True))
 		# The home of the shop, whatever website of its own the site has.
+		open_on_the_shop(self)
 		self.enterContext(patch("frappe.website.path_resolver.get_home_page", return_value="index"))
 		self.addCleanup(frappe.clear_cache)
 		self.addCleanup(frappe.db.rollback)
