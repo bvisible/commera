@@ -432,7 +432,16 @@ def ends_a_payment(method: str) -> bool:
 	row = quotation and frappe.db.get_value(
 		"Quotation", quotation, ["docstatus", "commera_is_b2b_quote"], as_dict=True
 	)
-	return bool(row and (cint(row.docstatus) == 1 or cint(row.commera_is_b2b_quote)))
+	if not row:
+		return False
+	return cint(row.docstatus) == 1 or bool(cint(row.commera_is_b2b_quote)) or was_about_to_order(quotation)
+
+
+def was_about_to_order(quotation: str) -> bool:
+	"""The former shop took its site back (way_back.py) between the choice of a transfer or of cash and its confirmation."""
+	from commera.sdk.checkout import get_payment_mode
+
+	return takeover.is_returning() and bool(get_payment_mode(quotation))
 
 
 def ends_the_cart_of_a_closed_shop(method: str) -> bool:

@@ -272,6 +272,8 @@ doc_events = {
 	"Quotation": {
 		"on_discard": "commera.b2b.quote_access.keep_untold",  # Frappe 16 only
 		"before_submit": "commera.b2b.quote_destination.keep_priced_country",
+		"before_validate": "commera.webshop_catalog.way_back.free_the_cart",
+		"on_trash": "commera.webshop_catalog.way_back.free_the_cart",
 	},
 	"Sales Order": {
 		"before_insert": [
@@ -569,6 +571,7 @@ scheduler_events = {
 	"hourly_long": [
 		# A refund the provider never answered is looked up there (lost_refunds.py).
 		"commera.commera_payment_gateways.lost_refunds.look_up_all",
+		"commera.webshop_catalog.way_back.go_on",  # the end of a way back to the former shop, held by a payment or stopped
 	],
 	"daily_long": [
 		"commera.jobs.sync_late_gateway_payments",  # payments confirmed after the hourly run gave up

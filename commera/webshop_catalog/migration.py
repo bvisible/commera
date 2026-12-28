@@ -146,6 +146,10 @@ OLD_VALUES = {
 	"Site Menu": "menu_entries",  # //// Neoffice — a product entry of a menu changes its value, undone with the rest
 	"Website Menu Item": "menu_links",  # //// Neoffice — the shop entry of a header, see convert_listing_links
 }
+# //// Neoffice — of these, what the former shop reads too: the way back gives them back first (way_back.switch).
+SHARED_WITH_THE_FORMER_SHOP = ("Item", "Website Item", "Site Menu", "Website Menu Item")
+# Documents removed between two saves, when the way back cleans behind the former shop.
+BY_LOTS_FLAG, REMOVED_AT_ONCE = "commera_way_back", 100
 CHILD_TABLES = {
 	"videos": "Website Item Video",
 	"tabs": "Website Item Tabbed Section",
@@ -161,8 +165,8 @@ def get_active_journal() -> dict | None:
 	return getattr(frappe.local, "webshop_migration_journal", None)
 
 
-def get_journal() -> dict:
-	raw = frappe.db.get_value(JOURNAL, RECORD, "journal") if has_journal() else None
+def get_journal(for_update: bool = False) -> dict:
+	raw = frappe.db.get_value(JOURNAL, RECORD, "journal", for_update=for_update) if has_journal() else None
 	return frappe.parse_json(raw) if raw else {}
 
 
@@ -214,16 +218,20 @@ def check_ready():
 
 def run(steps=None) -> dict:
 	"""Run the steps (all, in order) and answer what each did; each step is saved before the next."""
+	from commera.webshop_catalog import way_back
+
 	check_ready()
-	report = run_steps(steps)
-	left_behind.keep(report)  # //// Neoffice — Home says it to the merchant until it is settled
+	with way_back.one_at_a_time(way_back.TAKEOVER_PATIENCE):
+		way_back.make_way_for_a_takeover()
+		report = run_steps(steps)
+		left_behind.keep(report)  # //// Neoffice — Home says it to the merchant until it is settled
 	return report
 
 
 def run_steps(steps=None, codes=None) -> dict:
 	"""The steps for every published product, or only the named ones: what a Website Item that changes runs."""
 	journal = frappe.local.webshop_migration_journal = get_journal()
-	report = {}
+	report, state = {}, takeover.get_progress()
 	opens = codes is None and (not steps or "publication" in steps)  # //// Neoffice
 	if opens:
 		takeover.mark_start(journal)  # //// Neoffice — the shop stays closed until its products are there
@@ -239,11 +247,18 @@ def run_steps(steps=None, codes=None) -> dict:
 				# the run before it saved.
 				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the step before is saved already
 				category_groups.make_one_at_a_time()
+			given_back = False
 			try:
 				report[step] = RUNNERS[step](journal, included, left_out)
 			finally:
-				save_journal(journal)
-				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+				# //// Neoffice — the former shop serves since this product was read: its way back has the journal.
+				if given_back := codes is not None and takeover.was_given_back_since(state):
+					frappe.db.rollback()
+				else:
+					save_journal(journal)
+					frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+			if given_back:
+				return report
 		if opens and takeover.mark_end():  # //// Neoffice
 			takeover.change_shop()
 			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the shop opens on what the steps saved
@@ -1292,6 +1307,8 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 	if journal is None:
 		journal = get_active_journal()
 	own_journal = journal is None
+	if own_journal and takeover.is_returning(for_update=True):
+		return {}  # //// Neoffice — the way back has the journal, and removes these pages
 	journal = get_journal() if own_journal else journal
 	rows = get_website_rows(product_codes)
 	counts = dict.fromkeys(
@@ -2090,9 +2107,15 @@ RUNNERS = {
 
 
 def rollback(steps=None) -> dict:
-	"""Undo the steps (all, last first); Items and stock were never touched, the one price a run gives goes too."""
+	"""Undo the takeover: the former shop serves at once, the cleaning follows (way_back.py). Named `steps` are undone in
+	one go and nothing else moves. Items and stock were never touched."""
+	# //// Neoffice — in one go, a whole catalogue held its visitors out for more than half an hour.
+	if not steps and get_journal():
+		from commera.webshop_catalog import way_back
+
+		return way_back.go_back()
 	journal = get_journal()
-	report = {}
+	report, was_taken_over = {}, takeover.FIRST_STEP in journal
 	for step in reversed(STEPS):
 		if steps and step not in steps:
 			continue
@@ -2100,7 +2123,7 @@ def rollback(steps=None) -> dict:
 		journal.pop(step, None)
 	save_journal(journal)
 	left_behind.forget(steps)  # //// Neoffice
-	takeover.mark_undone(journal)  # //// Neoffice
+	takeover.mark_undone(journal, was_taken_over)  # //// Neoffice
 	takeover.change_shop()  # //// Neoffice — the old shop serves its pages again
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the journal and the undo go together
 	return report
@@ -2157,7 +2180,8 @@ def undo_products(journal: dict) -> dict:
 	remove_documents(created, ("Collection Product", "Commera Collection"))
 	# Made again, a page takes the same name: it is no page the merchant took off.
 	removed = set(created.get(PAGE, []))
-	journal["publication"] = [page for page in journal.get("publication", []) if page not in removed]
+	if "publication" in journal:
+		journal["publication"] = [page for page in journal["publication"] if page not in removed]
 	pages = remove_documents(created, (PAGE,))
 	remove_documents(created, (CONFIGURATOR,))
 	return {"removed_pages": pages}
@@ -2165,7 +2189,7 @@ def undo_products(journal: dict) -> dict:
 
 def undo_categories(journal: dict) -> dict:
 	carriers.unmark()
-	created = journal.get("categories", {}).get("created", {})
+	created, kept = journal.get("categories", {}).get("created", {}), []
 	for collection, fieldname in journal.get("categories", {}).get("filled", []):
 		if frappe.db.exists(COLLECTION, collection):
 			frappe.db.set_value(COLLECTION, collection, fieldname, None, update_modified=False)
@@ -2174,13 +2198,19 @@ def undo_categories(journal: dict) -> dict:
 		filters={"name": ["in", created.get("Commera Menu", [])], "parent_commera_menu": ("is", "not set")},
 		pluck="name",
 	):
-		# //// Neoffice — the site's copy of the menu goes with it
-		from commera.commera_ecommerce.doctype.commera_menu.site_menus import forget_copies
+		# //// Neoffice — the site's copy of the menu goes with it, unless the merchant made it the menu of a header.
+		from commera.commera_ecommerce.doctype.commera_menu import site_menus
 
-		forget_copies((root,))
+		frappe.db.savepoint("copy_of_a_menu")
+		try:
+			site_menus.forget_copies((root,))
+		except frappe.LinkExistsError:
+			frappe.db.rollback(save_point="copy_of_a_menu")
+			frappe.clear_last_message()
+			kept.append(frappe.db.get_value("Commera Menu", root, "title"))
 		delete_subtree(root)
 	removed = remove_documents(created, ("Collection Product", "Commera Collection"))
-	return {"removed_collections": removed}
+	return {"removed_collections": removed, **({"menus_kept": kept} if kept else {})}
 
 
 def remove_documents(created: dict, doctypes) -> int:
@@ -2191,19 +2221,33 @@ def remove_documents(created: dict, doctypes) -> int:
 		if frappe.get_meta(doctype).istable:
 			frappe.db.delete(doctype, {"name": ["in", names]})
 		else:
-			for name in names:
+			for count, name in enumerate(names, 1):
 				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+				# //// Neoffice — each removal is told at the commit and compared with those already waiting: past a few
+				# //// hundred, that costs more than the removals.
+				if frappe.flags.get(BY_LOTS_FLAG) and count % REMOVED_AT_ONCE == 0:
+					frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the journal finds what is left
 		removed += len(names)
 	return removed
 
 
+def give_back_values(journal: dict, doctypes) -> int:
+	"""What the pages step wrote over, as it was; given back once, the journal forgets it. How many records."""
+	# //// Neoffice — added function: the way back gives the former shop its own first.
+	given = 0
+	for doctype in doctypes:
+		values = journal.get("pages", {}).pop(OLD_VALUES[doctype], None)
+		if not values:  # a site without our Builder has no table of its menus
+			continue
+		for name in frappe.get_all(doctype, filters={"name": ["in", list(values)]}, pluck="name"):
+			frappe.db.set_value(doctype, name, values[name], update_modified=False)
+			given += 1
+	return given
+
+
 def undo_pages(journal: dict) -> dict:
 	pages = journal.get("pages", {})
-	for doctype, where in OLD_VALUES.items():
-		for name, fields in pages.get(where, {}).items():
-			if frappe.db.exists(doctype, name):
-				for fieldname, old in fields.items():
-					frappe.db.set_value(doctype, name, fieldname, old, update_modified=False)
+	restored = give_back_values(journal, OLD_VALUES)
 	rows = {
 		"images": IMAGE,
 		"recommended": "Recommended Variant",
@@ -2218,7 +2262,7 @@ def undo_pages(journal: dict) -> dict:
 	if emptied := set(refilled) - set(website_items.get_pages_with_sizes(refilled)):
 		publish_variants(0, names=list(emptied))
 	return {
-		"restored": len(pages.get("fields", {})) + len(pages.get("items", {})),
+		"restored": restored,
 		"removed_rows": sum(len(pages.get(bucket, [])) for bucket in rows),
 	}
 
@@ -2229,10 +2273,15 @@ def undo_publication(journal: dict) -> dict:
 	)
 	if names:
 		publish_variants(0, names=names)
-	# The webshop shows them again as its merchant left them.
+	untick_sheets(journal)
+	return {"unpublished": len(names)}
+
+
+def untick_sheets(journal: dict) -> None:
+	"""The webshop shows them again as its merchant left them."""
+	# //// Neoffice — added function: see way_back.switch.
 	if sheets := journal.pop(SHEETS_PUT_ONLINE, []):
 		frappe.db.set_value("Website Item", {"name": ["in", sheets], "published": 1}, "published", 0)
-	return {"unpublished": len(names)}
 
 
 UNDO = {

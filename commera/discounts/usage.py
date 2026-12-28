@@ -7,7 +7,7 @@ from frappe.utils.data import cint, flt
 from commera.core import latest_committed_reads
 
 # //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-from commera.discounts import neo_usage, records
+from commera.discounts import neo_usage
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
 from commera.plugin_events import fire_event
@@ -190,7 +190,7 @@ def validate_discount_limits(
 			for_update=for_update,
 		)
 		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-		discount = records.get(discount_name)
+		discount = neo_usage.get_counted_discount(discount_name)
 		label = labels[discount_name] or discount.title
 		earlier_uses, earlier_amount = get_earlier_usage({"discount": discount_name}, earlier_orders)
 		if discount.usage_limit and cint(counters.times_used) - earlier_uses >= cint(discount.usage_limit):

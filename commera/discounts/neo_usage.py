@@ -7,8 +7,15 @@ from frappe import _
 from frappe.utils.data import cint, flt
 
 from commera.core import latest_committed_reads
+from commera.discounts import records
 from commera.discounts import usage as upstream
 from commera.discounts.neo_codes import get_coupon
+
+
+def get_counted_discount(name: str) -> records.ShopDiscount:
+	"""The discount an order was priced with. A code given back to the ERP (webshop_catalog/way_back.py) is no longer the shop's,
+	and an order paid with it meanwhile still counts its use."""
+	return records.ShopDiscount(records.as_values(frappe.get_cached_doc(records.RULE, name)))
 
 
 # Upstream refuses here the second use of a code it generated, counted on a record of its own.

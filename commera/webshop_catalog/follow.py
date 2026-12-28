@@ -9,7 +9,14 @@ from frappe import _
 
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.storefront_cache import bump_catalog
-from commera.webshop_catalog import migration, preflight, shop_listing, shop_sheet, website_items
+from commera.webshop_catalog import (
+	migration,
+	preflight,
+	shop_listing,
+	shop_sheet,
+	takeover,
+	website_items,
+)
 
 FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
 CHANGED_AGAIN = "commera_follow_changed_again"
@@ -22,8 +29,8 @@ def get_product_code(item_code: str) -> str:
 
 
 def on_website_item_change(doc, method=None):
-	if not doc.item_code:
-		return
+	if not doc.item_code or takeover.is_returning():
+		return  # the former shop serves it again, and way_back.py removes its pages here
 	# Ticked or unticked in the ERP: the pages follow at once, so the person saving sees why one stays offline.
 	if method == "on_update":
 		website_items.apply_publication(doc)
@@ -96,7 +103,7 @@ def sync_product(product: str) -> dict:
 	"""Make the product's pages as its Website Items say: sold when published and sellable, else withdrawn."""
 	# //// Neoffice — a removed webshop leaves its tables: they write nothing any more. The test is the type's, not the
 	# app's name: once Commera owns the Website Item, the follow goes on without the webshop (R14, step 1).
-	if not preflight.is_webshop_installed():
+	if not preflight.is_webshop_installed() or takeover.is_returning():
 		return {}
 	included, _left_out = migration.get_included_products([product])
 	if not included:
@@ -145,6 +152,8 @@ def get_website_item(product: str) -> str | None:
 
 def withdraw(product: str) -> int:
 	"""The pages this tool made leave the shop; they stay, for the day the product comes back."""
+	if takeover.is_returning(for_update=True):
+		return 0
 	journal = migration.get_journal()
 	made = journal.get("products", {}).get("created", {}).get(migration.PAGE, [])
 	live = (
