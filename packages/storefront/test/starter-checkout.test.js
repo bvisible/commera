@@ -460,6 +460,7 @@ test('the points are those of the chosen way to pay', () => {
 	});
 	const points = (count) => ({ earn: { points: count }, used: 20 });
 	form.$store = recap.$store = {
+		//// Neoffice — both read the cart
 		cart: {
 			cart: {
 				total: 100,
@@ -483,6 +484,7 @@ test('the points are those of the chosen way to pay', () => {
 	assert.equal(recap.loyalty.usable, 40);
 
 	form.payment_methods = [
+		//// Neoffice — the shop's own fees by method
 		{ id: 'cod', is_cash_on_delivery: true },
 		{ id: 'invoice' },
 	];

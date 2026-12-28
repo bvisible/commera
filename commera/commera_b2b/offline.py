@@ -27,6 +27,7 @@ OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD, LOYALTY, PICKUP)
 # The buyer reads these names on the checkout, translated by sdk/checkout.py: listed for the template.
 METHOD_TITLES = (
 	_lt("Transfer Before Shipping"),
+	_lt("Bank Transfer"),
 	_lt("On Account"),
 	_lt("Gift Card"),
 	_lt("Loyalty Points"),
@@ -74,8 +75,38 @@ def is_offline(payment_mode: str | None) -> bool:
 	return (payment_mode or "").strip() in OFFLINE_METHODS
 
 
-def get_payment_detail(method: str) -> str:
-	"""The line of the order e-mail saying how the order is to be paid."""
+def is_carried(order) -> bool:
+	"""Whether a parcel leaves for this order, or this cart, which may be a summary of it read without its lines."""
+	from commera.neo_cart_charges import has_nothing_to_ship
+
+	if not order:
+		return True
+	if not order.get("items"):
+		lines = frappe.get_all("Quotation Item", filters={"parent": order.name}, fields=["item_code"])
+		order = frappe._dict(items=lines)
+	return not has_nothing_to_ship(order)
+
+
+def get_method_name(method: str | None, order=None) -> str:
+	"""The name the buyer reads. A transfer is awaited « before shipping » only where something ships: not for a course."""
+	if method == TRANSFER and not is_carried(order):
+		return _("Bank Transfer")
+	return _(method) if method else ""
+
+
+def describe_method(method: str, cart) -> dict:
+	"""What the checkout says of a method beside upstream's words: the name of a transfer, how one pays at the counter."""
+	described = {
+		"is_paid_in_store": method == PICKUP,
+		"note": get_payment_detail(PICKUP) if method == PICKUP else None,
+	}
+	return {**described, "title": get_method_name(method, cart)} if method == TRANSFER else described
+
+
+def get_payment_detail(method: str | None, order=None) -> str | None:
+	"""The line of the order e-mail saying how the order is to be paid; None for a provider's method, paid already."""
+	if not is_offline(method):
+		return None
 	if method == ACCOUNT:
 		return _("Payable on account")
 	if method == GIFT_CARD:
@@ -85,7 +116,11 @@ def get_payment_detail(method: str) -> str:
 	if method == PICKUP:
 		return _("To pay in store: cash, card or TWINT")
 	settings = get_method_settings(method)
-	return (settings and settings.get("instructions")) or _("To be paid by bank transfer before shipping")
+	if instructions := settings and settings.get("instructions"):
+		return instructions
+	if not is_carried(order):
+		return _("To be paid by bank transfer")
+	return _("To be paid by bank transfer before shipping")
 
 
 def get_payment_help(sales_order: str, method: str | None) -> dict:
@@ -98,7 +133,7 @@ def get_payment_help(sales_order: str, method: str | None) -> dict:
 		return help_
 	order = frappe.get_doc("Sales Order", sales_order)
 	if count_still_owed(order):
-		help_["payment_instructions"] = get_payment_detail(method)
+		help_["payment_instructions"] = get_payment_detail(method, order)
 		if early := tell_buyer(order):
 			help_["payment_instructions"] += "\n{label} · {amount} · {until}".format(**early)
 		if method == PICKUP:

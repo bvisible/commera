@@ -30,7 +30,7 @@ from commera.checkout_state import (
 	rebuild_changed_checkout,
 	validate_checkout_version,
 )
-from commera.commera_b2b.offline import CHOICE_FIELD, PICKUP, get_payment_detail  # //// Neoffice
+from commera.commera_b2b.offline import CHOICE_FIELD, describe_method  # //// Neoffice
 from commera.commera_payment_gateways.connectors import is_phone_collected
 from commera.commera_swiss_payments.actions import get_payment_action, page_draws_forms  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, is_cod, is_shoppers_address
@@ -303,9 +303,7 @@ def list_payment_methods() -> list[PaymentMethod]:
 			"title": _("Cash on Delivery") if is_cod(payment_method) else _(payment_method),
 			"is_cash_on_delivery": is_cod(payment_method),
 			"collects_phone": not is_cod(payment_method) and is_phone_collected(payment_method),
-			# //// Neoffice — paid at the counter, and how
-			"is_paid_in_store": payment_method == PICKUP,
-			"note": get_payment_detail(PICKUP) if payment_method == PICKUP else None,
+			**describe_method(payment_method, quotation),  # //// Neoffice — paid at the counter, or later
 		}
 		for payment_method in get_checkout_payment_methods(quotation)
 	]

@@ -682,12 +682,12 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 
 	from commera.checkout.payments import get_checkout_payment_methods
 	from commera.commera_b2b.method_rules import get_installment_plans  # //// Neoffice
+	from commera.commera_b2b.offline import get_method_name  # //// Neoffice
 
 	methods = [] if get_charge_amount(quotation) == 0 else get_checkout_payment_methods(quotation)
 	payment_methods = []
 	for mode in methods:
-		# //// Neoffice — the shop's offline methods are stored as codes, the buyer reads their names.
-		title = _("Cash on delivery") if is_cod(mode) else (_(mode) if is_offline(mode) else mode)
+		title = _("Cash on delivery") if is_cod(mode) else get_method_name(mode, quotation)  # //// Neoffice
 		payment_methods.append(
 			{
 				"id": mode,

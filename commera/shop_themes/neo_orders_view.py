@@ -12,6 +12,7 @@ from commera.commera_b2b.offline import (
 	GIFT_CARD,
 	PICKUP,
 	TRANSFER,
+	get_method_name,
 	get_order_to_pay_url,
 	is_offline,
 )
@@ -241,6 +242,8 @@ class OrderPage:
 		# And nobody chose the cash on delivery of an order taken at the office: see describe_customer_payment.
 		if (received and mode == PICKUP) or (mode == "COD" and self.so_doc.order_type != "Shopping Cart"):
 			summary["method"] = None
+		elif mode == TRANSFER and summary["method"]:
+			summary["method"] = get_method_name(mode, self.so_doc)
 		# Only a provider gets the money back itself: nothing is « refunded to On Account », nor is the whole of it
 		# when a gift card paid a part: that part goes back on the card.
 		by_hand = mode == "COD" or (is_offline(mode) and mode != GIFT_CARD)
