@@ -8,6 +8,7 @@ from commera.commera_loyalty.cart import get_gift_card_rows  # //// Neoffice
 from commera.commera_loyalty.points import get_points_discount_rows  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_allocations
+from commera.orders import neo_lifecycle  # //// Neoffice
 from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
 	describe_state,
@@ -126,6 +127,7 @@ def get_order_result(
 		"is_paid": is_paid,  # //// Neoffice
 		# //// Neoffice — an invoiced order is cancelled by a credit note, its document stays submitted.
 		"is_cancelled": is_cancelled(order),
+		"nothing_to_ship": neo_lifecycle.owes_no_delivery(order),  # //// Neoffice — gift cards, a course
 		"status": order.custom_ecommerce_status,
 		"stage": describe_state(order, order.lifecycle),
 		"shipping": charge_lines["shipping"],

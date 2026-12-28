@@ -9,7 +9,7 @@ from commera.billing import get_billing_identity
 from commera.cart_charges import get_charge_amount, get_charge_line_kind, get_shipping_rule_accounts
 from commera.discounts.allocations import get_order_discount_rows
 from commera.localization.formatter import email_money
-from commera.neo_cart_charges import has_nothing_to_ship  # //// Neoffice
+from commera.neo_cart_charges import get_first_words, has_nothing_to_ship  # //// Neoffice
 from commera.notifications import (
 	INVOICE_PRINT_FORMAT,
 	get_brand_context,
@@ -123,7 +123,7 @@ def get_invoice_document(invoice) -> dict:
 		"posting_date": formatdate(invoice.posting_date),
 		"billing": addresses["billing"] or addresses["shipping"],
 		"shipping": addresses["shipping"] if addresses["billing"] else None,
-		"nothing_to_ship": has_nothing_to_ship(invoice),  # //// Neoffice — gift cards alone
+		"nothing_to_ship": has_nothing_to_ship(invoice),  # //// Neoffice — gift cards, a course
 		"customer_tax_id": get_billing_identity(invoice)["tax_id"],
 		"hsn_breakup": gst["hsn_breakup"],
 		"has_igst": gst["has_igst"],
@@ -278,8 +278,8 @@ def get_order_confirmation_view(sales_order) -> dict:
 			"heading": _("Thanks, {0}. Your order is in.").format(
 				(sales_order.customer_name or "").split(" ")[0]
 			),
-			"intro": _("The code of the gift card comes to you by email as soon as the order is paid.")
-			if has_nothing_to_ship(sales_order)  # //// Neoffice
+			"intro": get_first_words(sales_order)
+			if has_nothing_to_ship(sales_order)  # //// Neoffice — no parcel to get ready
 			else _("We've received your order and our team is getting it ready."),
 			"closing": _("Need to change something? Write to us and quote the order number."),
 		},

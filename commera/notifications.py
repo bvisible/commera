@@ -25,7 +25,7 @@ from commera.discounts.allocations import get_price_discount_rows
 from commera.localization import Language, StorefrontLanguages
 from commera.localization.formatter import Formatter
 from commera.localization.market_prices import MarketPrices
-from commera.neo_cart_charges import has_nothing_to_ship, tax_label  # //// Neoffice
+from commera.neo_cart_charges import get_first_words, has_nothing_to_ship, tax_label  # //// Neoffice
 from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
 from commera.orders.early_discount import list_early_payment  # //// Neoffice
 from commera.storefront_access import get_store_name
@@ -738,7 +738,7 @@ def get_order_context(sales_order) -> dict:
 			"tax_id": sales_order.tax_id,
 			**get_order_addresses(sales_order),
 			"facts": get_order_facts(sales_order, total),
-			"nothing_to_ship": has_nothing_to_ship(sales_order),  # //// Neoffice — gift cards alone
+			"no_parcel": has_nothing_to_ship(sales_order) and get_first_words(sales_order),  # //// Neoffice
 			"pickup_place": get_pickup_place(sales_order),  # //// Neoffice — collected in store: where
 			"link": order_link,
 			"links": [{"label": _("Track order"), "url": order_link}] if order_link else [],
@@ -852,7 +852,7 @@ def get_order_addresses(sales_order) -> dict:
 			"name": titles.get(sales_order.customer_address) or sales_order.customer_name,
 			"lines": get_address_lines(sales_order.address_display),
 		}
-	# //// Neoffice — "Shipping to" for gift cards sent by email, and for an order nobody ships
+	# //// Neoffice — "Shipping to" for what no parcel carries, and for an order nobody ships
 	if has_nothing_to_ship(sales_order) or sales_order.get("custom_is_store_pickup"):
 		return {"shipping": None, "billing": billing or shipping}
 	return {"shipping": shipping, "billing": billing}

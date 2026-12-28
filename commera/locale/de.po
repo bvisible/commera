@@ -45775,3 +45775,11 @@ msgstr "Was Sie erledigen, verschwindet von selbst aus dieser Liste. Blenden Sie
 #: dashboard/src/components/neo/ShopSheet.vue:200
 msgid "The shop's home page"
 msgstr "Die Startseite des Shops"
+
+#: commera/print_views.py:284
+msgid "We've received your order."
+msgstr "Wir haben Ihre Bestellung erhalten."
+
+#: commera/themes/commera_standard/sections/main_product.html:108
+msgid "Inclusive of all taxes."
+msgstr "Inklusive aller Steuern."

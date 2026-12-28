@@ -25,7 +25,7 @@ from commera.shipping.rule_price import build_rows, get_rule_amount
 
 def describe_cart_delivery(doc, free_delivery: dict) -> dict:
 	"""`free_delivery`, with `delivery_from`: 0 once it is free, None when only the checkout can tell.
-	A cart of gift cards has no delivery at all: the key is absent."""
+	A cart of what no parcel carries has no delivery at all: the key is absent, and the pages read it so."""
 	if has_nothing_to_ship(doc):
 		return dict(NOTHING)
 	return {**free_delivery, "delivery_from": get_lowest_price(doc, free_delivery)}

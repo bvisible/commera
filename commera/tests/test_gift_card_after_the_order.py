@@ -167,15 +167,16 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 			):
 				self.assertEqual(neo_orders_view.describe_without_delivery(row, done, payment)[1], headline)
 
-	def test_the_page_of_cards_alone_names_no_delivery(self):
+	def test_the_page_of_an_order_no_parcel_carries_names_no_delivery(self):
+		"""Gift cards, and as well a course or a service: the order says it owes no delivery, whatever it sold."""
 		order = self.order(50)
 		address = {"line1": "Rue du Lac 1", "city": "Lausanne", "pincode": "1003", "country": "Switzerland"}
-		for items, delivered in (({CARD_ITEM}, False), ({"ZZ-ANOTHER-ITEM"}, True)):
+		for items, delivered in (({CARD_ITEM}, False), ({"ZZ-ANOTHER-ITEM"}, False), ({CARD_ITEM}, True)):
+			order.db_set("skip_delivery_note", int(not delivered))
 			with (
-				self.subTest(items=items),
+				self.subTest(items=items, delivered=delivered),
 				patch.object(neo_orders_view, "get_card_items", return_value=items),
 			):
-				self.assertEqual(self.view(order)["only_cards"], not delivered)
 				page = self.open_page(order, address)
 			self.assertEqual(("Delivery address" in page, ">Shipping<" in page), (delivered, delivered))
 			self.assertIn(self.buyer, page)

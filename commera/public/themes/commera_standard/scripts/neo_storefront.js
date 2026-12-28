@@ -763,6 +763,40 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		swiss: config.swiss ?? null,
 		geo: { shipping: blank_geo(), billing: blank_geo() },
 
+		// Gift cards, a course: the cart says it has no delivery at all, not a free one (shipping/cart_delivery.py),
+		// and says so before any address is typed. The only address asked is then the one to bill.
+		get nothing_to_ship() {
+			const cart = this.$store?.cart.cart;
+			return Boolean(cart) && cart.delivery_from === undefined;
+		},
+
+		async init() {
+			// The cart changed beside the page: what is left has no delivery any more, or has one again.
+			this.$watch('nothing_to_ship', () => this.state && this.restore_state());
+			await upstream.call('init', this);
+		},
+
+		restore_state() {
+			upstream.call('restore_state', this);
+			if (!this.nothing_to_ship) return;
+			// The last article to carry was taken out: what is left is not collected in store, nor sent elsewhere.
+			const { is_store_pickup, billing_address, shipping_address } = this.state;
+			const billed = billing_address ?? shipping_address;
+			this.delivery_method = 'ship';
+			this.billing_same = true;
+			if (billed) this.restore_address('shipping', billed);
+			this.editing_address = Boolean(is_store_pickup) || !billed;
+		},
+
+		get address_recap() {
+			const { billing_address, shipping_address } = this.state ?? {};
+			return this.nothing_to_ship &&
+				billing_address &&
+				billing_address.name !== shipping_address?.name
+				? billing_address.lines.join(', ')
+				: upstream.get('address_recap', this);
+		},
+
 		// The person already named on the cart, else whoever is signed in.
 		prefill_collector() {
 			const form = this.forms.collector;

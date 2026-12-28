@@ -600,6 +600,7 @@ def format_quote_detail(quotation, *, for_buyer: bool = False) -> dict:
 		"billing_address": format_address_summary(quotation.customer_address),
 		"shipping_address": format_address_summary(quotation.shipping_address_name),
 		"is_estimate": not (quotation.customer_address or quotation.shipping_address_name),
+		"nothing_to_ship": has_nothing_to_ship(quotation),  # //// Neoffice — one address, the billed one
 		"sales_order": sales_order,
 		"order_link": order_link,
 		"superseded_by": superseded_by,

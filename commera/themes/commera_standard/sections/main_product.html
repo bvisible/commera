@@ -105,7 +105,7 @@
 			{% set store_tax = get_store_tax_context() %}
 			{# //// Neoffice — a used unit gives the price of the new one first; there and on a bundle, a phone has room for no more. #}
 			{% set new_prices = page.used.items() | selectattr("1.new.price") | list %}
-			<p{{ not_asked }} class="mt-0.5 text-[13px] leading-normal text-ink-gray-6 md:mt-1{{ ' max-md:hidden' if phone_height and store_tax.prices_include_tax and not new_prices }}">{% for code, unit in new_prices %}<span{{ for_size(page, variant, code) }}>{{ _("New: {0}", context="Price of the new product").format(commera.format.money_html(unit.new.price, product.currency)) }}<span class="{{ 'max-md:hidden' if store_tax.prices_include_tax }}">.</span> </span>{% endfor %}<span class="{{ 'max-md:hidden' if phone_height and store_tax.prices_include_tax }}">{% if store_tax.prices_include_tax %}{{ _("Inclusive of all taxes. Shipping calculated at checkout.") }}{% elif store_tax.taxes_enabled %}{{ _("Shipping and taxes calculated at checkout.") }}{% else %}{{ _("Shipping calculated at checkout.") }}{% endif %}</span></p>
+			<p{{ not_asked }} class="mt-0.5 text-[13px] leading-normal text-ink-gray-6 md:mt-1{{ ' max-md:hidden' if phone_height and store_tax.prices_include_tax and not new_prices }}">{% for code, unit in new_prices %}<span{{ for_size(page, variant, code) }}>{{ _("New: {0}", context="Price of the new product").format(commera.format.money_html(unit.new.price, product.currency)) }}<span class="{{ 'max-md:hidden' if store_tax.prices_include_tax }}">.</span> </span>{% endfor %}<span class="{{ 'max-md:hidden' if phone_height and store_tax.prices_include_tax }}">{% if not page.shipped %}{# //// Neoffice — a course: nothing is shipped #}{{ _("Inclusive of all taxes.") if store_tax.prices_include_tax else _("Taxes calculated at checkout.") if store_tax.taxes_enabled }}{% elif store_tax.prices_include_tax %}{{ _("Inclusive of all taxes. Shipping calculated at checkout.") }}{% elif store_tax.taxes_enabled %}{{ _("Shipping and taxes calculated at checkout.") }}{% else %}{{ _("Shipping calculated at checkout.") }}{% endif %}</span></p>
 			{% endif %}{# //// Neoffice — closes the "nothing to check out" branch #}
 			{{ bundle_parts(product, page, variant, "mt-3.5 md:mt-5") }}
 			{{ unit_condition(page, variant, "mt-3.5 md:mt-5") }}
@@ -260,8 +260,8 @@
 				{% if content.offers %}
 				{% call panel("offers", _("Offers")) %}{{ offers(content.offers) }}{% endcall %}
 				{% endif %}
-				{# //// Neoffice — the theme's own sentence speaks of a checkout: a shop that sells nothing online has none. #}
-				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not ((product.catalogue_only or page.booking) and block.settings.text == "Delivery and return options are shown at checkout.") %}
+				{# //// Neoffice — the theme's own sentence speaks of a delivery: a shop that sells nothing online has none, nor what is not shipped. #}
+				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not ((product.catalogue_only or not page.shipped) and block.settings.text == "Delivery and return options are shown at checkout.") %}
 				{% call panel("block-" ~ loop.index, _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title, block.editor_attributes) %}<p dir="auto" class="max-w-[62ch]">{{ _("Delivery and return options are shown at checkout.") if block.settings.text == "Delivery and return options are shown at checkout." else block.settings.text | e }}</p>{% endcall %}
 				{% endfor %}
 			</div>

@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What the product page shows of the size a shopper looks at: pictures, references, stock, free delivery.
+"""What the product page shows of the size a shopper looks at: pictures, references, stock, delivery.
 
 The page asks once, for every size it holds; its script only picks the lines of the chosen one."""
 
@@ -15,6 +15,7 @@ from commera.booked_items import describe_booking
 from commera.sdk import format as formats
 from commera.seo import get_gtins
 from commera.shipping.free_delivery import get_product_threshold
+from commera.shipping.not_shipped import get_items_not_shipped, say_how_it_comes
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
 from commera.shop_themes.sections import get_page_layout, get_section_schema, get_settings
 from commera.webshop_catalog import restock
@@ -64,6 +65,8 @@ def describe_product_page(product, settings=None) -> dict:
 	references = get_references(item_codes, settings)
 	booking = describe_booking(product)
 	booked = booking["sizes"] if booking else {}
+	# What is booked for a day, or handed over without a parcel, is neither delivered nor sent back.
+	shipped = not booked and not (item_codes and get_items_not_shipped(item_codes).keys() >= {*item_codes})
 	units = get_measured_units(item_codes)
 	prices_hidden = bool(product.get("prices_hidden"))
 	supply = restock.describe_supply(variants)
@@ -101,7 +104,9 @@ def describe_product_page(product, settings=None) -> dict:
 		"sources": by_source,
 		"photos": photos,
 		"videos": [describe_video(video, photos) for video in videos],
-		"free_delivery_from": None if booked else get_free_delivery(product, settings),
+		"shipped": shipped,
+		"how_it_comes": "" if shipped or booked else say_how_it_comes(item_codes),
+		"free_delivery_from": get_free_delivery(product, settings) if shipped else None,
 		"booking": booking,
 		"rating": get_rating_text(product.get("rating")),
 		"bundles": bundles,

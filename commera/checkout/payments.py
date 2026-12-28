@@ -595,7 +595,7 @@ def place_paid_order(
 		# //// Neoffice — on account, or on the plan the buyer chose (commera_b2b)
 		set_order_payment_terms(sales_order, payment_mode, quotation)
 		copy_delivery_option_to_order(quotation.name, sales_order)
-		# //// Neoffice — gift cards alone: the ERP waits for no delivery note, the order is done once billed.
+		# //// Neoffice — gift cards, a course: the ERP waits for no delivery note, the order is done once billed.
 		sales_order.skip_delivery_note = cint(has_nothing_to_ship(quotation))
 		set_delivery_date(sales_order)
 		fix_payment_schedule_dates(sales_order)

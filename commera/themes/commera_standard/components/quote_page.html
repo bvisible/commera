@@ -73,7 +73,9 @@
 {% set checkout = quote.checkout or {} %}
 {% set waiting = quote.status == "Requested" %}
 {% set untold = waiting and quote.needs_price %}
-{% set same_address = quote.shipping_address and quote.billing_address and (quote.shipping_address.name == quote.billing_address.name or quote.shipping_address.lines == quote.billing_address.lines) %}
+{# A course, a class (shipping/not_shipped.py): no delivery is priced, and the only address is the one billed. #}
+{% set whole_address = _("Billing address") if quote.nothing_to_ship else _("Delivery and billing address") %}
+{% set same_address = quote.shipping_address and quote.billing_address and (quote.nothing_to_ship or quote.shipping_address.name == quote.billing_address.name or quote.shipping_address.lines == quote.billing_address.lines) %}
 {% set own_taxes = (summary.taxes or []) | rejectattr("included") | list %}
 {% set included_taxes = (summary.taxes or []) | selectattr("included") | list %}
 {% set quote_config = {
@@ -175,7 +177,9 @@
 				{% if not untold %}
 				<div class="flex justify-between gap-3"><dt class="text-ink-gray-6">{{ _("Subtotal") }}</dt><dd class="tabular whitespace-nowrap">{{ commera.format.money_html(quote.subtotal, quote.currency) }}</dd></div>
 				{% endif %}
+				{% if quote.shipping_charge > 0 or not quote.nothing_to_ship %}
 				<div class="flex justify-between gap-3"><dt class="text-ink-gray-6">{{ _("Delivery") }}</dt><dd class="tabular whitespace-nowrap">{% if waiting %}{{ _("Set by seller") }}{% elif quote.shipping_charge > 0 %}{{ commera.format.money_html(quote.shipping_charge, quote.currency) }}{% else %}{{ _("Free") }}{% endif %}</dd></div>
+				{% endif %}
 				{% for tax in own_taxes %}<div class="flex justify-between gap-3"><dt class="text-ink-gray-6">{{ (tax.description or tax.label) | e }}</dt><dd class="tabular whitespace-nowrap">{{ commera.format.money_html(tax.amount, quote.currency) }}</dd></div>{% endfor %}
 				<div x-cloak x-show="is_cod && summary?.cash_on_delivery?.cod_charge > 0" class="flex justify-between gap-3"><dt class="text-ink-gray-6">{{ _("Cash on delivery fee") }}</dt><dd class="tabular whitespace-nowrap" x-html="money(summary?.cash_on_delivery?.cod_charge || 0)"></dd></div>
 				{% if summary.rounding_adjustment %}<div class="flex justify-between gap-3"><dt class="text-ink-gray-6">{{ _("Rounding") }}</dt><dd class="tabular whitespace-nowrap">{{ commera.format.signed_money_html(summary.rounding_adjustment, quote.currency) if summary.rounding_adjustment < 0 else commera.format.money_html(summary.rounding_adjustment, quote.currency) }}</dd></div>{% endif %}
@@ -227,10 +231,10 @@
 
 			{# Without an account: typed here. #}
 			<form x-ref="typed_address" x-show="asks_address" @submit.prevent="accept_and_pay()" class="grid gap-3.5">
-				<h2 class="text-[17px] font-medium">{{ _("Delivery and billing address") }}</h2>
+				<h2 class="text-[17px] font-medium">{{ whole_address }}</h2>
 				{% if countries %}
 				{{ typed_address("shipping") }}
-				<label class="flex items-center gap-2.5 text-[14.5px]"><input type="checkbox" x-model="same_billing" class="size-4 rounded">{{ _("The invoice goes to the same address") }}</label>
+				{% if not quote.nothing_to_ship %}<label class="flex items-center gap-2.5 text-[14.5px]"><input type="checkbox" x-model="same_billing" class="size-4 rounded">{{ _("The invoice goes to the same address") }}</label>{% endif %}
 				<template x-if="!same_billing"><div class="grid gap-3.5 border-t border-outline-gray-2 pt-4"><h3 class="text-[15px] font-medium">{{ _("Billing address") }}</h3>{{ typed_address("billing") }}</div></template>
 				{% else %}
 				<p role="alert" class="text-[14.5px] text-ink-red-7">{{ _("No delivery countries are available for this quote. Please contact the store.") }}</p>
@@ -243,7 +247,7 @@
 			{# With an account: one of its addresses, or a new one in its book. #}
 			<div x-show="changing || (needs_address && !types_address && !waits)" class="grid gap-3">
 				<label class="grid gap-1.5" x-show="addresses.length && !adding_address">
-					<span class="field-label">{% if quote.billing_address %}{{ _("Delivery address") }}{% elif quote.shipping_address %}{{ _("Billing address") }}{% else %}{{ _("Delivery and billing address") }}{% endif %}</span>
+					<span class="field-label">{% if quote.nothing_to_ship %}{{ whole_address }}{% elif quote.billing_address %}{{ _("Delivery address") }}{% elif quote.shipping_address %}{{ _("Billing address") }}{% else %}{{ whole_address }}{% endif %}</span>
 					<select x-ref="addressPicker" x-model="selected_address" :disabled="busy" class="field"><template x-for="address in addresses" :key="address.name"><option :value="address.name" x-text="address.label"></option></template></select>
 				</label>
 				<div x-show="!adding_address" class="flex items-center gap-3">
@@ -258,7 +262,7 @@
 			</div>
 
 			<div x-show="quoted_address && !needs_address && !changing" class="flex items-start justify-between gap-3 text-[14.5px]">
-				<div class="min-w-0"><p class="text-ink-gray-6">{{ _("Delivery address") }}</p><p class="mt-0.5 [overflow-wrap:anywhere]" x-text="(quoted_address ?? []).join(', ')"></p></div>
+				<div class="min-w-0"><p class="text-ink-gray-6">{{ whole_address if quote.nothing_to_ship else _("Delivery address") }}</p><p class="mt-0.5 [overflow-wrap:anywhere]" x-text="(quoted_address ?? []).join(', ')"></p></div>
 				<button type="button" x-show="can_change" @click="change_address()" :disabled="Boolean(busy)" class="link shrink-0">{{ _("Change", context="Edit a choice") }}</button>
 			</div>
 
@@ -313,7 +317,7 @@
 		{% if quote.buyer_note or (not quote.can_pay and (quote.shipping_address or quote.billing_address)) %}
 		<section class="grid gap-4 text-[14.5px] sm:grid-cols-2">
 			{% if not quote.can_pay %}
-			{% for label, address in ([(_("Delivery and billing address"), quote.shipping_address)] if same_address else [(_("Delivery address"), quote.shipping_address), (_("Billing address"), quote.billing_address)]) if address %}
+			{% for label, address in ([(whole_address, quote.shipping_address)] if same_address else [(_("Delivery address"), quote.shipping_address), (_("Billing address"), quote.billing_address)]) if address %}
 			<div class="{{ 'sm:col-span-2' if same_address }}"><p class="text-ink-gray-6">{{ label }}</p><p class="mt-0.5">{{ address.lines | join(', ') | e }}</p></div>
 			{% endfor %}
 			{% endif %}

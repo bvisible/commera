@@ -1,6 +1,7 @@
 from unittest.mock import patch  # //// Neoffice
 
 import frappe
+from bs4 import BeautifulSoup  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 
 from commera.abandoned_checkout.recovery import sign_unsubscribe_token
@@ -44,6 +45,44 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 		self.assertIn("x-data='order_summary(null)'", html)
 		self.assertIn("summary?.tax_summary?.added", html)
 		self.assertIn("noindex", html)
+
+	# //// Neoffice — a course or a gift card is carried nowhere: the page asks where to bill, and offers no way to be delivered.
+	def test_the_checkout_of_what_is_not_shipped_speaks_of_no_delivery(self):
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		place = {
+			"id": "Shop - ZZ",
+			"title": "ZZ Shop",
+			"lines": ["Rue du Lac 1"],
+			"hours": None,
+			"promise": None,
+		}
+		with patch("commera.sdk.checkout.list_pickup_locations", return_value=[place]):
+			_status, html = self.render("pages/cart/checkout.html", "/en/cart/checkout")
+		# The window of the cart, on every page, has a row of its own for the delivery (cart_delivery.html).
+		page = BeautifulSoup(html, "html.parser").find(
+			attrs={"x-data": lambda given: (given or "").startswith("checkout(")}
+		)
+
+		def is_shown_by(node, condition):
+			return any(condition in (parent.get("x-show") or "").split(" && ") for parent in node.parents)
+
+		words = (
+			"Delivery",
+			"Ship to",
+			"Ship",
+			"Pick up",
+			"Billing address is the same",
+			"Delivery option",
+			"Shipping",
+		)
+		for word in words:
+			found = page.find_all(string=lambda text, word=word: text.strip() == word)
+			self.assertTrue(found, word)
+			for node in found:
+				self.assertTrue(is_shown_by(node, "!nothing_to_ship"), f"{word}: {node.parent}")
+		headings = [node for node in page.find_all(string="Billing address") if node.find_parent("h2")]
+		self.assertEqual([is_shown_by(node, "nothing_to_ship") for node in headings], [True])
 
 	# //// Neoffice — PayPal is paid by its own button, only where the shop sells it.
 	def test_the_checkout_draws_paypals_button_only_where_paypal_is_sold(self):

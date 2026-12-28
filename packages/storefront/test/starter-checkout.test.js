@@ -114,6 +114,78 @@ test('the Starter checkout follows a change between pickup and delivery', () => 
 	assert.equal(form.editing_address, false);
 });
 
+// //// Neoffice — added tests: a cart nothing is carried for (gift cards, a course). The cart says so before any address is
+// typed, by the absence of `delivery_from` (shipping/cart_delivery.py): the only address left is the one to bill.
+function make_unshipped_form(cart = { lines: [{}] }) {
+	const form = make_checkout_form();
+	form.$store = { cart: { cart } };
+	return form;
+}
+
+test('a cart with nothing to ship is known from the cart alone', () => {
+	assert.equal(make_unshipped_form().nothing_to_ship, true);
+	for (const delivery_from of [9, 0, null]) {
+		const form = make_unshipped_form({ lines: [{}], delivery_from });
+		assert.equal(form.nothing_to_ship, false, String(delivery_from));
+	}
+	assert.equal(make_unshipped_form(null).nothing_to_ship, false);
+});
+
+test('with nothing to ship, the address asked and shown is the one billed', () => {
+	const form = make_unshipped_form();
+	const delivery = { ...address, lines: ['Ana Rey', '1 MG Road, Pune'] };
+	const billing = {
+		...address,
+		name: 'ADDR-2',
+		address_line1: '2 Lake View',
+		lines: ['2 Lake View, Pune'],
+	};
+
+	form.state = { shipping_address: delivery, billing_address: billing };
+	form.restore_state();
+	assert.equal(form.billing_same, true);
+	assert.equal(form.forms.shipping.address_line1, '2 Lake View');
+	assert.equal(form.address_recap, '2 Lake View, Pune');
+	assert.equal(form.editing_address, false);
+
+	form.state = { shipping_address: delivery, billing_address: address };
+	form.restore_state();
+	assert.equal(form.address_recap, 'Ana Rey, 1 MG Road, Pune');
+});
+
+test('an order that was collected in store asks for an address once nothing is left to collect', () => {
+	const form = make_unshipped_form({ lines: [{}], delivery_from: 0 });
+	form.state = { is_store_pickup: true, store: 'Store - CO' };
+	form.restore_state();
+	assert.equal(form.delivery_method, 'pickup');
+	assert.equal(form.editing_address, false);
+
+	form.$store.cart.cart = { lines: [{}] };
+	form.restore_state();
+	assert.equal(form.delivery_method, 'ship');
+	assert.equal(form.editing_address, true);
+});
+
+test('the page follows a cart whose last article to carry is taken out', async () => {
+	const page = make_page();
+	page.commera = { checkout: { get: async () => null } };
+	const form = make_checkout_form(page);
+	const watchers = {};
+	form.$store = { cart: { cart: { lines: [{}], delivery_from: 9 } } };
+	form.$watch = (name, callback) => {
+		watchers[name] = callback;
+	};
+	await form.init();
+
+	form.$store.cart.cart = { lines: [{}] };
+	watchers.nothing_to_ship();
+	assert.equal(form.state, null, 'nothing is saved yet: what is typed stays');
+	form.state = { is_store_pickup: true, store: 'Store - CO' };
+	form.delivery_method = 'pickup';
+	watchers.nothing_to_ship();
+	assert.equal(form.delivery_method, 'ship');
+});
+
 // //// Neoffice — added test
 test('who comes for the order follows what an agent wrote on the cart', () => {
 	const form = make_checkout_form();
@@ -387,7 +459,14 @@ test('the points are those of the chosen way to pay', () => {
 		method_fee: { get: () => form.method_fee },
 	});
 	const points = (count) => ({ earn: { points: count }, used: 20 });
-	form.$store = recap.$store = { cart: { cart: { total: 100, loyalty: { usable: 40, used: 40, earn: { points: 100 } } } } };
+	form.$store = recap.$store = {
+		cart: {
+			cart: {
+				total: 100,
+				loyalty: { usable: 40, used: 40, earn: { points: 100 } },
+			},
+		},
+	};
 	assert.equal(recap.loyalty.earn.points, 100);
 	assert.equal(recap.loyalty.used, 40);
 
@@ -403,7 +482,10 @@ test('the points are those of the chosen way to pay', () => {
 	assert.equal(recap.loyalty.used, 20);
 	assert.equal(recap.loyalty.usable, 40);
 
-	form.payment_methods = [{ id: 'cod', is_cash_on_delivery: true }, { id: 'invoice' }];
+	form.payment_methods = [
+		{ id: 'cod', is_cash_on_delivery: true },
+		{ id: 'invoice' },
+	];
 	form.payment_method = 'cod';
 	assert.equal(recap.loyalty.earn.points, 118);
 	form.payment_method = 'invoice';
