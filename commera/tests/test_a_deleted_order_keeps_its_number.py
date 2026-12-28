@@ -21,6 +21,7 @@ from commera.orders.payments import describe_payment
 from commera.orders.return_requests import read_pending_rows, read_requests
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_account_papers import bill, pay, ship
+from commera.tests.test_admin_customers import ensure_payment_mode
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
 from commera.tests.test_gift_card_orders import GiftCardOrderCase
 from commera.tests.test_gift_cards import GiftCardCartCase, balance_of, make_card
@@ -58,6 +59,8 @@ class NumberCase:
 
 	def amend(self, order):
 		"""The desk's Amend: a copy that names the cancelled one, saved then submitted."""
+		# The copy is validated: the payment mode it names is a link that must exist on a clean site.
+		ensure_payment_mode(order.custom_ecommerce_payment_mode)
 		with acting_as("client_admin"):
 			again = frappe.copy_doc(frappe.get_doc("Sales Order", order.name))
 			again.update({"amended_from": order.name, "docstatus": 0})
