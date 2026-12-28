@@ -334,6 +334,7 @@ def run_settings(journal, included, left_out) -> dict:
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
 	done.update(former_shop.take_back_lists(journal))  # the welcome may have filled them with an empty list
+	done.update(former_shop.take_back_terms(journal))  # an earlier takeover could not read them
 	# A card taken over at 0.00 gets its price at any run.
 	card = copy_gift_card_settings(journal, webshop) if is_first or "gift_card_settings" in journal else {}
 	done.update({key: card[key] for key in ("gift_card_item", "gift_card_price") if key in card})
@@ -815,62 +816,63 @@ SAVED_ONLY = (
 )
 
 
+# What the takeover reads of the old shop's settings: a name missing here is always empty.
+FORMER_SETTINGS = (
+	"company",
+	"checkout_cgv",
+	"price_list",
+	"slideshow",
+	"product_image_fit",
+	"product_image_aspect_ratio",
+	"compare_at_price_list",
+	"allow_items_not_in_stock",
+	"show_stock_availability",
+	"show_quantity_in_website",
+	"search_supplier_references",
+	"delivery_delay",
+	"return_days",
+	"promise_note",
+	"enable_infinite_scroll",
+	"enable_stock_filter",
+	"stock_filter_default_checked",
+	"products_per_page",
+	"enable_custom_amount",
+	"number_of_valid_months",
+	"gift_card_notification",
+	"enable_loyalty_points",
+	"loyalty_program",
+	"show_loyalty_points_for_guests",
+	"login_required_to_view_products",
+	"maintenance_webshop",
+	# //// Neoffice — the rest of what a visitor, a price, a closed shop and a list are told (get_shop_rules)
+	"enabled",
+	"enable_checkout",
+	"enable_guest_cart",
+	"guest_customer",
+	"default_customer_group",
+	"free_shipping_from",
+	"hide_currency_symbol_in_shop",
+	"default_product_sort",
+	"show_price",
+	"hide_price_for_guest",
+	"redirect_to_login",
+	"maintenance_website",
+	"maintenance_message",
+	"maintenance_end_time",
+	"allow_system_users_during_maintenance",
+	"enable_field_filters",
+	"enable_attribute_filters",
+	"enable_tag_filters",
+	"enable_price_filter",
+	"filters_in_drawer",
+)
+
+
 def get_webshop_settings() -> dict:
 	if not frappe.db.exists("DocType", "Webshop Settings"):
 		return {}
 	meta = frappe.get_meta("Webshop Settings")
-	fields = [
-		name
-		for name in (
-			"company",
-			"price_list",
-			"slideshow",
-			"product_image_fit",
-			"product_image_aspect_ratio",
-			"compare_at_price_list",
-			"allow_items_not_in_stock",
-			"show_stock_availability",
-			"show_quantity_in_website",
-			"search_supplier_references",
-			"delivery_delay",
-			"return_days",
-			"promise_note",
-			"enable_infinite_scroll",
-			"enable_stock_filter",
-			"stock_filter_default_checked",
-			"products_per_page",
-			"enable_custom_amount",
-			"number_of_valid_months",
-			"gift_card_notification",
-			"enable_loyalty_points",
-			"loyalty_program",
-			"show_loyalty_points_for_guests",
-			"login_required_to_view_products",
-			"maintenance_webshop",
-			# //// Neoffice — the rest of what a visitor, a price, a closed shop and a list are told (get_shop_rules)
-			"enabled",
-			"enable_checkout",
-			"enable_guest_cart",
-			"guest_customer",
-			"default_customer_group",
-			"free_shipping_from",
-			"hide_currency_symbol_in_shop",
-			"default_product_sort",
-			"show_price",
-			"hide_price_for_guest",
-			"redirect_to_login",
-			"maintenance_website",
-			"maintenance_message",
-			"maintenance_end_time",
-			"allow_system_users_during_maintenance",
-			"enable_field_filters",
-			"enable_attribute_filters",
-			"enable_tag_filters",
-			"enable_price_filter",
-			"filters_in_drawer",
-		)
-		if meta.has_field(name)
-	]
+	fields = [name for name in FORMER_SETTINGS if meta.has_field(name)]
 	values = {name: frappe.db.get_single_value("Webshop Settings", name) for name in fields}
 	# //// Neoffice — a switch never saved reads 0 once the page holds other rows (Frappe fixes the types): told apart by
 	# //// its row, so that a shop that never chose is not carried as one that chose « no ».
@@ -2075,7 +2077,7 @@ def rollback(steps=None) -> dict:
 
 
 def undo_settings(journal: dict) -> dict:
-	for seen in ("settings_seen", former_shop.LOOKED_AT):
+	for seen in ("settings_seen", former_shop.LOOKED_AT, former_shop.TERMS_LOOKED_AT):
 		journal.pop(seen, None)
 	for fieldname, old in journal.get("settings", {}).items():
 		frappe.db.set_single_value("Commera Settings", fieldname, old)
