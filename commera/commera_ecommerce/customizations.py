@@ -861,10 +861,7 @@ CUSTOM_FIELDS = {
 	("Quotation", "Sales Order", "Sales Invoice"): [
 		{
 			"fieldname": "commera_billing_name",
-			# //// Neoffice — Small Text, not Data (upstream): a Data field is a varchar that counts whole against
-			# //// Neoffice — MariaDB's 65535-byte row limit, and Sales Invoice has no room left once our other apps
-			# //// Neoffice — have added theirs (osiris: 64016 bytes used), so `bench migrate` died on this field.
-			# //// Neoffice — A text column counts about 10 bytes. Held by a contract in NEOFFICE_FORK_MARKERS.md.
+			# //// Neoffice — Small Text, not Data as upstream: Sales Invoice has no row room left (NEOFFICE_FORK_MARKERS.md).
 			"fieldtype": "Small Text",
 			"label": "Business Name",
 			"description": "Legal name the buyer gave at checkout for the invoice.",
@@ -947,89 +944,6 @@ CUSTOM_FIELDS = {
 	],
 }
 
-PROPERTY_SETTERS = [
-	{
-		"doctype": "Quotation",
-		"fieldname": "base_rounded_total",
-		"property": "hidden",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Quotation",
-		"fieldname": "base_rounded_total",
-		"property": "print_hide",
-		"value": "1",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Quotation",
-		"fieldname": "in_words",
-		"property": "hidden",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Quotation",
-		"fieldname": "in_words",
-		"property": "print_hide",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Quotation",
-		"fieldname": "rounded_total",
-		"property": "hidden",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Quotation",
-		"fieldname": "rounded_total",
-		"property": "print_hide",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Sales Order",
-		"fieldname": "base_rounded_total",
-		"property": "hidden",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Sales Order",
-		"fieldname": "base_rounded_total",
-		"property": "print_hide",
-		"value": "1",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Sales Order",
-		"fieldname": "in_words",
-		"property": "hidden",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Sales Order",
-		"fieldname": "in_words",
-		"property": "print_hide",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Sales Order",
-		"fieldname": "rounded_total",
-		"property": "hidden",
-		"value": "0",
-		"property_type": "Check",
-	},
-	{
-		"doctype": "Sales Order",
-		"fieldname": "rounded_total",
-		"property": "print_hide",
-		"value": "0",
-		"property_type": "Check",
-	},
-]
+# //// Neoffice — upstream shows the rounded total and the amount in words of quotations and orders: the client chose that in the
+# //// ERP (Global Defaults), which writes these settings itself. The shop writes none (NEOFFICE_FORK_MARKERS.md).
+PROPERTY_SETTERS = []

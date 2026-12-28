@@ -34224,8 +34224,20 @@ msgid "Your shop is being brought over"
 msgstr "Il Suo negozio è in fase di trasferimento"
 
 #: dashboard/src/data/takeover.js
-msgid "This takes a few minutes. You can leave this page."
-msgstr "Ci vogliono alcuni minuti. Può lasciare questa pagina."
+msgid "This takes about {0} minutes."
+msgstr "Ci vogliono circa {0} minuti."
+
+#: dashboard/src/data/takeover.js
+msgid "This takes a few minutes."
+msgstr "Ci vogliono alcuni minuti."
+
+#: dashboard/src/data/takeover.js
+msgid "You can leave this page."
+msgstr "Può lasciare questa pagina."
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Your former shop keeps selling meanwhile."
+msgstr "Nel frattempo il Suo vecchio negozio continua a vendere."
 
 #: dashboard/src/data/takeover.js
 msgid "Your shop was not brought over"
@@ -45626,8 +45638,13 @@ msgstr "Impossibile riprendere il metodo {0}: resta disattivato."
 
 #: commera/webshop_catalog/left_behind.py:62
 #, python-brace-format
-msgid "{0} needs a look: check in its settings who may pay this way."
-msgstr "Il metodo {0} va verificato: controlli nelle impostazioni chi può pagare in questo modo."
+msgid "{0}: no customer can pay this way, except a reseller, until you choose in its settings who may."
+msgstr "{0}: nessun cliente può pagare in questo modo, eccetto un rivenditore, finché Lei non avrà scelto nelle impostazioni chi può farlo."
+
+#: commera/webshop_catalog/left_behind.py:62
+#, python-brace-format
+msgid "{0}: paying in several instalments does not come over."
+msgstr "{0}: il pagamento rateale non viene ripreso."
 
 #: commera/webshop_catalog/left_behind.py:64
 #, python-brace-format

@@ -49945,3 +49945,29 @@ msgstr ""
 #: commera/commera_b2b/offline.py:122
 msgid "To be paid by bank transfer"
 msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "This takes about {0} minutes."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "This takes a few minutes."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "You can leave this page."
+msgstr ""
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Your former shop keeps selling meanwhile."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:62
+#, python-brace-format
+msgid "{0}: no customer can pay this way, except a reseller, until you choose in its settings who may."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:62
+#, python-brace-format
+msgid "{0}: paying in several instalments does not come over."
+msgstr ""
