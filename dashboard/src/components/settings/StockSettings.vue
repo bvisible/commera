@@ -83,11 +83,11 @@ async function removeSource() {
       <SettingsSkeleton v-else-if="!screen" :rows="3" />
 
       <div v-else class="divide-y divide-outline-gray-1">
-        <div v-for="{ warehouse, problem } in screen.shop?.problems" :key="warehouse" class="py-3">
+        <div v-for="{ warehouse, label, problem } in screen.shop?.problems" :key="warehouse" class="py-3">
           <Alert
             theme="red"
             variant="subtle"
-            :title="__('What is sold from {0} cannot be ordered', [warehouse])"
+            :title="__('What is sold from {0} cannot be ordered', [label])"
             :description="problem"
           />
         </div>

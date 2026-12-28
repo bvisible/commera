@@ -592,7 +592,8 @@ class TestWhatTheMerchantReads(IntegrationTestCase):
 			with self.subTest(problem=problem):
 				sell_from(name)
 				[said] = self.read()["problems"]
-				self.assertEqual(said["warehouse"], name)
+				label = frappe.db.get_value("Warehouse", name, "warehouse_name")
+				self.assertEqual((said["warehouse"], said["label"]), (name, label))
 				self.assertIn(problem, said["problem"])
 
 	@unittest.skipUnless(is_doctype_loadable("Webshop Settings"), "this site has no settings of the shop")
