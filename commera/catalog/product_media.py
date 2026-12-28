@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr
 
+from commera.catalog import page_photos
 from commera.catalog.media import parse_image_urls
 from commera.sdk.format import image_url
 from commera.webshop_catalog import content, listing, shop_sheet, website_items
@@ -71,7 +72,7 @@ def save_photo(
 		row.image = replaced_by
 	doc.save()
 	if replaced_by and replaced_by != image:
-		doc.attach_added_images([replaced_by])
+		page_photos.attach_added(doc, [replaced_by])
 	return read_photos([page])[page]
 
 
