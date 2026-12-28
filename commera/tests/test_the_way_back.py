@@ -124,7 +124,7 @@ class WayBackCase(MigrationCase):
 		return seen
 
 
-class TestTheFormerShopFirst(WayBackCase):
+class TestTheFormerShopFirst(WayBackCase):  # role-check: ok we run the way back, or a job
 	def test_it_serves_before_anything_is_cleaned_and_until_the_end(self):
 		self.take_over()
 		pages = {page.name for page in self.get_pages(self.plain)}
@@ -222,7 +222,7 @@ class TestTheFormerShopFirst(WayBackCase):
 		self.assertEqual(takeover.get_progress(), takeover.DONE)
 
 
-class TestWhatHappensMeanwhile(WayBackCase):
+class TestWhatHappensMeanwhile(WayBackCase):  # role-check: ok we run the way back, or a job
 	def stop_before(self, step: str):
 		with patch.dict(migration.UNDO, {step: MagicMock(side_effect=ValueError)}):
 			self.assertRaises(ValueError, migration.rollback)
@@ -372,7 +372,7 @@ class TestWhatHappensMeanwhile(WayBackCase):
 		self.assertEqual(takeover.get_progress(), takeover.DONE)
 
 
-class TestTheMenusOfTheSite(WayBackCase):
+class TestTheMenusOfTheSite(WayBackCase):  # role-check: ok we run the way back, or a job
 	def test_a_category_opens_where_the_shop_that_serves_shows_it(self):
 		if not frappe.db.exists("DocType", "Site Menu"):
 			self.skipTest("the Builder here has no menu of the site")
@@ -523,10 +523,10 @@ class TestWhoeverIsPaying(PaymentCase):
 			cart = frappe.get_doc("Quotation", self.quotation.name)
 			cart.flags.ignore_permissions = True
 			if orders:
-				cart.submit()
+				cart.submit()  # role-check: ok that shop is Administrator there
 				return
 			cart.items[0].qty += 1
-			cart.save()
+			cart.save()  # role-check: ok that shop is Administrator there
 
 	def leave_a_payment_open(self):
 		self.quotation = self.create_cart_quotation()
@@ -651,14 +651,14 @@ class TestWhoeverIsPaying(PaymentCase):
 			self.assertTrue(takeover.is_returning())
 			self.come_back_from_the_bank(self.ENDINGS[0], request.name)
 
-			way_back.go_on()
+			way_back.go_on()  # role-check: ok we run the way back, or a job
 
 			self.assertEqual(undone, list(way_back.LAST))
 		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
 		self.assertEqual(migration.get_journal(), {})
 
 	def test_a_payment_nobody_finished_is_closed_at_the_provider_after_an_hour(self):
-		request = self.create_pending_payment_request(self.quotation)
+		request = self.create_pending_payment_request(self.quotation)  # role-check: ok this is the decor
 		hooks.StubStripeClient.reset()  # nobody paid
 		frappe.db.set_value(
 			REQUEST, request.name, "creation", add_to_date(now_datetime(), minutes=-(way_back.WAIT + 5))
@@ -667,13 +667,13 @@ class TestWhoeverIsPaying(PaymentCase):
 			"commera.jobs.sweep_payment_request",
 			side_effect=lambda name, act: frappe.db.set_value(REQUEST, name, "status", "Cancelled"),
 		) as swept:
-			report = migration.rollback()
+			report = migration.rollback()  # role-check: ok we run the way back, or a job
 		swept.assert_called_once_with(request.name, "release_if_unpaid")
 		self.assertNotIn("waits_for_payments", report)
 		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
 
 	def test_how_long_a_payment_holds_the_end(self):
-		request = self.create_pending_payment_request(self.quotation)
+		request = self.create_pending_payment_request(self.quotation)  # role-check: ok this is the decor
 		for status, reason, hours, held in (
 			("Pending", "", 0, 1),
 			("Pending", "", 6 * 24, 1),
@@ -788,6 +788,6 @@ class TestWhoeverPaysByTransfer(PaymentCase):
 
 	def test_a_shop_that_never_sold_opens_no_page_of_orders(self):
 		with patch.object(takeover, "keeps_orders", return_value=False):
-			migration.rollback()
+			migration.rollback()  # role-check: ok we run the way back, or a job
 			bump_epochs(*takeover.DOMAINS, immediate=True)
 			self.assertEqual(get_page_of_the_shop(VISITOR, "/account/orders").status_code, 503)
