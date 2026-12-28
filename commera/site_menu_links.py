@@ -12,6 +12,7 @@ from frappe.utils import cint
 
 from commera.localization import url
 from commera.search.spellings import anywhere
+from commera.webshop_catalog.carriers import get_carriers
 from commera.webshop_catalog.category_pages import (
 	get_hidden_collections,
 	get_hidden_groups,
@@ -136,9 +137,9 @@ def category_names(values: list) -> dict:
 
 def shop_children(everything: bool = False) -> dict[str, list[dict]]:
 	"""{category: the categories directly under it that the shop shows}, as the ERP arranges them now. A group that
-	only holds categories is not one: what it holds counts as being under its own parent. `everything` also gives
-	those switched off."""
-	holders, off = get_holders(), set() if everything else get_hidden_groups()
+	only holds or carries categories is not one: what it holds counts as being under its own parent. `everything` also
+	gives those switched off."""
+	holders, off = get_holders() | get_carriers(), set() if everything else get_hidden_groups()
 	weighted = frappe.get_meta("Item Group").has_field("weightage")
 	lifted, children = {}, {}
 	for group in frappe.get_all(

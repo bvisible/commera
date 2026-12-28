@@ -10,7 +10,7 @@ from commera import (
 	merchant_feed_rules,
 	shop,
 )  # //// Neoffice — a closed shop, the words of « Who Sees The Prices », the feed, how one buys
-from commera.webshop_catalog import filter_layout  # //// Neoffice — the layouts a merchant can pick
+from commera.webshop_catalog import carriers, filter_layout  # //// Neoffice — see their fields below
 from commera.webshop_catalog.item_fields import create_custom_fields
 
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
@@ -23,7 +23,7 @@ CHAINS = {
 }
 
 # //// Neoffice — the switch « on the shop » of a category, off by default as the webshop's was.
-CATEGORY_SWITCH = "show_in_website"
+CATEGORY_SWITCH = carriers.SWITCH
 
 # What the shop says of a product goes on its Website Item (shop_sheet.py): no part has a field for the Item, and one that
 # declared some would be left without them (item_fields.py).
@@ -212,6 +212,20 @@ FIELDS = {
 				"depends_on": CATEGORY_SWITCH,
 				"description": "Its place among its siblings on the shop: the higher first.",
 			},
+		]
+	},
+	"category_carriers": {  # //// Neoffice — one the former shop did not show, above others it did (carriers.py)
+		"Item Group": [
+			{
+				"fieldname": carriers.FIELD,
+				"fieldtype": "Check",
+				"label": "Only Carries Other Categories",
+				"insert_after": CATEGORY_SWITCH,
+				"hidden": 1,
+				"read_only": 1,
+				"no_copy": 1,
+				"description": "Not shown itself, it hides nothing below it. Its own switch, once used, ends that.",
+			}
 		]
 	},
 	# //// Neoffice — the Google texts of a brand's page (listing.get_brand_page), the webshop's names too.

@@ -14,6 +14,7 @@ from commera.commera_b2b.reseller_catalogues.refusals import Refused
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import theme_content
 from commera.search.spellings import holds
+from commera.webshop_catalog.carriers import get_carried_by
 from commera.webshop_catalog.category_pages import get_hidden_groups, get_holders
 
 TABLE = "Commera Catalogue Choice"
@@ -181,11 +182,12 @@ def get_groups() -> list[frappe._dict]:
 		if row.name not in left_out
 	]
 	labels = get_labels([row.name for row in rows])
-	names, under = {row.name for row in rows}, {}
+	names, under, carried_by = {row.name for row in rows}, {}, get_carried_by()
 	for row in rows:
 		row.label = labels[row.name]
 		row.weight = cint(row.weightage) if weighted else 0
-		under.setdefault(row.parent_item_group if row.parent_item_group in names else None, []).append(row)
+		above = carried_by.get(row.parent_item_group, row.parent_item_group)
+		under.setdefault(above if above in names else None, []).append(row)
 	ordered = []
 
 	def walk(parent, depth):

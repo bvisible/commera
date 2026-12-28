@@ -49,6 +49,7 @@ from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_compan
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import (
+	carriers,  # //// Neoffice — see run_categories
 	category_groups,
 	coupons,
 	cross_offers,
@@ -1069,6 +1070,7 @@ def flag_price_on_request(journal: dict, included: list[dict]) -> int:
 
 
 def run_categories(journal, included, left_out) -> dict:
+	carriers.mark(journal)  # before any category is read: a visitor keeps those he saw
 	groups = get_shop_item_groups()
 	extras = get_extra_groups(included)
 	with Tracker(journal, "categories", CATEGORY_TRACKED):
@@ -1207,6 +1209,9 @@ def get_shop_item_groups() -> list:
 	groups = frappe.get_all(
 		"Item Group", filters={"show_in_website": 1, "parent_item_group": ["is", "set"]}, fields=fields
 	)
+	carried_by = carriers.get_carried_by()
+	for group in groups:
+		group.parent_item_group = carried_by.get(group.parent_item_group, group.parent_item_group)
 	return sorted(groups, key=lambda group: (-cint(group.get("weightage")), group.name))
 
 
@@ -2138,6 +2143,7 @@ def undo_products(journal: dict) -> dict:
 
 
 def undo_categories(journal: dict) -> dict:
+	carriers.unmark()
 	created = journal.get("categories", {}).get("created", {})
 	for collection, fieldname in journal.get("categories", {}).get("filled", []):
 		if frappe.db.exists(COLLECTION, collection):
