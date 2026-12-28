@@ -9,6 +9,7 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.utils import add_to_date, flt
 
+from commera import guest_gates
 from commera.api.admin import catalog as catalog_api
 from commera.api.admin import onboarding as welcome_api
 from commera.api.payments import generate_quotation_for_cart
@@ -64,13 +65,14 @@ class WelcomeCase(MigrationCase):
 		self.publish(self.plain, website_warehouse=self.warehouse)
 		before = add_to_date(takeover.get_first_day(), days=-1)
 		frappe.db.set_value("Website Item", {"published": 1}, "creation", before)
+		frappe.db.delete("Singles", {"doctype": FORMER})
 		frappe.db.set_single_value(
 			FORMER,
 			{
 				"company": self.company,
 				"price_list": self.sells,
 				"compare_at_price_list": self.strikes,
-				"enabled": 1,
+				**dict.fromkeys(("enabled", "enable_checkout", "show_price"), 1),
 			},
 		)
 		self.put_in_stock(self.warehouse)
@@ -85,6 +87,7 @@ class WelcomeCase(MigrationCase):
 
 	def empty_the_settings(self):
 		fields = ("company", *LISTS, "ecommerce_warehouse", "store_name", "store_setup_status")
+		fields += (guest_gates.PRICES_SHOWN, guest_gates.QUOTE_MODE)
 		frappe.db.set_single_value(SETTINGS, {field: None for field in fields})
 		frappe.db.set_single_value(SETTINGS, "onboarding_completed", 0)
 		frappe.db.set_global(takeover.PROGRESS, None)
@@ -127,7 +130,7 @@ class WelcomeCase(MigrationCase):
 		bump_epochs(*DOMAINS, immediate=True)
 
 	@contextmanager
-	def played_by(self, user):
+	def run_as(self, user):
 		self.forget()
 		frappe.set_user(user)
 		try:
@@ -139,7 +142,7 @@ class WelcomeCase(MigrationCase):
 	def welcome(self, store=STORE, **picked):
 		"""The merchant's first screen, read and sent as StepStore.vue does: what has one answer is not asked and goes empty,
 		and what is asked must be one of the names on offer."""
-		with self.played_by(MERCHANT):
+		with self.run_as(MERCHANT):
 			proposed = welcome_api.get_onboarding()["existing_store"]
 			self.assertEqual(proposed["company"], self.company)
 			offered = {
@@ -159,7 +162,7 @@ class WelcomeCase(MigrationCase):
 		return offered
 
 	def take_over(self):
-		with self.played_by(MERCHANT):
+		with self.run_as(MERCHANT):
 			takeover.take_over()
 
 	def replay(self):
@@ -193,7 +196,7 @@ class WelcomeCase(MigrationCase):
 
 	def order(self):
 		"""One piece, from the buyer's cart to the order."""
-		with self.played_by(BUYER):
+		with self.run_as(BUYER):
 			generate_quotation_for_cart({"items": [{"variant": {"item_code": self.plain}, "qty": 1}]})
 			return place_order(get_cart_quotation(), COD_PAYMENT_MODE)
 
@@ -225,7 +228,7 @@ class TestTheWelcomeThenTheTakeover(WelcomeCase):
 		self.welcome()
 		self.take_over()
 
-		with self.played_by(MERCHANT):
+		with self.run_as(MERCHANT):
 			new = {"item_code": self.plain, "default_rate": 50, "sale_rate": 30}
 			catalog_api.save_product_prices(self.get_page()[0], [new])
 
@@ -241,7 +244,7 @@ class TestTheWelcomeThenTheTakeover(WelcomeCase):
 		self.take_over()
 
 		self.assertEqual(self.read_page(), (20, SOLD_AT))
-		with self.played_by(MERCHANT):
+		with self.run_as(MERCHANT):
 			catalog_api.save_product_prices(
 				self.get_page()[0], [{"item_code": self.plain, "default_rate": 30}]
 			)
