@@ -191,9 +191,13 @@ const listOptions = computed(() => [
   { label: props.choices?.public_price_label ?? __('Public price'), value: NONE },
   ...withCurrent(named((props.choices?.price_lists ?? []).map((list) => list.name)), detail.value.price_list),
 ])
-// The pages every shop has and this one's own; several can share a title, so the address is written under it.
+// The home page of the website, offered where it has one, and the shop's. Then the pages every shop has and this one's own:
+// several can share a title, so the address is written under it.
+const SHOP_HOME = '__shop__'
+const websiteHome = computed(() => detail.value.website_home)
 const pageOptions = computed(() => [
-  { label: __("The website's home page"), value: NONE },
+  ...(websiteHome.value ? [{ label: __("The website's home page"), value: NONE, description: `/${websiteHome.value.route}` }] : []),
+  { label: __("The shop's home page"), value: SHOP_HOME },
   ...withCurrent(
     (props.choices?.pages ?? []).filter((page) => !page.shop || [props.shop, nameNow()].includes(page.shop)).map((page) => ({
       label: page.title,
@@ -204,6 +208,8 @@ const pageOptions = computed(() => [
     detail.value.home_page_title,
   ),
 ])
+const homeShown = computed(() => ({ website: NONE, shop: SHOP_HOME })[detail.value.home] ?? detail.value.home_page)
+const homes = { [NONE]: { home: 'website' }, [SHOP_HOME]: { home: 'shop' } }
 const languageOptions = computed(() => (props.choices?.languages ?? []).map((language) => ({ label: language.name, value: language.code })))
 
 async function pickCatalogue(value) {
@@ -545,9 +551,9 @@ const facts = computed(() => {
           class="neo-set__field"
           :aria-label="__('Home page')"
           :options="pageOptions"
-          :model-value="detail.home_page || NONE"
+          :model-value="homeShown"
           :empty-text="__('No results')"
-          @update:model-value="$event && save('home_page', { home_page: $event === NONE ? null : $event })"
+          @update:model-value="$event && save('home_page', homes[$event] ?? { home_page: $event })"
         />
       </div>
       <div class="neo-set__row">

@@ -79,8 +79,8 @@ class TestWhatTheTakeoverLeaves(IntegrationTestCase):
 			)
 			self.assertEqual(run.returncode, 0, f"{module}: {run.stderr[-600:]}")
 
-	def test_home_names_the_ways_to_pay_left_to_complete(self):
-		self.assertIsInstance(get_home()["old_payments"], list)
+	def test_home_names_what_stayed_behind(self):
+		self.assertIsInstance(get_home()["left_behind"], list)
 
 	def test_a_group_of_erpnext_in_use_is_offered(self):
 		"""A shop taken over sold products filed under "Produits", a group ERPNext seeds: no picker offered it."""

@@ -41,14 +41,6 @@ test('the Google card says how many products are ready, and is done when all are
 })
 
 // //// Neoffice — what the takeover of the former shop left switched off
-test('the ways to pay left to complete have their card, gone once they are on', () => {
-  const card = (names) => find(buildHomeTasks(home({ old_payments: names }), null, 'x'), 'old_payments')
-
-  assert.match(card(['TWINT', 'Bank Transfer']).description, /TWINT and Bank Transfer/)
-  assert.equal(card(['TWINT']).route, '/settings/payments')
-  assert.equal(card([]), undefined)
-})
-
 test('cash on delivery makes online payments optional', () => {
   const withCod = find(buildHomeTasks(home({ cod_enabled: true }), null, 'shop.example'), 'payments')
   assert.equal(withCod.title, 'Take online payments')

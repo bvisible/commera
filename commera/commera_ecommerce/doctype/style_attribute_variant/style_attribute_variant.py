@@ -9,6 +9,7 @@ from frappe.utils.data import cstr, flt
 from frappe.website.utils import cleanup_page_name
 
 from commera import stock_receipt  # //// Neoffice — see receive_stock
+from commera.catalog import neo_pricing, page_photos  # //// Neoffice — see save_size_prices and add_images
 from commera.catalog.pricing import (
 	get_base_price_rows_by_key,
 	get_selling_price_lists,
@@ -123,7 +124,7 @@ class StyleAttributeVariant(Document):
 			file_urls = frappe.parse_json(file_urls)
 
 		existing = {row.image for row in self.images}
-		added = []  # //// Neoffice — see attach_added_images
+		added = []  # //// Neoffice — see page_photos.py
 		for file_url in file_urls:
 			if not can_read_file_url(file_url):
 				frappe.throw(_("This image is not available. Upload it again: {0}").format(file_url))
@@ -133,20 +134,7 @@ class StyleAttributeVariant(Document):
 				self.append("images", {"image": file_url})
 
 		self.save()
-		self.attach_added_images(added)  # //// Neoffice
-
-	# //// Neoffice — added method (no upstream equivalent): Frappe 15 attaches the files of a document's own fields,
-	# never those of a table's rows. Each photo added gets its own File row, so that deleting the record it was
-	# taken from does not delete the file under this product. Frappe 16 makes that row itself: the check keeps one.
-	def attach_added_images(self, file_urls: list[str]):
-		for file_url in file_urls:
-			filters = {
-				"file_url": file_url,
-				"attached_to_doctype": self.doctype,
-				"attached_to_name": self.name,
-			}
-			if not frappe.db.exists("File", filters):
-				frappe.get_doc({"doctype": "File", **filters}).insert(ignore_permissions=True)
+		page_photos.attach_added(self, added)  # //// Neoffice
 
 	@frappe.whitelist(methods=["POST"])
 	def remove_image(self, file_url: str):
@@ -207,6 +195,7 @@ class StyleAttributeVariant(Document):
 			item_code = cstr(entry.get("item_code"))
 			if item_code not in valid_item_codes:
 				frappe.throw(_("Item {0} is not a size of this variant").format(item_code))
+			neo_pricing.check_one_price(entry.get("default_rate"), entry.get("sale_rate"))  # //// Neoffice
 			for price_list, rate in (
 				(default_price_list, entry.get("default_rate")),
 				(sale_price_list, entry.get("sale_rate")),

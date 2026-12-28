@@ -4,6 +4,7 @@
      of every method; the keys of a gateway stay the system manager's, so his gateway lines show a state, not a dead switch. -->
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
 import IntegrationLogo from '../integrations/IntegrationLogo.vue'
 import NeoPaymentDrawer from '../neo/NeoPaymentDrawer.vue'
@@ -51,6 +52,20 @@ function configure(card, turning = false) {
   turningOn.value = turning
   isOpen.value = true
 }
+
+// Home leads to one method (`?method=stripe`, `&keys=1` for its keys). Its name is watched, not its card: a card read again
+// after a save would open the window again. `useRoute` answers the page behind the settings (App.vue).
+const { currentRoute } = useRouter()
+const query = computed(() => currentRoute.value.query)
+const asked = computed(() => (props.active && cards.value.find((card) => card.slug === query.value.method)?.slug) || '')
+watch(
+  asked,
+  (slug) => {
+    const card = cards.value.find((one) => one.slug === slug)
+    if (card && (isConnected(card) || !card.read_only)) configure(card, Boolean(query.value.keys) && !card.read_only)
+  },
+  { immediate: true },
+)
 
 async function toggle(card, enabled) {
   if (enabled && card.missing?.length) return configure(card, true)

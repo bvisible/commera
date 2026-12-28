@@ -13,6 +13,8 @@ SETTINGS = "Commera Settings"
 SALE, REGULAR = "sale_price_list", "default_price_list"
 # In the journal of the takeover: the lists were looked at, what the merchant set since is his.
 LOOKED_AT = "former_lists_looked_at"
+# And its terms of sale: until 28.12.2026 the takeover did not read them, and held the setting to be the merchant's.
+TERMS, TERMS_LOOKED_AT = "custom_checkout_terms", "former_terms_looked_at"
 
 
 def is_there() -> bool:
@@ -130,6 +132,24 @@ def price_the_gift_card(journal: dict, price_list: str):
 	filters = {"item_code": card, "price_list": price_list}
 	if card and (rate := frappe.db.get_value("Item Price", filters, "price_list_rate")):
 		note_card_prices(journal, card, lambda: ensure_price(card, rate))
+
+
+def take_back_terms(journal: dict) -> dict:
+	"""The former terms of sale where an earlier takeover left none, looked at once: one the merchant empties after stays so.
+	Returns {setting: terms}."""
+	from commera.webshop_catalog.migration import get_webshop_settings
+
+	if journal.get(TERMS_LOOKED_AT):
+		return {}
+	before = journal.setdefault("settings", {})
+	former = get_webshop_settings().get("checkout_cgv")
+	changed = {}
+	if former and TERMS not in before and not frappe.db.get_single_value(SETTINGS, TERMS):
+		before[TERMS] = None
+		frappe.db.set_single_value(SETTINGS, TERMS, former)
+		changed = {TERMS: former}
+	journal[TERMS_LOOKED_AT] = 1
+	return changed
 
 
 def forget_the_prices():

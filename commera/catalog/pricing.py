@@ -348,6 +348,7 @@ def apply_variant_prices(
 		style_attribute_variant_list = frappe.parse_json(style_attribute_variant_list)
 
 	default_price_list, sale_price_list = get_selling_price_lists()
+	neo_pricing.check_one_price(default_rate, sale_rate)  # //// Neoffice
 	rate_by_price_list = {
 		price_list: flt(rate)
 		for price_list, rate in ((default_price_list, default_rate), (sale_price_list, sale_rate))

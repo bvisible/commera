@@ -91,3 +91,9 @@ commera.patches.take_the_pictures_of_the_shop_again
 commera.patches.clear_the_reason_nobody_gave
 # The welcome gave a shop that took another's place an empty list to sell at: the former shop's lists are back in it
 commera.patches.sell_at_the_lists_of_the_former_shop
+# The takeover never read the terms of sale of the former shop: they are back where the shop has none
+commera.patches.bring_back_the_terms_of_the_former_shop
+# A category the former shop did not show closed all those below it here: they are shown again, and it still is not
+commera.patches.carry_the_categories_of_the_former_shop
+# A shop taken over before its home named what stayed behind is told it too
+commera.patches.name_what_the_takeover_left

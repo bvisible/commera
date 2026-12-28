@@ -20,6 +20,9 @@ shop_category_holders = ["Store Collections"]
 # And links to the page of a category that has no `route` (the webshop alone wrote one).
 shop_category_addresses = ["commera.webshop_catalog.category_pages.get_category_addresses"]
 
+# And says which ones are off and hide nothing below: they were so in the shop this one replaced.
+shop_category_carriers = ["commera.webshop_catalog.carriers.get_carriers"]
+
 shop_categories_changed = ["commera.storefront_cache.bump_catalog_and_shop"]
 
 # Frappe clears a site's whole cache for a renamed customer or a changed role. These are held nowhere else: a preview
@@ -51,6 +54,7 @@ after_request = [
 	# The old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
 	# follows them to where they lead (listed_addresses.py). Delete with the old shop.
 	"commera.listed_addresses.follow_the_card",
+	"commera.site_home.leave_out_the_shops_text",
 ]
 website_route_rules = [
 	{"from_route": "/cart/quote", "to_route": "/cart/quote"},  # asks for a quote, no cart link
@@ -183,6 +187,8 @@ doc_events = {
 	"Item Group": {
 		# A category made from the dashboard is on the shop (webshop_catalog/category_pages.py).
 		"before_insert": "commera.webshop_catalog.category_pages.show_new_category",
+		# One that only carried others closes its branch once somebody uses its switch (webshop_catalog/carriers.py).
+		"validate": "commera.webshop_catalog.carriers.follow_the_switch",
 		# The pages drawn with a site menu that shows the categories are drawn again
 		"on_update": [
 			"commera.site_menu_links.forget_the_pages",

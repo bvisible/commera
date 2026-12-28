@@ -177,8 +177,9 @@ def get_item_facts(website_items: list) -> dict:
 	return items
 
 
-def get_checked_groups(website_items: list) -> tuple[list, list]:
-	"""The products of the published items with their blockers, warnings and page count, and their sizes."""
+def get_checked_groups(website_items: list, with_warnings: bool = True) -> tuple[list, list]:
+	"""The products of the published items with their blockers, warnings and page count, and their sizes. The warnings cost
+	several reads a product: a takeover, or its window, asks for the blockers alone."""
 	items = get_item_facts(website_items)
 	groups = get_groups(website_items, items)
 	templates = [group["product"] for group in groups if group["kind"] == "template"]
@@ -199,7 +200,7 @@ def get_checked_groups(website_items: list) -> tuple[list, list]:
 	for group in groups:
 		group["attributes"] = [row.attribute for row in attributes.get(group["product"], [])]
 		group["blockers"] = get_blockers(group, items, rates)
-		group["warnings"] = get_warnings(group, items, warehouses)
+		group["warnings"] = get_warnings(group, items, warehouses) if with_warnings else {}
 		group["pages"] = 0 if group["blockers"] else get_page_count(group, values)
 	return groups, sizes
 

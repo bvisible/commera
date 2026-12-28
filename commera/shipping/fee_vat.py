@@ -9,6 +9,16 @@ import frappe
 from frappe.utils.data import cint, cstr, flt
 
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
+from commera.shipping.pricing import (
+	UNPRICEABLE,
+	get_covering_band,
+	get_enabled_services,
+	get_rule_bands,
+	get_shipping_rule,
+	price_service,
+)
+from commera.shipping.providers import get_enabled_profiles, is_offline_provider
+from commera.shipping.rates import get_open_rate_profiles
 from commera.shipping.rule_price import get_option_rule
 from commera.shipping.shown_total import CONSTRAINTS
 from commera.store_config import get_store_company
@@ -104,16 +114,39 @@ def has_fee_vat(quotation=None) -> bool:
 	return bool(rule.get("taxable_account")) and rule.company == company
 
 
-def drop_unchargeable_options(quotation, options: list[dict]) -> list[dict]:
+def waits_for_vat(title: str, amount) -> bool:
 	"""An option an ERP rule priced brings its own VAT and a free one needs none; the others need the store's."""
+	return flt(amount) > 0 and not get_option_rule(title)
+
+
+def drop_unchargeable_options(quotation, options: list[dict]) -> list[dict]:
 	if has_fee_vat(quotation):
 		return options
-	return [row for row in options if flt(row.get("amount")) <= 0 or get_option_rule(row["title"])]
+	return [row for row in options if not waits_for_vat(row["title"], row.get("amount"))]
 
 
 def get_fee_vat_gap() -> dict | None:
-	"""For the shop's admin: the rule to complete before the shop's own fees are offered."""
-	return None if has_fee_vat() else {"rule": get_store_shipping_rule()}
+	"""For the shop's admin: the rule to complete, while the checkout keeps back a price for want of it."""
+	if has_fee_vat() or not any(waits_for_vat(title, amount) for title, amount in get_prices_on_offer()):
+		return None
+	return {"rule": get_store_shipping_rule()}
+
+
+def get_prices_on_offer() -> list[tuple[str, float]]:
+	"""(option, amount) at each step of the store's rule, by the checkout's own pricing. A carrier names its price to a
+	cart alone: any amount stands for it."""
+	bands_by_option = get_rule_bands(get_shipping_rule(get_store_shipping_rule()))
+	carriers = {name for name in get_enabled_profiles() if not is_offline_provider(name)}
+	prices = [(profile, 1.0) for profile in get_open_rate_profiles()]
+	for option in get_enabled_services():
+		bands = bands_by_option.get(option["name"], [])
+		quote = {"amount": 1.0} if option.get("provider") in carriers else None
+		edges = {0.0, *(flt(edge) for band in bands for edge in (band.from_value, band.to_value))}
+		for value in {edge + 0.01 for edge in edges} | (edges - {0.0}):
+			priced = price_service(option, quote, {}, get_covering_band(bands, value))
+			if priced is not UNPRICEABLE:
+				prices.append((option["title"], priced[0]))
+	return prices
 
 
 def get_rules_without_vat(names: list[str]) -> set[str]:

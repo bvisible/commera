@@ -7,6 +7,7 @@ import PageBody from '../components/PageBody.vue'
 import StorefrontPreview from '../components/home/StorefrontPreview.vue'
 import StoreOverview from '../components/home/StoreOverview.vue'
 import NeoGoogleReadyDrawer from '../components/home/NeoGoogleReadyDrawer.vue' //// Neoffice
+import NeoLeftBehindDrawer from '../components/home/NeoLeftBehindDrawer.vue' //// Neoffice
 import NeoShopDoor from '../components/home/NeoShopDoor.vue' //// Neoffice
 import NeoTakeover from '../components/home/NeoTakeover.vue' //// Neoffice
 import TaskHeading from '../components/home/TaskHeading.vue'
@@ -32,8 +33,7 @@ const router = useRouter()
 const homeRequest = useAdminRead('home.get_home')
 //// Neoffice — what the products lack to be found on Google (design board 35): apart, it never holds Home back
 const readiness = useAdminRead('google_readiness.get_google_readiness', { quiet: true })
-const isReadinessOpen = ref(false)
-////
+const isReadinessOpen = ref(false) //// Neoffice
 const publishAction = useAdminAction('home.set_storefront_published')
 
 const home = computed(() => homeRequest.data)
@@ -299,8 +299,8 @@ async function copyLink() {
     </Transition>
   </PageBody>
 
-  <!-- //// Neoffice -->
-  <NeoGoogleReadyDrawer v-model:open="isReadinessOpen" :store-url="storeUrl" :summary="readiness.data" />
+  <NeoGoogleReadyDrawer v-model:open="isReadinessOpen" :store-url="storeUrl" :summary="readiness.data" /><!-- //// Neoffice -->
+  <NeoLeftBehindDrawer :lines="home?.left_behind ?? []" /><!-- //// Neoffice — what the takeover left to do -->
 
   <Dialog
     v-model:open="publishOpen"

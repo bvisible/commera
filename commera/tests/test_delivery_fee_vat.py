@@ -15,6 +15,7 @@ from commera.cart_charges import (
 	get_cart_shipping_options,
 	get_charge_summary,
 	get_delivery_options,
+	get_quoted_options,
 	is_delivery_unavailable,
 	reprice_selected_option,
 	set_delivery_charge_row,
@@ -23,6 +24,9 @@ from commera.checkout.payments import get_checkout_payment_methods  # //// Neoff
 from commera.checkout_hooks import apply_plugin_fees
 from commera.checkout_state import CheckoutPriceChangedError  # //// Neoffice — moved by upstream
 from commera.core import COD_PAYMENT_MODE
+from commera.shipping.pricing import get_enabled_services
+from commera.shipping.providers import use_providers
+from commera.shipping.testing import InMemoryShippingProvider
 from commera.tests.test_shipping_rule_services import (
 	RuleServiceTestCase,
 	band,
@@ -267,12 +271,93 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 		self.assertNotIn(COD_PAYMENT_MODE, without)
 		self.assertIn(COD_PAYMENT_MODE, with_vat)
 
+	def make_own_option(self, **values) -> str:
+		"""An option of the shop that no ERP rule prices."""
+		title = f"_Test Own {frappe.generate_hash(length=6)}"
+		return self.insert({"doctype": "Shipping Service", "title": title, "enabled": 1, **values})
+
+	def price_in_the_store_rule(self, option: str, *steps: dict):
+		"""The price of the option by amount of the cart, as the delivery screen writes it."""
+		rule = make_rule(conditions=[{**step, "shipping_service": option} for step in steps])
+		self.set_store_rule(rule.name)
+		return rule
+
+	def assert_told_when_hidden(self, hidden: bool, rule: str | None):
+		"""The screen warns when, and only when, a buyer is not offered a price the shop asks."""
+		quotation = self.make_quotation(rate=80)
+		asked = {option["title"] for option in get_quoted_options(quotation) if flt(option["amount"]) > 0}
+		offered = set(self.titles(get_delivery_options(quotation)))
+		self.assertEqual(bool(asked - offered), hidden)
+		self.assertEqual(build_screen()["fee_vat_gap"], {"rule": rule} if hidden else None)
+
 	def test_the_shop_admin_is_told_which_rule_to_complete(self):
+		self.make_own_option(backup_charge=9)
 		before = build_screen()["fee_vat_gap"]
 		self.give_the_store_rule_its_vat()
 
 		self.assertEqual(before, {"rule": self.store_rule.name})
 		self.assertIsNone(build_screen()["fee_vat_gap"])
+		self.assert_told_when_hidden(False, None)
+
+	def test_no_warning_while_erp_rules_price_every_paid_option(self):
+		"""A shop taken over from the former one: each of its options comes from a rule of the ERP."""
+		make_rule("Fixed", shipping_amount=9)
+		make_rule("Fixed", shipping_amount=0)
+
+		self.assert_told_when_hidden(False, None)
+		self.set_store_rule(None)
+		self.assert_told_when_hidden(False, None)
+
+	def test_a_warning_for_a_price_of_the_shop_beside_those_of_the_erp(self):
+		make_rule("Fixed", shipping_amount=9)
+		self.make_own_option(backup_charge=7)
+
+		self.assert_told_when_hidden(True, self.store_rule.name)
+		self.set_store_rule(None)
+		self.assert_told_when_hidden(True, None)
+
+	def test_a_price_by_amount_waits_for_the_vat_and_a_free_one_does_not(self):
+		option = self.make_own_option()
+		free = self.price_in_the_store_rule(option, band(0, 0, 0))
+		self.assert_told_when_hidden(False, None)
+		frappe.db.set_value("Shipping Rule", free.name, "disabled", 1)
+
+		paid = self.price_in_the_store_rule(option, band(0, 100, 9), band(100, 0, 0))
+		self.assert_told_when_hidden(True, paid.name)
+
+	def test_no_warning_for_an_option_nobody_is_offered(self):
+		self.make_own_option(backup_charge=9, enabled=0)
+		self.assert_told_when_hidden(False, None)
+		self.make_own_option()  # it has no price at all
+		self.assert_told_when_hidden(False, None)
+
+	def test_a_free_option_keeps_a_price_it_never_asks(self):
+		"""Its rule covers every cart, so the price typed for the others is never asked."""
+		option = self.make_own_option(backup_charge=9)
+		self.price_in_the_store_rule(option, band(0, 0, 0))
+		self.assert_told_when_hidden(False, None)
+
+		some = self.price_in_the_store_rule(option, band(500, 0, 0))
+		self.assert_told_when_hidden(True, some.name)
+
+	def test_a_carrier_asks_its_own_price(self):
+		"""Its price is only known with a cart: the warning does not wait for one."""
+		option = frappe.new_doc("Shipping Service")
+		option.update(
+			{"title": "_Test Live", "enabled": 1, "provider": "_Test Carrier", "service_code": "ZZ"}
+		)
+		option.name = option.title
+		option.db_insert()
+		get_enabled_services.clear_cache()
+		self.assert_told_when_hidden(False, None)  # the carrier is switched off
+
+		rate = {"service_code": "ZZ", "service_name": "ZZ", "amount": 9}
+		origin = {"country": "CH", "pincode": "1950"}
+		with (
+			use_providers({"_Test Carrier": InMemoryShippingProvider(rates=[rate])}),
+			patch("commera.shipping.rates.get_default_origin", return_value=origin),
+		):
+			self.assert_told_when_hidden(True, self.store_rule.name)
 
 	def get_told_of(self, tax_status: str = "erp_rules") -> set[str]:
 		with patch("commera.taxes.service.get_tax_status", return_value=tax_status):

@@ -12,7 +12,7 @@ from frappe.utils.nestedset import get_root_of
 
 from commera import old_addresses
 from commera.storefront_cache import get_or_compute
-from commera.webshop_catalog import category_texts
+from commera.webshop_catalog import carriers, category_texts
 from commera.webshop_catalog.facet_cache import cached_facet
 
 COLLECTION = "Commera Collection"
@@ -41,20 +41,23 @@ def get_hidden_groups() -> set[str]:
 
 
 def find_hidden_groups() -> list[str]:
-	"""The categories the shop does not show (the switch « On the shop » of neoffice_theme's Catégories screen, the
-	webshop's `show_in_website`): switched off, or under one that is. Empty on a site without the switch."""
+	"""The categories the shop does not show (the switch « On the shop » of the Catégories screen): switched off, or under one
+	that is and does more than carry others (carriers.py). Empty on a site without the switch."""
 	if not frappe.get_meta("Item Group").has_field("show_in_website"):
 		return []
-	holders = get_holders()
-	hidden = set()
+	holders, carried_by = get_holders(), carriers.get_carried_by()
+	hidden, closed = set(), set()
 	for name, parent, shown in frappe.get_all(
 		"Item Group",
 		fields=["name", "parent_item_group", "show_in_website"],
 		order_by="lft asc",
 		as_list=True,
 	):
-		if name not in holders and (parent in hidden or not cint(shown)):
-			hidden.add(name)
+		if name in holders or (parent not in closed and cint(shown)):
+			continue
+		hidden.add(name)
+		if parent in closed or name not in carried_by:
+			closed.add(name)
 	return sorted(hidden)
 
 
@@ -88,7 +91,7 @@ def node_order(node: dict) -> tuple[int, str]:
 
 def build_tree() -> list[dict]:
 	"""The item group tree, pruned to the branches that hold a collection (a collection with no group stands alone).
-	A hidden category is not on it, nor anything under it."""
+	A hidden category is not on it, nor what it hides: what a mere carrier holds goes under the category above it."""
 	from commera.shop_data import translate_categories
 
 	collections = frappe.get_all(
@@ -113,7 +116,7 @@ def build_tree() -> list[dict]:
 		if row is not first and row.route_slug == first.route_slug:
 			twins.setdefault(row.title, []).append(row.name)
 
-	left_out = get_holders() | get_hidden_groups()
+	left_out, carried_by = get_holders() | get_hidden_groups(), carriers.get_carried_by()
 	weighted = frappe.get_meta("Item Group").has_field("weightage")
 	nodes = {}
 	for group in frappe.get_all(
@@ -130,7 +133,8 @@ def build_tree() -> list[dict]:
 	):
 		if group.name not in left_out:
 			nodes[group.name] = new_node(group.name, group.custom_displayname or group.name, group.modified)
-			nodes[group.name]["parent_group"] = group.parent_item_group
+			parent = group.parent_item_group
+			nodes[group.name]["parent_group"] = carried_by.get(parent, parent)
 			nodes[group.name]["weight"] = cint(group.get("weightage"))
 			nodes[group.name]["image"] = category_texts.get_public_image(group.image)
 	hidden_collections = get_hidden_collections()

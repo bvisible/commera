@@ -38,6 +38,7 @@ from commera.orders.return_requests import add_first_reasons  # //// Neoffice
 from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
 from commera.product_collections import add_category_collection, add_collection_products
 from commera.product_options import VARIANT_OPTION_VALUE  # //// Neoffice — see prune_sizes
+from commera.refunds import is_closed_by_credit_note  # //// Neoffice — as status.py counts
 from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
@@ -49,12 +50,15 @@ from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_compan
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import (
+	carriers,  # //// Neoffice — see run_categories
 	category_groups,
 	coupons,
 	cross_offers,
 	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
+	former_orders,  # //// Neoffice — see run_orders
 	former_shop,  # //// Neoffice — see run_settings
+	left_behind,  # //// Neoffice — see run
 	listing,
 	option_rows,  # //// Neoffice — see note_option_rows
 	payment_methods,
@@ -106,6 +110,7 @@ SORT_OPTIONS = {
 	"price_low_to_high": "Price, low to high",
 	"price_high_to_low": "Price, high to low",
 }
+OWN_FILTERS = ("item_group", "brand")  # //// Neoffice — see get_settings_not_carried
 ANALYTICS_SETTINGS = "Analytics Settings"
 TRACKING_SCRIPT = "Custom Tracking Script"
 WEBSHOP_TRUST = "Webshop Trust Item"
@@ -207,7 +212,9 @@ def check_ready():
 def run(steps=None) -> dict:
 	"""Run the steps (all, in order) and answer what each did; each step is saved before the next."""
 	check_ready()
-	return run_steps(steps)
+	report = run_steps(steps)
+	left_behind.keep(report)  # //// Neoffice — Home says it to the merchant until it is settled
+	return report
 
 
 def run_steps(steps=None, codes=None) -> dict:
@@ -268,7 +275,7 @@ def get_included_products(codes=None) -> tuple[list[dict], dict]:
 		rows = [row for row in rows if row.item_code in family]
 	if not rows:
 		return [], {}
-	groups, _sizes = preflight.get_checked_groups(rows)
+	groups, _sizes = preflight.get_checked_groups(rows, with_warnings=False)
 	included, left_out = [], {}
 	for group in groups:
 		blockers = set(group["blockers"])
@@ -334,10 +341,12 @@ def run_settings(journal, included, left_out) -> dict:
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
 	done.update(former_shop.take_back_lists(journal))  # the welcome may have filled them with an empty list
+	done.update(former_shop.take_back_terms(journal))  # an earlier takeover could not read them
 	# A card taken over at 0.00 gets its price at any run.
 	card = copy_gift_card_settings(journal, webshop) if is_first or "gift_card_settings" in journal else {}
 	done.update({key: card[key] for key in ("gift_card_item", "gift_card_price") if key in card})
-	shown = theme = analytics = {}
+	shown = theme = {}
+	analytics = {"not_carried": get_dead_measurement()}  # //// Neoffice — said again by a run started again
 	if is_first:
 		done.update(copy_choices_that_start_on(journal, webshop))  # //// Neoffice
 		if size := copy_page_size(journal, webshop):
@@ -468,7 +477,9 @@ def get_settings_not_carried(webshop: dict) -> dict:
 			names = frappe.get_all(
 				doctype, filters={"parent": "Webshop Settings"}, pluck=field, order_by="idx"
 			)
-			if names := [name for name in names if not custom_facets.resolve(name)]:
+			# //// Neoffice — the category and the brand have a filter of their own in the new lists
+			lost = [name for name in names if name not in OWN_FILTERS and not custom_facets.resolve(name)]
+			if names := lost:
 				left[key] = names  # the others are among the new shop's filters (get_old_filters_text)
 	return left
 
@@ -492,8 +503,8 @@ def copy_analytics(journal: dict) -> dict:
 		settings.update({"enable_ga4": 1, "ga4_measurement_id": measurement})
 		settings.save(ignore_permissions=True)
 		done["ga4_measurement_id"] = measurement
-	elif measurement and not re.fullmatch(r"G-[A-Za-z0-9]+", measurement):
-		done["not_carried"] = measurement  # an old Universal Analytics id: Google stopped reading it in 2023
+	elif dead := get_dead_measurement():
+		done["not_carried"] = dead
 	head = cstr(website.get("head_html")).strip()
 	if head and not any(row.script == head for row in settings.get("custom_tracking_scripts") or []):
 		insert_child(
@@ -510,6 +521,15 @@ def copy_analytics(journal: dict) -> dict:
 		done["head_code"] = 1
 	frappe.clear_document_cache(ANALYTICS_SETTINGS, ANALYTICS_SETTINGS)
 	return done
+
+
+def get_dead_measurement() -> str | None:
+	"""An id in the site's settings that Google Analytics does not take (the old kind stopped in 2023), until it has one."""
+	# //// Neoffice — added function.
+	measurement = cstr(frappe.get_cached_doc("Website Settings").get("google_analytics_id")).strip()
+	if re.fullmatch(r"(G-[A-Za-z0-9]+)?", measurement):
+		return None
+	return None if frappe.db.get_single_value(ANALYTICS_SETTINGS, "ga4_measurement_id") else measurement
 
 
 def copy_google_feed_settings(journal: dict) -> dict:
@@ -815,62 +835,63 @@ SAVED_ONLY = (
 )
 
 
+# What the takeover reads of the old shop's settings: a name missing here is always empty.
+FORMER_SETTINGS = (
+	"company",
+	"checkout_cgv",
+	"price_list",
+	"slideshow",
+	"product_image_fit",
+	"product_image_aspect_ratio",
+	"compare_at_price_list",
+	"allow_items_not_in_stock",
+	"show_stock_availability",
+	"show_quantity_in_website",
+	"search_supplier_references",
+	"delivery_delay",
+	"return_days",
+	"promise_note",
+	"enable_infinite_scroll",
+	"enable_stock_filter",
+	"stock_filter_default_checked",
+	"products_per_page",
+	"enable_custom_amount",
+	"number_of_valid_months",
+	"gift_card_notification",
+	"enable_loyalty_points",
+	"loyalty_program",
+	"show_loyalty_points_for_guests",
+	"login_required_to_view_products",
+	"maintenance_webshop",
+	# //// Neoffice — the rest of what a visitor, a price, a closed shop and a list are told (get_shop_rules)
+	"enabled",
+	"enable_checkout",
+	"enable_guest_cart",
+	"guest_customer",
+	"default_customer_group",
+	"free_shipping_from",
+	"hide_currency_symbol_in_shop",
+	"default_product_sort",
+	"show_price",
+	"hide_price_for_guest",
+	"redirect_to_login",
+	"maintenance_website",
+	"maintenance_message",
+	"maintenance_end_time",
+	"allow_system_users_during_maintenance",
+	"enable_field_filters",
+	"enable_attribute_filters",
+	"enable_tag_filters",
+	"enable_price_filter",
+	"filters_in_drawer",
+)
+
+
 def get_webshop_settings() -> dict:
 	if not frappe.db.exists("DocType", "Webshop Settings"):
 		return {}
 	meta = frappe.get_meta("Webshop Settings")
-	fields = [
-		name
-		for name in (
-			"company",
-			"price_list",
-			"slideshow",
-			"product_image_fit",
-			"product_image_aspect_ratio",
-			"compare_at_price_list",
-			"allow_items_not_in_stock",
-			"show_stock_availability",
-			"show_quantity_in_website",
-			"search_supplier_references",
-			"delivery_delay",
-			"return_days",
-			"promise_note",
-			"enable_infinite_scroll",
-			"enable_stock_filter",
-			"stock_filter_default_checked",
-			"products_per_page",
-			"enable_custom_amount",
-			"number_of_valid_months",
-			"gift_card_notification",
-			"enable_loyalty_points",
-			"loyalty_program",
-			"show_loyalty_points_for_guests",
-			"login_required_to_view_products",
-			"maintenance_webshop",
-			# //// Neoffice — the rest of what a visitor, a price, a closed shop and a list are told (get_shop_rules)
-			"enabled",
-			"enable_checkout",
-			"enable_guest_cart",
-			"guest_customer",
-			"default_customer_group",
-			"free_shipping_from",
-			"hide_currency_symbol_in_shop",
-			"default_product_sort",
-			"show_price",
-			"hide_price_for_guest",
-			"redirect_to_login",
-			"maintenance_website",
-			"maintenance_message",
-			"maintenance_end_time",
-			"allow_system_users_during_maintenance",
-			"enable_field_filters",
-			"enable_attribute_filters",
-			"enable_tag_filters",
-			"enable_price_filter",
-			"filters_in_drawer",
-		)
-		if meta.has_field(name)
-	]
+	fields = [name for name in FORMER_SETTINGS if meta.has_field(name)]
 	values = {name: frappe.db.get_single_value("Webshop Settings", name) for name in fields}
 	# //// Neoffice — a switch never saved reads 0 once the page holds other rows (Frappe fixes the types): told apart by
 	# //// its row, so that a shop that never chose is not carried as one that chose « no ».
@@ -1067,6 +1088,7 @@ def flag_price_on_request(journal: dict, included: list[dict]) -> int:
 
 
 def run_categories(journal, included, left_out) -> dict:
+	carriers.mark(journal)  # before any category is read: a visitor keeps those he saw
 	groups = get_shop_item_groups()
 	extras = get_extra_groups(included)
 	with Tracker(journal, "categories", CATEGORY_TRACKED):
@@ -1205,6 +1227,9 @@ def get_shop_item_groups() -> list:
 	groups = frappe.get_all(
 		"Item Group", filters={"show_in_website": 1, "parent_item_group": ["is", "set"]}, fields=fields
 	)
+	carried_by = carriers.get_carried_by()
+	for group in groups:
+		group.parent_item_group = carried_by.get(group.parent_item_group, group.parent_item_group)
 	return sorted(groups, key=lambda group: (-cint(group.get("weightage")), group.name))
 
 
@@ -1721,24 +1746,28 @@ def run_orders(journal, included, left_out) -> dict:
 	kept = journal.setdefault("orders", {})
 	return {
 		"statuses": set_past_statuses(kept),
+		"delivered_notes": former_orders.tell_the_delivered(kept),
 		"payment_modes": blank_invented_payment_modes(kept),
 		"guest_orders": mark_guest_carts(kept),
 	}
 
 
 def set_past_statuses(kept: dict) -> int:
+	"""The shop's own orders, and those of the office that are submitted: their customer reads them in the account too
+	(neo_order_access.get_customer_order_condition)."""
 	orders = frappe.get_all(
 		"Sales Order",
-		filters=[["order_type", "=", STORE_ORDER_TYPE], NOT_A_PLACEHOLDER],
+		filters=[NOT_A_PLACEHOLDER],
+		or_filters=[["order_type", "=", STORE_ORDER_TYPE], ["docstatus", "=", 1]],
 		fields=["name", "docstatus", "custom_ecommerce_status"],
 		limit_page_length=0,
 	)
 	before, changed = kept.setdefault("statuses", {}), 0
 	for order in orders:
-		if order.docstatus == 1:
-			status = get_fulfilment_status(order.name)
+		if order.docstatus == 2 or is_closed_by_credit_note(order.name):
+			status = "Cancelled"
 		else:
-			status = "Cancelled" if order.docstatus == 2 else "Waiting for Approval"
+			status = get_fulfilment_status(order.name) if order.docstatus else "Waiting for Approval"
 		if status != order.custom_ecommerce_status:
 			before.setdefault(cstr(order.name), order.custom_ecommerce_status)
 			write_order(order.name, "custom_ecommerce_status", status)
@@ -1790,6 +1819,7 @@ def write_order(name, fieldname: str, value):
 
 def undo_orders(journal: dict) -> dict:
 	kept = journal.get("orders", {})
+	former_orders.forget_the_delivered(kept)
 	for name, status in kept.get("statuses", {}).items():
 		write_order(name, "custom_ecommerce_status", status)
 	for name in kept.get("payment_modes", []):
@@ -2068,6 +2098,7 @@ def rollback(steps=None) -> dict:
 		report[step] = UNDO[step](journal)
 		journal.pop(step, None)
 	save_journal(journal)
+	left_behind.forget(steps)  # //// Neoffice
 	takeover.mark_undone(journal)  # //// Neoffice
 	takeover.change_shop()  # //// Neoffice — the old shop serves its pages again
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the journal and the undo go together
@@ -2075,7 +2106,7 @@ def rollback(steps=None) -> dict:
 
 
 def undo_settings(journal: dict) -> dict:
-	for seen in ("settings_seen", former_shop.LOOKED_AT):
+	for seen in ("settings_seen", former_shop.LOOKED_AT, former_shop.TERMS_LOOKED_AT):
 		journal.pop(seen, None)
 	for fieldname, old in journal.get("settings", {}).items():
 		frappe.db.set_single_value("Commera Settings", fieldname, old)
@@ -2136,6 +2167,7 @@ def undo_products(journal: dict) -> dict:
 
 
 def undo_categories(journal: dict) -> dict:
+	carriers.unmark()
 	created = journal.get("categories", {}).get("created", {})
 	for collection, fieldname in journal.get("categories", {}).get("filled", []):
 		if frappe.db.exists(COLLECTION, collection):
@@ -2227,16 +2259,16 @@ def run_shipping(journal, included, left_out) -> dict:
 	return report
 
 
-def get_promise_no_rule_keeps(webshop: dict) -> float | None:
-	"""The sum from which the old shop's pages said a delivery is free, when no delivery rule offered in the shop frees
-	one by then. The old shop only printed it; here the rules say it, so the merchant gives one of them that sum."""
+def get_promise_no_rule_keeps(webshop: dict, offered=()) -> float | None:
+	"""The sum from which the old shop's pages said a delivery is free, when no delivery rule offered in the shop (nor one
+	of `offered`, which a run is about to offer) frees one by then: the merchant gives one of them that sum."""
 	# //// Neoffice — added function.
 	promised = flt(webshop.get("free_shipping_from"))
 	company = get_store_company()
 	if promised <= 0 or not company:
 		return None
 	# Both sums as a shopper reads them: a rule counts before tax, the shop's prices may hold it.
-	shown = free_delivery.get_product_threshold(erpnext.get_company_currency(company))
+	shown = free_delivery.get_product_threshold(erpnext.get_company_currency(company), offered)
 	return None if shown and shown <= promised else promised
 
 

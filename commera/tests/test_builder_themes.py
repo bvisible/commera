@@ -239,6 +239,8 @@ class TestBuilderThemes(ProductDetailPriceTestCase):
 		self.assertEqual([page["page_type"] for page in bar["pages"]], [HOME, PRODUCT_DETAIL])
 		self.assertEqual(publish_theme(THEME), {"published": [], "skipped": ["Home", "Product"]})
 
+	# //// Neoffice — whatever home of its own the site the tests run on has (site_home.py)
+	@patch("commera.site_home.find", new=lambda profile: None)
 	def test_theme_preview_is_the_home_page_screenshot(self):
 		def get_thumbnail():
 			return next(theme for theme in build_themes(STARTER_THEME) if theme.name == THEME).thumbnail

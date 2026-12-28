@@ -3,7 +3,6 @@
 Stripe's keys are copied on the server, never shown nor journaled; what cannot come over is named."""
 
 import frappe
-from frappe import _
 from frappe.utils.data import cint, cstr
 from frappe.utils.password import get_decrypted_password, remove_encrypted_password
 
@@ -211,19 +210,6 @@ def get_company_qr_modes() -> list[str]:
 	return offline.get_qr_modes(get_default_company())
 
 
-def get_waiting() -> list[str]:
-	"""The ways to pay of the old shop that are still off since the takeover, as the merchant reads them."""
-	from commera.webshop_catalog.migration import get_journal
-
-	state = get_journal().get(STEP, {})
-	left_off = [method for method, undo in state.get("carried", {}).items() if not undo.get("on", True)]
-	named = state.get("named", {}).get("not_carried", {})
-	failed = [key.partition(":")[0] for key in named if key.endswith(":failed")]
-	labels = dict.fromkeys(LABELS[method] for method in (*left_off, *failed))
-	on = frappe.get_all(PROFILE_DOCTYPE, filters={"enabled": 1}, pluck="name") if labels else []
-	return [_(label) for label in labels if label not in on]
-
-
 def group_by_method(rows: list[dict]) -> dict[str, list[dict]]:
 	"""The rows of each method, those that say how the money moves first."""
 	grouped: dict[str, list[dict]] = {}
@@ -293,12 +279,9 @@ def add_outcome(report: dict, method: str, outcome: dict):
 			name_it(report, "not_carried", f"{method}:{key}", value)
 
 
-def run_payments(journal: dict) -> dict:
-	"""Turn on each way to pay the old shop offered and carry what it set; name what cannot come over."""
-	state = journal.setdefault(STEP, {})
-	carried, kept = state.setdefault("carried", {}), state.setdefault("kept", [])
-	report = {"carried": {}, "kept": [], "to_enter": {}, "not_carried": {}}
-	rows, display = get_old_rows(), get_display_fields()
+def start_report(rows: list[dict]) -> dict:
+	"""What is said of each old row, whatever becomes of its method."""
+	report, display = {"carried": {}, "kept": [], "to_enter": {}, "not_carried": {}}, get_display_fields()
 	for row in rows:
 		if not get_method(row):
 			name_it(report, "not_carried", name_of(row), "no_equivalent")
@@ -308,6 +291,38 @@ def run_payments(journal: dict) -> dict:
 			frappe.db.get_value("Payment Gateway Account", row["account"], field) for field in display
 		):
 			name_it(report, "not_carried", row["account"], "checkout_display")
+	return report
+
+
+def foresee_payments() -> dict:
+	"""The report of a first run, read only. A rule Commera refuses is not in it: that is known once it is written."""
+	rows = get_old_rows()
+	report = start_report(rows)
+	for method, method_rows in group_by_method(rows).items():
+		add_outcome(report, method, foresee(method, method_rows))
+	return report
+
+
+def foresee(method: str, rows: list[dict]) -> dict:
+	from commera.api.admin.integrations import is_profile_enabled
+	from commera.api.admin.payments import get_payment_integration
+
+	try:
+		integration = get_payment_integration(method)
+	except frappe.ValidationError:
+		frappe.clear_last_message()
+		return {"not_offered": "no_equivalent"}
+	if is_profile_enabled(integration):
+		return {"kept": True}
+	return decide(method, rows, frappe.get_doc(integration["settings_doctype"]))[-1]
+
+
+def run_payments(journal: dict) -> dict:
+	"""Turn on each way to pay the old shop offered and carry what it set; name what cannot come over."""
+	state = journal.setdefault(STEP, {})
+	carried, kept = state.setdefault("carried", {}), state.setdefault("kept", [])
+	rows = get_old_rows()
+	report = start_report(rows)
 	for method, method_rows in group_by_method(rows).items():
 		if method in kept:
 			report["kept"].append(method)
@@ -424,8 +439,9 @@ def decide_keys(method: str, rows: list[dict], settings) -> tuple[tuple[str, str
 	return None, False, {"old_keys": "commera_keys_differ"}
 
 
-def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> tuple[dict, bool]:
-	"""Write what the rows say on the method's settings, where those are still empty; say whether it can go on."""
+def decide(method: str, rows: list[dict], settings) -> tuple[dict, dict, tuple | None, bool, dict]:
+	"""What the rows ask of the method, read only: its rules, its fields, the keys to copy, whether it goes on, and what
+	is said of it."""
 	rules, fields = get_row_rules(rows)
 	named = {}
 	if method == "on_account":
@@ -437,18 +453,31 @@ def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> t
 			named["audience"] = "resellers_only"
 	if method == TRANSFER:
 		fields = keep_qr_mode(fields, named)
-	settings = frappe.get_doc(doctype)
-	settings.flags.ignore_permissions = True
+	for fieldname in [name for name in fields if not settings.meta.has_field(name)]:
+		named[fieldname] = "no_equivalent"
+		fields.pop(fieldname)
 	keys, on, key_words = decide_keys(method, rows, settings)
 	named.update(key_words)
 	missing = find_missing(method, rows)
 	on = on and not missing
+	if missing:
+		named["to_enter"] = [missing]
+	elif method == "paypal" or (not on and not (keys or have_keys(settings))):
+		named["to_enter"] = ["api_keys"]
+	elif on and method == "stripe" and not settings.get("webhook_secret"):
+		named["to_enter"] = ["webhook_secret"]
+	return rules, fields, keys, on, named
+
+
+def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> tuple[dict, bool]:
+	"""Write what the rows say on the method's settings, where those are still empty; say whether it can go on."""
+	settings = frappe.get_doc(doctype)
+	settings.flags.ignore_permissions = True
+	rules, fields, keys, on, named = decide(method, rows, settings)
 	settings.flags.ignore_mandatory = not on
 	old_mode = settings.get("mode_of_payment")
 	for fieldname, value in fields.items():
-		if not settings.meta.has_field(fieldname):
-			named[fieldname] = "no_equivalent"
-		elif not settings.get(fieldname):
+		if not settings.get(fieldname):
 			undo["fields"][fieldname] = settings.get(fieldname)
 			undo["written"][fieldname] = value
 			settings.set(fieldname, value)
@@ -469,12 +498,6 @@ def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> t
 			undo["fields"]["mode_of_payment"], undo["written"]["mode_of_payment"] = old_mode, new_mode
 	frappe.clear_document_cache(doctype, doctype)
 	named.update(write_rules(doctype, rules, undo))
-	if missing:
-		named["to_enter"] = [missing]
-	elif method == "paypal" or (not on and not (keys or have_keys(settings))):
-		named["to_enter"] = ["api_keys"]
-	elif on and method == "stripe":
-		named["to_enter"] = ["webhook_secret"]
 	return named, on
 
 

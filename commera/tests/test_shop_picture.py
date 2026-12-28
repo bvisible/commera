@@ -17,7 +17,7 @@ from commera.shop_chrome import get_bridge
 from commera.shop_themes import chrome_preview, shop_picture
 from commera.shop_themes.theme_resolver import run_page_controller
 from commera.storefront_access import is_storefront_hidden
-from commera.tests.shop_support import leave_shop
+from commera.tests.shop_support import leave_shop, open_on_the_shop
 from commera.tests.test_admin_theme_layout import image_data_url
 from commera.www import theme_editor_preview
 
@@ -136,6 +136,7 @@ class TestPicturesTakenBefore(IntegrationTestCase):
 		leave_shop(self)
 
 	def test_they_go_with_their_files_and_home_asks_for_another(self):
+		open_on_the_shop(self)
 		for scheme, colour in (("light", "white"), ("dark", "black")):
 			save_thumbnail(THEME, image_data_url("WEBP", colour), scheme)
 

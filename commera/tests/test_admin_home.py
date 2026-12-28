@@ -13,7 +13,7 @@ from commera.api.admin.neo_orders import write_short_day
 from commera.api.admin.orders import get_overview
 from commera.api.admin.theme import build_editor_data
 from commera.builder_themes.pages import BUILDER_PLACEHOLDER_PREVIEW, is_builder_installed
-from commera.tests.shop_support import leave_shop, put_public_files, use_shop
+from commera.tests.shop_support import leave_shop, open_on_the_shop, put_public_files, use_shop
 
 THEME = "Commera Standard"
 NOTHING = {"image": None, "image_dark": None}
@@ -25,6 +25,7 @@ class TestHomePreview(IntegrationTestCase):
 		self.addCleanup(frappe.clear_document_cache, "Shop Theme", THEME)
 		self.addCleanup(frappe.db.rollback)
 		leave_shop(self)
+		open_on_the_shop(self)
 		self.set_captured(None, None)
 
 	def set_captured(self, light, dark):

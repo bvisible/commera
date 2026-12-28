@@ -9,7 +9,7 @@ from frappe.query_builder import Case
 from frappe.query_builder.functions import Coalesce, Max, NullIf, Sum
 from frappe.utils.data import cint, cstr, flt, getdate
 from pypika import Table
-from pypika.terms import Criterion, ExistsCriterion, Function, Term
+from pypika.terms import ExistsCriterion, Function, Term  # //// Neoffice — Criterion: see any_of
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, PICKUP  # //// Neoffice — describe_payment_state
@@ -578,7 +578,7 @@ def refund_receipt_match(receipt, payout):
 
 
 def refund_receipt_groups(entry, receipts):
-	return Criterion.any(
+	return neo_payments.any_of(  # //// Neoffice — Criterion.any nests one receipt in the next: 1000 were too many
 		(entry.reference_no == reference)
 		& (entry.party_type == party_type)
 		& (entry.party == party)

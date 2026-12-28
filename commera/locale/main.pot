@@ -49691,3 +49691,241 @@ msgstr ""
 #, python-brace-format
 msgid "Payment {0} is in two currencies: this order's part of it cannot be given back here. In ERPNext, take the order off this payment and pay the customer, then cancel again."
 msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:43
+#, python-brace-format
+msgid "{0} stays off until its keys are entered."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:45
+#, python-brace-format
+msgid "{0} stays off: the keys entered here may not be those of the former shop. Check them, then switch it on."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:47
+#, python-brace-format
+msgid "{0} stays off until its keys are entered: those of the former shop cannot be used."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:48
+#, python-brace-format
+msgid "{0} has no equivalent here and does not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:51
+#, python-brace-format
+msgid "{0} stays off until its account is connected."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:53
+#, python-brace-format
+msgid "{0} stays off until you choose the bank account that receives the money."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:55
+#, python-brace-format
+msgid "{0} also needs its webhook secret, so that the shop hears of every payment."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:61
+#, python-brace-format
+msgid "{0} could not be brought over and stays off."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:62
+#, python-brace-format
+msgid "{0} needs a look: check in its settings who may pay this way."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:64
+#, python-brace-format
+msgid "{0}: the former shop's customer groups could not be kept. Choose them again."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:66
+#, python-brace-format
+msgid "{0}: the former shop's terms could not be kept. Choose them again."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:67
+#, python-brace-format
+msgid "{0}: the former shop's minimum age could not be kept. Enter it again."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:68
+#, python-brace-format
+msgid "{0}: the former shop's list of countries could not be kept."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:69
+#, python-brace-format
+msgid "{0}: the former shop's instalment plans could not be kept."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:73
+#, python-brace-format
+msgid "{0}: the choice of cards and wallets made in the former shop does not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:75
+#, python-brace-format
+msgid "{0}: the title, text, and logo given in the former shop do not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:76
+#, python-brace-format
+msgid "{0} is already on here and keeps the settings it has here."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:77
+#, python-brace-format
+msgid "{0}: the former shop's payment terms do not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:78
+#, python-brace-format
+msgid "{0}: the former shop's mode of payment does not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:80
+#, python-brace-format
+msgid "{0}: the former shop's mode of payment cannot draw a QR-bill and does not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:83
+#, python-brace-format
+msgid "{0}: the former shop's introduction does not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:86
+#, python-brace-format
+msgid "Each guest order gets a customer of its own, no longer the shared customer {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:88
+msgid "The order the former shop's product lists opened in does not come over."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:89
+#, python-brace-format
+msgid "These filters of the product lists do not come over: {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:91
+#, python-brace-format
+msgid "The former shop promised free delivery from {0} and no delivery rule gives it. Set this amount on one of them."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:93
+#, python-brace-format
+msgid "Google Analytics does not take the identifier {0}. Enter one that starts with G-."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:95
+#, python-brace-format
+msgid "Not brought over, because their variants are based on manufacturers: {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:97
+#, python-brace-format
+msgid "Not brought over, because they have too many options: {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:98
+#, python-brace-format
+msgid "Not brought over, because an article is disabled or not for sale: {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:99
+#, python-brace-format
+msgid "Not brought over, because the shop cannot show their condition: {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:100
+#, python-brace-format
+msgid "Not brought over, because none of their variants is online: {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:316
+#, python-brace-format
+msgid "{0} needs a look in its settings."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:350
+#, python-brace-format
+msgid "{0}, and {1} more"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:81
+msgid "Opens on the Home Page of the Shop"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:84
+msgid "Off: the website's own home page opens first, when it has one."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:231
+msgid "Only Carries Other Categories"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:236
+msgid "Not shown itself, it hides nothing below it. Its own switch, once used, ends that."
+msgstr ""
+
+#: commera/catalog/neo_pricing.py:63
+#, python-brace-format
+msgid "Your shop sells at one price list, {0}, so a product has one price. To show a lower price beside it, create a discount."
+msgstr ""
+
+#: dashboard/src/data/leftBehind.js:11
+msgid "Finish bringing your shop over"
+msgstr ""
+
+#: dashboard/src/data/leftBehind.js:11
+msgid "What was not brought over"
+msgstr ""
+
+#: dashboard/src/data/leftBehind.js:16
+msgid "Left for you to do"
+msgstr ""
+
+#: dashboard/src/data/leftBehind.js:17
+msgid "Not brought over"
+msgstr ""
+
+#: dashboard/src/data/neoHome.js:26
+msgid "There is one more point."
+msgstr ""
+
+#: dashboard/src/data/neoHome.js:26
+#, python-brace-format
+msgid "There are {0} more points."
+msgstr ""
+
+#: dashboard/src/components/home/NeoLeftBehind.vue:24
+msgid "Your administrator does this."
+msgstr ""
+
+#: dashboard/src/components/home/NeoLeftBehind.vue:30
+msgid "Open the settings"
+msgstr ""
+
+#: dashboard/src/components/home/NeoTakeover.vue:97
+msgid "Looking for what will not come over"
+msgstr ""
+
+#: dashboard/src/components/home/NeoTakeover.vue:100
+msgid "What will not come over could not be read. The home page will say it afterwards."
+msgstr ""
+
+#: dashboard/src/components/home/NeoLeftBehindDrawer.vue:21
+msgid "Your former shop"
+msgstr ""
+
+#: dashboard/src/components/home/NeoLeftBehindDrawer.vue:24
+msgid "What you settle leaves this list by itself. Dismiss the card on the home page once you have read the rest."
+msgstr ""
+
+#: dashboard/src/components/neo/ShopSheet.vue:200
+msgid "The shop's home page"
+msgstr ""
