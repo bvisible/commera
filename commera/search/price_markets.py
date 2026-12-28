@@ -7,6 +7,7 @@ from frappe.utils import flt
 
 from commera.base_prices import get_public_rates, public_rates_query
 from commera.card_prices import get_card_price
+from commera.commera_loyalty.card_price import set_list_rates  # //// Neoffice
 from commera.localization.content import SHOP_WIDE
 from commera.localization.languages import StorefrontLanguages
 from commera.localization.market_prices import MarketPrices
@@ -107,6 +108,7 @@ def card_prices_by_variant(codes_by_variant, price_markets, rates) -> dict[str, 
 	"""Every variant has store prices, 0 when unpriced, as before. A secondary market leaves out
 	each variant it cannot price: it does not sell it."""
 	snapshots = {}
+	set_list_rates(rates, price_lists_of(price_markets))  # //// Neoffice — the gift card costs its amounts
 	for name, item_codes in codes_by_variant.items():
 		by_market = snapshots[name] = {}
 		for key, prices in price_markets.items():

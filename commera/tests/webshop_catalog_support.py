@@ -41,10 +41,10 @@ class IsolatedOnboarding(ProductOnboardingTestCase):
 		frappe.db.rollback(save_point="webshop_catalog_test")
 		self.forget_settings()
 
-	def set_price(self, item_code, rate):
+	def set_price(self, item_code, rate, price_list=None):
 		price = frappe.new_doc("Item Price")
 		price.item_code = item_code
-		price.price_list = self.default_price_list
+		price.price_list = price_list or self.default_price_list
 		price.price_list_rate = rate
 		price.insert()
 

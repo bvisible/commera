@@ -25,7 +25,7 @@ CARD_ITEM = "ZZ-SHOP-GIFT-CARD"
 def offer_cards():
 	"""The shop sells its gift card item."""
 	if not frappe.db.exists("Item", CARD_ITEM):
-		item = {"doctype": "Item", "item_code": CARD_ITEM, "item_group": "Products", "stock_uom": "Nos"}
+		item = {"doctype": "Item", "item_code": CARD_ITEM, "item_group": hooks.ITEM_GROUP, "stock_uom": "Nos"}
 		frappe.get_doc({**item, "is_stock_item": 0}).insert(ignore_permissions=True)
 	settings = frappe.get_single("Commera Gift Card Settings")
 	settings.update({"gift_card_item": CARD_ITEM, "amounts": "50,100", "valid_months": 24})
@@ -38,7 +38,12 @@ def get_discount_account() -> str:
 
 
 def make_other_item() -> str:
-	other = {"doctype": "Item", "item_code": "ZZ-NOT-A-CARD", "item_group": "Products", "stock_uom": "Nos"}
+	other = {
+		"doctype": "Item",
+		"item_code": "ZZ-NOT-A-CARD",
+		"item_group": hooks.ITEM_GROUP,
+		"stock_uom": "Nos",
+	}
 	user = frappe.session.user
 	frappe.set_user("Administrator")
 	frappe.get_doc({**other, "is_stock_item": 0}).insert(ignore_permissions=True, ignore_if_duplicate=True)

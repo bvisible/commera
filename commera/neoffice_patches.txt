@@ -99,3 +99,5 @@ commera.patches.carry_the_categories_of_the_former_shop
 commera.patches.name_what_the_takeover_left
 # The shop showed the rounded total and the amount in words of quotations and orders to a client who hides them in the ERP
 commera.patches.give_the_totals_back_to_the_erp
+# The gift card was priced in the list of the tills, which asked its amount no more: a price nobody changed goes back
+commera.patches.give_the_gift_card_its_price_back

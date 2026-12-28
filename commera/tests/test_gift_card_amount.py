@@ -34,7 +34,12 @@ class TestChoosingTheAmount(IntegrationTestCase):
 		)
 		hooks.set_sale_price_list(hooks.PRICE_LIST)
 		if not frappe.db.exists("Item", CARD_ITEM):
-			item = {"doctype": "Item", "item_code": CARD_ITEM, "item_group": "Products", "stock_uom": "Nos"}
+			item = {
+				"doctype": "Item",
+				"item_code": CARD_ITEM,
+				"item_group": hooks.ITEM_GROUP,
+				"stock_uom": "Nos",
+			}
 			frappe.get_doc({**item, "is_stock_item": 0}).insert(ignore_permissions=True)
 		self.offer(allow_custom_amount=0)
 
@@ -59,9 +64,12 @@ class TestChoosingTheAmount(IntegrationTestCase):
 			(offer["item_code"], offer["amounts"], offer["allow_custom"]), (CARD_ITEM, [50, 100], False)
 		)
 
-	def test_the_card_item_gets_a_price_so_that_the_shop_sells_it(self):
-		filters = {"item_code": CARD_ITEM, "price_list": hooks.PRICE_LIST}
-		self.assertTrue(frappe.db.exists("Item Price", filters))
+	def test_the_card_item_is_sold_without_a_price_in_the_list(self):
+		"""The list is the tills' too: test_the_price_of_the_gift_card.py."""
+		self.assertFalse(
+			frappe.db.exists("Item Price", {"item_code": CARD_ITEM, "price_list": hooks.PRICE_LIST})
+		)
+		self.assertTrue(self.cart(50).get_priced_cart()["lines"][0]["available"])
 
 	def test_the_chosen_amount_is_the_price_of_the_line(self):
 		self.assertEqual(self.rates(self.cart(100)), [100])

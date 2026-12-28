@@ -541,6 +541,20 @@ class Greatest(Function):
 		super().__init__("GREATEST", *args)
 
 
+def is_price_of(price, size, personal: bool):
+	"""Joins a size to its price in the lists (card_prices.py). One on request stays in the product and has no price, but in the
+	list agreed with a buyer (`personal`)."""
+	from commera.base_prices import (  # its imports lead to this module
+		get_on_request_query,
+		has_items_on_request,
+	)
+
+	joined = price.item_code == size.item_code
+	if not personal and has_items_on_request():
+		joined &= size.item_code.notin(get_on_request_query())
+	return joined
+
+
 def take_off_in_sql(sizes, sale_price_list, compare_at_price_list, personal: bool):
 	"""card_prices.size_prices_query with the prices take_off gives. Its rows as they are when no rule changes one."""
 	from commera.localization.market_prices import MarketPrices

@@ -31,13 +31,14 @@ def mark_on_request(lines: list[dict]) -> None:
 
 
 def find_unpriced_sizes(item_codes: list) -> set[str]:
-	"""The sizes nobody can buy for want of a price; one "on request" needs none. Asked by the publish button and the
-	« To complete » tab (upstream wrote the rule in catalog/publish.py)."""
+	"""The sizes nobody can buy for want of a price; one "on request" needs none, nor does the gift card, sold at the amounts
+	of its settings. Asked by the publish button and the « To complete » tab (upstream wrote the rule in catalog/publish.py)."""
 	from commera.catalog.pricing import get_buyable_rates  # it reads this module through the base prices
+	from commera.commera_loyalty.sales import get_card_item
 
 	rates = get_buyable_rates(item_codes)
-	on_request = get_on_request_item_codes(item_codes)
-	return {code for code in item_codes if rates.get(code, 0) <= 0 and code not in on_request}
+	needs_none = get_on_request_item_codes(item_codes) | {get_card_item()}
+	return {code for code in item_codes if rates.get(code, 0) <= 0 and code not in needs_none}
 
 
 def is_on_request(item_code: str) -> bool:

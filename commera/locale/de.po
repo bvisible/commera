@@ -45808,3 +45808,7 @@ msgstr "Banküberweisung"
 #: commera/commera_b2b/offline.py:122
 msgid "To be paid by bank transfer"
 msgstr "Zu bezahlen per Banküberweisung"
+
+#: commera/commera_loyalty/card_price.py:113
+msgid "{0} is no longer your gift card, and your price list has it at zero: its page is now offline."
+msgstr "{0} ist nicht mehr Ihre Geschenkkarte, und in Ihrer Preisliste steht sie auf null: Die Seite ist jetzt offline."

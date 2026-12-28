@@ -9,7 +9,7 @@ from commera import doctype_owner
 from commera.base_prices import get_public_rates
 from commera.erpnext_import import get_kind, get_option_attribute, get_rows
 from commera.product_options import MAX_PRODUCT_OPTIONS
-from commera.webshop_catalog import shop_listing  # //// Neoffice — several shops, see get_warnings
+from commera.webshop_catalog import former_shop, shop_listing
 
 WEBSHOP_ITEM = "Website Item"
 NEW_CONDITIONS = frozenset({"", "new", "neuf"})
@@ -187,7 +187,7 @@ def get_checked_groups(website_items: list, with_warnings: bool = True) -> tuple
 		"Item Variant Attribute", "parent", templates, ["attribute"], filters={"parenttype": "Item"}
 	)
 	sizes = sorted({code for group in groups for code in group["item_codes"]})
-	rates = get_rates(sizes)
+	rates, card = get_rates(sizes), former_shop.get_card_to_sell()
 	values = get_rows(
 		"Item Variant Attribute",
 		"parent",
@@ -199,7 +199,7 @@ def get_checked_groups(website_items: list, with_warnings: bool = True) -> tuple
 
 	for group in groups:
 		group["attributes"] = [row.attribute for row in attributes.get(group["product"], [])]
-		group["blockers"] = get_blockers(group, items, rates)
+		group["blockers"] = get_blockers(group, items, rates, card)
 		group["warnings"] = get_warnings(group, items, warehouses) if with_warnings else {}
 		group["pages"] = 0 if group["blockers"] else get_page_count(group, values)
 	return groups, sizes
@@ -259,8 +259,9 @@ def get_warehouse_facts() -> dict:
 	}
 
 
-def get_blockers(group: dict, items: dict, rates: dict) -> dict:
-	"""Blocker code to the items that trigger it, for one product. Empty when nothing blocks it."""
+def get_blockers(group: dict, items: dict, rates: dict, card: str | None = None) -> dict:
+	"""Blocker code to the items that trigger it, for one product. Empty when nothing blocks it. `card` is the gift card: its
+	buyer chooses the amount, it needs no price."""
 	root = items.get(group["product"])
 	sizes = group["item_codes"]
 	checked = list(dict.fromkeys([group["product"], *sizes]))
@@ -268,7 +269,7 @@ def get_blockers(group: dict, items: dict, rates: dict) -> dict:
 
 	if group["kind"] == "template" and not sizes:
 		blockers["no_variants"] = {"item_codes": [group["product"]], "detail": None}
-	if unpriced := [code for code in sizes if rates.get(code, 0) <= 0]:
+	if unpriced := [code for code in sizes if rates.get(code, 0) <= 0 and code != card]:
 		blockers["no_public_price"] = {"item_codes": unpriced, "detail": None}
 	if root and root.variant_based_on == "Manufacturer":
 		blockers["manufacturer_variants"] = {"item_codes": [root.name], "detail": None}

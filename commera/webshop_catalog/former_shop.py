@@ -3,7 +3,9 @@
 to sell at, which the takeover left there, and the rules and prices of the tills reached no visitor."""
 
 import frappe
+from frappe.utils.data import flt
 
+from commera.commera_loyalty.card_price import show_new_amounts
 from commera.search.build import enqueue_full_rebuild
 from commera.search.price_seq import bump_price_seq_after_commit
 from commera.store_config import clear_selling_currencies_cache
@@ -43,7 +45,8 @@ def is_usable(price_list: str, currency: str | None) -> bool:
 
 
 def is_empty(price_list: str) -> bool:
-	"""Whether nobody used it: no rule names it, and it has no price but the one the shop gives its gift card by itself."""
+	"""Whether nobody used it: no rule names it, and it has no price but the one the shop gave its gift card by itself, until
+	28.12.2026."""
 	prices = {"price_list": price_list, "item_code": ["!=", get_gift_card() or ""]}
 	return not (
 		frappe.db.exists("Item Price", prices)
@@ -53,6 +56,44 @@ def is_empty(price_list: str) -> bool:
 
 def get_gift_card() -> str | None:
 	return frappe.db.get_single_value("Commera Gift Card Settings", "gift_card_item")
+
+
+def get_card_to_sell() -> str | None:
+	"""The gift card of this shop, or the one its takeover brings."""
+	if card := get_gift_card():
+		return card
+	if not frappe.db.exists("DocType", "Website Item"):
+		return None
+	if not frappe.get_meta("Website Item").has_field("is_gift_card"):
+		return None
+	return frappe.db.get_value("Website Item", {"is_gift_card": 1, "published": 1}, "item_code")
+
+
+def give_back_card_prices(journal: dict) -> tuple[int, set[str]]:
+	"""Until 28.12.2026 the shop priced its gift card in the list of the tills, which asked the amount no more: a price still as
+	it was written goes back to what it was, one changed since is the merchant's. Returns how many rows are removed, and the items."""
+	removed, items = [], set()
+	for name, noted in journal.pop("gift_card_prices", {}).items():
+		price = frappe.db.get_value("Item Price", name, ["item_code", "price_list_rate"], as_dict=True)
+		if not price or flt(price.price_list_rate) != flt(noted["written"]):
+			continue
+		items.add(price.item_code)
+		if noted["old"] is None:
+			removed.append(name)
+		else:
+			frappe.db.set_value("Item Price", name, "price_list_rate", noted["old"])
+	# The first takeovers noted the row they made, not its rate: saved again since, it is the merchant's.
+	made = journal.get("settings_rows", {}).pop("gift_card_price", [])
+	fields = ["name", "item_code", "creation", "modified"]
+	for row in frappe.get_all("Item Price", {"name": ["in", made]}, fields):
+		if row.creation == row.modified:
+			items.add(row.item_code)
+			removed.append(row.name)
+	for name in removed:
+		frappe.delete_doc("Item Price", name, force=True, ignore_permissions=True)
+	if items:
+		show_new_amounts(items)
+	return len(removed), items
 
 
 def take_lists(saved: dict, currency: str, picked: str | None) -> str | None:
@@ -105,7 +146,6 @@ def take_back_lists(journal: dict) -> dict:
 		frappe.db.set_single_value(SETTINGS, field, name)
 	if changed:
 		forget_the_prices()
-		price_the_gift_card(journal, settings.get(SALE))
 	journal[LOOKED_AT] = 1  # last: the journal is saved even when this fails, and the next run looks again
 	return changed
 
@@ -119,19 +159,6 @@ def find_lists_to_take_back(settings: dict) -> dict:
 	if not former or settings.get(REGULAR) != former[SALE] or made == former[SALE]:
 		return {}
 	return {field: name for field, name in former.items() if settings.get(field) != name}
-
-
-def price_the_gift_card(journal: dict, price_list: str):
-	"""Its price there goes with the shop, which sells nothing at zero; noted for a rollback."""
-	from commera.commera_loyalty.doctype.commera_gift_card_settings.commera_gift_card_settings import (
-		ensure_price,
-	)
-	from commera.webshop_catalog.migration import note_card_prices
-
-	card = get_gift_card()
-	filters = {"item_code": card, "price_list": price_list}
-	if card and (rate := frappe.db.get_value("Item Price", filters, "price_list_rate")):
-		note_card_prices(journal, card, lambda: ensure_price(card, rate))
 
 
 def take_back_terms(journal: dict) -> dict:

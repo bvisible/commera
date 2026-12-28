@@ -14,9 +14,6 @@ from commera.api.admin import catalog as catalog_api
 from commera.api.admin import onboarding as welcome_api
 from commera.api.payments import generate_quotation_for_cart
 from commera.checkout.payments import place_order
-from commera.commera_loyalty.doctype.commera_gift_card_settings.commera_gift_card_settings import (
-	ensure_price,
-)
 from commera.core import COD_PAYMENT_MODE, get_cart_quotation
 from commera.patches import sell_at_the_lists_of_the_former_shop
 from commera.roles import COMMERA_ADMIN
@@ -373,13 +370,13 @@ class TestAShopWelcomedBefore(WelcomeCase):
 		self.forget()
 
 	def sell_a_gift_card(self, rate=50):
-		"""Set up while the shop sold at the empty list: the shop itself priced the card there."""
+		"""Set up while the shop sold at the empty list: until 28.12.2026 the shop itself priced the card there."""
 		card = self.make_priced_plain_item()
 		frappe.db.delete("Item Price", {"item_code": card})
 		frappe.db.set_single_value(
 			"Commera Gift Card Settings", {"gift_card_item": card, "amounts": "50,100"}
 		)
-		ensure_price(card, rate)
+		self.set_price(card, rate, self.empty)
 		self.assertEqual(self.read_price(self.empty, card), rate)
 		return card
 
@@ -421,7 +418,7 @@ class TestAShopWelcomedBefore(WelcomeCase):
 		self.roll_back()
 		self.assertEqual(self.get_lists(), (self.empty, self.sells))
 
-	def test_the_price_of_the_gift_card_does_not_hold_the_empty_list_and_follows_the_shop(self):
+	def test_the_price_of_the_gift_card_does_not_hold_the_empty_list_nor_follows_the_shop(self):
 		self.take_over_as_before()
 		card = self.sell_a_gift_card(rate=60)
 		repairs = {"an update": sell_at_the_lists_of_the_former_shop.execute, "a takeover again": self.replay}
@@ -431,7 +428,7 @@ class TestAShopWelcomedBefore(WelcomeCase):
 				repair()
 				self.forget()
 				self.assertEqual(self.get_lists(), (self.sells, self.strikes))
-				self.assertEqual(self.read_price(self.sells, card), 60)
+				self.assertEqual(self.read_price(self.sells, card), 0)
 				self.assertEqual(self.read_page(), (20, STRUCK))
 
 				self.roll_back()
@@ -507,9 +504,8 @@ class TestAShopWelcomedBefore(WelcomeCase):
 			self.assertRaises(frappe.QueryTimeoutError, self.replay)
 		self.assertEqual(self.get_lists(), (self.empty, self.sells))
 
-		broken = patch.object(former_shop, "price_the_gift_card", side_effect=frappe.QueryTimeoutError)
-		with broken, patch.object(former_shop, "enqueue_full_rebuild") as rebuild:
-			self.assertRaises(frappe.QueryTimeoutError, self.replay)
+		with patch.object(former_shop, "enqueue_full_rebuild") as rebuild:
+			self.replay()
 		self.forget()
 		self.assertEqual(self.get_lists(), (self.sells, self.strikes))
 		rebuild.assert_called_once_with(deduplicate=True)

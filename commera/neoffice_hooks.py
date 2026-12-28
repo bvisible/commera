@@ -44,7 +44,9 @@ choose_transaction_pricing_rules = ["commera.doc_events.cart_totals.stop_at_the_
 before_request = [
 	# A link with ?sp= or ?coupon= keeps its code for the cart and the checkout (referral_links.py)
 	"commera.referral_links.remember_link_codes",
+	"commera.commera_loyalty.card_price.guard_price_lists",
 ]
+before_job = ["commera.commera_loyalty.card_price.guard_price_lists"]
 # A visitor who comes in by a link keeps the cart they filled: read at the sign-in, moved again at the end of its request.
 on_session_creation = ["commera.neo_sign_in_link.remember_guest_cart"]
 after_request = [

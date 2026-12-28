@@ -104,6 +104,8 @@ class GateCase(IsolatedOnboarding):
 			).insert(ignore_permissions=True)
 		frappe.db.set_value(PRODUCT, self.variant.name, "is_published", 1)
 		frappe.db.set_single_value("Commera Settings", "storefront_published", 1)
+		# The gift card of the site is sold at its amounts, whatever the lists of a test.
+		frappe.db.set_single_value("Commera Gift Card Settings", "gift_card_item", None)
 		self.forget_settings()
 		set_gate(
 			custom_prices_shown=EVERYONE,
