@@ -9,6 +9,7 @@ from commera.api.admin.settings import read_branding_fields, write_branding_fiel
 from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.taxes.regional import india
 from commera.utils import get_store_company
+from commera.webshop_catalog import former_shop  # //// Neoffice
 from commera.webshop_migration import get_webshop_store_defaults
 
 SETTINGS_DOCTYPE = "Commera Settings"
@@ -58,7 +59,8 @@ def get_existing_store(settings) -> dict:
 		"price_lists": onboarding.get_selling_price_lists(
 			settings.store_name, sale_price_list=settings.sale_price_list
 		),
-		"price_list": settings.default_price_list
+		"price_list": former_shop.get_list_sold_at(settings)  # //// Neoffice — not the one it strikes through
+		or settings.default_price_list
 		or webshop_defaults.get("price_list")
 		or frappe.db.get_single_value("Selling Settings", "selling_price_list"),
 		"warehouses": onboarding.get_store_warehouses(),
