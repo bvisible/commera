@@ -56,8 +56,8 @@ def ensure_rule_service(rule) -> str | None:
 	return create_rule_service(rule)
 
 
-def create_missing_rule_services() -> list[str]:
-	"""One option for each offered rule that has none; returns the names created."""
+def get_rules_to_offer() -> list:
+	"""The offered rules that have no option yet."""
 	fields = ["name", "label", "company", "shipping_rule_type", "disabled", OFFER_FIELD]
 	if frappe.get_meta("Shipping Rule").has_field(TEXT_FIELD):
 		fields.append(TEXT_FIELD)  # //// Neoffice — the rule's text comes with its option
@@ -75,13 +75,14 @@ def create_missing_rule_services() -> list[str]:
 	linked = frappe.get_all(
 		SERVICE, filters={"custom_shipping_rule": ["is", "set"]}, pluck="custom_shipping_rule"
 	)
+	return [rule for rule in rules if rule.name not in linked and is_offered(rule, rule.name in banded)]
+
+
+def create_missing_rule_services() -> list[str]:
+	"""One option for each offered rule that has none; returns the names created."""
 	# An option taken back was there before: the migration's undo deletes only the ones made here.
 	known = set(frappe.get_all(SERVICE, pluck="name"))
-	named = [
-		create_rule_service(rule)
-		for rule in rules
-		if rule.name not in linked and is_offered(rule, rule.name in banded)
-	]
+	named = [create_rule_service(rule) for rule in get_rules_to_offer()]
 	return [name for name in named if name not in known]
 
 

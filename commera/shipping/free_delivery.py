@@ -41,11 +41,11 @@ def get_free_from(rule, option: str | None = None) -> float | None:
 	return None if charged_above else start
 
 
-def get_rules(buyer, company: str, country: str | None):
-	"""The rules that price a delivery for this buyer: the store's, then those of the options offered to them."""
+def get_rules(buyer, company: str, country: str | None, offered=()):
+	"""The rules that price a delivery for this buyer: the store's, those of the options offered to them, then `offered`."""
 	store_rule = get_store_shipping_rule()
 	options = [service.get("custom_shipping_rule") for service in keep_offered(buyer, get_enabled_services())]
-	for name in dict.fromkeys(filter(None, [store_rule, *options])):
+	for name in dict.fromkeys(filter(None, [store_rule, *options, *offered])):
 		rule = find_rule(name)
 		if not rule or rule.disabled or rule.shipping_rule_type != "Selling" or rule.company != company:
 			continue
@@ -67,11 +67,13 @@ def get_delivery_country(doc, company: str) -> str | None:
 	return country or frappe.get_cached_value("Company", company, "country")
 
 
-def get_lowest_start(buyer, company: str, country: str | None) -> float | None:
+def get_lowest_start(buyer, company: str, country: str | None, offered=()) -> float | None:
 	"""The lowest sum before tax that frees a delivery for this buyer, whichever option they are offered it by."""
 	options = [None, *(service["name"] for service in keep_offered(buyer, get_enabled_services()))]
 	starts = [
-		get_free_from(rule, option) for rule in get_rules(buyer, company, country) for option in options
+		get_free_from(rule, option)
+		for rule in get_rules(buyer, company, country, offered)
+		for option in options
 	]
 	return min(filter(None, starts), default=None)
 
@@ -79,13 +81,14 @@ def get_lowest_start(buyer, company: str, country: str | None) -> float | None:
 # The product page: no cart yet, the buyer alone.
 
 
-def get_product_threshold(currency: str) -> float | None:
-	"""What every product page promises: "Free delivery from …", in the currency it shows. One sum for the whole shop: the
-	item goes in a cart with others, whose tax may not be its own."""
+def get_product_threshold(currency: str, offered=()) -> float | None:
+	"""What every product page promises: "Free delivery from …", in the currency it shows, one sum for the whole shop. The
+	takeover asks it with the rules it is about to offer (`offered`)."""
 	company = get_store_company()
 	if not company:
 		return None
-	start = get_lowest_start(get_buyer(), company, frappe.get_cached_value("Company", company, "country"))
+	country = frappe.get_cached_value("Company", company, "country")
+	start = get_lowest_start(get_buyer(), company, country, offered)
 	ratio = get_shop_ratio(company) if start else None
 	if not ratio:
 		return None

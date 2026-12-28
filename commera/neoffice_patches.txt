@@ -95,3 +95,5 @@ commera.patches.sell_at_the_lists_of_the_former_shop
 commera.patches.bring_back_the_terms_of_the_former_shop
 # A category the former shop did not show closed all those below it here: they are shown again, and it still is not
 commera.patches.carry_the_categories_of_the_former_shop
+# A shop taken over before its home named what stayed behind is told it too
+commera.patches.name_what_the_takeover_left

@@ -86,6 +86,9 @@ class PaymentMigrationCase(IntegrationTestCase):
 					frappe.db.set_single_value(doctype, fieldname, None)
 			for fieldname in (method_rules.TERMS_FIELD, method_rules.MIN_AGE_FIELD):
 				frappe.db.set_single_value(doctype, fieldname, None)
+			if meta.has_field("webhook_secret"):
+				remove_encrypted_password(doctype, doctype, "webhook_secret")
+				frappe.db.set_single_value(doctype, "webhook_secret", None)
 			if meta.has_field("private_key"):
 				remove_encrypted_password(doctype, doctype, "private_key")
 				frappe.db.set_single_value(doctype, "mode", "Test")
@@ -369,26 +372,20 @@ class TestWhatTheRowsSay(PaymentMigrationCase):
 		self.assertEqual(undone["undone"], ["transfer_before_shipping"])
 		self.assertFalse(frappe.get_single(METHODS["transfer_before_shipping"][0]).mode_of_payment)
 
-	def test_a_transfer_that_leaves_the_choice_of_the_bank_open_comes_over_off_with_its_rules_and_home_says_it(
-		self,
-	):
+	def test_a_transfer_that_leaves_the_choice_of_the_bank_open_comes_over_off_with_its_rules(self):
 		self.add_row(None, settlement="Transfer before shipping", only_customer_group=self.group)
 
 		with patch(QR_MODES, return_value=["ZZ Draft", "ZZ Wire"]):
 			self.assertEqual(payment_methods.get_keys_to_enter(), ["transfer_before_shipping"])
 			report = self.run_step()
 
-		doctype, label = METHODS["transfer_before_shipping"]
+		doctype = METHODS["transfer_before_shipping"][0]
 		self.assertFalse(self.is_on("transfer_before_shipping"))
 		self.assertEqual(report["not_carried"], {})
 		self.assertEqual(report["to_enter"]["transfer_before_shipping"], ["mode_of_payment"])
 		self.assertEqual(method_rules.read_method_rules(doctype)["customer_groups"], [self.group])
-		with patch.object(migration, "get_journal", return_value=self.journal):
-			self.assertEqual(payment_methods.get_waiting(), [frappe._(label)])
-			save_profile(get_payment_integration("transfer_before_shipping"), 1)
-			self.assertEqual(payment_methods.get_waiting(), [])
 
-	def test_a_provider_without_an_account_comes_over_off_and_home_says_it(self):
+	def test_a_provider_without_an_account_comes_over_off(self):
 		self.need_swiss()
 		self.old_way("Twint ZZ", "Twint Bridge Settings", only_customer_group=self.group)
 
@@ -398,13 +395,6 @@ class TestWhatTheRowsSay(PaymentMigrationCase):
 		self.assertFalse(self.is_on("twint"))
 		self.assertEqual(report["to_enter"]["twint"], ["provider_account"])
 		self.assertEqual(method_rules.read_method_rules(METHODS["twint"][0])["customer_groups"], [self.group])
-		with patch.object(migration, "get_journal", return_value=self.journal):
-			self.assertEqual(payment_methods.get_waiting(), ["TWINT"])
-
-	def test_a_method_an_earlier_takeover_could_not_bring_over_is_said_too(self):
-		journal = {"payments": {"named": {"not_carried": {"twint:failed": ["ValidationError: no account"]}}}}
-		with patch.object(migration, "get_journal", return_value=journal):
-			self.assertEqual(payment_methods.get_waiting(), ["TWINT"])
 
 	def test_a_transfer_row_that_names_no_gateway_account_still_comes_over(self):
 		self.add_row(None, settlement="Transfer before shipping", only_customer_group=self.group)

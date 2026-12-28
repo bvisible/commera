@@ -1,9 +1,10 @@
 <!-- //// Neoffice — added file (no upstream equivalent): Home's button that brings the former shop over -->
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Button, Dialog, toast } from 'frappe-ui'
+import { Button, Dialog, Skeleton, toast } from 'frappe-ui'
+import NeoLeftBehind from './NeoLeftBehind.vue'
 import { canPublish } from '../../data/boot'
-import { trySubmit, useAdminAction } from '../../data/api'
+import { trySubmit, useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { callShops } from '../../data/shops'
 import { siteToAnswerFor } from '../../data/takeover'
@@ -16,6 +17,19 @@ const oldSettings = '/app/webshop-settings'
 
 const isAsking = ref(false)
 const startAction = useAdminAction('takeover.start_takeover')
+// Asked with the window, not with Home: it checks every product of the former shop.
+const leftBehind = useAdminRead('takeover.get_left_behind', { immediate: false, quiet: true })
+const PATIENCE = 10_000
+const isLate = ref(false)
+let patience = null
+
+function ask() {
+  leftBehind.reload()
+  isAsking.value = true
+  isLate.value = false
+  clearTimeout(patience)
+  patience = setTimeout(() => (isLate.value = true), PATIENCE)
+}
 
 async function start(close) {
   if (!(await trySubmit(startAction, {}))) return
@@ -45,7 +59,10 @@ watch(
   },
   { immediate: true },
 )
-onBeforeUnmount(() => clearInterval(timer))
+onBeforeUnmount(() => {
+  clearInterval(timer)
+  clearTimeout(patience)
+})
 </script>
 
 <template>
@@ -64,7 +81,7 @@ onBeforeUnmount(() => clearInterval(timer))
     icon-left="lucide-store"
     :label="takeover.status === 'failed' ? __('Try again') : __('Bring my shop over')"
     :loading="takeover.status === 'running'"
-    @click="isAsking = true"
+    @click="ask"
   />
   <!-- Until then the former shop serves the visitors by its own settings: its only door from here. -->
   <Button v-if="canPublish && takeover.status !== 'running'" variant="ghost" size="md" :label="__('Settings of the former shop')" icon-right="lucide-external-link" :href="oldSettings" target="_blank" />
@@ -72,7 +89,15 @@ onBeforeUnmount(() => clearInterval(timer))
     v-model:open="isAsking"
     :title="__('Bring your shop over?')"
     icon="lucide-store"
-    :message="__('The products, categories, addresses and settings of the former shop come into the new one, which then opens to visitors.')"
-    :actions="[{ label: __('Bring my shop over'), variant: 'solid', onClick: ({ close }) => start(close) }]"
-  />
+    :actions="[{ label: __('Bring my shop over'), variant: 'solid', disabled: leftBehind.loading && !isLate, onClick: ({ close }) => start(close) }]"
+  >
+    <p class="m-0 text-p-base text-ink-gray-7">
+      {{ __('The products, categories, addresses and settings of the former shop come into the new one, which then opens to visitors.') }}
+    </p>
+    <div v-if="leftBehind.loading" class="mt-5 flex flex-col gap-3" role="status" :aria-label="__('Looking for what will not come over')">
+      <Skeleton v-for="row in 3" :key="row" class="h-9 w-full rounded-lg" />
+    </div>
+    <p v-else-if="leftBehind.error" class="neo-note mt-5">{{ __('What will not come over could not be read. The home page will say it afterwards.') }}</p>
+    <NeoLeftBehind v-else :lines="leftBehind.data ?? []" />
+  </Dialog>
 </template>

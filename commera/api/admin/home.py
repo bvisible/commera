@@ -27,7 +27,7 @@ from commera.shop_themes.site_brand import get_site_config  # //// Neoffice
 from commera.storefront_access import SETTINGS_DOCTYPE, get_store_name
 from commera.taxes.regional import india
 from commera.utils import get_store_company
-from commera.webshop_catalog import takeover  # //// Neoffice — see get_home
+from commera.webshop_catalog import left_behind, takeover  # //// Neoffice — see get_home
 
 PUBLISH_ROLES = SHOP_OWNER_ROLES  # //// Neoffice — upstream: the System Manager alone
 
@@ -120,7 +120,7 @@ def get_home():
 	return {
 		"published": bool(settings.storefront_published) and not awaited,  # //// Neoffice — `awaited`
 		"takeover": awaited,  # //// Neoffice
-		"old_payments": takeover.get_waiting_payments(),  # //// Neoffice — the former shop's ways to pay left to complete
+		"left_behind": left_behind.get_lines(),  # //// Neoffice — what the takeover left to do, or did not bring over
 		"closure": get_closure(),  # //// Neoffice — whether the shop is open, and who may close it
 		"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 		"store_name": get_store_name(),

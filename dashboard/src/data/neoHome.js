@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent)
 import { areAllClosed, describeClosing } from './closure.js'
 import { count } from './format.js'
-import { language } from './boot.js'
+import { isLeftBehindOpen, titleLeftBehind } from './leftBehind.js'
 import { __ } from './translation.js'
 
 // What the products lack to be found on Google (design board 35).
@@ -19,16 +19,17 @@ export function buildGoogleTask({ total, ready }) {
   }
 }
 
-// What the former shop took and this one does not yet: brought over switched off, for want of a choice only the merchant makes.
-export function buildOldPaymentsTask(names) {
+// What the takeover of the former shop left to do, or did not bring over: the first point in full, the others in the window.
+export function buildLeftBehindTask(lines) {
+  const [first] = [...lines].sort((one, other) => other.to_do - one.to_do)
+  const others = lines.length - 1
+  const more = others === 1 ? __('There is one more point.') : __('There are {0} more points.', [count(others)])
   return {
-    key: 'old_payments',
-    title: __('Complete your payment methods'),
-    description: __('Your former shop also took {0}. Buyers cannot pay this way until you complete it.', [
-      new Intl.ListFormat([language, 'en'], { type: 'conjunction' }).format(names),
-    ]),
-    action: __('Open payments'),
-    route: '/settings/payments',
+    key: 'left_behind',
+    title: titleLeftBehind(lines),
+    description: others ? `${first.text} ${more}` : first.text,
+    action: __('See the list'),
+    onAction: () => (isLeftBehindOpen.value = true),
     done: false,
   }
 }
