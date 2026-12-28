@@ -38,6 +38,7 @@ from commera.orders.return_requests import add_first_reasons  # //// Neoffice
 from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
 from commera.product_collections import add_category_collection, add_collection_products
 from commera.product_options import VARIANT_OPTION_VALUE  # //// Neoffice — see prune_sizes
+from commera.refunds import is_closed_by_credit_note  # //// Neoffice — as status.py counts
 from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
@@ -55,6 +56,7 @@ from commera.webshop_catalog import (
 	cross_offers,
 	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
+	former_orders,  # //// Neoffice — see run_orders
 	former_shop,  # //// Neoffice — see run_settings
 	left_behind,  # //// Neoffice — see run
 	listing,
@@ -1744,24 +1746,28 @@ def run_orders(journal, included, left_out) -> dict:
 	kept = journal.setdefault("orders", {})
 	return {
 		"statuses": set_past_statuses(kept),
+		"delivered_notes": former_orders.tell_the_delivered(kept),
 		"payment_modes": blank_invented_payment_modes(kept),
 		"guest_orders": mark_guest_carts(kept),
 	}
 
 
 def set_past_statuses(kept: dict) -> int:
+	"""The shop's own orders, and those of the office that are submitted: their customer reads them in the account too
+	(neo_order_access.get_customer_order_condition)."""
 	orders = frappe.get_all(
 		"Sales Order",
-		filters=[["order_type", "=", STORE_ORDER_TYPE], NOT_A_PLACEHOLDER],
+		filters=[NOT_A_PLACEHOLDER],
+		or_filters=[["order_type", "=", STORE_ORDER_TYPE], ["docstatus", "=", 1]],
 		fields=["name", "docstatus", "custom_ecommerce_status"],
 		limit_page_length=0,
 	)
 	before, changed = kept.setdefault("statuses", {}), 0
 	for order in orders:
-		if order.docstatus == 1:
-			status = get_fulfilment_status(order.name)
+		if order.docstatus == 2 or is_closed_by_credit_note(order.name):
+			status = "Cancelled"
 		else:
-			status = "Cancelled" if order.docstatus == 2 else "Waiting for Approval"
+			status = get_fulfilment_status(order.name) if order.docstatus else "Waiting for Approval"
 		if status != order.custom_ecommerce_status:
 			before.setdefault(cstr(order.name), order.custom_ecommerce_status)
 			write_order(order.name, "custom_ecommerce_status", status)
@@ -1813,6 +1819,7 @@ def write_order(name, fieldname: str, value):
 
 def undo_orders(journal: dict) -> dict:
 	kept = journal.get("orders", {})
+	former_orders.forget_the_delivered(kept)
 	for name, status in kept.get("statuses", {}).items():
 		write_order(name, "custom_ecommerce_status", status)
 	for name in kept.get("payment_modes", []):

@@ -85,6 +85,7 @@ class TestPastOrders(OrderCase):
 		cancelled = self.insert_order("ZZ-GONE", docstatus=2)
 		pending = self.insert_order("PENDING-ZZ", docstatus=0)
 		other = self.insert_order("ZZ-B2B", order_type="Sales")
+		draft = self.insert_order("ZZ-B2B-DRAFT", docstatus=0, order_type="Sales")
 		before = frappe.db.count("Email Queue")
 
 		with (
@@ -97,7 +98,9 @@ class TestPastOrders(OrderCase):
 		self.assertEqual(self.order(done).custom_ecommerce_status, "Order Received")
 		self.assertEqual(self.order(cancelled).custom_ecommerce_status, "Cancelled")
 		self.assertEqual(self.order(pending).custom_ecommerce_status, "Waiting for Approval")
-		self.assertEqual(self.order(other).custom_ecommerce_status, "Waiting for Approval")
+		# its customer reads it in the account, where nothing else would say that it is delivered
+		self.assertEqual(self.order(other).custom_ecommerce_status, "Order Received")
+		self.assertEqual(self.order(draft).custom_ecommerce_status, "Waiting for Approval")
 		self.assertEqual(str(self.order(done).modified), LONG_AGO)
 		events.assert_not_called()
 		invoice.assert_not_called()
