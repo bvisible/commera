@@ -45709,6 +45709,16 @@ msgstr "Nicht übernommen, weil der Shop ihren Zustand nicht anzeigen kann: {0}.
 msgid "Not brought over, because none of their variants is online: {0}."
 msgstr "Nicht übernommen, weil keine ihrer Varianten online ist: {0}."
 
+#: commera/webshop_catalog/left_behind.py:105
+#, python-brace-format
+msgid "Your email “{0}” stops: the shop sends its own confirmation."
+msgstr "Ihre E-Mail „{0}“ wird abgeschaltet: Der Shop verschickt seine eigene Bestätigung."
+
+#: commera/webshop_catalog/left_behind.py:106
+#, python-brace-format
+msgid "Your email “{0}” goes on, because it does not go to the buyers of the shop alone: they may receive two confirmations."
+msgstr "Ihre E-Mail „{0}“ bleibt aktiv, denn sie geht nicht nur an die Käufer des Shops: Diese können zwei Bestätigungen erhalten."
+
 #: commera/webshop_catalog/left_behind.py:316
 #, python-brace-format
 msgid "{0} needs a look in its settings."

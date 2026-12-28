@@ -49987,3 +49987,13 @@ msgstr ""
 #: commera/webshop_catalog/way_back.py:102
 msgid "The former shop has no product online: its visitors would find it empty."
 msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:105
+#, python-brace-format
+msgid "Your email “{0}” stops: the shop sends its own confirmation."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:106
+#, python-brace-format
+msgid "Your email “{0}” goes on, because it does not go to the buyers of the shop alone: they may receive two confirmations."
+msgstr ""

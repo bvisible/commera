@@ -45202,6 +45202,16 @@ msgstr "Non repris, car la boutique ne peut pas afficher leur état : {0}."
 msgid "Not brought over, because none of their variants is online: {0}."
 msgstr "Non repris, car aucune de leurs variantes n'est en ligne : {0}."
 
+#: commera/webshop_catalog/left_behind.py:105
+#, python-brace-format
+msgid "Your email “{0}” stops: the shop sends its own confirmation."
+msgstr "Votre e-mail « {0} » s'arrête : la boutique envoie sa propre confirmation."
+
+#: commera/webshop_catalog/left_behind.py:106
+#, python-brace-format
+msgid "Your email “{0}” goes on, because it does not go to the buyers of the shop alone: they may receive two confirmations."
+msgstr "Votre e-mail « {0} » continue de partir, car il ne va pas qu'aux acheteurs de la boutique : ceux-ci peuvent recevoir deux confirmations."
+
 #: commera/webshop_catalog/left_behind.py:316
 #, python-brace-format
 msgid "{0} needs a look in its settings."

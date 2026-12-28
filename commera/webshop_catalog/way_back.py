@@ -11,7 +11,7 @@ from frappe.utils.file_lock import LockTimeoutError
 from frappe.utils.synchronization import filelock
 
 from commera import listed_addresses
-from commera.webshop_catalog import left_behind, takeover
+from commera.webshop_catalog import former_notices, left_behind, takeover
 
 LOCK = "commera_takeover"
 # Seconds a way back waits for the takeover or the way back at work, and a takeover for the one at work.
@@ -88,6 +88,7 @@ def switch() -> dict:
 	journal.pop(CODES, None)
 	migration.untick_sheets(journal)
 	migration.give_back_values(journal, migration.SHARED_WITH_THE_FORMER_SHOP)
+	former_notices.start_again(journal)
 	migration.save_journal(journal)
 	left_behind.forget()
 	takeover.change_shop()

@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, fmt_money
 
-from commera.webshop_catalog import payment_methods, takeover
+from commera.webshop_catalog import former_notices, payment_methods, takeover
 
 # Beside the journal, which holds the whole takeover and is too long to be read at each visit of Home.
 RECORD = "Left behind"
@@ -34,7 +34,7 @@ INVOICE, INSTALMENTS = "on_account", "instalments"
 RULES_TO_SET = ("customer_groups", "terms", "minimum_age")
 ASKS_THE_MERCHANT = frozenset(
 	{*STAYS_OFF, WEBHOOK, AUDIENCE, *(f"{rule}:refused" for rule in RULES_TO_SET)}
-	| {"free_shipping_from", "measurement"}
+	| {"free_shipping_from", "measurement", "notice:goes_on"}
 )
 TABS = {"free_shipping_from": "shipping", "measurement": "analytics"}
 
@@ -102,6 +102,10 @@ def get_sentences() -> dict[str, str]:
 		"not_for_sale": _("Not brought over, because an article is disabled or not for sale: {0}."),
 		"not_new": _("Not brought over, because the shop cannot show their condition: {0}."),
 		"no_variants": _("Not brought over, because none of their variants is online: {0}."),
+		"notice:stops": _("Your email “{0}” stops: the shop sends its own confirmation."),
+		"notice:goes_on": _(
+			"Your email “{0}” goes on, because it does not go to the buyers of the shop alone: they may receive two confirmations."
+		),
 	}
 
 
@@ -123,6 +127,7 @@ def get_notes(report: dict) -> dict[str, list[dict]]:
 		"settings": read_settings,
 		"shipping": read_shipping,
 		"products": read_products,
+		"notices": read_notices,
 	}
 	return {step: read(report[step]) for step, read in readers.items() if step in report}
 
@@ -199,6 +204,10 @@ def read_products(report: dict) -> list[dict]:
 	return [{"code": reason, "products": products} for reason, products in by_reason.items()]
 
 
+def read_notices(report: dict) -> list[dict]:
+	return [{"code": f"notice:{what}", "name": name} for what, names in report.items() for name in names]
+
+
 def foresee() -> dict:
 	"""The report of a takeover started now, read only; what an unfinished one already did to the payments is what it said."""
 	from commera.shipping.rule_services import get_rules_to_offer
@@ -217,6 +226,7 @@ def foresee() -> dict:
 		},
 		"shipping": {"not_carried": {"free_shipping_from": promised}},
 		"products": {"left_out": migration.get_included_products()[1]},
+		"notices": former_notices.read_notices(),
 	}
 
 
@@ -282,6 +292,10 @@ def get_what_is_left(note: dict) -> dict | None:
 		return None if is_on(method) else note
 	if code == "kept":
 		return note if is_on(method) else None
+	if code == "notice:stops":
+		return None if former_notices.is_on(note["name"]) else note
+	if code == "notice:goes_on":
+		return note if note["name"] in former_notices.read_notices()["goes_on"] else None
 	if code == WEBHOOK:
 		return note if is_on(method) and not has_webhook_secret(method) else None
 	if code == AUDIENCE:
@@ -347,7 +361,8 @@ def describe(notes: list[dict]) -> list[dict]:
 				"tab": TABS.get(code) or ("payments" if method else None),
 				"method": method,
 				"needs_keys": is_managers,
-				"can_settle": asks and (is_manager or not is_managers),
+				# The e-mails a site wrote itself have no screen of the shop: they are changed in the ERP.
+				"can_settle": asks and (is_manager or not is_managers) and code != "notice:goes_on",
 			}
 		)
 	return lines
