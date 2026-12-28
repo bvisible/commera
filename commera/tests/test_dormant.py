@@ -14,6 +14,8 @@ from commera import dormant, frappe15
 from commera.tests.shop_support import use_shop
 
 FRAPPE_15 = int(frappe.__version__.split(".")[0]) < 16
+# A site whose webshop was never taken over keeps its own not-found page (test_webshop_takeover.py).
+TAKEN_OVER = patch("commera.webshop_catalog.takeover.is_awaited", return_value=False)
 
 
 @contextmanager
@@ -172,7 +174,7 @@ class TestDormantSite(IntegrationTestCase):
 			self.assertNotIn(f"{os.sep}commera{os.sep}www{os.sep}", source_of("www/404.html"))
 			with self.assertRaises(TemplateNotFound):
 				source_of("www/storefront-cart.html")
-		with site_config(1):
+		with site_config(1), TAKEN_OVER:
 			self.assertIn(f"{os.sep}commera{os.sep}www{os.sep}", source_of("www/404.html"))
 			self.assertTrue(source_of("commera/templates/emails/macros.html"))
 		frappe.local.jloader = None
@@ -180,7 +182,7 @@ class TestDormantSite(IntegrationTestCase):
 	def test_an_active_site_serves_the_web_pages_of_commera_before_those_of_the_other_apps(self):
 		from frappe.website.page_renderers.template_page import TemplatePage
 
-		with site_config(1):
+		with site_config(1), TAKEN_OVER:
 			self.assertEqual(TemplatePage("404").app, dormant.APP)
 			self.assertTrue(TemplatePage("cart/cart").can_render())
 

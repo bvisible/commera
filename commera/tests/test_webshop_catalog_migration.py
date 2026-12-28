@@ -16,6 +16,7 @@ from frappe.website.serve import get_response
 from frappe.website.utils import cleanup_page_name
 
 from commera import guest_gates, merchant_feed_rules, old_addresses, webshop_migration
+from commera.api.admin.imports import publish_drafts
 from commera.closure import OF_ALL
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
 from commera.patches import copy_the_google_feed_of_the_webshop, propose_the_cross_offers_of_the_old_shop
@@ -61,6 +62,10 @@ class MigrationCase(PreflightTestCase):
 		installed = patch("commera.listed_addresses.is_webshop_installed", return_value=True)
 		installed.start()
 		self.addCleanup(installed.stop)
+		# A site really has websites kept offline: the takeover waits for them, which has its own tests.
+		none_offline = patch.object(migration, "get_shops_sold_offline", return_value=[])
+		none_offline.start()
+		self.addCleanup(none_offline.stop)
 		# The payments step has its own tests: here it must not carry the old payment rows a site really has.
 		no_payments = patch.object(payment_methods, "get_old_rows", return_value=[])
 		no_payments.start()
@@ -1329,6 +1334,48 @@ class TestEverythingTogether(MigrationCase):
 
 		migration.rollback()
 		self.assertEqual(self.read_sheets(), sheets)
+
+	def sell_the_sizes_without_their_model(self):
+		self.publish(self.template, *self.variants)
+		frappe.db.set_value("Website Item", {"item_code": self.template}, "published", 0)
+
+	def test_a_model_taken_offline_with_its_sizes_on_sale_is_offline_again_after_the_rollback(self):
+		"""The new shop shows the sizes on their model's page, and ticks its sheet: the old shop never showed that page."""
+		self.sell_the_sizes_without_their_model()
+		sheets = self.read_sheets()
+
+		migration.run()
+		self.assertEqual(cint(read(self.template, "published")), 1)
+		migration.run()  # a second run finds the sheet ticked: what it was before the first one stays known
+		migration.rollback()
+
+		self.assertEqual(self.read_sheets(), sheets)
+
+	def test_a_publication_that_stops_says_what_it_put_online_all_the_same(self):
+		self.sell_the_sizes_without_their_model()
+		sheets = self.read_sheets()
+
+		def publish_and_stop(drafts):
+			publish_drafts(drafts)
+			raise frappe.QueryTimeoutError
+
+		with patch.object(migration, "publish_drafts", publish_and_stop):
+			self.assertRaises(frappe.QueryTimeoutError, migration.run)
+		self.assertEqual(cint(read(self.template, "published")), 1)
+		migration.rollback(["publication"])
+
+		self.assertFalse(any(page.is_published for page in self.get_pages(self.template)))
+		self.assertEqual([row[:3] for row in self.read_sheets()], [row[:3] for row in sheets])
+
+	def test_a_sheet_the_merchant_took_offline_since_stays_offline(self):
+		self.sell_the_sizes_without_their_model()
+		migration.run()
+		frappe.db.set_value("Website Item", {"item_code": self.variants[0]}, "published", 0)
+
+		migration.rollback()
+
+		self.assertEqual(cint(read(self.template, "published")), 0)
+		self.assertEqual(cint(read(self.variants[0], "published")), 0)
 
 	def test_a_gift_card_the_run_priced_has_no_price_after_the_whole_rollback(self):
 		card = self.give_the_old_shop_a_gift_card(priced=False)

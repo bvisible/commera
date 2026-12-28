@@ -167,3 +167,4 @@ def change_shop() -> None:
 
 	bump_epochs(*DOMAINS)
 	clear_website_cache()
+	frappe.db.after_commit.add(clear_website_cache)  # until then, a visitor's page is still the other shop's

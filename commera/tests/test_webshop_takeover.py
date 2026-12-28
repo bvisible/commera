@@ -4,7 +4,9 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_to_date, set_request
+from frappe.utils import CallbackManager, add_to_date, set_request
+from frappe.utils.jinja import get_template
+from frappe.website.page_renderers.template_page import TemplatePage
 
 from commera import guest_gates, old_addresses, old_shop_pages, shop_chrome, storefront_access
 from commera.api.admin import home
@@ -101,7 +103,7 @@ class TestTheWebshopsShopIsTakenOver(GateCase):
 		self.assertTrue(takeover.is_awaited())
 
 	def test_a_shop_filled_product_by_product_stays_open(self):
-		frappe.db.set_value("Website Item", {"item_code": OLD_ITEM}, "published", 0)
+		frappe.db.set_value("Website Item", {"published": 1}, "published", 0)  # the site's own too
 		self.put_online(self.size_item_codes[0])
 		self.set_age(days=-1)
 		self.assertFalse(takeover.is_awaited(), "its page is online here")
@@ -149,6 +151,47 @@ class TestTheWebshopsShopIsTakenOver(GateCase):
 			self.assertEqual(page.render().headers["Location"], "/all-products")
 			self.assertFalse(self.ask("/", "pages/welcome")[0], "the site chose its home")
 
+	def test_an_address_nobody_knows_wears_the_shops_dress_only_after_the_takeover(self):
+		def drawn_by():
+			# Frappe looks for the page, then for its template by a name that says no app and that it keeps compiled
+			page = TemplatePage("404")
+			return page.app, get_template(page.template_path).filename
+
+		app, template = drawn_by()
+		self.assertNotEqual(app, "commera")
+		self.assertTrue(template.startswith(frappe.get_app_path(app)), template)
+		self.assertEqual(TemplatePage("cart/cart").app, "commera", "its other pages are served as before")
+
+		self.write_journal({"settings": {}, "products": {}, "publication": {}})
+
+		app, template = drawn_by()
+		self.assertEqual(app, "commera")
+		self.assertTrue(template.startswith(frappe.get_app_path("commera")), template)
+
+	def test_the_pages_drawn_before_the_switch_is_saved_are_forgotten_too(self):
+		self.enterContext(patch.object(frappe.db, "after_commit", CallbackManager()))
+		with patch("frappe.website.utils.clear_website_cache") as forgotten:
+			takeover.change_shop()
+			forgotten.assert_called_once()
+			frappe.db.after_commit.run()
+			self.assertEqual(forgotten.call_count, 2)
+
+	def test_a_takeover_that_fails_once_the_shop_is_open_has_told_it(self):
+		told = []
+		with (
+			patch.object(migration, "RUNNERS", {}),
+			patch.object(migration, "STEPS", ()),
+			patch.object(migration, "repair_item_groups"),
+			patch.object(migration, "get_included_products", return_value=([], {})),
+			patch.object(migration.shop_listing, "backfill", side_effect=ValueError),
+			patch.object(takeover, "mark_end", return_value=True),
+			patch.object(takeover, "change_shop", side_effect=lambda: told.append("changed")),
+			patch.object(frappe.db, "commit", side_effect=lambda: told.append("saved")),
+		):
+			self.assertRaises(ValueError, migration.run_steps)
+
+		self.assertEqual(told[-2:], ["changed", "saved"])
+
 	def test_no_old_address_moves_before_the_takeover(self):
 		old_addresses.remember("all-products", "/products")
 		set_request(method="GET", path="/all-products")
@@ -183,7 +226,10 @@ class TestTheWebshopsShopIsTakenOver(GateCase):
 		self.assertFalse(said["published"])
 		self.assertEqual(said["takeover"]["status"], "waiting")
 		self.assertEqual(said["takeover"]["products"], frappe.db.count("Website Item", {"published": 1}))
-		with patch("frappe.enqueue") as enqueue:
+		with (
+			patch("frappe.enqueue") as enqueue,
+			patch.object(migration, "get_shops_sold_offline", return_value=[]),  # the site may have some
+		):
 			takeover_api.start_takeover()
 		self.assertEqual(enqueue.call_args.kwargs["job_id"], takeover.JOB)
 
