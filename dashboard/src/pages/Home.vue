@@ -219,7 +219,7 @@ async function copyLink() {
               <SkeletonText v-else class="mt-1.5 w-64 max-w-full text-p-base" />
               <div class="mt-4 flex flex-wrap items-center gap-2">
                 <!-- //// Neoffice — nothing to publish before the former shop's products are here -->
-                <NeoTakeover v-if="home?.takeover" :takeover="home.takeover" @change="homeRequest.reload()" />
+                <NeoTakeover v-if="home?.takeover" :takeover="home.takeover" :closure="shopClosure" @change="homeRequest.reload()" />
                 <Button v-else-if="isOpen" size="md" :label="__('Copy link')" icon-left="lucide-copy" :disabled="!home" @click="copyLink" />
                 <!-- //// Neoffice — « Make private » is « Close the shop », for a while, with its words -->
                 <NeoShopDoor v-if="isLive || home?.takeover?.old_shop_serves" :closure="shopClosure" :disabled="!home" @change="homeRequest.reload()" />

@@ -36549,7 +36549,19 @@ msgid "Your shop is being brought over"
 msgstr ""
 
 #: dashboard/src/data/takeover.js
-msgid "This takes a few minutes. You can leave this page."
+msgid "This takes about {0} minutes."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "This takes a few minutes."
+msgstr ""
+
+#: dashboard/src/data/takeover.js
+msgid "You can leave this page."
+msgstr ""
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Your former shop keeps selling meanwhile."
 msgstr ""
 
 #: dashboard/src/data/takeover.js
@@ -48215,7 +48227,12 @@ msgstr ""
 
 #: commera/webshop_catalog/left_behind.py:62
 #, python-brace-format
-msgid "{0} needs a look: check in its settings who may pay this way."
+msgid "{0}: no customer can pay this way, except a reseller, until you choose in its settings who may."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:62
+#, python-brace-format
+msgid "{0}: paying in several instalments does not come over."
 msgstr ""
 
 #: commera/webshop_catalog/left_behind.py:64

@@ -142,6 +142,11 @@ test('a shop not brought over says so, and never that it is empty or live', () =
   assert.match(describeTakeover(offline).subline, /^Put Main site online, or close the shop/)
   assert.match(describeTakeover({ ...offline, status: 'failed' }).subline, /Main site/)
   assert.equal(describeTakeover({ ...offline, status: 'running' }).headline, 'Your shop is being brought over')
+  //// Neoffice — how long it takes, by the number of articles: 24 min 20 s were measured with 6 349 of them
+  const lasts = (products) => describeTakeover({ ...waiting, products, status: 'running' }).subline
+  assert.equal(lasts(9), 'This takes a few minutes. You can leave this page.')
+  assert.equal(lasts(6349), 'This takes about 25 minutes. You can leave this page.')
+  assert.equal(lasts(1300), 'This takes about 10 minutes. You can leave this page.')
   //// Neoffice — the former shop, closed by the same button
   const closed = describeTakeover(waiting, { closed: { by: 'every_shop', ends: null } })
   assert.equal(closed.headline, 'Your former shop is closed')

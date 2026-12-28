@@ -7,10 +7,10 @@ import { canPublish } from '../../data/boot'
 import { trySubmit, useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { callShops } from '../../data/shops'
-import { siteToAnswerFor } from '../../data/takeover'
+import { sayDuration, siteToAnswerFor } from '../../data/takeover'
 import { __ } from '../../data/translation'
 
-const props = defineProps({ takeover: { type: Object, required: true } })
+const props = defineProps({ takeover: { type: Object, required: true }, closure: { type: Object, default: () => ({}) } })
 const emit = defineEmits(['change'])
 const EVERY = 5000
 const oldSettings = '/app/webshop-settings'
@@ -93,6 +93,10 @@ onBeforeUnmount(() => {
   >
     <p class="m-0 text-p-base text-ink-gray-7">
       {{ __('The products, categories, addresses and settings of the former shop come into the new one, which then opens to visitors.') }}
+    </p>
+    <p class="mb-0 mt-3 text-p-base text-ink-gray-7">
+      {{ sayDuration(takeover.products) }}
+      <template v-if="takeover.old_shop_serves && !closure.closed">{{ __('Your former shop keeps selling meanwhile.') }}</template>
     </p>
     <div v-if="leftBehind.loading" class="mt-5 flex flex-col gap-3" role="status" :aria-label="__('Looking for what will not come over')">
       <Skeleton v-for="row in 3" :key="row" class="h-9 w-full rounded-lg" />

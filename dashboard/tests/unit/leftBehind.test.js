@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import * as Vue from 'vue'
 import { buildHomeTasks } from '../../src/data/home.js'
 import { groupLeftBehind, isLeftBehindOpen, settlingRoute, titleLeftBehind } from '../../src/data/leftBehind.js'
+import { sayDuration } from '../../src/data/takeover.js'
 import { isConnected, isOffered } from '../../src/utils/neoPaymentState.js'
 import { findNode, loadComponent, mount, shell } from '../helpers/mountVue.js'
 
@@ -24,14 +25,14 @@ const frame = {
 const NeoLeftBehind = loadComponent('components/home/NeoLeftBehind', { groupLeftBehind, __: words })
 const reads = (view) => (text) => Boolean(findNode(view.root, (node) => node.text.includes(text)))
 
-function openTakeover(request) {
+function openTakeover(request, takeover, closure) {
   const asked = []
   const read = reactive({ data: null, loading: false, error: null, ...request, reload: () => asked.push('takeover.get_left_behind') })
   const NeoTakeover = loadComponent('components/home/NeoTakeover', {
     Button: shell, Dialog: frame, Skeleton: { render: () => h('skeleton') }, toast: {}, NeoLeftBehind, canPublish: true, trySubmit: async () => true,
-    useAdminAction: () => ({}), useAdminRead: () => read, errorMessage: String, callShops: async () => ({}), siteToAnswerFor: () => null, __: words,
+    useAdminAction: () => ({}), useAdminRead: () => read, errorMessage: String, callShops: async () => ({}), siteToAnswerFor: () => null, sayDuration, __: words,
   })
-  const view = mount({ render: () => h(NeoTakeover, { takeover: { status: 'waiting' } }) })
+  const view = mount({ render: () => h(NeoTakeover, { takeover: { status: 'waiting', ...takeover }, closure }) })
   findNode(view.root, (node) => node.type === 'button' && findNode(node, (each) => each.text.includes('Bring my shop over'))).props.onClick()
   return { asked, read, says: reads(view), action: () => findNode(view.root, (node) => node.type === 'action') }
 }
@@ -47,6 +48,15 @@ test('the window asks what will not come over when it opens, and waits for the a
   for (const line of [LOST, STRIPE, PAYPAL]) assert.ok(view.says(line.text))
   assert.ok(view.says('Left for you to do') && view.says('Not brought over'))
   assert.ok(!view.says('Open the settings'), 'nothing is here to settle before the takeover')
+})
+
+test('the window says how long it takes, and that the former shop sells meanwhile when it does', () => {
+  const large = openTakeover({ data: [] }, { products: 6349, old_shop_serves: true })
+  assert.ok(large.says('This takes about 25 minutes.') && large.says('Your former shop keeps selling meanwhile.'))
+  const small = openTakeover({ data: [] }, { products: 9, old_shop_serves: false })
+  assert.ok(small.says('This takes a few minutes.') && !small.says('keeps selling'))
+  const closed = openTakeover({ data: [] }, { products: 9, old_shop_serves: true }, { closed: { by: 'every_shop', ends: null } })
+  assert.ok(!closed.says('keeps selling'), 'the merchant closed it')
 })
 
 test('a read that lasts does not hold the merchant back', async (t) => {

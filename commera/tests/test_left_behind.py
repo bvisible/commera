@@ -19,6 +19,7 @@ from commera.shipping import free_delivery, rule_services
 from commera.shipping.pricing import get_enabled_services
 from commera.tests.test_dashboard_refuses_the_others import acting_as
 from commera.tests.test_free_delivery_kept import ShopWithRules
+from commera.tests.test_offline_payments import make_payment_terms
 from commera.tests.test_payment_migration import METHODS, QR_MODES, SECRET, PaymentMigrationCase
 from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import left_behind, migration, payment_methods, preflight, takeover
@@ -27,6 +28,7 @@ from commera.webshop_catalog import left_behind, migration, payment_methods, pre
 RETURNED = {"read_old_stripe": "old_keys", "find_missing": "to_enter"}
 OWNER, CUSTOMER = "left-behind-owner@example.com", "left-behind-customer@example.com"
 INCLUDED = migration.get_included_products
+IN_PARTS = "On Account: paying in several instalments does not come over."
 NO_ACCOUNT = "commera.commera_swiss_payments.gateway.TwintGateway.find_provider"
 
 
@@ -140,6 +142,40 @@ class TestTheWindowNamesWhatWillNotComeOver(LeftBehindCase):
 		self.assertEqual(line["text"], "PayPal is already on here and keeps the settings it has here.")
 		self.assertFalse(line["to_do"])
 
+	def make_plans(self):
+		thirds = make_payment_terms("ZZ Three Parts", {30: 34, 60: 33, 90: 33})
+		return [
+			{"title": "ZZ Once", "payment_terms_template": self.terms},
+			{"title": "ZZ Three times", "payment_terms_template": thirds},
+		]
+
+	def test_an_invoice_paid_in_several_parts_is_named(self):
+		self.old_invoice(plans=self.make_plans())
+
+		[line] = [line for line in self.ask_before() if line["text"] == IN_PARTS]
+		self.assertFalse(line["to_do"])
+		self.run_and_keep()
+		self.assertIn(IN_PARTS, self.read(self.ask_home()))
+
+	def test_one_paid_at_once_is_not(self):
+		self.old_invoice(plans=[{"title": "ZZ Once", "payment_terms_template": self.terms}])
+
+		self.assertNotIn(IN_PARTS, self.read(self.ask_before()))
+
+	def test_plans_the_former_shop_did_not_offer_are_not_said(self):
+		with patch.object(self, "old_way"):
+			self.old_invoice(plans=self.make_plans())
+		self.old_way("On Account ZZ", settlement="On account")
+
+		self.assertFalse([text for text in self.read(self.ask_before()) if "instalments" in text])
+
+	def test_who_may_pay_on_account_is_not_asked_once_chosen(self):
+		self.old_invoice()
+		self.assertIn("no customer can pay this way", self.read(self.ask_before())[0])
+
+		method_rules.write_method_rules(METHODS["on_account"][0], {"customer_groups": [self.group]})
+		self.assertEqual(self.ask_before(), [])
+
 	def test_what_holds_no_product_back_is_not_even_read(self):
 		"""With thousands of products, the warnings of the check made the merchant wait before a window that says none."""
 		with (
@@ -199,7 +235,10 @@ class TestHomeSaysItUntilItIsSettled(LeftBehindCase):
 		self.run_and_keep()
 
 		[line] = self.ask_home()
-		self.assertEqual(line["text"], "On Account needs a look: check in its settings who may pay this way.")
+		self.assertEqual(
+			line["text"],
+			"On Account: no customer can pay this way, except a reseller, until you choose in its settings who may.",
+		)
 		method_rules.write_method_rules(doctype, {"customer_groups": [self.group]})
 		self.assertEqual(self.ask_home(), [])
 

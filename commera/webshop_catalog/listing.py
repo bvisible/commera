@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
+from frappe.query_builder import DocType, Order
 from frappe.utils import cint, create_batch, cstr, strip_html
 
 from commera.sdk.format import image_url, url
@@ -123,13 +124,30 @@ def opens_in_stock() -> bool:
 
 
 def get_categories_page() -> dict:
-	"""Every category, brand and collection that has something to show, as tiles."""
+	"""Every category, brand and collection that has something to show, as tiles. Kept until the catalogue, the stock or a
+	setting changes: the page itself is kept a minute only, and no visitor should pay the count again at each of them."""
+	from commera.storefront_cache import get_or_compute  # it reads modules that import this one
+	from commera.webshop_catalog.category_pages import CACHE_SECONDS
+
+	groups = get_or_compute(
+		"categories_page",
+		None,
+		("catalog", "stock", "shop"),
+		read_groups,
+		ttl=CACHE_SECONDS,
+		should_cache=bool,
+	)
+	return {"slides": get_page_slides(), "groups": groups}
+
+
+def read_groups() -> list[dict]:
+	tiles = get_collection_tiles()
 	groups = [
-		{"key": CATEGORY_GROUP, "title": _("Categories"), "tiles": get_collection_tiles(CATEGORY_GROUP)},
+		{"key": CATEGORY_GROUP, "title": _("Categories"), "tiles": tiles[CATEGORY_GROUP]},
 		{"key": "Brand", "title": _("Brands"), "tiles": get_brand_tiles()},
-		{"key": COLLECTION_GROUP, "title": _("Collections"), "tiles": get_collection_tiles(COLLECTION_GROUP)},
+		{"key": COLLECTION_GROUP, "title": _("Collections"), "tiles": tiles[COLLECTION_GROUP]},
 	]
-	return {"slides": get_page_slides(), "groups": [group for group in groups if group["tiles"]]}
+	return [group for group in groups if group["tiles"]]
 
 
 def get_page_slides() -> list[dict]:
@@ -138,50 +156,82 @@ def get_page_slides() -> list[dict]:
 	return get_slides(frappe.db.get_single_value("Commera Settings", CATEGORIES_SLIDESHOW_FIELD))
 
 
-def in_tree_order(handles: list[str]) -> list[str]:
-	"""The categories as the category tree orders them: a category before what sits under it, the siblings by the
-	shop's weight. A collection that is no category of the tree keeps its place, after them."""
+def get_collection_tiles() -> dict[str, list[dict]]:
+	"""{group: one tile per collection the merchant lists in it}, counted as its own page counts it: a card that leads to an
+	empty page is never drawn. The products are read once for all of them: a list for each took a minute with 230."""
+	from commera.sdk import catalog  # it imports this module
+	from commera.search.record_builder import images_for_variants
 	from commera.webshop_catalog import category_pages
 
-	nodes = category_pages.sorted_nodes(category_pages.get_tree())
-	positions = {node["handle"]: position for position, node in enumerate(nodes)}
-	return sorted(handles, key=lambda handle: positions.get(handle, len(positions)))
-
-
-def get_collection_tiles(group: str) -> list[dict]:
-	"""One tile per enabled collection of the group, counted as its own page counts it: a card that leads to an
-	empty page is never drawn."""
-	from commera.sdk import catalog  # it imports this module
-
+	tiles = {CATEGORY_GROUP: [], COLLECTION_GROUP: []}
 	if not has_field(COLLECTION, GROUP_FIELD):
-		return []
-	handles = frappe.get_all(
+		return tiles
+	rows = frappe.get_all(
 		COLLECTION,
-		filters={**catalog.COLLECTION_FILTERS, GROUP_FIELD: group},
-		pluck="route_slug",
+		filters={**catalog.COLLECTION_FILTERS, GROUP_FIELD: ["in", list(tiles)]},
+		fields=["name", "route_slug", GROUP_FIELD],
 		order_by="title asc",
 	)
-	if group == CATEGORY_GROUP:
-		handles = in_tree_order(handles)
-	tiles = []
-	in_stock = opens_in_stock()
-	for handle in handles:
-		products = catalog.list_products(collection=handle, page_size=1, in_stock=in_stock)
-		# A category switched off has no page, so it draws no card.
-		if not products["total"] or not (collection := catalog.get_collection(handle)):
+	nodes = {}
+	for node in category_pages.sorted_nodes(category_pages.get_tree()):
+		nodes.setdefault(node["handle"], node)
+	# The categories as the tree orders them: one before what sits under it, the siblings by the shop's weight. What is no
+	# category of the tree keeps its place, after them.
+	order = {handle: place for place, handle in enumerate(nodes)}
+	rows.sort(
+		key=lambda row: order.get(row.route_slug, len(order)) if row[GROUP_FIELD] == CATEGORY_GROUP else 0
+	)
+
+	names, places = read_pages_in_order()
+	members = category_pages.get_members(places)
+	# A category switched off has no page, so it is not among them and draws no card.
+	shapes = {shape["handle"]: shape for shape in catalog.list_collections(menu_only=False)}
+	drawn, borrowed = [], {}
+	for row in rows:
+		handle = row.route_slug
+		listed = category_pages.get_branch(nodes.get(handle)) or [row.name]
+		products = set().union(*(members.get(collection, ()) for collection in listed))
+		if not products or handle not in shapes:
 			continue
-		first = products["products"][0] if products["products"] else {}
-		tiles.append(
+		drawn.append((row[GROUP_FIELD], shapes[handle], sum(len(places[product]) for product in products)))
+		if not shapes[handle]["image"]:
+			borrowed[handle] = names[min(places[product][0] for product in products)]
+	images = images_for_variants(list(dict.fromkeys(borrowed.values()))) if borrowed else {}
+	# The point of a picture borrowed from a product goes with it.
+	positions = get_image_positions(list(dict.fromkeys(borrowed.values())))
+	for group, shape, count in drawn:
+		first = borrowed.get(shape["handle"])
+		tiles[group].append(
 			{
-				"title": collection["title"],
-				"url": url(f"/products?category={quote(handle, safe='')}"),
-				"image": collection["image"] or first.get("image"),
-				# The point of a picture borrowed from a product goes with it.
-				"position": None if collection["image"] else first.get("image_position"),
-				"count": products["total"],
+				"title": shape["title"],
+				"url": url(f"/products?category={quote(shape['handle'], safe='')}"),
+				"image": shape["image"] or images.get(first, {}).get("image"),
+				"position": positions.get(first),
+				"count": count,
 			}
 		)
 	return tiles
+
+
+def read_pages_in_order() -> tuple[list[str], dict[str, list[int]]]:
+	"""The pages a visitor finds, in the order a list opens in, and `{product: the places of its pages there}`."""
+	from commera.utils import get_product_base_query
+	from commera.webshop_catalog import ranking
+
+	page = DocType(PAGE)
+	query = get_product_base_query(get_opening_filters(), join_sizes=False, join_item=False)
+	if ranked := ranking.get_order_column(page):
+		query = query.orderby(ranked, order=Order.desc)
+	rows = query.select(page.name, page.configurator).orderby(page.name, order=Order.asc).run()
+	places = {}
+	for place, (_name, product) in enumerate(rows):
+		places.setdefault(product, []).append(place)
+	return [name for name, _product in rows], places
+
+
+def get_opening_filters() -> dict:
+	"""What narrows a list nobody has narrowed yet."""
+	return {"in_stock": True} if opens_in_stock() else {}
 
 
 def get_brand_page(name: str) -> dict | None:
@@ -224,19 +274,20 @@ def get_brand_sitemap_rows() -> list[dict]:
 
 def get_brand_tiles() -> list[dict]:
 	"""The brands the whole catalogue offers as a filter, with their logos and counts."""
-	from commera.sdk import catalog  # it imports this module
+	from commera.search.facets import get_facet_counts_qb  # it reads the listing, which imports this module
 
-	facets = catalog.list_products(page_size=1, in_stock=opens_in_stock())["facets"]["brands"]
-	names = [facet["value"] for facet in facets]
+	counts = get_facet_counts_qb(get_opening_filters(), "brands")
 	logos = dict(
-		frappe.get_all("Brand", filters={"name": ["in", names]}, fields=["name", "image"], as_list=True)
+		frappe.get_all(
+			"Brand", filters={"name": ["in", list(counts)]}, fields=["name", "image"], as_list=True
+		)
 	)
 	return [
 		{
-			"title": facet["value"],
-			"url": url(f"/products?brands={quote(facet['value'])}"),
-			"image": logos.get(facet["value"]),
-			"count": facet["count"],
+			"title": brand,
+			"url": url(f"/products?brands={quote(brand)}"),
+			"image": logos.get(brand),
+			"count": count,
 		}
-		for facet in facets
+		for brand, count in counts.items()
 	]

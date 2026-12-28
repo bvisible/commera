@@ -97,3 +97,5 @@ commera.patches.bring_back_the_terms_of_the_former_shop
 commera.patches.carry_the_categories_of_the_former_shop
 # A shop taken over before its home named what stayed behind is told it too
 commera.patches.name_what_the_takeover_left
+# The shop showed the rounded total and the amount in words of quotations and orders to a client who hides them in the ERP
+commera.patches.give_the_totals_back_to_the_erp

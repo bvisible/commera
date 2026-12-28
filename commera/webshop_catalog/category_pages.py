@@ -309,7 +309,10 @@ def get_group_page(handle: str, get_seo) -> dict | None:
 
 def get_branch_collections(handle: str) -> list[str] | None:
 	"""The collections a category page lists when there are several, else None (its own, as ever)."""
-	node = find_node(handle)
+	return get_branch(find_node(handle))
+
+
+def get_branch(node: dict | None) -> list[str] | None:
 	several = node and (node["children"] or node["twins"] or not node["collection"])
 	return node["collections"] if several else None
 
@@ -328,13 +331,18 @@ def get_visible_products(filters: dict) -> tuple[dict[str, set[str]], dict[str, 
 		.groupby(variant.configurator)
 		.run()
 	)
+	return get_members(pages), pages
+
+
+def get_members(shown) -> dict[str, set[str]]:
+	"""`{collection: its products}`, among the products `shown`."""
 	members = {}
 	for collection, product in frappe.get_all(
 		COLLECTION_PRODUCT, filters={"parenttype": COLLECTION}, fields=["parent", "product"], as_list=True
 	):
-		if product in pages:
+		if product in shown:
 			members.setdefault(collection, set()).add(product)
-	return members, pages
+	return members
 
 
 def get_facets(filters: dict) -> dict:

@@ -29,6 +29,7 @@ STAYS_OFF = frozenset(
 	}
 )
 WEBHOOK, AUDIENCE = "to_enter:webhook_secret", "audience:resellers_only"
+INVOICE, INSTALMENTS = "on_account", "instalments"
 # The rules a merchant sets on the screen of the payments; the two others have no field there.
 RULES_TO_SET = ("customer_groups", "terms", "minimum_age")
 ASKS_THE_MERCHANT = frozenset(
@@ -59,7 +60,10 @@ def get_sentences() -> dict[str, str]:
 		"old_keys:commera_keys_unchecked": other_keys,
 		"old_keys:commera_keys_differ": other_keys,
 		"failed": _("{0} could not be brought over and stays off."),
-		AUDIENCE: _("{0} needs a look: check in its settings who may pay this way."),
+		AUDIENCE: _(
+			"{0}: no customer can pay this way, except a reseller, until you choose in its settings who may."
+		),
+		INSTALMENTS: _("{0}: paying in several instalments does not come over."),
 		"customer_groups:refused": _(
 			"{0}: the former shop's customer groups could not be kept. Choose them again."
 		),
@@ -124,9 +128,9 @@ def get_notes(report: dict) -> dict[str, list[dict]]:
 
 
 def read_payments(report: dict) -> list[dict]:
+	rows = payment_methods.get_old_rows()
 	methods = {
-		row["account"] or payment_methods.name_of(row): payment_methods.get_method(row)
-		for row in payment_methods.get_old_rows()
+		row["account"] or payment_methods.name_of(row): payment_methods.get_method(row) for row in rows
 	}
 	notes = [
 		{"code": get_code("to_enter", code), "method": method}
@@ -139,11 +143,23 @@ def read_payments(report: dict) -> list[dict]:
 			method, name = methods.get(key), ""
 		about = {"method": method} if method else {"name": key}
 		notes += [{"code": get_code(name, code), **about} for code in codes]
+	if any(row["settings"] == payment_methods.OLD_INVOICE for row in rows) and was_paid_in_instalments():
+		notes.append({"code": INSTALMENTS, "method": INVOICE})
 	notes += [{"code": "kept", "method": method} for method in report.get("kept", [])]
 	# Why its former keys cannot be used already says that Stripe waits for them.
 	explained = {note.get("method") for note in notes if note["code"].startswith("old_keys:")}
 	notes = [note for note in notes if note["code"] != "to_enter:api_keys" or note["method"] not in explained]
 	return [note for place, note in enumerate(notes) if note not in notes[:place]]
+
+
+def was_paid_in_instalments() -> bool:
+	"""Whether the former shop let an invoice be paid in several parts. Its plans come over with the settings, and the new
+	checkout does not offer them."""
+	plans = payment_methods.get_invoice_rules()[0].get("installment_plans", [])
+	templates = {plan["payment_terms_template"] for plan in plans if plan["payment_terms_template"]}
+	return any(
+		frappe.db.count("Payment Terms Template Detail", {"parent": template}) > 1 for template in templates
+	)
 
 
 def read_settings(report: dict) -> list[dict]:
@@ -253,7 +269,9 @@ def get_lines() -> list[dict]:
 
 
 def get_foreseen_lines() -> list[dict]:
-	return describe([note for notes in get_notes(foresee()).values() for note in notes])
+	notes = [note for notes in get_notes(foresee()).values() for note in notes]
+	# Who may pay on account is kept when it is already chosen here: nobody is stopped then.
+	return describe([note for note in notes if note["code"] != AUDIENCE or not has_customers(note["method"])])
 
 
 def get_what_is_left(note: dict) -> dict | None:
@@ -267,7 +285,7 @@ def get_what_is_left(note: dict) -> dict | None:
 	if code == WEBHOOK:
 		return note if is_on(method) and not has_webhook_secret(method) else None
 	if code == AUDIENCE:
-		return note if is_on(method) and not get_rules(method).get("customer_groups") else None
+		return note if is_on(method) and not has_customers(method) else None
 	if value == "refused":
 		return None if get_rules(method).get(rule) else note
 	if code == "free_shipping_from":
@@ -295,6 +313,10 @@ def has_webhook_secret(method: str) -> bool:
 	"""Whether one is typed: a password reads as stars here, and is never opened."""
 	settings = payment_methods.read_method(method)
 	return bool(settings and settings.get("webhook_secret"))
+
+
+def has_customers(method: str) -> bool:
+	return bool(get_rules(method).get("customer_groups"))
 
 
 def get_rules(method: str) -> dict:

@@ -4,6 +4,15 @@ import { describeClosing } from './closure.js'
 import { count } from './format.js'
 import { __ } from './translation.js'
 
+// Measured on a server of a client's size: 6 349 articles online in 24 min 20 s.
+const ARTICLES_A_MINUTE = 255
+
+// Counted by five minutes, upwards: the merchant plans the day with it.
+export function sayDuration(articles) {
+  const minutes = Math.ceil((articles || 0) / ARTICLES_A_MINUTE / 5) * 5
+  return minutes > 5 ? __('This takes about {0} minutes.', [minutes]) : __('This takes a few minutes.')
+}
+
 const says = (headline, subline) => ({ dot: null, label: null, headline, subline })
 
 // The website to answer for first: said offline while the former shop still sells on it (closure.get_shops_sold_offline).
@@ -11,7 +20,7 @@ export const siteToAnswerFor = ({ status, sold_offline: sites = [] }) => (status
 
 export function describeTakeover({ products, status, old_shop_serves: isServing, sold_offline: sites = [] }, { closed } = {}) {
   if (status === 'running') {
-    return says(__('Your shop is being brought over'), __('This takes a few minutes. You can leave this page.'))
+    return says(__('Your shop is being brought over'), `${sayDuration(products)} ${__('You can leave this page.')}`)
   }
   const site = siteToAnswerFor({ status, sold_offline: sites })
   if (site) {

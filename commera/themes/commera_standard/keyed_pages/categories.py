@@ -6,8 +6,7 @@ from frappe import _
 from commera import seo
 from commera.webshop_catalog import listing
 
-# One count per category: kept a minute for visitors, and dropped when the catalogue, a setting or the theme
-# changes.
+# Kept a minute for visitors; its counts are kept longer (webshop_catalog/listing.py).
 cacheable_ssr = True
 ssr_query_params = frozenset()
 
