@@ -49971,3 +49971,7 @@ msgstr ""
 #, python-brace-format
 msgid "{0}: paying in several instalments does not come over."
 msgstr ""
+
+#: commera/commera_loyalty/card_price.py:113
+msgid "{0} is no longer your gift card, and your price list has it at zero: its page is now offline."
+msgstr ""

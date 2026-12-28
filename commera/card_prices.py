@@ -9,15 +9,9 @@ from pypika.analytics import Min as WindowMin
 from pypika.queries import QueryBuilder
 from pypika.terms import Field, ValueWrapper
 
-from commera.base_prices import (
-	can_use_direct_item_price,
-	get_on_request_query,  # //// Neoffice — an item on request has no price
-	has_items_on_request,  # //// Neoffice
-	is_public_price,
-	is_valid_on,
-	public_rates_query,
-)
-from commera.webshop_catalog.shown_prices import take_off_in_sql  # //// Neoffice
+from commera.base_prices import can_use_direct_item_price, is_public_price, is_valid_on, public_rates_query
+from commera.commera_loyalty.card_price import get_card_rate, set_sql_rates  # //// Neoffice
+from commera.webshop_catalog.shown_prices import is_price_of, take_off_in_sql  # //// Neoffice
 
 
 def get_card_price(size_rates: list[tuple[float | None, float | None]]) -> dict:
@@ -99,6 +93,7 @@ def size_prices_query(
 	Reads both price lists in a single pass instead of joining two derived tables."""
 	size = DocType("Color Size Item").as_("priced_size")
 	price_lists = list(dict.fromkeys(pl for pl in (sale_price_list, compare_at_price_list) if pl))
+	card = get_card_rate(price_lists, personal)  # //// Neoffice — the gift card costs its amounts
 
 	if can_use_direct_item_price() and price_lists:
 		price = DocType("Item Price").as_("public_price")
@@ -112,16 +107,13 @@ def size_prices_query(
 			if compare_at_price_list
 			else ValueWrapper(None)
 		)
+		sale_rate, compare_at_rate = set_sql_rates(card, size, sale_rate, compare_at_rate)  # //// Neoffice
 		size_price = Coalesce(sale_rate, compare_at_rate)
-		# //// Neoffice — the size stays in the product, its price does not count (base_prices.py).
-		priced = price.item_code == size.item_code
-		if not personal and has_items_on_request():
-			priced = priced & size.item_code.notin(get_on_request_query())
 		return (
 			frappe.qb.from_(size)
 			.left_join(price)
 			.on(
-				priced  # //// Neoffice
+				is_price_of(price, size, personal)  # //// Neoffice — none for an item on request
 				& price.price_list.isin(price_lists)
 				& (price.selling == 1)
 				& is_public_price(price)
@@ -157,6 +149,7 @@ def size_prices_query(
 		if compare_at_price_list
 		else ValueWrapper(None)
 	)
+	sale_rate, compare_at_rate = set_sql_rates(card, size, sale_rate, compare_at_rate)  # //// Neoffice
 	size_price = Coalesce(sale_rate, compare_at_rate)
 	return (
 		frappe.qb.from_(size)

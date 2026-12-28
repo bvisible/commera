@@ -45854,3 +45854,7 @@ msgstr "Bonifico bancario"
 #: commera/commera_b2b/offline.py:122
 msgid "To be paid by bank transfer"
 msgstr "Da pagare tramite bonifico bancario"
+
+#: commera/commera_loyalty/card_price.py:113
+msgid "{0} is no longer your gift card, and your price list has it at zero: its page is now offline."
+msgstr "{0} non è più la Sua carta regalo, e nel Suo listino prezzi vale zero: la sua pagina è ora offline."

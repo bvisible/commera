@@ -99,7 +99,6 @@ from commera.shipping.fee_vat import split_quote_fee_row  # //// Neoffice
 from commera.shipping.pricing import has_rule_options  # //// Neoffice — see quote_ships_to
 from commera.taxes.regional import india
 from commera.utils import get_charge_account_head, get_country_list, get_item_images, get_store_company
-from commera.webshop_catalog.storefront import get_on_request_item_codes  # //// Neoffice
 
 # //// Neoffice — upstream's constant of 14 days is the merchant's setting (quote_settings.get_new_valid_till)
 CLOSED_STATUSES = ("Declined", "Superseded", "Expired")
@@ -1203,7 +1202,7 @@ def validate_quote_payable(quotation, customer):
 		frappe.throw(_("Only a sent quote can be paid."))
 	# //// Neoffice — the desk submits a quotation whose price on request was left at nothing
 	unpriced = {row.item_code for row in quotation.items if flt(row.rate) <= 0 and not row.is_free_item}
-	if get_on_request_item_codes(unpriced):
+	if neo_quotes.has_a_price_to_write(unpriced):
 		frappe.throw(_("A price is missing on this quote. Please contact the store."))
 	neo_quotes.validate_quoted_items(quotation)  # //// Neoffice
 

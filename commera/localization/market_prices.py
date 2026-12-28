@@ -9,6 +9,7 @@ from frappe.utils.data import flt
 from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.b2b.neo_settings import get_buyer_customer  # //// Neoffice
 from commera.base_prices import get_public_rates
+from commera.commera_loyalty import card_price  # //// Neoffice
 from commera.localization.markets import PRIMARY_MARKET, Market
 from commera.localization.neo_prices import ReaderPrices  # //// Neoffice
 from commera.localization.resolver import get_localization
@@ -81,11 +82,11 @@ class MarketPrices(ReaderPrices):  # //// Neoffice — for_buyer, for_shop and t
 	def get_base_rates(self, item_codes: list[str]) -> tuple[dict[str, float], dict[str, float]]:
 		"""(sale, compare-at) rates by item code: base_prices.get_public_rates, per sales UOM."""
 		sale, compare_at = {}, {}
-		# //// Neoffice — shown_only: an item on request has no price in the shop, whatever its lists hold (base_prices.py).
-		# //// A buyer's own list was agreed with them: its prices stay.
+		# //// Neoffice — shown_only: an item on request has no price, but in a buyer's own list (base_prices.py)
 		for row in get_public_rates(item_codes, self.price_lists, shown_only=not self.personal):
 			if row.price_list == self.sale_price_list:
 				sale[row.item_code] = flt(row.rate)
 			if row.price_list == self.compare_at_price_list:
 				compare_at[row.item_code] = flt(row.rate)
+		card_price.set_rates(item_codes, self, sale, compare_at)  # //// Neoffice — the gift card's amount
 		return sale, compare_at

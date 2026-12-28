@@ -19,6 +19,7 @@ from commera.commera_loyalty.card_look import (
 	read_photo,
 	say_amount,
 )
+from commera.commera_loyalty.card_price import list_at_zero
 from commera.commera_loyalty.cards import get_new_end, get_valid_months
 from commera.commera_loyalty.points import get_cart_company
 from commera.commera_loyalty.register import Register
@@ -85,10 +86,10 @@ def start_selling() -> dict:
 		category,
 		new_category=category,
 		item_code=code,
-		price=min(amounts),
 		is_stock_item=0,
 		allow_background=False,
 	)
+	list_at_zero(made["name"])
 	return save_settings({"item": made["name"], "amounts": amounts, "allow_custom": 1})
 
 

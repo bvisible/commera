@@ -8,6 +8,7 @@ from frappe.utils import cstr
 from commera.api.permission import has_app_permission
 from commera.b2b.settings import is_b2b_enabled, validate_wholesale_list
 from commera.base_prices import get_public_rates
+from commera.commera_loyalty.card_price import get_card_rate
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -31,6 +32,8 @@ def get_wholesale_price_gap(price_list: str | None = None) -> dict:
 		.run(as_dict=True)
 	)
 	priced = {row.item_code for row in get_public_rates([row.item_code for row in rows], [name])}
+	if card := get_card_rate([name], personal=True):
+		priced.add(card[0])
 	products = {row.name for row in rows}
 	orderable = {row.name for row in rows if row.item_code in priced}
 	return {"price_list": name, "unpriced": len(products - orderable), "total": len(products)}

@@ -30,6 +30,8 @@ from commera.checkout_state import (
 )
 from commera.commera_b2b.offline import ACCOUNT
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import clear_ordered_cart, get_session_cart
+from commera.commera_loyalty.product import check_card_line, get_chosen_amount, get_currency_refusal
+from commera.commera_loyalty.sales import get_card_item
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.core import get_user_email, system_user_session
 from commera.guest import get_guest_cart_key, is_guest
@@ -110,11 +112,22 @@ def follow_tax_category(quotation):
 # (resolve_quote_lines).
 def validate_quotable_lines(lines: list[dict]) -> set[str]:
 	item_codes = {cstr(line["item_code"]) for line in lines}
+	cards = [line for line in lines if line["item_code"] == get_card_item()]
+	if cards and (refusal := get_currency_refusal()):
+		frappe.throw(refusal)
 	on_request = get_on_request_item_codes(item_codes) & MarketPrices.current().get_unavailable(
 		list(item_codes)
 	)
 	validate_market_prices(item_codes - on_request)
-	return on_request
+	# The page of a gift card says no amount to ask a quote for: the merchant writes it, as any price on request.
+	return on_request | {
+		line["item_code"] for line in cards if get_chosen_amount(line.get("attributes")) <= 0
+	}
+
+
+def has_a_price_to_write(unpriced: set[str]) -> bool:
+	"""Whether one of these lines, left at nothing, is one whose price only the merchant gives."""
+	return get_card_item() in unpriced or bool(get_on_request_item_codes(unpriced))
 
 
 # The checks of upstream's submit_quote_request, before the anti-robot of a visitor's
@@ -137,6 +150,10 @@ def read_request(lines, *, po_no=None, needed_by=None, buyer_note=None):
 	quote_lines = upstream.resolve_quote_lines(lines, cart)
 	if not quote_lines:
 		frappe.throw(_("Add at least one item before requesting a quote."))
+	# the amount of a gift card is checked when it goes into the cart, and here when it comes without a cart
+	for line in quote_lines if cart is None else ():
+		if get_chosen_amount(line["attributes"]) > 0:
+			check_card_line(line["item_code"], line["attributes"])
 	# upstream quotes anything called by hand: an offline item (showing its pro price), one with
 	# no price at 0.00, an unknown code as a server error. A quote takes what the shop sells this buyer.
 	on_request = validate_quotable_lines(quote_lines)

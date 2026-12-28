@@ -300,6 +300,15 @@ class TestAPriceNobodyGave(QuoteMoneyCase):
 			self.accept(quotation, key)
 		self.assertEqual(quotation.quotation_to, "Lead")
 
+	def test_nor_a_gift_card_without_its_amount(self):
+		frappe.db.set_single_value("Commera Gift Card Settings", "gift_card_item", self.item)
+		quotation = self.ask()
+		with patch("commera.b2b.neo_quotes.validate_quote_prices"):  # sent from the desk
+			key = self.send(quotation, rate=0)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "price"):
+			self.accept(quotation, key)
+
 
 class TestWhatIsAskedFor(QuoteMoneyCase):
 	def test_a_line_that_is_no_line_and_a_quantity_out_of_reason_are_refused_in_words(self):

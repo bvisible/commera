@@ -25,6 +25,7 @@ from commera.catalog.completeness import (  # //// Neoffice
 )
 from commera.catalog.pricing import get_size_prices
 from commera.catalog.variants import get_ecommerce_stock
+from commera.commera_loyalty.card_price import get_shown_range  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
 from commera.product_collections import is_product
@@ -434,7 +435,7 @@ class ProductSummaries:
 			"updated": template.modified,
 			"variant_count": len(variants),
 			"published_count": sum(1 for row in variants if row.is_published),
-			**self.get_price_range(item_codes),
+			**(get_shown_range(item_codes) or self.get_price_range(item_codes)),  # //// Neoffice — a card
 			**self.get_stock(quantities),
 			"variants": [
 				{

@@ -485,6 +485,21 @@ class TestAPriceOnRequest(QuoteRequestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "above zero"):
 			admin_b2b.send_quote(quotation.name)
 
+	def test_a_gift_card_asked_for_without_an_amount_is_the_merchants_to_price(self):
+		"""Its page has no amount to send, whatever its price list holds."""
+		card = self.create_item(sale_rate=30.0, is_stock_item=0)
+		self.publish_variant(card)
+		settings = frappe.get_single("Commera Gift Card Settings")
+		settings.update({"gift_card_item": card, "amounts": "50, 100"})
+		settings.save(ignore_permissions=True)
+
+		[row] = self.ask(lines=[{"item_code": card, "qty": 1}]).items
+		self.assertEqual((flt(row.price_list_rate), flt(row.rate)), (0, 0))
+
+		attributes = {"gift_card_amount": 100}
+		[row] = self.ask(lines=[{"item_code": card, "qty": 1, "attributes": attributes}]).items
+		self.assertEqual(flt(row.rate), 100)
+
 	def test_once_priced_it_is_a_quote_like_another(self):
 		quotation = self.ask()
 
