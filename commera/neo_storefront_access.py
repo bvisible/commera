@@ -167,7 +167,8 @@ def guard_api_request():
 	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_api_closure(method)):
 		if not guest_gates.ends_a_payment(method):
 			guest_gates.refuse(reason)
-	if kind == guest_gates.BUYING and not guest_gates.confirms_a_quote(method):
+	# A shop that stopped selling (a catalogue, quotes, no price) orders what was paid before, as a closed one does.
+	if kind == guest_gates.BUYING and not guest_gates.ends_a_payment(method):
 		# quote requests, or a catalogue only. A cart that is a request stays open.
 		if guest_gates.takes_no_order() and not guest_gates.fills_a_request(method):
 			guest_gates.refuse(guest_gates.get_buying_mode())
