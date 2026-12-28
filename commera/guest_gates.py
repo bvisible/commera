@@ -416,16 +416,10 @@ def read_payment(method: str) -> tuple:
 	) if request else reference
 
 
-def confirms_a_quote(method: str) -> bool:
-	"""The page a payment comes back to, for a quote the merchant sent: a shop that takes no order online, or hides its
-	prices, is paid for its quotes. Whose payment it is stays checked (checkout/payments.validate_reference_owner)."""
-	_request, quotation = read_payment(method)
-	return bool(quotation and frappe.db.get_value("Quotation", quotation, "commera_is_b2b_quote"))
-
-
 def ends_a_payment(method: str) -> bool:
-	"""What a closed shop still answers of its checkout: a payment opened before it closed, a quote sent, an order already
-	placed. A cart nobody opened a payment for is ordered by no address: cash on delivery and a transfer would be, there."""
+	"""What a shop that is closed, or sells nothing online, still answers of its checkout: a payment opened before, a quote
+	sent, an order already placed. A cart nobody opened a payment for is ordered by no address: cash on delivery and a
+	transfer would be, there. Whose payment it is stays checked (checkout/payments.validate_reference_owner)."""
 	request, quotation = read_payment(method)
 	if request:
 		return True

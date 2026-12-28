@@ -209,7 +209,9 @@ def describe_shop() -> dict:
 		"is_group": int(is_group(shop)),
 		"warehouses": [get_label(name) for name in in_use],
 		"problems": [
-			{"warehouse": name, "problem": problem} for name, problem in problems.items() if problem
+			{"warehouse": name, "label": get_label(name), "problem": problem}
+			for name, problem in problems.items()
+			if problem
 		],
 	}
 

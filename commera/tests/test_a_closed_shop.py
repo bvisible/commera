@@ -648,6 +648,73 @@ class TestAPaymentBegunBeforeTheClosing(IntegrationTestCase):
 			beside.custom_shop_closed = 0
 			call(self.shopper, self.ENDINGS[0], reference_id=self.quotation.name)
 
+	def stop_selling(self, reason: str = "") -> None:
+		"""How a merchant stops taking orders without closing: products to look at, quotes, or no price. "" sells again."""
+		frappe.set_user("Administrator")
+		frappe.db.set_default(guest_gates.PURCHASE_OFF, int(reason == "catalogue"))
+		set_gate(
+			custom_quote_mode=int(reason == "quote"),
+			custom_prices_shown=guest_gates.PRICES_NOBODY
+			if reason == "prices"
+			else guest_gates.PRICES_EVERYONE,
+		)
+
+	def pay_then(self, stop, **values) -> tuple[str, str]:
+		"""(the payment of a cart, a cart nobody paid), both from before the shop stopped selling."""
+		self.stop_selling()
+		paid, unpaid = self.create_cart_quotation(), self.create_cart_quotation()
+		for cart in (paid, unpaid):
+			cart.db_set(values)
+		request = self.create_pending_payment_request(paid)
+		stop()
+		return request, unpaid.name
+
+	def assert_ends_in_one_order(self, user: str, method: str, request) -> None:
+		for reference in (request.name, request.ref_docname):  # come back, then read again
+			call(user, method, reference_id=reference)
+			self.assertEqual(frappe.get_attr(method)(reference)["status"], "Paid")
+		placed = frappe.get_all(
+			"Sales Order Item", {"prevdoc_docname": request.ref_docname, "docstatus": 1}, pluck="parent"
+		)
+		self.assertEqual(len(placed), 1)
+
+	def test_a_shop_that_stops_selling_orders_what_was_paid_before(self):
+		self.addCleanup(frappe.db.set_default, guest_gates.PURCHASE_OFF, None)
+		self.addCleanup(self.stop_selling)
+		for reason in ("catalogue", "quote", "prices"):
+			for method in self.ENDINGS:
+				with self.subTest(reason=reason, method=method):
+					request, unpaid = self.pay_then(lambda reason=reason: self.stop_selling(reason))
+					self.assert_ends_in_one_order(self.shopper, method, request)
+					for refused, values in (
+						(f"{API}checkout.start_payment", {}),
+						(method, {}),
+						(method, {"reference_id": unpaid, "payment_mode": "COD"}),
+					):
+						self.assertRaises(frappe.PermissionError, call, self.shopper, refused, **values)
+
+	def test_and_what_a_visitor_paid_before(self):
+		"""Of a shop now for businesses, or that shows its prices to its customers alone."""
+		self.addCleanup(self.stop_selling)
+		key = frappe.generate_hash(length=16)
+		browser = patch("commera.guest.get_guest_cart_key", return_value=key)
+		for businesses, prices in (
+			(True, guest_gates.PRICES_EVERYONE),
+			(False, guest_gates.PRICES_SIGNED_IN),
+		):
+			for method in self.ENDINGS:
+				reserved = patch.object(shop, "is_business_only", return_value=businesses)
+				with self.subTest(businesses=businesses, method=method), reserved:
+					request, unpaid = self.pay_then(
+						lambda prices=prices: set_gate(custom_prices_shown=prices), custom_guest_cart_key=key
+					)
+					call(VISITOR, method, reference_id=request.name)
+					with self.assertRaises(frappe.PermissionError):
+						frappe.get_attr(method)(request.name)  # another browser
+					with browser:
+						self.assert_ends_in_one_order(VISITOR, method, request)
+						self.assertRaises(frappe.PermissionError, call, VISITOR, method, reference_id=unpaid)
+
 	def test_a_quote_sent_before_is_still_paid(self):
 		frappe.db.set_value("Quotation", self.quotation.name, "commera_is_b2b_quote", 1)
 		self.close()

@@ -13,6 +13,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	get_menu_tree,
 )
 from commera.commera_ecommerce.doctype.commera_menu.site_menus import (
+	MOVED,
 	copy_menu,
 	forget_copies,
 	move_to_site_menus,
@@ -90,6 +91,15 @@ class TestShopMenusMove(SiteMenuCase):
 			forget_copies((self.own,))
 		self.assertFalse(frappe.db.exists("Site Menu", copy))
 		self.assertEqual(told.call_count, 1)
+
+	def test_a_menu_removed_leaves_no_note_of_its_copy(self):
+		note = {"defkey": MOVED + self.own}
+		copy_menu(self.own)
+		self.assertTrue(frappe.db.exists("DefaultValue", note))
+
+		forget_copies((self.own,))
+
+		self.assertFalse(frappe.db.exists("DefaultValue", note))
 
 	def test_the_shop_forgets_the_pages_once_too_and_again_once_the_menu_is_saved(self):
 		self.enterContext(patch.object(frappe.db, "after_commit", CallbackManager()))

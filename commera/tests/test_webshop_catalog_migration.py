@@ -84,6 +84,12 @@ class MigrationCase(PreflightTestCase):
 		for item_code in item_codes:
 			self.make_website_item(item_code, published=1, **fields)
 
+	def open_the_old_shop(self):
+		"""The old shop of a bare site shows no price and takes no order, and a takeover keeps both choices."""
+		for fieldname in ("enabled", "enable_checkout", "show_price"):
+			frappe.db.set_single_value("Webshop Settings", fieldname, 1)
+		self.addCleanup(frappe.clear_document_cache, "Webshop Settings", "Webshop Settings")
+
 	def hide_the_other_gift_cards(self):
 		"""A shop really run has a gift card of its own, which the settings step sets up with a price: a test that
 		counts prices or reads the card sees only its own."""
@@ -274,9 +280,7 @@ class TestSettings(MigrationCase):
 		for rate in (0, None, 25):
 			with self.subTest(rate=rate):
 				card = self.give_the_old_shop_a_gift_card(priced=False)
-				# The old shop of a bare site shows no price.
-				for fieldname in ("enabled", "enable_checkout", "show_price"):
-					frappe.db.set_single_value("Webshop Settings", fieldname, 1)
+				self.open_the_old_shop()
 				if rate is not None:
 					self.set_price(card, rate, self.sale_price_list)
 				before = self.get_prices(card)
