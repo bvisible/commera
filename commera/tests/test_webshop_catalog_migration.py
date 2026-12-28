@@ -274,6 +274,9 @@ class TestSettings(MigrationCase):
 		for rate in (0, None, 25):
 			with self.subTest(rate=rate):
 				card = self.give_the_old_shop_a_gift_card(priced=False)
+				# The old shop of a bare site shows no price.
+				for fieldname in ("enabled", "enable_checkout", "show_price"):
+					frappe.db.set_single_value("Webshop Settings", fieldname, 1)
 				if rate is not None:
 					self.set_price(card, rate, self.sale_price_list)
 				before = self.get_prices(card)
