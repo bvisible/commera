@@ -12,7 +12,7 @@ from frappe.website.path_resolver import PathResolver
 from frappe.website.utils import clear_cache
 from werkzeug.exceptions import HTTPException
 
-from commera import neo_storefront_access
+from commera import neo_storefront_access, shop
 from commera.api.admin import home, shops
 from commera.builder_themes.pages import is_builder_installed
 from commera.localization.routing import localize_request
@@ -248,6 +248,8 @@ class TestTheRootOfAWebsite(HomeCase, PageCase):
 
 	def test_a_shop_beside_the_main_one_keeps_its_own_home(self):
 		"""The website's home is the main shop's: a shop with an address of its own opened on its theme, and still does."""
+		# A site with no default Website Profile (the CI's) has no main shop for this one to be beside.
+		self.enterContext(patch.object(shop, "get_default_name", return_value="ZZ Main Shop"))
 		for route in (ROUTE, "index"):
 			with self.subTest(route=route):
 				self.make_page(route=route)
