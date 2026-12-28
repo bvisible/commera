@@ -95,6 +95,8 @@ SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
 # The journal has a record of its own, one a site: kept in Commera Settings, it changed their date at each product saved.
 JOURNAL, RECORD = "Commera Takeover Journal", "Former shop"
+# //// Neoffice — the Website Items the publication ticked: see get_offline_sheets.
+SHEETS_PUT_ONLINE = "sheets_put_online"
 FOLLOW_FLAG = "commera_follow"  # set while a page is rebuilt from its Website Item: the page then mirrors it
 MENU_TITLE = "Webshop categories"
 MAX_MENU_DEPTH = 3
@@ -1732,12 +1734,32 @@ def run_publication(journal, included, left_out) -> dict:
 	templates = {group["product"] for group in included if group["kind"] == "template"}
 	filled = website_items.get_pages_with_sizes([page.name for page in drafts])
 	drafts = [page for page in drafts if page.item_style not in templates or page.name in filled]
-	result = publish_drafts(drafts) if drafts else {"published": 0, "not_published": []}
-	live = frappe.get_all(
-		PAGE, filters={"name": ["in", [draft.name for draft in drafts]], "is_published": 1}, pluck="name"
-	)
-	journal["publication"] = sorted(set(journal.get("publication", [])) | set(live))
+	offline = get_offline_sheets(drafts)
+	try:
+		result = publish_drafts(drafts) if drafts else {"published": 0, "not_published": []}
+	finally:  # what a run that stops here put online is saved all the same (run_steps): its undo has to know it
+		note_sheets_put_online(journal, offline)
+		filters = {"name": ["in", [draft.name for draft in drafts]], "is_published": 1}
+		live = frappe.get_all(PAGE, filters=filters, pluck="name")
+		journal["publication"] = sorted(set(journal.get("publication", [])) | set(live))
 	return result
+
+
+def get_offline_sheets(drafts: list) -> list[str]:
+	"""The Website Items kept offline behind these pages. Publishing a page ticks its model's, which the webshop may not
+	show while it sells its sizes."""
+	products = list({page.item_style for page in drafts})
+	if not products:
+		return []
+	sizes = frappe.get_all("Item", filters={"variant_of": ["in", products]}, pluck="name")
+	return frappe.get_all(
+		"Website Item", filters={"item_code": ["in", products + sizes], "published": 0}, pluck="name"
+	)
+
+
+def note_sheets_put_online(journal: dict, offline: list[str]):
+	ticked = frappe.get_all("Website Item", filters={"name": ["in", offline], "published": 1}, pluck="name")
+	journal[SHEETS_PUT_ONLINE] = sorted({*journal.get(SHEETS_PUT_ONLINE, []), *ticked})
 
 
 def run_orders(journal, included, left_out) -> dict:
@@ -2232,6 +2254,9 @@ def undo_publication(journal: dict) -> dict:
 	)
 	if names:
 		publish_variants(0, names=names)
+	# The webshop shows them again as its merchant left them.
+	if sheets := journal.pop(SHEETS_PUT_ONLINE, []):
+		frappe.db.set_value("Website Item", {"name": ["in", sheets], "published": 1}, "published", 0)
 	return {"unpublished": len(names)}
 
 
