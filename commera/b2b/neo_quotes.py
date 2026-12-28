@@ -47,6 +47,7 @@ from commera.search.spellings import finder
 from commera.shipping.audience import are_delivered_alike
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.pricing import has_rule_options
+from commera.webshop_catalog import order_warehouses
 from commera.webshop_catalog.shown_prices import without_messages
 from commera.webshop_catalog.storefront import get_on_request_item_codes
 
@@ -401,6 +402,12 @@ def validate_order_number(quotation, po_no: str):
 					po_no
 				)
 			)
+
+
+def validate_order(quotation, payment_mode: str):
+	"""What ERPNext would refuse of the order, said before the quote is paid."""
+	order_warehouses.refuse_what_the_erp_would(quotation)
+	validate_selling_price(quotation, payment_mode)
 
 
 def validate_selling_price(quotation, payment_mode: str):

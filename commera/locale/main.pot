@@ -49997,3 +49997,35 @@ msgstr ""
 #, python-brace-format
 msgid "Your email “{0}” goes on, because it does not go to the buyers of the shop alone: they may receive two confirmations."
 msgstr ""
+
+#: commera/webshop_catalog/order_warehouses.py:124
+msgid "{0} cannot be ordered right now. Please contact the store."
+msgstr ""
+
+#: commera/webshop_catalog/order_warehouses.py:226
+msgid "This warehouse belongs to another company. Choose one of the company that sells."
+msgstr ""
+
+#: commera/webshop_catalog/order_warehouses.py:228
+msgid "This group has no warehouse in use. Switch one of its warehouses on in the ERP."
+msgstr ""
+
+#: commera/webshop_catalog/order_warehouses.py:230
+msgid "This warehouse is switched off. Switch it on in the ERP, or choose another one."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:90
+msgid "What is sold from {0} cannot be ordered"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:94
+msgid "Warehouse of the shop"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:27
+msgid "The shop counts its stock there."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:31
+msgid "A group: the shop counts the stock of {0}. The goods leave from the one that holds them."
+msgstr ""

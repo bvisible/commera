@@ -285,6 +285,7 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 		return {}
 	from commera.commera_loyalty.sales import get_card_items
 	from commera.refunds import is_cancelled
+	from commera.webshop_catalog.order_warehouses import get_sold_from
 
 	notes, cards = {}, get_card_items()
 	lines = frappe.get_all(
@@ -294,6 +295,7 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 			"name",
 			"parent",
 			"item_code",
+			"quotation_item",
 			"warehouse",
 			"delivery_date",
 			"qty",
@@ -308,14 +310,16 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 	)
 	collected = {order.name for order in orders if cint(order.custom_is_store_pickup)}
 	cancelled = {order.name for order in orders if is_cancelled(order)}
+	sold_from = get_sold_from(lines, engine.get_source_for_warehouse)
 	for line in lines:
 		# A gift card comes by email: no place, no date.
 		if line.parent in collected or line.item_code in cards:
 			continue
-		if engine.get_source_for_warehouse(line.warehouse):
+		if engine.get_source_for_warehouse(sold_from[line.name]):
 			is_expected = line.parent not in cancelled and is_awaited(line)
 			expected = is_expected and _("Expected delivery: {0}").format(formatdate(line.delivery_date))
-			notes[line.name] = " · ".join(filter(None, [engine.get_source_label(line.warehouse), expected]))
+			label = engine.get_source_label(sold_from[line.name])
+			notes[line.name] = " · ".join(filter(None, [label, expected]))
 	return notes
 
 

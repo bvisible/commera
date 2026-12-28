@@ -12,6 +12,7 @@ from frappe.query_builder import DocType
 from frappe.query_builder.functions import Sum
 from frappe.utils import cint, create_batch, cstr, flt, today
 
+from commera.sdk import STORE_ORDER_TYPE
 from commera.webshop_catalog import sources
 
 IN_CLAUSE_CHUNK_SIZE = 1000
@@ -30,15 +31,15 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks, *, whole_u
 
 	quantities = dict.fromkeys(item_codes, 0.0)
 	unlimited = dict.fromkeys(item_codes, 0)
-	# A leaf in debt or a batch gone off must not eat what the other warehouses hold.
-	for leaf in get_leaf_warehouses(warehouse):
+	# A leaf in debt or a batch gone off must not eat what the other warehouses hold, but for what the shop owes there.
+	leaves = get_leaf_warehouses(warehouse)
+	for leaf in leaves:
 		leaf_stocks = get_warehouse_stocks(item_codes, leaf)
-		expired = get_expired_batch_qtys(item_codes, leaf)
-		held = get_held_for_other_lines(item_codes, leaf)
+		free = count_free_units(item_codes, leaf, leaf_stocks)
+		in_debt = [code for code in item_codes if free[code] < 0] if len(leaves) > 1 else []
+		owed = get_owed_to_shoppers(in_debt, leaf)
 		for item_code in item_codes:
-			taken = expired.get(item_code, 0) + held.get(item_code, 0)
-			quantity = flt(leaf_stocks[item_code]["stock_qty"]) - taken
-			quantities[item_code] += max(0, quantity)
+			quantities[item_code] += max(free[item_code], -owed.get(item_code, 0))
 			unlimited[item_code] = leaf_stocks[item_code]["unlimited"]
 
 	factors = get_sales_unit_factors(item_codes)
@@ -47,7 +48,7 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks, *, whole_u
 	stocks = {}
 	for item_code in item_codes:
 		factor = factors.get(item_code, 1)
-		quantity = quantities[item_code] / factor
+		quantity = max(0, quantities[item_code]) / factor
 		if whole_units and factor != 1:
 			quantity = floor(flt(quantity, 6))
 		stocks[item_code] = {
@@ -61,6 +62,48 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks, *, whole_u
 		count_every_source(stocks)
 	count_bundles(stocks, warehouse, get_warehouse_stocks)
 	return stocks
+
+
+def count_free_units(item_codes: list, leaf: str, leaf_stocks: dict) -> dict[str, float]:
+	"""{item: stock units} one warehouse can sell, of what Commera's reading of it says: below zero when it owes more than it holds."""
+	expired = get_expired_batch_qtys(item_codes, leaf)
+	held = get_held_for_other_lines(item_codes, leaf)
+	return {
+		code: flt(leaf_stocks[code]["stock_qty"]) - expired.get(code, 0) - held.get(code, 0)
+		for code in item_codes
+	}
+
+
+def get_owed_to_shoppers(item_codes: list, warehouse: str) -> dict[str, float]:
+	"""{item: stock units} the open orders of the shop wait for in one warehouse, a bundle's parts included. An order names one
+	warehouse of a group (order_warehouses.py): what this one lacks comes from the others, which must not sell it again. One that is
+	a stock of its own is supplied on its own."""
+	engine = sources.get_engine() if item_codes else None
+	if not item_codes or (engine and engine.get_source_for_warehouse(warehouse)):
+		return {}
+	order, line, part = DocType("Sales Order"), DocType("Sales Order Item"), DocType("Packed Item")
+	waiting = (line.qty - line.delivered_qty) / line.qty
+	is_open = (
+		(order.docstatus == 1)
+		& (order.order_type == STORE_ORDER_TYPE)
+		& order.status.notin(["On Hold", "Closed"])
+		& (line.qty > line.delivered_qty)
+		& (line.delivered_by_supplier == 0)
+	)
+	orders = frappe.qb.from_(line).join(order).on(order.name == line.parent)
+	parts = orders.join(part).on(
+		(part.parent_detail_docname == line.name) & (part.parenttype == "Sales Order")
+	)
+	owed = {}
+	for query, row, quantity in ((orders, line, line.stock_qty), (parts, part, part.qty)):
+		found = (
+			query.select(row.item_code, Sum(quantity * waiting))
+			.where(is_open & row.item_code.isin(item_codes) & (row.warehouse == warehouse))
+			.groupby(row.item_code)
+		).run()
+		for item_code, units in found:
+			owed[cstr(item_code)] = owed.get(cstr(item_code), 0) + flt(units)
+	return owed
 
 
 def get_card_availability(item) -> frappe._dict:
@@ -230,11 +273,18 @@ def get_shop_bins(warehouses: list):
 
 # //// Neoffice — added: ERPNext 15 keeps the default warehouse in Stock Settings, ERPNext 16 on the Company, and a read of
 # //// the old place on 16 is refused aloud. To reduce to the Company's once no site runs 15.
-def get_stock_default_warehouse() -> str | None:
-	"""The warehouse ERPNext takes when nobody names one."""
+def get_stock_default_warehouse(company: str | None = None) -> str | None:
+	"""The warehouse ERPNext takes when nobody names one; for a `company`, only one of its own."""
 	if frappe.get_meta("Stock Settings").has_field("default_warehouse"):
-		return frappe.db.get_single_value("Stock Settings", "default_warehouse")
-	company = frappe.defaults.get_user_default("company") or frappe.defaults.get_global_default("company")
+		warehouse = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+		if company and warehouse and frappe.get_cached_value("Warehouse", warehouse, "company") != company:
+			return None
+		return warehouse
+	company = (
+		company
+		or frappe.defaults.get_user_default("company")
+		or frappe.defaults.get_global_default("company")
+	)
 	if not company or not frappe.get_meta("Company").has_field("default_warehouse"):
 		return None
 	return frappe.get_cached_value("Company", company, "default_warehouse")

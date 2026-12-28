@@ -19,22 +19,26 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 	if not engine:
 		return {}
 	from commera.refunds import is_cancelled
+	from commera.webshop_catalog.order_warehouses import get_sold_from
 
 	order = frappe.db.get_value(
 		"Sales Order", sales_order, ["docstatus", "custom_ecommerce_status"], as_dict=True
 	)
 	is_expected = bool(order) and not is_cancelled(order)
 	supply, cards = {}, get_card_items()
-	for line in frappe.get_all(
+	fields = ["name", "item_code", "quotation_item", "warehouse", "delivery_date"]
+	lines = frappe.get_all(
 		"Sales Order Item",
 		filters={"parent": sales_order, "parenttype": "Sales Order"},
-		fields=["name", "item_code", "warehouse", "delivery_date", "delivered_qty", "returned_qty", "qty"],
-	):
+		fields=[*fields, "delivered_qty", "returned_qty", "qty"],
+	)
+	sold_from = get_sold_from(lines, engine.get_source_for_warehouse)
+	for line in lines:
 		# A gift card comes by email: no place, no date.
-		row = line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse)
+		row = line.item_code not in cards and engine.get_source_for_warehouse(sold_from[line.name])
 		if row:
 			supply[line.name] = frappe._dict(
-				label=engine.get_source_label(line.warehouse),
+				label=engine.get_source_label(sold_from[line.name]),
 				is_supplier=bool(row.get("is_supplier_source")),
 				expected_date=cstr(line.delivery_date) if is_expected and sources.is_awaited(line) else None,
 				purchase_orders=[],

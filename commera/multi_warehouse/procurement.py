@@ -94,13 +94,17 @@ def _came_before(item):
 
 
 def _process(doc, settings, linked):
+	from commera.webshop_catalog.order_warehouses import get_sold_from
+
 	source_map = get_source_map(settings)
 	grouped = {}
 
-	for item in doc.get("items") or []:
+	items = doc.get("items") or []
+	sold_from = get_sold_from(items, source_map.get)
+	for item in items:
 		if not linked and _came_before(item):
 			continue
-		row = source_map.get(item.get("warehouse"))
+		row = source_map.get(sold_from[item.name])
 		if not row or not cint(row.is_supplier_source):
 			continue
 		if flt(item.qty) <= 0:
@@ -174,8 +178,14 @@ def _default_supplier(item_code, company):
 	) or frappe.db.get_value("Item Default", {"parent": item_code}, "default_supplier")
 
 
-def _receiving_warehouse(item, row):
-	return row.get("receiving_warehouse") or get_primary_warehouse(item.item_code) or item.get("warehouse")
+def _receiving_warehouse(doc, item, row):
+	from commera.webshop_catalog.order_warehouses import name_a_warehouse
+
+	warehouse = (
+		row.get("receiving_warehouse") or get_primary_warehouse(item.item_code) or item.get("warehouse")
+	)
+	# The page of the item may name a group, which ERPNext refuses on a purchase.
+	return name_a_warehouse(warehouse, doc.company)
 
 
 def _line_payload(doc, item, row, linked):
@@ -184,7 +194,7 @@ def _line_payload(doc, item, row, linked):
 		"qty": flt(item.stock_qty) or flt(item.qty),
 		"uom": item.get("stock_uom") or frappe.db.get_value("Item", item.item_code, "stock_uom"),
 		"conversion_factor": 1,
-		"warehouse": _receiving_warehouse(item, row),
+		"warehouse": _receiving_warehouse(doc, item, row),
 		"schedule_date": expected_receipt_date(row),
 	}
 	if linked:

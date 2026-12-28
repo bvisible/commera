@@ -17,6 +17,7 @@ from commera.commera_loyalty.orders import get_amount_paid_by_card
 from commera.commera_loyalty.points import is_paid_by_points
 from commera.core import system_user_session
 from commera.plugin_events import get_listed_items
+from commera.webshop_catalog import order_warehouses
 from commera.webshop_catalog.website_items import get_variants_off_sale
 
 CLOSED_PAYMENT_READ_SECONDS = 5  # see may_ask_again
@@ -25,6 +26,7 @@ CLOSED_PAYMENT_READ_SECONDS = 5  # see may_ask_again
 def validate_lines(quotation) -> None:
 	refuse_withdrawn([row.item_code for row in quotation.items if not row.is_free_item])
 	lines_at_zero.refuse_lost_prices(quotation)
+	order_warehouses.refuse_what_the_erp_would(quotation)
 
 
 def refuse_withdrawn(item_codes) -> None:

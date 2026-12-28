@@ -40,6 +40,21 @@ class TestTheDefaultWarehouseIsReadWhereErpnextKeepsIt(IntegrationTestCase):
 			self.assertEqual(stock.get_stock_default_warehouse(), "Stores - 16")
 		cached.assert_called_once_with("Company", "Company X", "default_warehouse")
 
+	def test_the_one_of_another_company_is_not_the_one_of_this_company(self):
+		with (
+			patch.object(frappe, "get_meta", _engine("Stock Settings")),
+			patch.object(frappe.db, "get_single_value", return_value="Stores - 15"),
+			patch.object(frappe, "get_cached_value", return_value="Company X"),
+		):
+			self.assertEqual(stock.get_stock_default_warehouse("Company X"), "Stores - 15")
+			self.assertIsNone(stock.get_stock_default_warehouse("Company Y"))
+		with (
+			patch.object(frappe, "get_meta", _engine("Company")),
+			patch.object(frappe, "get_cached_value", return_value="Stores - 16") as cached,
+		):
+			self.assertEqual(stock.get_stock_default_warehouse("Company Y"), "Stores - 16")
+		cached.assert_called_once_with("Company", "Company Y", "default_warehouse")
+
 	def test_a_site_without_a_company_has_no_default_warehouse(self):
 		with (
 			patch.object(frappe, "get_meta", _engine("Company")),
