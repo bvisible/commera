@@ -43367,3 +43367,11 @@ msgstr "Ce que vous réglez quitte cette liste de lui-même. Masquez la carte de
 #: dashboard/src/components/neo/ShopSheet.vue:200
 msgid "The shop's home page"
 msgstr "La page d'accueil de la boutique"
+
+#: commera/print_views.py:284
+msgid "We've received your order."
+msgstr "Nous avons bien reçu votre commande."
+
+#: commera/themes/commera_standard/sections/main_product.html:108
+msgid "Inclusive of all taxes."
+msgstr "TVA comprise."

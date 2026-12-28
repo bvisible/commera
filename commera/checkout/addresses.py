@@ -528,7 +528,7 @@ def validate_delivery_available(quotation):
 			),
 			title=_("Delivery Not Available"),
 		)
-	# //// Neoffice — gift cards alone travel by email: no option is shown for them, so none is asked.
+	# //// Neoffice — gift cards, a course: no option is shown for what no parcel carries, so none is asked.
 	if has_nothing_to_ship(quotation):
 		return
 	# //// Neoffice — an ERP-rule option is charged only once chosen: without a choice the order would ship free.

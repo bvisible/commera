@@ -73,6 +73,7 @@ def get_owned_order_summary(order_id):
 		"payment_instructions": raw.get("payment_instructions"),
 		"payment_slip_url": raw.get("payment_slip_url"),
 		"pickup": raw.get("pickup"),  # //// Neoffice — where it is collected (sdk/account.py)
+		"nothing_to_ship": raw["nothing_to_ship"],  # //// Neoffice — no line for the delivery (sdk/orders.py)
 		"payment_state": raw.get("payment_state"),
 		"payment_receipt": raw.get("payment_receipt"),
 		"payment_receipt_label": raw.get("payment_receipt_label"),

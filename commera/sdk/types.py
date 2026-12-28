@@ -165,6 +165,7 @@ class ShopperOrder(TypedDict):
 	payment_receipt_label: str | None
 	is_paid: bool
 	is_cancelled: bool
+	nothing_to_ship: bool  # //// Neoffice — no parcel carries this order: gift cards, a course
 	# The stored ladder value that order events fire on, e.g. "Shipped".
 	status: str | None
 	# The dashboard's badge for the order, so a card matches the order screen.

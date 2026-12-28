@@ -179,6 +179,23 @@ class TestTheQuoteOnItsPage(PageCase):  # role-check: ok self.browser() is the b
 				self.assertNotIn("Accept and pay", html)
 				self.assertNotIn(">Declined<", html)
 
+	def test_what_no_parcel_carries_is_billed_to_one_address_and_delivered_to_none(self):
+		quotation = self.quote()
+		spoken = (
+			">Delivery</dt>",
+			"Delivery address",
+			"Delivery and billing address",
+			"The invoice goes to the same",
+		)
+		for handed, delivered in (({}, True), ({self.item: ""}, False)):
+			with (
+				self.subTest(delivered=delivered),
+				patch("commera.shipping.not_shipped.get_items_not_shipped", return_value=handed),
+			):
+				html = self.read(QUOTE_PAGE, id=quotation.name, key=self.key)
+				self.assertEqual([words in html for words in spoken], [delivered] * len(spoken))
+				self.assertIn("Billing address", html)
+
 	def test_a_quote_replaced_leads_to_the_new_one(self):
 		quotation = self.quote()
 		first_key = self.key

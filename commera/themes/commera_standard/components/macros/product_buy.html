@@ -94,14 +94,15 @@
 {% set gone = page.sizes and page.sizes.values() | selectattr("sold") | list | length == page.sizes | length %}
 {% set all_used = page.used and page.used | length == page.sizes | length %}
 {% set trust = product.trust or {} %}
-{# What is booked for a day is neither delivered nor sent back. #}
-{% if page.booking %}{% set trust = {"items": trust.get("items"), "note": trust.note} if trust.get("items") or trust.note else {} %}{% endif %}
+{# What is booked for a day, or handed over without a parcel, is neither delivered nor sent back. #}
+{% if not page.shipped %}{% set trust = {"items": trust.get("items"), "note": trust.note} if trust.get("items") or trust.note else {} %}{% endif %}
 {% set own = blocks | selectattr("type", "equalto", "promise") | list %}
 {# The shop's delay is that of what it holds: a supplier's stock says its own above, and a sold-out size leaves nowhere. #}
 {% set held = not variant or variant.price_on_request or (variant.available and not page.sizes[variant.id].to_order) %}
 {% set while_held = ' x-show="!to_order && (!variant || variant.available || variant.price_on_request)"' ~ ("" if held else ' style="display: none"') %}
-{% if not gone and ((page.free_delivery_from and not all_used) or trust or own) %}
+{% if not gone and ((page.free_delivery_from and not all_used) or page.how_it_comes or trust or own) %}
 <ul class="flex flex-col gap-2.5 text-[14px] leading-normal text-ink-gray-7 {{ class }}">
+	{% if page.how_it_comes %}{{ promise("check", page.how_it_comes | e) }}{% endif %}
 	{% if page.free_delivery_from and not all_used %}{{ promise("truck", _("Free delivery from {0}").format(commera.format.money_html(page.free_delivery_from, product.currency)), strong=true) }}{% endif %}
 	{# A used unit says it in one line, with the truck: the sum for a free delivery is a promise of the new products. #}
 	{% if trust.delivery_delay and all_used %}{{ promise("truck", (_("Delivery in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e) }}{% elif trust.delivery_delay %}{{ promise("clock", (_("Delivered to you in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e, attributes=while_held) }}{% endif %}

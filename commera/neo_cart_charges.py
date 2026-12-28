@@ -2,6 +2,7 @@
 """The shop's own charges on a cart: their VAT, the rule of the delivery option, a cart with nothing to ship."""
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils.data import cstr, flt
 
@@ -10,12 +11,18 @@ from commera.shipping.fee_vat import has_fee_vat
 
 
 def has_nothing_to_ship(quotation) -> bool:
-	"""Gift cards only: they travel by email."""
-	from commera.commera_loyalty.sales import get_card_items
+	"""Gift cards, and what another app hands over itself: a course, a class (shipping/not_shipped.py)."""
+	from commera.shipping.not_shipped import get_items_not_shipped
 
-	items = quotation.get("items")
-	cards = get_card_items() if items else set()
-	return bool(cards) and all(row.item_code in cards for row in items)
+	codes = {row.item_code for row in quotation.get("items") or []}
+	return bool(codes) and codes == get_items_not_shipped(codes).keys()
+
+
+def get_first_words(order) -> str:
+	"""What the letter and the printed sheet of an order no parcel carries begin with: how it comes to its buyer."""
+	from commera.shipping.not_shipped import say_how_it_comes
+
+	return say_how_it_comes(row.item_code for row in order.items) or _("We've received your order.")
 
 
 def is_delivery_settled(quotation) -> bool:

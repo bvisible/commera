@@ -126,7 +126,7 @@ def describe_pickup_progress(order, lifecycle) -> list:
 
 
 def owes_no_delivery(order) -> bool:
-	"""Gift cards alone travel by email: the ERP itself waits for no delivery note."""
+	"""Gift cards, a course (shipping/not_shipped.py), a service: the ERP itself waits for no delivery note."""
 	return bool(cint(order.get("skip_delivery_note")))
 
 

@@ -341,7 +341,6 @@ class OrderPage:
 			visit=visit,
 			stepper=[] if no_delivery else stepper,
 			owes_no_delivery=no_delivery,
-			only_cards=no_delivery and has_only_cards(order),
 			delivered_label=get_parcel_headline("delivered", handed_over, self.is_pickup)
 			if handed_over
 			else "",

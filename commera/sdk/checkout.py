@@ -86,7 +86,7 @@ CHECKOUT_ADDRESS_KEYS = {
 	"first_name": "first_name",
 	"last_name": "last_name",
 }
-# //// Neoffice — "nothing_to_ship": gift cards only.
+# //// Neoffice — "nothing_to_ship": gift cards, a course (shipping/not_shipped.py).
 NO_OPTIONS_REASONS = (
 	"store_pickup",
 	"nothing_to_ship",
