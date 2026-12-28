@@ -57,6 +57,7 @@ from commera.webshop_catalog import (
 	cross_offers,
 	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
+	former_notices,  # //// Neoffice — the e-mails the site wrote for the orders of its former shop
 	former_orders,  # //// Neoffice — see run_orders
 	former_shop,  # //// Neoffice — see run_settings
 	left_behind,  # //// Neoffice — see run
@@ -260,6 +261,8 @@ def run_steps(steps=None, codes=None) -> dict:
 			if given_back:
 				return report
 		if opens and takeover.mark_end():  # //// Neoffice
+			report["notices"] = former_notices.stop(journal)
+			save_journal(journal)
 			takeover.change_shop()
 			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the shop opens on what the steps saved
 	finally:
@@ -2121,6 +2124,8 @@ def rollback(steps=None) -> dict:
 			continue
 		report[step] = UNDO[step](journal)
 		journal.pop(step, None)
+	if not {takeover.FIRST_STEP, "products"} & journal.keys():  # as mark_undone reads it
+		former_notices.start_again(journal)  # //// Neoffice — the former shop sells again
 	save_journal(journal)
 	left_behind.forget(steps)  # //// Neoffice
 	takeover.mark_undone(journal, was_taken_over)  # //// Neoffice
