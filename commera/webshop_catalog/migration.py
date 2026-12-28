@@ -54,6 +54,7 @@ from commera.webshop_catalog import (
 	cross_offers,
 	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
+	former_shop,  # //// Neoffice — see run_settings
 	listing,
 	option_rows,  # //// Neoffice — see note_option_rows
 	payment_methods,
@@ -332,6 +333,7 @@ def run_settings(journal, included, left_out) -> dict:
 		saved.setdefault(fieldname, None)
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
+	done.update(former_shop.take_back_lists(journal))  # the welcome may have filled them with an empty list
 	# A card taken over at 0.00 gets its price at any run.
 	card = copy_gift_card_settings(journal, webshop) if is_first or "gift_card_settings" in journal else {}
 	done.update({key: card[key] for key in ("gift_card_item", "gift_card_price") if key in card})
@@ -2073,9 +2075,12 @@ def rollback(steps=None) -> dict:
 
 
 def undo_settings(journal: dict) -> dict:
-	journal.pop("settings_seen", None)
+	for seen in ("settings_seen", former_shop.LOOKED_AT):
+		journal.pop(seen, None)
 	for fieldname, old in journal.get("settings", {}).items():
 		frappe.db.set_single_value("Commera Settings", fieldname, old)
+	if {former_shop.SALE, former_shop.REGULAR} & journal.get("settings", {}).keys():
+		former_shop.forget_the_prices()
 	if picture_settings := journal.pop("theme_settings", {}):
 		for fieldname, old in picture_settings.items():
 			frappe.db.set_single_value(THEME_SETTINGS, fieldname, old)

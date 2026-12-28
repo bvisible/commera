@@ -17,6 +17,7 @@ from commera.migrate import create_payment_modes
 from commera.product_collections import add_first_collection, add_store_collections_parent
 from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.store_options import add_store_options
+from commera.webshop_catalog import former_shop  # //// Neoffice
 from commera.webshop_migration import get_webshop_warehouse
 
 SETTINGS_DOCTYPE = "Commera Settings"
@@ -197,6 +198,7 @@ def adopt_existing_company(
 	if not currency:
 		frappe.throw(_("Unknown company {0}").format(company))
 
+	price_list = former_shop.take_lists(saved, currency, price_list)  # //// Neoffice — not an empty list
 	price_lists = get_selling_price_lists(store_name, currency, saved.sale_price_list)
 	if price_list and price_list not in [row.name for row in price_lists]:
 		frappe.throw(_("{0} is not an enabled selling price list in {1}").format(price_list, currency))
@@ -241,7 +243,7 @@ def get_selling_price_lists(
 	filters = {"selling": 1, "enabled": 1}
 	if currency:
 		filters["currency"] = currency
-	sale_lists = [name for name in (sale_price_list, store_name and f"{store_name} Sale") if name]
+	sale_lists = former_shop.get_lists_kept_apart(store_name, sale_price_list)  # //// Neoffice — see there
 	if sale_lists:
 		filters["name"] = ["not in", sale_lists]
 	return frappe.get_all("Price List", filters=filters, fields=["name", "currency"], order_by="name")

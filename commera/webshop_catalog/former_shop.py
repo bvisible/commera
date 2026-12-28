@@ -1,0 +1,141 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""What the former shop sold at. The welcome (onboarding.py) comes before the takeover (migration.py): it made an empty list
+to sell at, which the takeover left there, and the rules and prices of the tills reached no visitor."""
+
+import frappe
+
+from commera.search.build import enqueue_full_rebuild
+from commera.search.price_seq import bump_price_seq_after_commit
+from commera.store_config import clear_selling_currencies_cache
+from commera.storefront_cache import bump_prices_and_shop
+
+SETTINGS = "Commera Settings"
+SALE, REGULAR = "sale_price_list", "default_price_list"
+# In the journal of the takeover: the lists were looked at, what the merchant set since is his.
+LOOKED_AT = "former_lists_looked_at"
+
+
+def is_there() -> bool:
+	"""Whether this shop takes, or took, the place of another."""
+	# Not at the top: migration.py reads this file, and so does the welcome it loads.
+	from commera.webshop_catalog import migration, takeover
+
+	return takeover.read_awaited() or takeover.FIRST_STEP in migration.get_journal()
+
+
+def get_lists(currency: str | None) -> dict | None:
+	"""The list it sold at and the one it struck through, or the first alone; None when this shop cannot sell at it."""
+	from commera.webshop_catalog.migration import get_webshop_settings
+
+	webshop = get_webshop_settings()
+	sold_at, struck = (
+		name if name and is_usable(name, currency) else None
+		for name in (webshop.get("price_list"), webshop.get("compare_at_price_list"))
+	)
+	return {SALE: sold_at, REGULAR: struck or sold_at} if sold_at else None
+
+
+def is_usable(price_list: str, currency: str | None) -> bool:
+	filters = {"name": price_list, "selling": 1, "enabled": 1, "currency": currency}
+	return bool(frappe.db.exists("Price List", filters))
+
+
+def is_empty(price_list: str) -> bool:
+	"""Whether nobody used it: no rule names it, and it has no price but the one the shop gives its gift card by itself."""
+	prices = {"price_list": price_list, "item_code": ["!=", get_gift_card() or ""]}
+	return not (
+		frappe.db.exists("Item Price", prices)
+		or frappe.db.exists("Pricing Rule", {"for_price_list": price_list})
+	)
+
+
+def get_gift_card() -> str | None:
+	return frappe.db.get_single_value("Commera Gift Card Settings", "gift_card_item")
+
+
+def take_lists(saved: dict, currency: str, picked: str | None) -> str | None:
+	"""The welcome asks what the shop sells at: the former shop's lists when the merchant leaves its own there, else the one he
+	picks, with a new list beside it as in a new shop. Written in `saved`; returns what is left of the pick."""
+	former = get_lists(currency)
+	if not former:
+		return picked
+	sells_at = saved.get(SALE)
+	if sells_at != former[SALE]:
+		if not is_there() or (sells_at and not is_empty(sells_at)):
+			return picked
+		sells_at = None  # he may have changed the name of his shop since the welcome made it
+	is_chosen = sells_at and saved.get(REGULAR)
+	if (picked or (not is_chosen and saved.get(REGULAR)) or former[SALE]) != former[SALE]:
+		saved[SALE] = None
+		return picked
+	if not is_chosen:
+		saved.update(former)
+	return None
+
+
+def get_list_sold_at(settings) -> str | None:
+	"""What the welcome shows as the merchant's list when he comes back to it: the one he left there, not the struck one."""
+	return settings.get(SALE) if settings.get(SALE) == read_list_sold_at() else None
+
+
+def read_list_sold_at() -> str | None:
+	from commera.webshop_catalog.migration import get_webshop_settings
+
+	return get_webshop_settings().get("price_list")
+
+
+def get_lists_kept_apart(store_name: str | None, sale_price_list: str | None) -> list[str]:
+	"""The lists the welcome does not offer: the one it makes, never the former shop's own."""
+	return sorted({sale_price_list, store_name and f"{store_name} Sale"} - {None, "", read_list_sold_at()})
+
+
+def take_back_lists(journal: dict) -> dict:
+	"""The former lists in place of the empty one the welcome made, looked at once: what the merchant sets after is his.
+	Returns {setting: list}."""
+	if journal.get(LOOKED_AT):
+		return {}
+	before = journal.setdefault("settings", {})
+	settings = frappe.db.get_singles_dict(SETTINGS)
+	# In `before`, the takeover filled it itself: the list there now was set since.
+	changed = {} if SALE in before else find_lists_to_take_back(settings)
+	for field, name in changed.items():
+		before.setdefault(field, settings.get(field))
+		frappe.db.set_single_value(SETTINGS, field, name)
+	if changed:
+		forget_the_prices()
+		price_the_gift_card(journal, settings.get(SALE))
+	journal[LOOKED_AT] = 1  # last: the journal is saved even when this fails, and the next run looks again
+	return changed
+
+
+def find_lists_to_take_back(settings: dict) -> dict:
+	"""{setting: list} for a shop that sells at the list the welcome made, left empty, beside the one the former sold at."""
+	made, store_name = settings.get(SALE), settings.get("store_name")
+	if not store_name or made != f"{store_name} Sale" or not is_empty(made):
+		return {}
+	former = get_lists(frappe.db.get_value("Company", settings.get("company"), "default_currency"))
+	if not former or settings.get(REGULAR) != former[SALE] or made == former[SALE]:
+		return {}
+	return {field: name for field, name in former.items() if settings.get(field) != name}
+
+
+def price_the_gift_card(journal: dict, price_list: str):
+	"""Its price there goes with the shop, which sells nothing at zero; noted for a rollback."""
+	from commera.commera_loyalty.doctype.commera_gift_card_settings.commera_gift_card_settings import (
+		ensure_price,
+	)
+	from commera.webshop_catalog.migration import note_card_prices
+
+	card = get_gift_card()
+	filters = {"item_code": card, "price_list": price_list}
+	if card and (rate := frappe.db.get_value("Item Price", filters, "price_list_rate")):
+		note_card_prices(journal, card, lambda: ensure_price(card, rate))
+
+
+def forget_the_prices():
+	"""What a save of the settings does when a list changes (commera_settings.py)."""
+	frappe.clear_document_cache(SETTINGS, SETTINGS)
+	clear_selling_currencies_cache()
+	bump_prices_and_shop()
+	bump_price_seq_after_commit()
+	enqueue_full_rebuild(deduplicate=True)
