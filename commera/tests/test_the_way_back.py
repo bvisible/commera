@@ -29,7 +29,7 @@ from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_offline_payments import TRANSFER, OfflineCase
 from commera.tests.test_swiss_payments import ensure_bank_account
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import follow, migration, takeover, way_back
+from commera.webshop_catalog import follow, left_behind, migration, takeover, way_back
 
 API = "commera.api.storefront."
 REQUEST = "Gateway Payment Request"
@@ -90,6 +90,7 @@ class WayBackCase(MigrationCase):
 	def setUp(self):
 		super().setUp()
 		self.hide_the_other_gift_cards()
+		self.open_the_old_shop()
 		serving = patch.object(takeover, "is_serving", side_effect=takeover.read_awaited)
 		serving.start()
 		self.addCleanup(serving.stop)
@@ -115,6 +116,10 @@ class WayBackCase(MigrationCase):
 			"Website Item", {"item_code": ("in", codes)}, fields, as_list=True, order_by="name"
 		)
 		return [tuple(row) for row in rows]
+
+	def go_back_in_one_go(self):
+		migration.rollback(list(migration.STEPS))
+		left_behind.forget()  # what belongs to no step stays when the steps are named
 
 	def look_at_each_commit(self, look) -> list:
 		"""What `look` sees at each point somebody else can read."""
@@ -158,7 +163,7 @@ class TestTheFormerShopFirst(WayBackCase):  # role-check: ok we run the way back
 
 	def test_the_end_is_the_one_of_a_way_back_in_one_go(self):
 		self.take_over()
-		migration.rollback(list(migration.STEPS))
+		self.go_back_in_one_go()
 		in_one_go = read_tables()
 
 		migration.run()
@@ -171,7 +176,7 @@ class TestTheFormerShopFirst(WayBackCase):  # role-check: ok we run the way back
 
 	def test_a_stop_loses_nothing_and_it_goes_on_where_it_stopped(self):
 		self.take_over()
-		migration.rollback(list(migration.STEPS))
+		self.go_back_in_one_go()
 		in_one_go = read_tables()
 		migration.run()
 

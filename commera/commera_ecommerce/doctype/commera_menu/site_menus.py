@@ -149,7 +149,7 @@ def forget_copies(menus: tuple):
 					pluck="name",
 				):
 					frappe.delete_doc("Site Menu", name, ignore_permissions=True)
-		frappe.db.set_default(MOVED + menu, "")
+		frappe.db.set_default(MOVED + menu, None)
 
 
 def site_menus(menu_type: str | None = None) -> list:
