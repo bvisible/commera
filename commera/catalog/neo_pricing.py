@@ -3,6 +3,7 @@
 
 import frappe
 from erpnext.stock.get_item_details import get_conversion_factor
+from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cstr, flt
 
@@ -43,3 +44,22 @@ def save_price_rate(price_name: str, rate: float) -> None:
 	item_price = frappe.get_doc("Item Price", price_name)
 	item_price.price_list_rate = rate
 	item_price.save()
+
+
+def get_only_price_list() -> str | None:
+	"""The list of a shop that sells at the one it strikes through: a product has one price there."""
+	from commera.catalog.pricing import get_selling_price_lists
+
+	default_price_list, sale_price_list = get_selling_price_lists()
+	return sale_price_list if default_price_list == sale_price_list else None
+
+
+def check_one_price(default_rate, sale_rate) -> None:
+	"""The second price written over the first would be the ERP's too, tills included, and the one to strike through would be
+	lost without a word."""
+	if 0 < flt(sale_rate) != flt(default_rate) > 0 and (only_list := get_only_price_list()):
+		frappe.throw(
+			_(
+				"Your shop sells at one price list, {0}, so a product has one price. To show a lower price beside it, create a discount."
+			).format(frappe.bold(only_list))
+		)

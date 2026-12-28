@@ -8,6 +8,7 @@ from frappe.utils.data import cint, cstr, flt
 
 from commera import stock_receipt  # //// Neoffice
 from commera.amount_limit import AMOUNT_LIMIT  # //// Neoffice — see save_product
+from commera.catalog import neo_pricing  # //// Neoffice
 from commera.catalog.collections import (
 	add_to_category_collection,
 	parse_collections,
@@ -238,6 +239,7 @@ def save_product(
 		if allow_background and len(wanted) > ASYNC_VARIANT_THRESHOLD:
 			if flt(price) > 0 or flt(sale_price) > 0:
 				require_variant_pricing_permissions(item.name)
+				neo_pricing.check_one_price(price, sale_price)  # //// Neoffice — now, not by the job
 			# //// Neoffice — before the job, which adds the sizes' own Website Items
 			if shop_sheet.has_text(description):
 				write_shown_description(item.name, description)

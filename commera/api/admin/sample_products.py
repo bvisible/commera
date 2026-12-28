@@ -7,6 +7,7 @@ from frappe import _
 from commera import telemetry
 from commera.api.admin.catalog import delete_product
 from commera.catalog.collections import save_category
+from commera.catalog.neo_pricing import get_only_price_list  # //// Neoffice
 from commera.catalog.product_sheet import write_shown_description  # //// Neoffice
 from commera.catalog.products import save_product  # //// Neoffice — no save_product_published: demo drafts
 from commera.install_fashion_demo_data import FASHION_PRODUCTS, IMAGE_ROOT
@@ -114,7 +115,8 @@ def save_sample_product(product, options, profile):
 		]
 		if options
 		else [],
-		price=to_local_price(product["base_price"], profile),
+		# //// Neoffice — a shop that sells at one list has one price per product
+		price=to_local_price(product["sale_price" if get_only_price_list() else "base_price"], profile),
 		sale_price=to_local_price(product["sale_price"], profile),
 	)["name"]
 	# //// Neoffice — the text is the shop's, on its Website Item; a site without that type has the item's alone
