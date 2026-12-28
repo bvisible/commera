@@ -16,9 +16,9 @@ from commera.cart_charges import get_charge_amount
 from commera.checkout.recipients import read_name  # //// Neoffice — not « Shop Shipping Address - … »
 from commera.commera_b2b.offline import (  # //// Neoffice
 	TRANSFER,
+	get_method_name,  # //// Neoffice — it knows our methods itself
 	get_order_print_format,
 	get_payment_detail,
-	is_offline,
 )
 from commera.core import COD_PAYMENT_MODE, get_user_email
 from commera.discounts.allocations import get_price_discount_rows
@@ -870,10 +870,8 @@ def get_order_facts(sales_order, total: float) -> list[dict]:
 		payment_detail = _("Pay on delivery")
 	elif flt(sales_order.advance_paid) and flt(sales_order.advance_paid) >= flt(total):
 		payment_detail = _("Paid")
-	elif is_offline(payment_mode):  # //// Neoffice — how this order is to be paid (commera_b2b)
-		payment_detail = get_payment_detail(payment_mode)
-	else:
-		payment_detail = None
+	else:  # //// Neoffice — how this order is to be paid (commera_b2b)
+		payment_detail = get_payment_detail(payment_mode, sales_order)
 	delivery = (
 		_("Store pickup")
 		if sales_order.get("custom_is_store_pickup")
@@ -881,8 +879,8 @@ def get_order_facts(sales_order, total: float) -> list[dict]:
 	)
 	place = get_pickup_place(sales_order)  # //// Neoffice — the buyer reads where, not only « store pickup »
 	facts = []
-	if payment_mode:
-		facts.append({"label": _("Payment"), "title": _(payment_mode), "detail": payment_detail})
+	if name := get_method_name(payment_mode, sales_order):  # //// Neoffice
+		facts.append({"label": _("Payment"), "title": name, "detail": payment_detail})
 	elif flt(total) <= 0:  # //// Neoffice — an order that asks for nothing says it
 		facts.append({"label": _("Payment"), "title": _("No payment due"), "detail": None})
 	facts += list_early_payment(

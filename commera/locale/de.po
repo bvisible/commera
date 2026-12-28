@@ -45783,3 +45783,11 @@ msgstr "Wir haben Ihre Bestellung erhalten."
 #: commera/themes/commera_standard/sections/main_product.html:108
 msgid "Inclusive of all taxes."
 msgstr "Inklusive aller Steuern."
+
+#: commera/commera_b2b/offline.py:30
+msgid "Bank Transfer"
+msgstr "Banküberweisung"
+
+#: commera/commera_b2b/offline.py:122
+msgid "To be paid by bank transfer"
+msgstr "Zu bezahlen per Banküberweisung"

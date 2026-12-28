@@ -11,8 +11,9 @@ from frappe.tests import IntegrationTestCase
 
 from commera import cart_charges
 from commera.checkout import addresses
+from commera.commera_b2b import offline
 from commera.neo_cart_charges import has_nothing_to_ship
-from commera.notifications import get_order_context, render_customer_email
+from commera.notifications import get_order_context, get_order_facts, render_customer_email
 from commera.print_views import get_order_confirmation_view
 from commera.shipping.cart_delivery import describe_cart_delivery
 from commera.shipping.free_delivery import NOTHING
@@ -137,6 +138,47 @@ class TestTheLetter(OtherApp, IntegrationTestCase):
 
 		self.assertIn(OPENS, sheet["copy"]["intro"])
 		self.assertIn("The code of the gift card", sheet["copy"]["intro"])
+
+
+class TestTheTransfer(OtherApp, IntegrationTestCase):
+	"""« Transfer before shipping » was offered for a course: the money is awaited, no parcel is."""
+
+	def setUp(self):
+		super().setUp()
+		self.course, self.shirt = make_item(is_stock_item=0), make_item(is_stock_item=0)
+		self.hands_over({self.course: OPENS})
+		self.enterContext(patch.object(offline, "get_method_settings", return_value=None))
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "en"
+
+	def test_the_checkout_names_it_after_what_is_bought(self):
+		for item_code, name in {self.course: "Bank Transfer", self.shirt: "Transfer Before Shipping"}.items():
+			cart = fill_cart(item_code)
+			self.assertEqual(offline.describe_method(offline.TRANSFER, cart)["title"], name)
+		self.assertNotIn("title", offline.describe_method("Stripe", fill_cart(self.course)))
+
+	def test_a_visitors_cart_is_read_from_its_lines(self):
+		"""The checkout reads a visitor's cart as a summary, which has no lines."""
+		row = frappe.new_doc("Quotation Item")
+		row.update({"parent": "ZZ-CART", "parenttype": "Quotation", "parentfield": "items"})
+		row.item_code = self.course
+		row.db_insert()
+		summary = frappe._dict(name="ZZ-CART", currency="CHF")
+
+		self.assertEqual(offline.describe_method(offline.TRANSFER, summary)["title"], "Bank Transfer")
+
+	def test_the_letter_asks_for_it_without_speaking_of_a_shipping(self):
+		said = {}
+		for item_code in (self.course, self.shirt):
+			order = make_webshop_order(make_customer(), item_code)
+			order.custom_ecommerce_payment_mode = offline.TRANSFER
+			payment = get_order_facts(order, 50)[0]
+			said[item_code] = (payment["title"], payment["detail"])
+
+		self.assertEqual(said[self.course], ("Bank Transfer", "To be paid by bank transfer"))
+		self.assertEqual(
+			said[self.shirt], ("Transfer Before Shipping", "To be paid by bank transfer before shipping")
+		)
 
 
 class TestThePage(OtherApp, PageCase):

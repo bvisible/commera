@@ -49937,3 +49937,11 @@ msgstr ""
 #: commera/themes/commera_standard/sections/main_product.html:108
 msgid "Inclusive of all taxes."
 msgstr ""
+
+#: commera/commera_b2b/offline.py:30
+msgid "Bank Transfer"
+msgstr ""
+
+#: commera/commera_b2b/offline.py:122
+msgid "To be paid by bank transfer"
+msgstr ""

@@ -45276,3 +45276,11 @@ msgstr "Nous avons bien reçu votre commande."
 #: commera/themes/commera_standard/sections/main_product.html:108
 msgid "Inclusive of all taxes."
 msgstr "TVA comprise."
+
+#: commera/commera_b2b/offline.py:30
+msgid "Bank Transfer"
+msgstr "Virement bancaire"
+
+#: commera/commera_b2b/offline.py:122
+msgid "To be paid by bank transfer"
+msgstr "À payer par virement bancaire"
