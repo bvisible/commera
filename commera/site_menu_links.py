@@ -82,6 +82,8 @@ def live_addresses(values: list) -> dict:
 def forget_the_pages(*_args, **_kwargs):
 	"""The site keeps the pages it draws for its visitors: with a menu that shows the catalogue, they are drawn again
 	when the catalogue changes, now and once the change is committed."""
+	if frappe.flags.shop_menu_filling:
+		return  # told once, at the end (site_menus.told_once)
 	if not frappe.db.exists("DocType", "Site Menu"):
 		return
 	if not frappe.db.exists("Site Menu", {"link_type": ("in", ["category", "collection"])}):

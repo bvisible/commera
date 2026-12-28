@@ -1,16 +1,23 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The shop's menus moved into the site's (Site Menu): the shop reads them as before, then follows the ERP's tree."""
 
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import CallbackManager
 
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_entry,
 	create_menu,
 	get_menu_tree,
 )
-from commera.commera_ecommerce.doctype.commera_menu.site_menus import move_to_site_menus
+from commera.commera_ecommerce.doctype.commera_menu.site_menus import (
+	copy_menu,
+	forget_copies,
+	move_to_site_menus,
+)
+from commera.storefront_cache import get_epochs
 from commera.tests.test_site_menu_links import SiteMenuCase, read
 
 SLOT = ("Shop Theme Settings", "header_menu")
@@ -63,6 +70,65 @@ class TestShopMenusMove(SiteMenuCase):
 		self.refresh()
 		hire = self.shop_menu(copy)[0]
 		self.assertIn(stools, [entry[0] for entry in hire[3]])
+
+	@contextmanager
+	def redraws(self):
+		"""How many times the site is drawn again: its settings saved, every page out of the cache."""
+		from builder.site_menu import CONFIG
+
+		with patch.object(type(frappe.get_single(CONFIG)), "clear_website_cache") as told:
+			yield told
+
+	def test_a_whole_menu_draws_the_site_again_once_made_or_removed(self):
+		# each entry did: 2.8 seconds apiece on a shop of 230 categories
+		with self.redraws() as told:
+			copy = copy_menu(self.own)
+		self.assertGreater(frappe.db.count("Site Menu", {"parent_site_menu": copy}), 1)
+		self.assertEqual(told.call_count, 1)
+
+		with self.redraws() as told:
+			forget_copies((self.own,))
+		self.assertFalse(frappe.db.exists("Site Menu", copy))
+		self.assertEqual(told.call_count, 1)
+
+	def test_the_shop_forgets_the_pages_once_too_and_again_once_the_menu_is_saved(self):
+		self.enterContext(patch.object(frappe.db, "after_commit", CallbackManager()))
+		with self.redraws(), patch("frappe.website.utils.clear_website_cache") as forgotten:
+			for change in (lambda: copy_menu(self.own), lambda: forget_copies((self.own,))):
+				change()
+				self.assertFalse(forgotten.called)  # the Builder does it, at the end
+				frappe.db.after_commit.run()
+				self.assertEqual(forgotten.call_count, 1)
+				forgotten.reset_mock()
+
+	def test_what_the_shop_keeps_in_memory_is_forgotten_once_the_menu_is_saved(self):
+		self.enterContext(patch.object(frappe.db, "after_commit", CallbackManager()))
+		copy_menu(self.own)
+		before = dict(get_epochs())
+
+		frappe.db.after_commit.run()
+
+		for domain in ("catalog", "shop"):
+			self.assertGreater(get_epochs()[domain], before[domain])
+
+	def test_a_menu_that_could_not_be_made_leaves_the_builder_as_it_was(self):
+		entry = "commera.commera_ecommerce.doctype.commera_menu.site_menus.carry_words"
+		with patch(entry, side_effect=ValueError), self.assertRaises(ValueError):
+			copy_menu(self.own)
+
+		self.assertFalse(frappe.flags.site_menu_filling)
+		with self.redraws() as told:
+			frappe.get_doc({"doctype": "Site Menu", "title": f"By hand {self.suffix}"}).insert()
+		self.assertEqual(told.call_count, 1)
+
+	def test_a_menu_of_nothing_new_draws_nothing_again(self):
+		move_to_site_menus()
+
+		with self.redraws() as told:
+			move_to_site_menus()
+			forget_copies(("ZZ no such menu",))
+
+		self.assertEqual(told.call_count, 0)
 
 	def test_a_second_move_makes_nothing_twice(self):
 		first = move_to_site_menus()

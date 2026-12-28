@@ -5,6 +5,8 @@
 Where the Builder has no Site Menu (the Builder upstream), nothing is copied: the two places keep the shop's own menus,
 as before, and `has_site_menus` is the one question every function here asks."""
 
+from contextlib import contextmanager
+
 import frappe
 
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
@@ -61,6 +63,35 @@ def place_for(menu: str, copies: dict) -> str | None:
 	return copies.get(menu) if has_site_menus() else menu
 
 
+@contextmanager
+def told_once():
+	"""The Builder and the shop draw the whole site again at each entry of a menu saved or removed: what is written in
+	here is told once, at the end. What stops halfway tells nothing: no page shows it."""
+	from builder.site_menu import changed
+
+	if frappe.flags.site_menu_filling:
+		yield  # within another one, which tells it
+		return
+	frappe.flags.site_menu_filling = frappe.flags.shop_menu_filling = True
+	try:
+		yield
+	finally:
+		frappe.flags.site_menu_filling = frappe.flags.shop_menu_filling = False
+	changed("")
+	frappe.db.after_commit.add(tell_again)
+
+
+def tell_again():
+	"""Once the menu is saved: a page or an answer read in between shows it as it was. Not by a bump that waits for the
+	commit: emptying Frappe's cache on the way, as the Builder does, drops those."""
+	from frappe.website.utils import clear_website_cache
+
+	from commera.storefront_cache import bump_epochs
+
+	bump_epochs("catalog", "shop", immediate=True)
+	clear_website_cache()
+
+
 def move_to_site_menus() -> dict[str, str]:
 	"""Copy every menu of the shop that was never copied; answers {menu of the shop: its copy}."""
 	if not has_site_menus():
@@ -110,13 +141,14 @@ def forget_copies(menus: tuple):
 				if frappe.db.get_single_value(THEME_SETTINGS, field) == copy:
 					frappe.db.set_single_value(THEME_SETTINGS, field, "")
 			bounds = frappe.db.get_value("Site Menu", copy, ["lft", "rgt"])
-			for name in frappe.get_all(
-				"Site Menu",
-				filters={"lft": (">=", bounds[0]), "rgt": ("<=", bounds[1])},
-				order_by="lft desc",
-				pluck="name",
-			):
-				frappe.delete_doc("Site Menu", name, ignore_permissions=True)
+			with told_once():
+				for name in frappe.get_all(
+					"Site Menu",
+					filters={"lft": (">=", bounds[0]), "rgt": ("<=", bounds[1])},
+					order_by="lft desc",
+					pluck="name",
+				):
+					frappe.delete_doc("Site Menu", name, ignore_permissions=True)
 		frappe.db.set_default(MOVED + menu, "")
 
 
@@ -209,9 +241,10 @@ def move(menu) -> str:
 			for index, child in enumerate(under.get(entry.name, []), 1):
 				copy(child, name, index, level + 1)
 
-	root = insert(title=menu.title, parent_site_menu=None, enabled=1)
-	for index, entry in enumerate(under.get(menu.name, []), 1):
-		copy(entry, root, index, 1)
+	with told_once():
+		root = insert(title=menu.title, parent_site_menu=None, enabled=1)
+		for index, entry in enumerate(under.get(menu.name, []), 1):
+			copy(entry, root, index, 1)
 	frappe.db.set_default(MOVED + menu.name, root)
 	return root
 
