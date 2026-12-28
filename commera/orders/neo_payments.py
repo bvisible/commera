@@ -2,9 +2,12 @@
 """What an order has been credited: the notes, their journals, the sales an invoice shares."""
 
 from collections import defaultdict
+from functools import reduce
+from operator import or_
 
 import frappe
 from frappe.query_builder.functions import Sum
+from frappe.utils import create_batch
 from frappe.utils.data import cstr, flt
 
 from commera.commera_loyalty.returns import GIVES_BACK
@@ -23,6 +26,15 @@ def add_hours(refunds: list[dict]) -> list[dict]:
 	for refund in refunds:
 		refund["at"] = cstr(hours.get(refund["name"]) or refund.get("at") or refund["date"])
 	return refunds
+
+
+def any_of(criteria):
+	"""Criterion.any, the same SQL to the letter, but halved again and again: written one in the other, as pypika chains
+	them, the conditions of a year of receipts go past Python's recursion limit."""
+	criteria = list(criteria)
+	while len(criteria) > 1:
+		criteria = [reduce(or_, pair) for pair in create_batch(criteria, 2)]
+	return criteria[0]
 
 
 def read_taken_off(
