@@ -37,7 +37,7 @@ class TestStockSettingsAccess(IntegrationTestCase):
 		make_user(MERCHANT, COMMERA_ADMIN)
 
 		with patch.object(stock_sources, "is_available", return_value=False), self.set_user(MERCHANT):
-			self.assertEqual(stock_sources.get_stock_settings(), {"available": False})
+			self.assertIs(stock_sources.get_stock_settings()["available"], False)
 			with self.assertRaisesRegex(frappe.ValidationError, "Webshop"):
 				stock_sources.save_stock_switches(enable_multi_warehouse=1)
 

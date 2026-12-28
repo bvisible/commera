@@ -113,12 +113,12 @@ def get_bin_quantity(item_code, warehouse):
 
 	if not warehouse or not frappe.db.get_value("Item", item_code, "is_stock_item"):
 		return 0.0
-	total = 0.0
-	for leaf in stock.get_leaf_warehouses(warehouse):
+	total, leaves = 0.0, stock.get_leaf_warehouses(warehouse)
+	for leaf in leaves:
 		held = frappe.db.get_value(
 			"Bin", {"item_code": item_code, "warehouse": leaf}, ["actual_qty", "reserved_qty"]
 		)
-		if not held or flt(held[0]) <= 0:
+		if not held or (flt(held[0]) <= 0 and flt(held[1]) <= 0):
 			continue
 		taken = (
 			flt(held[1])
@@ -126,7 +126,12 @@ def get_bin_quantity(item_code, warehouse):
 			+ stock.get_held_for_other_lines([item_code], leaf).get(item_code, 0)
 			+ stock.get_expired_batch_qtys([item_code], leaf).get(item_code, 0)
 		)
-		total += max(0, flt(held[0]) - taken)
+		free = flt(held[0]) - taken
+		# What the shop owes here comes from the other warehouses of the group (stock.get_owed_to_shoppers).
+		is_shared = free < 0 and len(leaves) > 1
+		owed = stock.get_owed_to_shoppers([item_code], leaf) if is_shared else {}
+		total += max(free, -owed.get(item_code, 0))
+	total = max(0, total)
 	return total / stock.get_sales_unit_factors([item_code]).get(item_code, 1) if total else 0.0
 
 

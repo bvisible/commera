@@ -8,7 +8,7 @@ from frappe.utils import cint, cstr
 
 from commera.roles import COMMERA_ADMIN
 from commera.search.spellings import anywhere
-from commera.webshop_catalog import sources
+from commera.webshop_catalog import order_warehouses, sources
 from commera.webshop_catalog.follow import get_website_item
 
 SETTINGS = "Webshop Settings"
@@ -50,12 +50,12 @@ def describe_settings(settings) -> dict:
 	meta = frappe.get_meta(SOURCE_DOCTYPE)
 	return {
 		"available": True,
+		"shop": order_warehouses.describe_shop(),
 		**{fieldname: cint(settings.get(fieldname)) for fieldname in SWITCHES},
 		"procurement_mode": settings.get("procurement_mode") or PROCUREMENT_MODES[0],
 		"procurement_mode_options": list(PROCUREMENT_MODES),
 		"delivery_holiday_list": settings.get("delivery_holiday_list") or "",
 		"holiday_lists": frappe.get_all("Holiday List", pluck="name", order_by="name", limit=200),
-		"shop_warehouse": sources.get_shop_warehouse(),
 		"visibility_options": cstr(meta.get_field("visibility").options).split("\n"),
 		"sources": [
 			{fieldname: row.get(fieldname) for fieldname in SOURCE_FIELDS}
@@ -68,7 +68,7 @@ def describe_settings(settings) -> dict:
 def get_stock_settings():
 	check_access()
 	if not is_available():
-		return {"available": False}
+		return {"available": False, "shop": order_warehouses.describe_shop()}
 	return describe_settings(frappe.get_doc(SETTINGS))
 
 

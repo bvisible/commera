@@ -45834,3 +45834,35 @@ msgstr "Der frühere Shop ist hier nicht mehr installiert: Er kann diese Website
 #: commera/webshop_catalog/way_back.py:102
 msgid "The former shop has no product online: its visitors would find it empty."
 msgstr "Der frühere Shop hat kein Produkt online: Seine Besucher würden ihn leer vorfinden."
+
+#: commera/webshop_catalog/order_warehouses.py:124
+msgid "{0} cannot be ordered right now. Please contact the store."
+msgstr "Die Bestellung von {0} ist im Moment nicht möglich. Bitte kontaktieren Sie den Shop."
+
+#: commera/webshop_catalog/order_warehouses.py:226
+msgid "This warehouse belongs to another company. Choose one of the company that sells."
+msgstr "Dieses Lager gehört zu einer anderen Firma. Wählen Sie ein Lager der Firma, die verkauft."
+
+#: commera/webshop_catalog/order_warehouses.py:228
+msgid "This group has no warehouse in use. Switch one of its warehouses on in the ERP."
+msgstr "Diese Gruppe hat kein aktives Lager. Aktivieren Sie eines ihrer Lager in Neoffice."
+
+#: commera/webshop_catalog/order_warehouses.py:230
+msgid "This warehouse is switched off. Switch it on in the ERP, or choose another one."
+msgstr "Dieses Lager ist deaktiviert. Aktivieren Sie es in Neoffice oder wählen Sie ein anderes Lager."
+
+#: dashboard/src/components/settings/StockSettings.vue:90
+msgid "What is sold from {0} cannot be ordered"
+msgstr "Was von {0} verkauft wird, kann nicht bestellt werden"
+
+#: dashboard/src/components/settings/StockSettings.vue:94
+msgid "Warehouse of the shop"
+msgstr "Lager des Shops"
+
+#: dashboard/src/components/settings/StockSettings.vue:27
+msgid "The shop counts its stock there."
+msgstr "Der Shop zählt seinen Bestand dort."
+
+#: dashboard/src/components/settings/StockSettings.vue:31
+msgid "A group: the shop counts the stock of {0}. The goods leave from the one that holds them."
+msgstr "Eine Gruppe: Der Shop zählt den Bestand von {0}. Die Ware geht von dem Lager aus, das sie führt."

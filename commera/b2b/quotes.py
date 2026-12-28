@@ -1384,7 +1384,7 @@ def start_buyer_quote_payment(
 	neo_quotes.validate_order_number(quotation, effective_po)  # //// Neoffice
 
 	updates.update(validate_quote_destination(quotation, billing_address, shipping_address))
-	neo_quotes.validate_selling_price(quotation, payment_mode)  # //// Neoffice
+	neo_quotes.validate_order(quotation, payment_mode)  # //// Neoffice
 	# //// Neoffice — upstream refuses the payment when the stock went down since. A quote is asked for a product that is
 	# //// sold out, or for more than there is: the merchant who sent it promised the goods, by a date they wrote.
 
