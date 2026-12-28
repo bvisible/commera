@@ -9200,3 +9200,4 @@ All the rest of the order: {0},كامل ما تبقّى من الطلب: {0},
 Book,احجز,"A class, a room, a tent"
 Book {0},احجز {0},"A class, a room, a tent"
 "Bookings, which Google does not take",الحجوزات، التي لا يقبلها Google,
+"Payment {0} is in two currencies: this order's part of it cannot be given back here. In ERPNext, take the order off this payment and pay the customer, then cancel again.",الدفعة {0} بعملتين: لا يمكن إرجاع حصة هذا الطلب منه هنا. في ERPNext، أخرج الطلب من هذه الدفعة وادفع للعميل، ثم أعد الإلغاء.
