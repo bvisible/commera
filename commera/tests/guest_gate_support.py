@@ -55,10 +55,11 @@ def set_gate(**values) -> None:
 	bump_epochs(*DOMAINS, immediate=True)
 
 
-def get_page_of_the_shop(user: str, path: str, home: str = "index"):
+def get_page_of_the_shop(user: str, path: str, home: str = "index", **asked):
 	"""The answer to a request on a site whose home is the shop's (or the page `home`), whatever else the site holds (a website
 	of its own, the old shop): `get_response` alone runs neither the guards nor the routing that come first (hooks.py, before_request)."""
 	frappe.set_user(user)
+	frappe.local.form_dict.update(asked)  # set_user forgets them
 	set_request(method="GET", path=path)
 	neo_storefront_access.install_site_search_guard()
 	with patch("frappe.website.path_resolver.get_home_page", return_value=home):

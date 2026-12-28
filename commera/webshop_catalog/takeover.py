@@ -13,6 +13,10 @@ PAGE = "Style Attribute Variant"
 # The first step in the migration's journal: a shop taken over before this file existed has no other proof.
 FIRST_STEP = "settings"
 PROGRESS, RUNNING, DONE = "commera_takeover_progress", "running", "done"
+# The webshop serves again: what the takeover made is not cleaned yet, then it is (way_back.py).
+RETURNING, GIVEN_BACK = "returning", "given_back"
+# Until the takeover has ended, the webshop serves whatever its products show here.
+WAITING = (RUNNING, GIVEN_BACK)
 JOB = "commera_takeover"
 FAILED = "commera_takeover_failed"
 DOMAINS = ("shop", "catalog")
@@ -30,12 +34,14 @@ def read_awaited() -> bool:
 	from commera.webshop_catalog import migration, preflight
 
 	state = get_progress()
-	if state == DONE or (state != RUNNING and FIRST_STEP in migration.get_journal()):
+	if state == RETURNING:
+		return True
+	if state == DONE or (state not in WAITING and FIRST_STEP in migration.get_journal()):
 		return False
 	if not preflight.is_webshop_installed() or not frappe.db.exists(ITEM, {"published": 1}):
 		return False
 	# Without a company no product can be made at all.
-	if state == RUNNING or not frappe.db.get_single_value(SETTINGS, "company"):
+	if state in WAITING or not frappe.db.get_single_value(SETTINGS, "company"):
 		return True
 	return has_a_product_left_behind()
 
@@ -63,9 +69,23 @@ def has_a_product_left_behind() -> bool:
 	)
 
 
-def get_progress() -> str | None:
+def get_progress(for_update: bool = False) -> str | None:
 	"""Kept out of the migration's journal: a Website Item saved meanwhile writes its own copy of it back (follow.py)."""
-	return frappe.db.get_value("DefaultValue", {"parent": "__global", "defkey": PROGRESS}, "defvalue")
+	row = {"parent": "__global", "defkey": PROGRESS}
+	return frappe.db.get_value("DefaultValue", row, "defvalue", for_update=for_update)
+
+
+def is_returning(for_update: bool = False) -> bool:
+	"""Whether the webshop was given its site back and the cleaning goes on. `for_update` reads what is saved now, and holds
+	the switch back until this transaction ends."""
+	return get_progress(for_update) == RETURNING
+
+
+def was_given_back_since(state: str | None) -> bool:
+	"""Whether the webshop got its site back since the progress was `state`: the way back goes on, or has ended. Held until
+	this transaction ends, as in is_returning."""
+	now = get_progress(for_update=True)
+	return now == RETURNING or (now == GIVEN_BACK and state != GIVEN_BACK)
 
 
 def get_first_day():
@@ -79,6 +99,20 @@ def get_first_day():
 def is_serving() -> bool:
 	"""Whether the webshop still serves its pages here: the app may be gone while its Website Items stay."""
 	return "webshop" in frappe.get_installed_apps() and is_awaited()
+
+
+def keeps_orders() -> bool:
+	"""Whether the webshop serves again a site where this shop took orders: their buyers go on reading them here."""
+	from commera.storefront_cache import get_epoch_cached
+
+	if not is_serving():
+		return False
+	taken = {"custom_order_access_key": ["is", "set"]}
+	return is_returning() or bool(
+		get_epoch_cached(
+			"orders_taken", (), DOMAINS, lambda: int(bool(frappe.db.exists("Sales Order", taken))), ttl=60
+		)
+	)
 
 
 def keeps(path: str) -> bool:
@@ -141,7 +175,8 @@ def take_over() -> None:
 
 def mark_start(journal: dict) -> None:
 	"""The settings come first and open the shop: it stays closed until the products are there."""
-	if FIRST_STEP not in journal and get_progress() != DONE:
+	state = get_progress()
+	if state == GIVEN_BACK or (FIRST_STEP not in journal and state != DONE):
 		frappe.db.set_global(PROGRESS, RUNNING)
 
 
@@ -154,9 +189,21 @@ def mark_end() -> bool:
 	return True
 
 
-def mark_undone(journal: dict) -> None:
-	if FIRST_STEP not in journal:
+def mark_undone(journal: dict, was_taken_over: bool = True) -> None:
+	"""Undone whole, the shop is the webshop's again. The settings alone are undone to be played again, and a takeover
+	stopped before them leaves things as they were."""
+	if FIRST_STEP in journal:
+		return
+	if was_taken_over and "products" not in journal:
+		mark_given_back()
+	elif get_progress() != GIVEN_BACK:
 		frappe.db.set_global(PROGRESS, None)
+
+
+def mark_given_back() -> None:
+	"""The webshop serves until the next takeover. Left to has_a_product_left_behind, it would step aside the day its last
+	older product has a page here or goes offline."""
+	frappe.db.set_global(PROGRESS, GIVEN_BACK)
 
 
 def change_shop() -> None:

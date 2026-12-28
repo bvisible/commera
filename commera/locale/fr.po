@@ -43404,3 +43404,15 @@ msgstr "À payer par virement bancaire"
 #: commera/commera_loyalty/card_price.py:113
 msgid "{0} is no longer your gift card, and your price list has it at zero: its page is now offline."
 msgstr "{0} n'est plus votre carte cadeau, et votre liste de prix l'indique à zéro : sa page est maintenant hors ligne."
+
+#: commera/webshop_catalog/way_back.py:41
+msgid "The shop is already being moved. Start again once that has ended."
+msgstr "La boutique est déjà en cours de migration. Recommencez une fois celle-ci terminée."
+
+#: commera/webshop_catalog/way_back.py:98
+msgid "The former shop is no longer installed here: it cannot serve this site again."
+msgstr "L'ancienne boutique n'est plus installée ici : elle ne peut plus servir ce site."
+
+#: commera/webshop_catalog/way_back.py:102
+msgid "The former shop has no product online: its visitors would find it empty."
+msgstr "L'ancienne boutique n'a aucun produit en ligne : ses visiteurs la trouveraient vide."

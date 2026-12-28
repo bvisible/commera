@@ -59,6 +59,7 @@ from commera.unplaced_payments import (
 	report_unplaced_payment,
 	tell_the_shop,
 )
+from commera.webshop_catalog import takeover
 
 PAGE = "/account/invoices/pay"
 # A closed request is asked about again for as long as the daily sweep does (jobs.py).
@@ -208,6 +209,8 @@ def describe_invoice(name: str) -> dict:
 	invoice = frappe.get_doc(INVOICE, name)
 	formatter = Formatter.current()
 	payable = is_payable(invoice)
+	# Given back to the former shop, this one shows its buyers their papers and opens no payment.
+	takes_money = payable and not takeover.is_serving()
 	unbooked = payable and bool(get_unbooked([name]))
 	credited = payable and bool(get_credited([name]))
 	overdue = bool(get_overdue([invoice]))
@@ -231,7 +234,7 @@ def describe_invoice(name: str) -> dict:
 		"is_unbooked": unbooked,
 		"is_credited": credited,
 		"payment_methods": [{"id": method, "title": _(method)} for method in get_methods(invoice)]
-		if payable and not unbooked and not credited
+		if takes_money and not unbooked and not credited
 		else [],
 		"pdf_url": get_pdf_url(INVOICE, invoice.name),
 	}

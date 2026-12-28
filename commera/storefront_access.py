@@ -105,7 +105,7 @@ def block_private_storefront_api():
 	method = get_api_method()
 	# //// Neoffice — is_storefront_hidden() also says closed for now and signed-in customers only here: neo_storefront_access
 	# //// .guard_api_request answers for those, and keeps an order or a quote opened by its link
-	closure = method and is_storefront_api(method) and neo_storefront_access.get_standing_closure()
+	closure = method and is_storefront_api(method) and neo_storefront_access.get_api_closure(method)
 	if closure == "unpublished":
 		frappe.throw(_("We're getting the store ready. Check back soon."), frappe.PermissionError)
 

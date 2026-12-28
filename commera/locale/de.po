@@ -45812,3 +45812,15 @@ msgstr "Zu bezahlen per Banküberweisung"
 #: commera/commera_loyalty/card_price.py:113
 msgid "{0} is no longer your gift card, and your price list has it at zero: its page is now offline."
 msgstr "{0} ist nicht mehr Ihre Geschenkkarte, und in Ihrer Preisliste steht sie auf null: Die Seite ist jetzt offline."
+
+#: commera/webshop_catalog/way_back.py:41
+msgid "The shop is already being moved. Start again once that has ended."
+msgstr "Der Shop wird bereits migriert. Starten Sie erneut, wenn dieser Vorgang beendet ist."
+
+#: commera/webshop_catalog/way_back.py:98
+msgid "The former shop is no longer installed here: it cannot serve this site again."
+msgstr "Der frühere Shop ist hier nicht mehr installiert: Er kann diese Website nicht mehr bereitstellen."
+
+#: commera/webshop_catalog/way_back.py:102
+msgid "The former shop has no product online: its visitors would find it empty."
+msgstr "Der frühere Shop hat kein Produkt online: Seine Besucher würden ihn leer vorfinden."

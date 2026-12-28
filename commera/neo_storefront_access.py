@@ -39,6 +39,25 @@ BUYING_SEGMENTS = frozenset({"cart", "storefront-cart"})
 # Of those pages, the one that asks for a quote and those that end in a payment (asks_for_a_quote).
 QUOTE_PAGE = "cart/quote"
 PAYING_PAGES = frozenset({"cart/checkout", "cart/recover", "storefront-cart"})
+# What the buyers of this shop still open once the former one serves again (takeover.keeps_orders): their orders, the page a
+# payment comes back to, and what these pages ask.
+ORDER_PAGES = frozenset(
+	{"account/login", "account/orders", "account/invoices/pay", "track-order", "twint-pay"}
+)
+ORDER_METHODS = frozenset(
+	{
+		"commera.api.storefront.account.list_orders",
+		"commera.api.shipping.get_order_tracking",
+		"commera.api.storefront.invoices.get",
+		"commera.api.storefront.invoices.get_payment",
+	}
+)
+ORDER_PREFIXES = tuple(
+	f"commera.api.storefront.{part}" for part in ("orders.", "papers.", "account.get_order")
+)
+# Where the request keeps the method it runs: frappe.set_user empties form_dict, and the old shop saves its carts as
+# Administrator (way_back.free_the_cart).
+ASKED_METHOD = "commera_asked_method"
 # The lists the old shop, installed beside this one, still draws from its www folder.
 OLD_SHOP_SEGMENTS = frozenset({"all-products", "brand", "occasions", "quick-order", "shop-by-category"})
 # The documents it draws at an address of their own, and the field that puts them online.
@@ -84,10 +103,50 @@ def get_closure_at(pages: set[str]) -> str | None:
 		return reason
 	if not any(map(is_shop_page, pages)) or (reason == "login" and stays_open(pages)):
 		return None
+	if reason == "unpublished" and shows_an_order(pages):
+		return None
 	# A website beside a closed shop keeps its sitemap (site_sitemap.py).
 	if all(page.startswith("/sitemap") for page in pages) and has_site_pages():
 		return None
 	return reason
+
+
+def shows_an_order(pages: set[str]) -> bool:
+	"""Whether the closed page asked, read as `pages`, is one a buyer keeps: the order itself says who may read it."""
+	return all(is_order_page(page) for page in pages if is_shop_page(page)) and takeover.keeps_orders()
+
+
+def is_order_page(page: str) -> bool:
+	asked = get_buying_page(page)
+	return asked in ORDER_PAGES or asked.startswith("account/orders/")
+
+
+def asks_for_an_order(path: str) -> bool:
+	"""Whether the page asked is one of this shop's own that stay open to its buyers."""
+	return any(map(is_order_page, get_asked_pages(path)))
+
+
+def get_api_closure(method: str) -> str | None:
+	"""As get_closure_at, for a call: who paid here before the former shop came back sees the payment land, and the order."""
+	reason = get_standing_closure()
+	if reason != "unpublished" or not takeover.keeps_orders():
+		return reason
+	is_kept = (
+		method in ORDER_METHODS or method.startswith(ORDER_PREFIXES) or guest_gates.ends_a_payment(method)
+	)
+	return None if is_kept else reason
+
+
+def leads_to_a_page_left_shut(url: str) -> bool:
+	"""Whether an address typed in a menu of the website opens a page of this shop, closed while the former one serves."""
+	from commera.old_shop_pages import CART, HOME, LIST
+
+	if (page := get_page_of_the_site(url)) is None:
+		return False
+	# The former shop answers these too (old_shop_pages.py).
+	if get_buying_page(page) in ("", HOME, LIST, CART) or is_old_shop_page(get_buying_page(page)):
+		return False
+	return get_closure_at({page}) == "unpublished" and not takeover.keeps(page.strip("/"))
 
 
 def guard_api_request():
@@ -95,6 +154,8 @@ def guard_api_request():
 	(block_private_storefront_api) knows a shop not open yet; this one adds the merchant's choices, and the methods outside
 	upstream's lists. Runs after the API key check: an integration signed in by key is not a visitor."""
 	method = get_api_method()
+	if request := getattr(frappe.local, "request", None):
+		setattr(request, ASKED_METHOD, method)
 	kind = guest_gates.get_method_class(method)
 	# A shop closed for now refuses its signed-in customers too, and the old shop's calls whoever serves.
 	if guest_gates.sells(method, kind) and not guest_gates.ends_a_payment(method):
@@ -103,7 +164,7 @@ def guard_api_request():
 	if kind in (None, guest_gates.OPEN):
 		return
 	# Whoever paid before the shop closed sees the payment land: open for upstream too.
-	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_standing_closure()):
+	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_api_closure(method)):
 		if not guest_gates.ends_a_payment(method):
 			guest_gates.refuse(reason)
 	if kind == guest_gates.BUYING and not guest_gates.confirms_a_quote(method):
@@ -224,11 +285,16 @@ def keep_open_links(items: list[dict]) -> list[dict]:
 
 
 def leads_to_an_open_page(url: str) -> bool:
+	page = get_page_of_the_site(url)
+	return page is None or get_closure_at({page}) is None
+
+
+def get_page_of_the_site(url: str) -> str | None:
+	"""The page an address opens here, None on another site."""
 	address = urlsplit(url)
 	if address.netloc and address.netloc != urlsplit(get_url()).netloc:
-		return True
-	page = "/" + posixpath.normpath("/" + address.path.strip("/")).removesuffix(".html").strip("/")
-	return get_closure_at({page}) is None
+		return None
+	return "/" + posixpath.normpath("/" + address.path.strip("/")).removesuffix(".html").strip("/")
 
 
 def get_asked_pages(endpoint: str) -> set[str]:

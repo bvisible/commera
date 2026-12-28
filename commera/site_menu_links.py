@@ -12,6 +12,7 @@ from frappe.utils import cint
 
 from commera.localization import url
 from commera.search.spellings import anywhere
+from commera.webshop_catalog import takeover
 from commera.webshop_catalog.carriers import get_carriers
 from commera.webshop_catalog.category_pages import (
 	get_hidden_collections,
@@ -27,6 +28,9 @@ CHOICES = 8
 
 
 def kinds() -> dict:
+	if takeover.is_serving():
+		# The former shop says where its own categories, products and brands lead: the pages here are closed.
+		return {"url": typed_address()}
 	return {
 		"category": {
 			"label": _("Category"),
@@ -75,8 +79,10 @@ def typed_address() -> dict:
 
 def live_addresses(values: list) -> dict:
 	from commera.commera_b2b.terms import is_missing_terms_link
+	from commera.neo_storefront_access import leads_to_a_page_left_shut
 
-	return {value: value for value in values if not is_missing_terms_link(value)}
+	shut = leads_to_a_page_left_shut if takeover.is_serving() else lambda _value: False
+	return {value: value for value in values if not is_missing_terms_link(value) and not shut(value)}
 
 
 def forget_the_pages(*_args, **_kwargs):
