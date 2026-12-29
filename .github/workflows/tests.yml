@@ -1,13 +1,13 @@
+# //// Neoffice — on version-16 this file only lets a person, or the night, start the suite of version-15 (Frappe 15, `--ref version-15`):
+# GitHub starts by hand only what stands on the default branch. The suite of this branch is tests-16.yml. It goes when
+# version-15 takes no more pushes.
 # //// Neoffice — added file (no upstream equivalent)
 name: Tests
 # Fleet CI for this product fork. Mechanics live in bvisible/neoffice-ci (frappe-app-ci.yml): bench
 # init on OUR frappe fork, deps, blocking build, run-tests, report to the hub (one [CI] issue per
-# repo, closed by the green). Nightly + PR + on demand, not on push: the upstream CI and the build
-# bot already run there, and a second run per bot commit would only add noise.
+# repo, closed by the green). This is the suite on Frappe 15, the bench of osiris: once a night, not after each push.
+# Commera is deployed on Frappe 16 only (24.12.2026), and tests-16.yml judges each push there.
 on:
-  schedule:
-    - cron: "37 4 * * *"
-  pull_request:
   workflow_dispatch:
     inputs:
       test_args:
@@ -33,28 +33,9 @@ jobs:
       # frappe's catalogues are compiled by nothing else here: a test places an order in Arabic.
       also_compile: frappe
       # //// Neoffice — the whole suite no longer fits in the default 45 minutes (cancelled on 16.12.2026), nor in 150 on a
-      # //// loaded runner: cut there on 23.12.2026, a run loses the tracebacks it prints at its end.
-      tests_timeout_minutes: 240
+      # //// loaded runner: cut there on 23.12.2026, a run loses the tracebacks it prints at its end. Nor in 240: on 25.12.2026 some
+      # //// 8 500 of its 9 100 tests were played when it was cut. GitHub stops a job at 360 minutes, its bench included.
+      tests_timeout_minutes: 345
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
-    secrets: inherit
-  # Frappe 16, from the same workflow (frappe_major): UPSTREAM frappe, erpnext and builder at the tags of
-  # the reference bench (the pins are in neoffice-ci/scripts/ci_frappe_target.sh), Python 3.14, Node 24.
-  # Both calls run at every pass, so the suite is proven on Frappe 15 AND 16. This one reports nothing to the
-  # hub (it has no key for a second Frappe): its verdict is this run. No payments app (Frappe 16 carries
-  # Payment Gateway itself), and no erpnext bootstrap: the site is born empty and commera.install.before_tests
-  # passes the setup wizard itself. 150 minutes: the whole suite, one module after the other.
-  ci-frappe16:
-    uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
-    with:
-      app: commera
-      install_apps: erpnext,builder
-      python-version: "3.14"
-      node_version: "24"
-      frappe_major: "16"
-      erpnext_bootstrap: false
-      switch_on_keys: commera_active
-      also_compile: frappe
-      tests_timeout_minutes: 240  # //// Neoffice — as above
-      test_args: ${{ inputs.test_args || '' }}
     secrets: inherit

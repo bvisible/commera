@@ -3,7 +3,10 @@
 # //// and what it leaves to a person: bvisible/neoffice-ci scripts/carry_to_16.py. To remove once version-15 is closed.
 name: Carry to version-16
 on:
-  # this app runs on both engines from version-15 and version-16 has nothing of its own: once a night is enough
+  # Commera is deployed on Frappe 16 only (24.12.2026): each push is carried, and tests-16.yml judges it there.
+  push:
+    branches: [version-15]
+  # the net: a push made by a robot starts no workflow
   schedule:
     - cron: "40 1 * * *"
   workflow_dispatch:
@@ -12,7 +15,8 @@ permissions:
   actions: write
 concurrency:
   group: carry-to-16
-  cancel-in-progress: true
+  # a merge being pushed is not cut; of those that wait, the newest carries them all
+  cancel-in-progress: false
 jobs:
   carry:
     uses: bvisible/neoffice-ci/.github/workflows/carry-to-16.yml@main
