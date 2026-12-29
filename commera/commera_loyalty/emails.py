@@ -5,7 +5,7 @@
 import frappe
 from frappe import _
 from frappe.translate import print_language
-from frappe.utils.data import add_months, flt, today
+from frappe.utils.data import add_months, add_to_date, flt, now_datetime, today
 
 from commera import shop
 from commera.commera_loyalty import ledger
@@ -18,6 +18,7 @@ CARD_EMAIL = "gift_card"
 BALANCE_EMAIL = "gift_card_balance"
 PICTURE = "gift-card.png"
 SAMPLE_CODE = "KDNR-7WQ4-HT2M"
+DAYS_LOOKED_AFTER = 7
 
 
 def queue_card_codes(invoice: str, cards: list[str]):
@@ -26,6 +27,33 @@ def queue_card_codes(invoice: str, cards: list[str]):
 		frappe.enqueue(
 			send_card_codes, queue="short", enqueue_after_commit=True, invoice=invoice, cards=[card]
 		)
+
+
+def send_codes_left():
+	"""Hourly. The code a buyer paid for depended on one job: a card whose code never left is sent."""
+	from commera.commera_loyalty.sales import SOLD_INVOICE, VOIDED_BY
+
+	if not frappe.get_meta("Coupon Code").has_field(SOLD_INVOICE):
+		return
+	now = now_datetime()
+	window = [add_to_date(now, days=-DAYS_LOOKED_AFTER), add_to_date(now, hours=-1)]
+	sold = {SOLD_INVOICE: ("is", "set"), VOIDED_BY: ("is", "not set"), "creation": ("between", window)}
+	for card in frappe.get_all("Coupon Code", sold, ["name", SOLD_INVOICE], order_by="creation asc"):
+		if not was_sent(card.name):
+			queue_card_codes(card[SOLD_INVOICE], [card.name])
+
+
+def was_sent(card: str) -> bool:
+	return bool(frappe.db.exists("Comment", get_sent_notes(card)))
+
+
+def get_sent_notes(card: str) -> dict:
+	"""What `send_card` writes on it."""
+	return {
+		"reference_doctype": "Coupon Code",
+		"reference_name": card,
+		"content": ("like", "%(emailed)%"),
+	}
 
 
 def queue_balance(card: str, order: str, spent: float, left: float):
@@ -54,7 +82,8 @@ def send_card_codes(invoice: str, cards: list[str]):
 	if not recipient:
 		return
 	for name in cards:
-		send_card(name, recipient, reference=sale)
+		if not was_sent(name):  # by the hourly run, when this job waited long
+			send_card(name, recipient, reference=sale)
 
 
 def send_card(name: str, recipient: str, *, reference=None):
@@ -79,9 +108,8 @@ def get_card_recipient(card) -> str | None:
 	"""Who this card was sent to last, else the buyer it was sold to, else its customer."""
 	from commera.commera_loyalty.sales import SOLD_INVOICE
 
-	filters = {"reference_doctype": "Coupon Code", "reference_name": card.name}
-	filters |= {"content": ["like", "%(emailed)%"]}
-	last = frappe.get_all("Comment", filters, pluck="subject", order_by="creation desc, name desc", limit=1)
+	order = "creation desc, name desc"
+	last = frappe.get_all("Comment", get_sent_notes(card.name), pluck="subject", order_by=order, limit=1)
 	if last and (sent_to := frappe.parse_json(last[0] or "{}").get("to")):
 		return sent_to
 	invoice = card.get(SOLD_INVOICE)

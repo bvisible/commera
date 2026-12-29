@@ -7,6 +7,7 @@ from commera.commera_swiss_payments.bridge import get_paid_after_closing  # ////
 from commera.localization import StorefrontLanguages
 from commera.notifications import get_back_in_stock_context, is_customer_email_enabled, send_customer_email
 from commera.plugin_events import get_transaction_batch
+from commera.unplaced_payments import undo_to  # //// Neoffice
 from commera.utils import get_available_stocks
 from commera.webshop_catalog import restock  # //// Neoffice
 from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
@@ -197,7 +198,6 @@ def sync_pending_gateway_payments(oldest_hours: int = 6, newest_minutes: int = 1
 	# delete_old_draft_quotations keeps the draft cart of a Pending request, so it can still be ordered.
 	now = now_datetime()
 	# Upper bound skips requests too new to have settled - the shopper is likely still on the gateway.
-	# //// Neoffice — the window of this run (parameters above).
 	window = ("between", [add_to_date(now, hours=-oldest_hours), add_to_date(now, minutes=-newest_minutes)])
 	# Oldest money first: those are the requests closest to losing the draft cart they point at.
 	pending_requests = frappe.get_all(
@@ -231,7 +231,7 @@ def sweep_payment_request(payment_request: str, method: str):
 		getattr(frappe.get_doc("Gateway Payment Request", payment_request), method)()
 		frappe.db.commit()
 	except Exception:
-		frappe.db.rollback(save_point=savepoint)
+		undo_to(savepoint)  # //// Neoffice — it may be gone, and the payments after this one waited an hour
 		frappe.log_error(
 			title="Pending gateway payment sweep failed",
 			reference_doctype="Gateway Payment Request",

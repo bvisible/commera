@@ -24,6 +24,7 @@ from commera.unplaced_payments import (
 	forget_queued_since,
 	get_spent_elsewhere,
 	queued_for_commit,  # //// Neoffice
+	read_it_again,
 	report_paid_cart_without_order,
 	report_unplaced_payment,
 )
@@ -98,9 +99,8 @@ def on_payment_request_update(doc, method=None):
 			gateway_request=doc,
 		)
 	# //// Neoffice — the sweep and the webhook engine catch it, undo their rows and commit what is queued.
-	except RETRIED_ERRORS:
-		forget_queued_since(queued)
-		raise
+	except RETRIED_ERRORS as error:
+		read_it_again(error, queued)
 	except Exception as error:
 		frappe.db.rollback(save_point="commera_placement")
 		forget_queued_since(queued)  # //// Neoffice — see unplaced_payments.py

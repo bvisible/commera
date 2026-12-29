@@ -748,7 +748,7 @@ def sync_pending_request(payment_request):
 		frappe.cache.set_value(query_key, 1, expires_in_sec=MPESA_QUERY_INTERVAL_SECONDS)
 	try:
 		with system_user_session():
-			payment_request.sync_status()
+			neo_payments.sync_or_wait(payment_request)  # //// Neoffice — see sync_or_wait
 	except GatewayUnavailableError:
 		frappe.clear_last_message()
 

@@ -7,12 +7,16 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+from frappe.desk.doctype.notification_log.notification_log import (
+	enqueue_create_notification,
+	make_notification_logs,
+)
 from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.translate import print_language
 from frappe.utils import cstr, validate_email_address
 
 from commera.b2b import visitor_request
+from commera.side_jobs import leave_or_do
 
 NOTICES_FIELD = "custom_shop_notice_emails"
 MAX_ADDRESSES = 10
@@ -65,19 +69,26 @@ def is_address(text: str) -> bool:
 	return "@" in text and bool(validate_email_address(text))
 
 
-def tell(doctype: str, name: str, subject: str, message: str, link: str | None = None) -> None:
-	"""`message` is HTML. `link` is what the bell opens when it is not the document in the desk."""
-	ring(doctype, name, subject, message, link)
+def tell(
+	doctype: str,
+	name: str,
+	subject: str,
+	message: str,
+	link: str | None = None,
+	about: tuple[str, str] | None = None,
+	at_once: bool = False,
+) -> None:
+	"""`message` is HTML. `link` is what the bell opens when it is not the document in the desk. `about` is what the e-mails
+	are kept under, when it is not that document. `at_once` leaves no job: nobody waits for whoever says it."""
+	ring(doctype, name, subject, message, link, at_once=at_once)
+	mail = {"doctype": doctype, "name": name, "subject": subject, "message": message, "about": about}
+	job = {"queue": "short", "enqueue_after_commit": True, "now": frappe.flags.in_test}
 	# After the commit: ten addresses do not hold the buyer's page, and what is taken back is not written about.
-	frappe.enqueue(
-		"commera.shop_notices.send",
-		queue="short",
-		enqueue_after_commit=True,
-		now=frappe.flags.in_test,
-		doctype=doctype,
-		name=name,
-		subject=subject,
-		message=message,
+	leave_or_do(
+		"short",
+		lambda: frappe.enqueue("commera.shop_notices.send", **job, **mail),
+		lambda: send(**mail),
+		at_once,
 	)
 
 
@@ -88,12 +99,19 @@ def ring(
 	message: str | None = None,
 	link: str | None = None,
 	once: bool = False,
+	at_once: bool = False,
 ) -> None:
 	"""`once`: whoever already has this very notice is not told again."""
 	if people := get_people(doctype, name):
 		notice = {"type": "Alert", "subject": subject, "document_type": doctype, "document_name": name}
+		notice |= {"email_content": message, "link": link}
 		same = ["document_type", "document_name", "subject"] if once else None
-		enqueue_create_notification(people, notice | {"email_content": message, "link": link}, dedupe_on=same)
+		leave_or_do(
+			"default",
+			lambda: enqueue_create_notification(people, notice, dedupe_on=same),
+			lambda: make_notification_logs(frappe._dict(notice, dedupe_on=same), people),
+			at_once,
+		)
 
 
 def get_people(doctype: str, name: str) -> list[str]:
@@ -115,10 +133,11 @@ def is_a_person(user: str) -> bool:
 	return frappe.get_attr(NOT_A_PERSON)(account, frappe.get_roles(user)) is None
 
 
-def send(doctype: str, name: str, subject: str, message: str) -> None:
+def send(doctype: str, name: str, subject: str, message: str, about: tuple[str, str] | None = None) -> None:
 	addresses = get_addresses()
 	if not addresses or not EmailAccount.find_outgoing(match_by_doctype=doctype):
 		return
+	kept_under = about or (doctype, name)
 	for address in addresses:
 		# One e-mail each: in one for all, a single dead address marks the whole as failed though the others have it.
 		try:
@@ -126,8 +145,8 @@ def send(doctype: str, name: str, subject: str, message: str) -> None:
 				recipients=[address],
 				subject=subject,
 				message=message,
-				reference_doctype=doctype,
-				reference_name=name,
+				reference_doctype=kept_under[0],
+				reference_name=kept_under[1],
 			)
 		except Exception:
 			frappe.log_error(

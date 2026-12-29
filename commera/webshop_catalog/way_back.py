@@ -10,7 +10,7 @@ from frappe.utils import add_to_date, now_datetime
 from frappe.utils.file_lock import LockTimeoutError
 from frappe.utils.synchronization import filelock
 
-from commera import listed_addresses
+from commera import listed_addresses, unplaced_payments
 from commera.webshop_catalog import former_notices, left_behind, lots, takeover
 
 LOCK = "commera_takeover"
@@ -125,6 +125,7 @@ def clean() -> dict:
 			# Not after the payments are counted: none may be left open during a wait.
 			lots.make_room()
 			close_unpaid_payments()
+			unplaced_payments.look_after_all()
 			if held := count_open_payments():
 				return {**report, "waits_for_payments": held}
 			for step in LAST:
@@ -136,6 +137,8 @@ def clean() -> dict:
 			frappe.db.rollback()
 			frappe.clear_last_message()
 			return {**report, "stopped": str(refusal)}
+	if left := unplaced_payments.name_all_left():
+		report["payments_without_an_order"] = left
 	migration.save_journal({})
 	takeover.mark_given_back()
 	takeover.change_shop()
@@ -195,12 +198,13 @@ def close_unpaid_payments() -> None:
 
 
 def count_open_payments() -> int:
-	"""The payments whose money may still come, and the carts whose buyer has only to confirm."""
+	"""The payments whose money may still come or has no order yet, and the carts whose buyer has only to confirm."""
 	from commera.commera_b2b.offline import CHOICE_FIELD
 
 	now = now_datetime()
 	asked, closed = add_to_date(now, days=-DAYS_ASKED), add_to_date(now, hours=-HOURS_AFTER_CLOSING)
-	held = set()
+	paid = unplaced_payments.read_without_an_order(creation=(">", asked))
+	held = {request.name for request in paid if not request.get(unplaced_payments.FLAG)}
 	for filters in (
 		{"status": "Pending", "creation": (">", asked)},
 		{"status": "Expired", "status_reason_code": "unconfirmed", "creation": (">", asked)},
