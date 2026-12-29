@@ -51,12 +51,9 @@ CLOSED_SEGMENTS = frozenset(
 	}
 )
 CLOSED_ACCOUNT_PAGES = ("account/wishlist", "account/catalogue")
-# What sells beside the calls of a visitor (guest_gates.API_CLASSES): those of a signed-in customer.
+# What tells the products to a signed-in customer, beside guest_gates.API_CLASSES, where their buying calls are. None says a
+# price the shop hides from them, but a reseller's catalogues: the merchant opened those prices to that customer himself.
 CUSTOMER_METHODS = (
-	"commera.api.payments.generate_quotation_for_cart",
-	"commera.api.storefront.cart.adopt_cart",
-	"commera.api.storefront.cart.adopt_checkout_cart",
-	"commera.api.storefront.neo_loyalty_points.set_cart_points",
 	"commera.api.storefront.products.notify_when_in_stock",
 	"commera.api.storefront.reseller_catalogues.make_catalogue",
 	"commera.api.storefront.reseller_catalogues.make_catalogue_again",
@@ -66,12 +63,10 @@ CUSTOMER_METHODS = (
 	"commera.api.storefront.reseller_catalogues.read_catalogue_choice",
 	"commera.api.storefront.reseller_catalogues.search_catalogue_products",
 	"commera.api.storefront.wholesale.request_quote",
-	"commera.api.storefront.wholesale.set_checkout_po_number",
 	"commera.api.storefront.wishlist.add_to_wishlist",
 	"commera.api.storefront.wishlist.get_wishlist",
 	"commera.api.utils.get_stock_for_items",
 	"commera.api.utils.notify_user_product",
-	"commera.www.cart.checkout.refresh_checkout_cart",
 )
 # Those by which the old shop's pages order, whoever serves: what reads its prices is in guest_gates.OLD_SHOP_BUYING.
 OLD_SHOP_METHODS = (

@@ -25,8 +25,8 @@ PRICE_FILTERS = ("min_price", "max_price", "has_discount", "min_discount")
 
 OPEN, CATALOGUE, BUYING = "open", "catalogue", "buying"
 
-# Every guest method by what it gives a visitor: a closed shop answers `open` ones only, hidden prices refuse
-# `buying` ones to a visitor, quote mode to everyone. A method in none of these lists fails a test.
+# Every guest method, and the buying ones of a signed-in customer: a closed shop answers `open` ones only, hidden prices refuse
+# `buying` ones to whoever may not see them, quote mode to everyone. A method that has no place fails a test.
 API_CLASSES = {
 	OPEN: (
 		# Sign in, sign up, one-time codes: how a visitor stops being one.
@@ -149,6 +149,13 @@ API_CLASSES = {
 		# //// Neoffice — the calls of the old shop's quick-order page, led to it (old_shop_quick_order.py).
 		"old_shop_quick_order.add_lines",
 		"old_shop_quick_order.get_matrix",
+		# Of a signed-in customer alone: the first three price a cart. Frappe itself refuses them to a visitor.
+		"api.payments.generate_quotation_for_cart",
+		"api.storefront.cart.adopt_cart",
+		"api.storefront.neo_loyalty_points.set_cart_points",
+		"api.storefront.cart.adopt_checkout_cart",
+		"api.storefront.wholesale.set_checkout_po_number",
+		"www.cart.checkout.refresh_checkout_cart",
 	),
 }
 METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items() for method in methods}
@@ -163,6 +170,7 @@ REQUEST_CART_METHODS = frozenset(
 		"api.server_cart.get_server_cart",
 		"api.server_cart.sync_server_cart",
 		"api.storefront.cart.add_lines",
+		"api.storefront.cart.adopt_cart",
 		"api.storefront.cart.get_cart",
 		"api.storefront.cart.remove_lines",
 		"api.storefront.cart.set_lines",
@@ -172,6 +180,13 @@ REQUEST_CART_METHODS = frozenset(
 CONFIRM_PAYMENT = "commera.api.payments.confirm_payment"
 # The two calls of the page a payment comes back to: the old one, and the one of the shop's own theme.
 PAYMENT_ENDINGS = frozenset({CONFIRM_PAYMENT, "commera.api.storefront.checkout.complete"})
+
+# The buying calls a browser opens itself, on the way from a cart to the checkout (www/storefront-cart.html): refused, they go
+# to the cart, whose page says why in the shop, where Frappe would draw its own « Not Permitted ».
+OPENED_BY_THE_BROWSER = frozenset(
+	f"commera.api.storefront.cart.{name}"
+	for name in ("adopt_checkout_cart", "claim_checkout_cart", "open_checkout")
+)
 
 # //// Neoffice — the methods of the old shop's pages that read a price or fill a cart. A site that still holds the old
 # //// app has them open to a visitor whatever the settings say: they are refused as the buying methods are.
@@ -455,6 +470,11 @@ class OrderedTooLate(frappe.SessionStopped):
 
 def refuse(reason: str, method: str = ""):
 	"""Refuse the call of a visitor. A shop closed for now is a 503, the rest a 403 that says what to do."""
+	if method in OPENED_BY_THE_BROWSER:
+		from commera.localization import url
+		from commera.localization.routing import StorefrontRedirect
+
+		raise StorefrontRedirect(url("/cart"), 303)
 	if reason == closure.CLOSED:
 		words = closure.get_words()["message"]
 		if method in PAYMENT_ENDINGS:

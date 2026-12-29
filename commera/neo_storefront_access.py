@@ -166,17 +166,17 @@ def guard_api_request():
 	# Whoever paid before the shop closed sees the payment land: open for upstream too.
 	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_api_closure(method)):
 		if not guest_gates.ends_a_payment(method):
-			guest_gates.refuse(reason)
+			guest_gates.refuse(reason, method)
 	# A shop that stopped selling (a catalogue, quotes, no price) orders what was paid before, as a closed one does.
 	if kind == guest_gates.BUYING and not guest_gates.ends_a_payment(method):
 		# quote requests, or a catalogue only. A cart that is a request stays open.
 		if guest_gates.takes_no_order() and not guest_gates.fills_a_request(method):
-			guest_gates.refuse(guest_gates.get_buying_mode())
+			guest_gates.refuse(guest_gates.get_buying_mode(), method)
 		if guest_gates.hides_prices():
-			guest_gates.refuse("prices")
+			guest_gates.refuse("prices", method)
 		# a shop for businesses sells to no visitor (shop.py).
 		if shop.refuses_visitor_orders():
-			guest_gates.refuse("business")
+			guest_gates.refuse("business", method)
 
 
 def guard_site_search(web_search):

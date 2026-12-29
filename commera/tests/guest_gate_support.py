@@ -2,7 +2,9 @@
 """Fixtures of the visitor-rules tests (guest_gates.py): a published product, the merchant's choices in Commera Settings
 (the cart's switch in the webshop's settings), and the three identities a rule is proved with."""
 
+import ast
 import re
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
@@ -17,6 +19,7 @@ from commera.tests import webshop_stand_ins
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog.fields import install_fields
 
+PACKAGE = Path(__file__).resolve().parents[1]
 CUSTOMER = "gate-customer@example.com"
 STAFF = "gate-staff@example.com"
 VISITOR = "Guest"
@@ -43,6 +46,23 @@ TIMESTAMP = r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{
 def prints_a_price(text: str) -> bool:
 	"""Whether `text` prints a price of the test product, in any notation, outside the dates it carries."""
 	return bool(re.search(PRICE_DIGITS, re.sub(TIMESTAMP, " ", text)))
+
+
+def find_customer_methods() -> set[str]:
+	"""Every method of Commera whitelisted for signed-in people and for no visitor."""
+	found = set()
+	for path in PACKAGE.rglob("*.py"):
+		parts = path.relative_to(PACKAGE).parts
+		if "tests" in parts or path.name.startswith("test_"):
+			continue
+		module = ".".join((*parts[:-1], path.stem))
+		for node in ast.walk(ast.parse(path.read_text())):
+			if not isinstance(node, ast.FunctionDef):
+				continue
+			marks = [ast.unparse(decorator) for decorator in node.decorator_list]
+			if any("whitelist" in mark.split("(")[0] and "allow_guest=True" not in mark for mark in marks):
+				found.add(f"commera.{module}.{node.name}")
+	return found
 
 
 def set_gate(**values) -> None:
