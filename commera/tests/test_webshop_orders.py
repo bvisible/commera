@@ -110,7 +110,13 @@ class TestPastOrders(OrderCase):
 		old = self.insert_order("ZZ-OLD")
 		old_other = self.insert_order("ZZ-OLDB2B", order_type="Sales")
 		chosen = self.insert_order("ZZ-CARD", mode="Cash")
-		ours = self.insert_order("ZZ-NEW", created=now())
+		# //// Neoffice — an order of this shop carries the key of its link from its first minute; one without it is the former shop's.
+		ours = self.insert_order(
+			"ZZ-NEW",
+			created=now(),
+			custom_order_access_key=frappe.generate_hash(length=32),
+			custom_order_access_key_issued_on=now(),
+		)
 
 		self.run_migration("orders")
 
