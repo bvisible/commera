@@ -28,7 +28,14 @@ class TestWhereAnOrderIs(IntegrationTestCase):
 
 	def make_order(self, order_type=STORE_ORDER_TYPE):
 		order = make_test_sales_order(order_type=order_type)
-		order.db_set("owner", self.shopper)
+		# //// Neoffice — these orders chose cash on delivery: the takeover blanks the mode of one with no key from its first minute.
+		order.db_set(
+			{
+				"owner": self.shopper,
+				"custom_order_access_key": frappe.generate_hash(length=32),
+				"custom_order_access_key_issued_on": order.creation,
+			}
+		)
 		return order
 
 	def deliver_at_the_desk(self, order, qty=None):
