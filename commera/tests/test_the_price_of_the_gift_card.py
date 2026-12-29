@@ -26,6 +26,7 @@ from commera.sdk import cart as cart_sdk
 from commera.sdk import catalog, checkout
 from commera.search import price_markets, price_sync
 from commera.tests import test_the_condition_is_on_the_website_item as sleep
+from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.test_buyer_price_list import ensure_address_template
 from commera.tests.test_checkout_charges import ShippingRuleTestCase
 from commera.tests.test_offline_payments import TRANSFER, make_staff
@@ -136,6 +137,11 @@ class CardInTheShopCase(ShownPriceCase):
 
 
 class TestTheCardIsSoldAtItsAmounts(CardInTheShopCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		use_sheets(cls)
+
 	def test_the_page_the_card_of_the_product_and_the_lists_say_its_smallest_amount(self):
 		def check():
 			self.assertEqual(self.read_page()[self.card], (50, None))

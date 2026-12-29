@@ -3,6 +3,7 @@
 the buyer's list, its page, the merchant's list, and its tabs all read it."""
 
 import frappe
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin.orders import ORDER_TABS, fulfil_order, get_order, get_orders
@@ -207,6 +208,20 @@ class TestWhereAnOrderIs(IntegrationTestCase):
 		told = self.told(partly)
 		self.assertEqual((told["list"], told["page"]), ("partly_fulfilled", "partly_fulfilled"))
 		self.assertEqual(told["tabs"], ["to_ship"])
+
+	def test_an_unpaid_order_of_the_former_shop_is_to_be_paid_then_to_be_shipped(self):
+		"""It has no key, and nobody chose how it is paid: with cash on delivery it would be sent unpaid."""
+		order = self.make_order()
+		order.db_set({"custom_order_access_key": None, "custom_order_access_key_issued_on": None})
+		self.take_over(order)
+		self.assertEqual(self.told(order)["tabs"], ["unpaid"])
+
+		with acting_as("accountant"):
+			entry = get_payment_entry("Sales Order", order.name)
+			entry.update({"reference_no": "ZZ-1", "reference_date": DELIVERED_ON})
+			entry.insert()
+			entry.submit()
+		self.assertEqual(self.told(order)["tabs"], ["to_ship"])
 
 	def test_the_filters_of_the_list_count_what_it_says(self):
 		delivered, on_its_way, waiting = (self.make_order() for _ in range(3))

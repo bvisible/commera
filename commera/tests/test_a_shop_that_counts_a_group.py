@@ -291,6 +291,8 @@ class TestALineThatNamesNoWarehouse(GroupCase):
 
 	def create_item(self) -> str:
 		item_code = super().create_item()
+		# ERPNext 15 writes the default warehouse of a site on each new item, which then names its own.
+		frappe.db.delete("Item Default", {"parent": item_code})
 		frappe.db.set_value("Item", item_code, self.values)
 		frappe.clear_document_cache("Item", item_code)
 		return item_code

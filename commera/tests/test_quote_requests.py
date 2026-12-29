@@ -18,7 +18,15 @@ from pypdf.actions import JavaScript
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import guest_gates, neo_storefront_access, notifications, shop, shop_notices, storefront_access
+from commera import (
+	guest_gates,
+	neo_storefront_access,
+	notifications,
+	shop,
+	shop_notices,
+	side_jobs,
+	storefront_access,
+)
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
@@ -113,6 +121,8 @@ class QuoteRequestCase(IntegrationTestCase):
 		# The shop is where its buyers are: a quote for no address yet is priced for its own country.
 		self.tell(neo_quotes, "get_store_country", lambda: ADDRESS["country"])
 		self.tell(quote_requests, "tell_the_shop", lambda quotation: self.told.append(quotation.name))
+		# No worker empties the queue of a bench under test: once it is full, the bell rings without a job.
+		self.tell(side_jobs, "is_full", lambda queue: False)
 		# The guard of a visitor's form lives in the theme: here it finds a person.
 		self.guard = Mock(return_value=frappe._dict(repeated=False, reasons=[]))
 		self.held = Mock()
