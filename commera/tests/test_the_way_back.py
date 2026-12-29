@@ -782,6 +782,30 @@ class TestWhoeverPaysByTransfer(PaymentCase):
 
 		self.confirm()
 
+	def test_what_waits_in_a_cart_is_ordered_though_its_page_has_left(self):
+		"""The buyer chose to pay later and only has to confirm: nobody took the product off sale, the former shop sells it."""
+		for moment, stopped_at in {"the pages hidden": "pages", "the pages gone": "payments"}.items():
+			with self.subTest(moment=moment):
+				self.quotation = self.create_cart_quotation()
+				self.give_the_cart_an_address()
+				cart = frappe.new_doc("Commera Cart")
+				cart.update({"user": self.shopper, "cart_key": frappe.generate_hash(length=20)})
+				cart.append("lines", {"item_code": self.plain, "qty": 1, "selected": 1})
+				cart.db_insert()
+				cart.lines[0].db_insert()
+				self.choose_the_transfer()
+				with patch.dict(migration.UNDO, {stopped_at: MagicMock(side_effect=ValueError)}):
+					if stopped_at == "payments":
+						self.assertTrue(migration.rollback()["waits_for_payments"])
+						self.assertFalse(self.get_pages(self.plain))
+					else:
+						self.assertRaises(ValueError, migration.rollback)
+
+				placed = {"event": "order_placed", "reference_name": self.confirm()}
+				self.assertEqual(frappe.db.count("Commera Event", placed), 1)
+				frappe.db.delete("Commera Cart", {"name": cart.name})
+				migration.run()  # for the next one
+
 	def read_as_the_buyer(self, order) -> None:
 		for user, key in ((VISITOR, order.custom_order_access_key), (self.shopper, None)):
 			with self.subTest(user=user):

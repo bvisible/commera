@@ -18,7 +18,7 @@ from commera.commera_loyalty.points import is_paid_by_points
 from commera.core import system_user_session
 from commera.plugin_events import get_listed_items
 from commera.unplaced_payments import NoPlaceLeft, forget_queued_since, queued_for_commit, undo_to
-from commera.webshop_catalog import order_warehouses
+from commera.webshop_catalog import order_warehouses, takeover
 from commera.webshop_catalog.website_items import get_variants_off_sale
 
 CLOSED_PAYMENT_READ_SECONDS = 5  # see may_ask_again
@@ -35,6 +35,8 @@ def refuse_withdrawn(item_codes) -> None:
 	Upstream judges a line when it is added, and a visitor's cart: the cart of an account kept the product, and sold it. An item
 	no page carries (a line the seller wrote on the buyer's quotation) was never withdrawn, unless it waits in the cart; one whose
 	page is a draft is refused with the rest."""
+	if takeover.is_returning():
+		return  # the pages leave with this shop (way_back.py), and the former one sells what they showed
 	codes = [cstr(item_code) for item_code in item_codes if item_code]
 	filters = {"parenttype": "Style Attribute Variant", "item_code": ("in", codes)}
 	carried = {cstr(code) for code in frappe.get_all("Color Size Item", filters, pluck="item_code")}
