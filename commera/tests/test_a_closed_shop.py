@@ -2,8 +2,8 @@
 """A closed shop sells nothing, whoever asks and by whatever door, and what was begun before goes to its end: a visitor, a
 signed-in customer and the team, on the pages and on the API; the website first, the old shop too."""
 
-import ast
-from pathlib import Path
+import inspect
+from typing import ClassVar
 from unittest.mock import patch
 
 import frappe
@@ -21,14 +21,16 @@ from commera.tests.guest_gate_support import (
 	CUSTOMER,
 	STAFF,
 	VISITOR,
+	GateCase,
+	find_customer_methods,
 	get_page_of_the_shop,
 	set_gate,
 )
 from commera.tests.shop_support import use_shop
+from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_admin_shops import CLERK, MERCHANT, PROFILE, TITLE, ShopScreenCase
 from commera.webshop_catalog import migration, preflight, takeover
 
-PACKAGE = Path(__file__).resolve().parents[1]
 WORDS = "We are counting our stock."
 OUTSIDE = (VISITOR, CUSTOMER)
 API = "commera.api.storefront."
@@ -45,7 +47,6 @@ ASKED_SIGNED_IN = (
 	"commera.api.payments.generate_quotation_for_cart",
 	"commera.www.cart.checkout.refresh_checkout_cart",
 	f"{API}cart.adopt_cart",
-	f"{API}cart.adopt_checkout_cart",
 	f"{API}reseller_catalogues.make_catalogue",
 	f"{API}wholesale.request_quote",
 )
@@ -475,42 +476,118 @@ class TestAClosedShopAnswersAPartnerSo(IntegrationTestCase):
 							self.assertIn("shop_closed", door.render().get_data(as_text=True))
 
 
+# Of the team: each asks for a role or a right no customer has, played in TestTheTeamsCallsRefuseACustomer.
+OF_THE_TEAM = (
+	"analytics.addtocart_count",
+	"analytics.ga4_activeusers_count",
+	"analytics.ga4_addtocart_count",
+	"analytics.ga4_begincheckout_count",
+	"analytics.ga4_pageview_count",
+	"analytics.ga4_purchase_count",
+	"analytics.ga4_sessions_count",
+	"analytics.ga4_viewitem_count",
+	"analytics.get_facebook_summary",
+	"analytics.get_ga4_summary",
+	"analytics.initiatecheckout_count",
+	"analytics.pageview_count",
+	"analytics.purchase_count",
+	"analytics.viewcontent_count",
+	"analytics_dashboard.get_abandoned_carts",
+	"analytics_dashboard.get_device_split",
+	"analytics_dashboard.get_external_summaries",
+	"analytics_dashboard.get_funnel",
+	"analytics_dashboard.get_item_analytics",
+	"analytics_dashboard.get_landing_pages",
+	"analytics_dashboard.get_live_view",
+	"analytics_dashboard.get_overview",
+	"analytics_dashboard.get_product_engagement",
+	"analytics_dashboard.get_sales_heatmap",
+	"analytics_dashboard.get_sales_timeseries",
+	"analytics_dashboard.get_stock_movement",
+	"analytics_dashboard.get_top_products",
+	"analytics_dashboard.get_tracking_health",
+	"analytics_dashboard.get_traffic_sources",
+	"orders.create_refund_payment_entry",
+	"utils.get_form_settings",
+	"variant_pricing.set_variant_prices",
+)
+
+
 class TestEveryCallOfACustomerHasItsPlace(IntegrationTestCase):
-	"""A call the shop's pages make for a signed-in customer shuts with it, or is of their account and named here."""
+	"""Every call of `commera.api` for signed-in people alone buys (API_CLASSES), shuts with the shop (CUSTOMER_METHODS),
+	or is named here with why it answers while the shop is closed and its prices hidden. A new one in none of the three fails."""
 
-	PAGES = "commera.api.storefront."
-	THEIR_ACCOUNT = ("account", "invoices", "orders", "papers", "partner_api")
-	STAYS_OPEN = (
-		"reseller_catalogues.change_catalogue_feed_address",
-		"reseller_catalogues.clean_catalogue_logo",
-		"reseller_catalogues.close_catalogue_link",
-		"reseller_catalogues.delete_catalogue",
-		"reseller_catalogues.delete_catalogue_feed",
-		"reseller_catalogues.get_catalogue_feeds",
-		"reseller_catalogues.get_catalogue_link",
-		"reseller_catalogues.get_catalogues",
-		"reseller_catalogues.open_catalogue_link",
-		"reseller_catalogues.preview_catalogue_brand",
-		"reseller_catalogues.refresh_catalogue_feed",
-		"reseller_catalogues.save_catalogue_brand",
-		"reseller_catalogues.save_catalogue_margins",
-		"reseller_catalogues.send_catalogue",
-		"wholesale.apply_for_b2b",
-		"wholesale.get_buyer_quote",
-		"wholesale.get_buyer_quotes",
-		"wishlist.remove_from_wishlist",
-	)
+	API = "commera.api."
+	# The dashboard's own calls, too many to name: its team's alone.
+	DASHBOARD = "commera.api.admin."
+	STAYS_OPEN: ClassVar = {
+		"their own account and papers: the amounts were agreed with them, on orders, invoices and quotes that exist": (
+			"orders.cancel_order",
+			"orders.get_sales_order_refund_status",
+			"return.get_returned_items",
+			"return.return_items",
+			"reviews.submit_review",
+			"reviews.update_review",
+			"storefront.account.delete_address",
+			"storefront.account.get_profile",
+			"storefront.account.list_addresses",
+			"storefront.account.list_orders",
+			"storefront.account.save_address",
+			"storefront.account.update_profile",
+			"storefront.invoices.get",
+			"storefront.invoices.get_payment",
+			"storefront.invoices.start_payment",
+			"storefront.orders.cancel_order",
+			"storefront.orders.cancel_return_request",
+			"storefront.orders.download_order_xlsx",
+			"storefront.orders.get_invoice_url",
+			"storefront.orders.get_return_options",
+			"storefront.orders.request_return",
+			"storefront.papers.download_delivery_note",
+			"storefront.papers.download_invoice",
+			"storefront.partner_api.create_partner_key",
+			"storefront.partner_api.delete_partner_key",
+			"storefront.partner_api.get_partner_access",
+			"storefront.partner_api.request_partner_access",
+			"storefront.wholesale.apply_for_b2b",
+			"storefront.wholesale.get_buyer_quote",
+			"storefront.wholesale.get_buyer_quotes",
+			"users.delete_user_address",
+		),
+		"a reseller's catalogues, already made: the merchant opened these prices to that customer himself": (
+			"storefront.reseller_catalogues.change_catalogue_feed_address",
+			"storefront.reseller_catalogues.clean_catalogue_logo",
+			"storefront.reseller_catalogues.close_catalogue_link",
+			"storefront.reseller_catalogues.delete_catalogue",
+			"storefront.reseller_catalogues.delete_catalogue_feed",
+			"storefront.reseller_catalogues.get_catalogue_feeds",
+			"storefront.reseller_catalogues.get_catalogue_link",
+			"storefront.reseller_catalogues.get_catalogues",
+			"storefront.reseller_catalogues.open_catalogue_link",
+			"storefront.reseller_catalogues.preview_catalogue_brand",
+			"storefront.reseller_catalogues.refresh_catalogue_feed",
+			"storefront.reseller_catalogues.save_catalogue_brand",
+			"storefront.reseller_catalogues.save_catalogue_margins",
+			"storefront.reseller_catalogues.send_catalogue",
+		),
+		"it takes a product off their list, and answers with that list, its prices only where the shop shows them": (
+			"storefront.wishlist.remove_from_wishlist",
+		),
+	}
 
-	def test_none_is_missing_and_none_is_stale(self):
-		found = find_methods()
+	def test_each_has_one_place_and_none_is_stale(self):
+		found = find_customer_methods()
 		self.assertEqual(sorted(set(closure.CUSTOMER_METHODS) - found), [])
-		asked = {
-			name.removeprefix(self.PAGES)
-			for name in found - set(closure.CUSTOMER_METHODS)
-			if name.startswith(self.PAGES)
-		}
-		of_the_shop = {name for name in asked if name.split(".")[0] not in self.THEIR_ACCOUNT}
-		self.assertEqual(sorted(of_the_shop), sorted(self.STAYS_OPEN))
+		placed = [
+			*(name for name in guest_gates.METHOD_CLASS if name in found),
+			*closure.CUSTOMER_METHODS,
+			*(f"{self.API}{name}" for names in self.STAYS_OPEN.values() for name in names),
+			*(f"{self.API}{name}" for name in OF_THE_TEAM),
+		]
+		self.assertEqual(sorted(name for name in set(placed) if placed.count(name) > 1), [])
+		asked = {name for name in found if name.startswith(self.API) and not name.startswith(self.DASHBOARD)}
+		self.assertEqual(sorted(asked - set(placed)), [], "a call with no place: say here why it may answer")
+		self.assertEqual(sorted({name for name in placed if name.startswith(self.API)} - asked), [])
 
 	def test_the_doors_of_the_old_shop_are_named_as_it_names_them(self):
 		if "webshop" not in frappe.get_installed_apps():
@@ -520,21 +597,27 @@ class TestEveryCallOfACustomerHasItsPlace(IntegrationTestCase):
 				self.assertIn(frappe.get_attr(name), frappe.whitelisted)
 
 
-def find_methods() -> set[str]:
-	"""Every method of Commera whitelisted for signed-in people and for no visitor."""
-	found = set()
-	for path in PACKAGE.rglob("*.py"):
-		parts = path.relative_to(PACKAGE).parts
-		if "tests" in parts or path.name.startswith("test_"):
-			continue
-		module = ".".join((*parts[:-1], path.stem))
-		for node in ast.walk(ast.parse(path.read_text())):
-			if not isinstance(node, ast.FunctionDef):
-				continue
-			marks = [ast.unparse(decorator) for decorator in node.decorator_list]
-			if any("whitelist" in mark.split("(")[0] and "allow_guest=True" not in mark for mark in marks):
-				found.add(f"commera.{module}.{node.name}")
-	return found
+class TestTheTeamsCallsRefuseACustomer(GateCase):
+	def test_each_one_does_on_records_that_exist(self):
+		values = {
+			"doctype": "Item",
+			"from_date": "2026-01-01",
+			"to_date": "2026-01-31",
+			"item_code": self.size_item_codes[0],
+			"item_codes": self.size_item_codes[:1],
+			"item_template": frappe.db.get_value("Item", self.size_item_codes[0], "variant_of"),
+			"order_id": make_test_sales_order().name,
+		}
+		frappe.set_user(CUSTOMER)
+		for name in (*OF_THE_TEAM, "utils.get_stock_for_items"):
+			method = frappe.get_attr(f"commera.api.{name}")
+			asked = {
+				key: values[key]
+				for key, parameter in inspect.signature(method).parameters.items()
+				if parameter.default is parameter.empty
+			}
+			with self.subTest(name=name):
+				self.assertRaises(frappe.PermissionError, method, **asked)
 
 
 class TestAPaymentBegunBeforeTheClosing(IntegrationTestCase):

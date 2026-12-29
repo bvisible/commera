@@ -26,6 +26,7 @@ from commera.roles import has_app_permission
 from commera.shop_contact import get_contact
 from commera.shop_name import get_unnamed_shop_name
 from commera.shop_themes import shop_picture
+from commera.side_jobs import keep_a_place
 from commera.webshop_catalog import takeover
 
 # The pages a visitor signs in on, which a shop for signed-in customers keeps open.
@@ -54,6 +55,22 @@ ORDER_METHODS = frozenset(
 )
 ORDER_PREFIXES = tuple(
 	f"commera.api.storefront.{part}" for part in ("orders.", "papers.", "account.get_order")
+)
+# What the buyer's page and the provider tell a payment by, those of the payments app too.
+MONEY_COMES = guest_gates.PAYMENT_ENDINGS | {
+	"commera.api.storefront.invoices.get_payment",
+	"commera.commera_payment_gateways.api.handle_webhook",
+	*(f"payments.api.webhook_{provider}.handle" for provider in ("payrexx", "stripe", "wallee")),
+}
+# The code a buyer signs in with, at the checkout too, leaves by a job.
+CODES = frozenset(
+	{
+		"commera.api.signup.send_checkout_otp",
+		"commera.api.signup.send_login_otp",
+		"commera.api.signup.send_signup_otp",
+		"commera.api.storefront.auth.send_login_code",
+		"commera.api.storefront.auth.send_signup_code",
+	}
 )
 # Where the request keeps the method it runs: frappe.set_user empties form_dict, and the old shop saves its carts as
 # Administrator (way_back.free_the_cart).
@@ -157,6 +174,9 @@ def guard_api_request():
 	if request := getattr(frappe.local, "request", None):
 		setattr(request, ASKED_METHOD, method)
 	kind = guest_gates.get_method_class(method)
+	# Neither a buyer, of the old shop too, nor the provider that tells a payment is refused for the jobs others have queued.
+	if guest_gates.sells(method, kind) or method in MONEY_COMES | CODES:
+		keep_a_place()
 	# A shop closed for now refuses its signed-in customers too, and the old shop's calls whoever serves.
 	if guest_gates.sells(method, kind) and not guest_gates.ends_a_payment(method):
 		if closure.is_closed() or guest_gates.ends_the_cart_of_a_closed_shop(method):
@@ -166,17 +186,17 @@ def guard_api_request():
 	# Whoever paid before the shop closed sees the payment land: open for upstream too.
 	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_api_closure(method)):
 		if not guest_gates.ends_a_payment(method):
-			guest_gates.refuse(reason)
+			guest_gates.refuse(reason, method)
 	# A shop that stopped selling (a catalogue, quotes, no price) orders what was paid before, as a closed one does.
 	if kind == guest_gates.BUYING and not guest_gates.ends_a_payment(method):
 		# quote requests, or a catalogue only. A cart that is a request stays open.
 		if guest_gates.takes_no_order() and not guest_gates.fills_a_request(method):
-			guest_gates.refuse(guest_gates.get_buying_mode())
+			guest_gates.refuse(guest_gates.get_buying_mode(), method)
 		if guest_gates.hides_prices():
-			guest_gates.refuse("prices")
+			guest_gates.refuse("prices", method)
 		# a shop for businesses sells to no visitor (shop.py).
 		if shop.refuses_visitor_orders():
-			guest_gates.refuse("business")
+			guest_gates.refuse("business", method)
 
 
 def guard_site_search(web_search):

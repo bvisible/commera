@@ -17,6 +17,7 @@ from commera.commera_loyalty.orders import get_amount_paid_by_card
 from commera.commera_loyalty.points import is_paid_by_points
 from commera.core import system_user_session
 from commera.plugin_events import get_listed_items
+from commera.unplaced_payments import NoPlaceLeft, forget_queued_since, queued_for_commit, undo_to
 from commera.webshop_catalog import order_warehouses
 from commera.webshop_catalog.website_items import get_variants_off_sale
 
@@ -97,6 +98,19 @@ def mark_partner_order(sales_order, partner_order: dict) -> None:
 def is_money_due(sales_order) -> bool:
 	total = min(flt(sales_order.grand_total), get_charge_amount(sales_order))
 	return flt(total - get_amount_paid_by_card(sales_order), sales_order.precision("grand_total")) > 0
+
+
+def sync_or_wait(payment_request) -> None:
+	"""What the provider says of an open payment. Where the order of a paid one finds no place for its jobs, the payment stays
+	open and the page of the buyer goes on asking, as it does while the provider weighs."""
+	queued = queued_for_commit()
+	frappe.db.savepoint("commera_sync")
+	try:
+		payment_request.sync_status()
+	except NoPlaceLeft:
+		undo_to("commera_sync")
+		forget_queued_since(queued)
+		payment_request.reload()
 
 
 # The page can be opened again and again, by anybody who holds its address.

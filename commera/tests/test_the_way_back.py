@@ -9,7 +9,13 @@ import frappe
 from frappe.utils import add_to_date, cstr, now_datetime, set_request
 from frappe.utils.data import cint, flt
 
-from commera import invoice_payments, neo_storefront_access, site_menu_links, storefront_access
+from commera import (
+	invoice_payments,
+	neo_storefront_access,
+	site_menu_links,
+	storefront_access,
+	unplaced_payments,
+)
 from commera.api.admin.payments import save_payment_integration
 from commera.checkout.payments import open_checkout
 from commera.commera_b2b.offline import CHOICE_FIELD, get_qr_modes
@@ -29,7 +35,7 @@ from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_offline_payments import TRANSFER, OfflineCase
 from commera.tests.test_swiss_payments import ensure_bank_account
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import follow, left_behind, migration, takeover, way_back
+from commera.webshop_catalog import follow, left_behind, lots, migration, takeover, way_back
 
 API = "commera.api.storefront."
 REQUEST = "Gateway Payment Request"
@@ -157,7 +163,7 @@ class TestTheFormerShopFirst(WayBackCase):  # role-check: ok we run the way back
 		seen = self.look_at_each_commit(
 			lambda: frappe.db.count("Style Attribute Variant", {"name": ("in", made)})
 		)
-		with patch.object(migration, "REMOVED_AT_ONCE", 1):
+		with patch.object(lots, "AT_ONCE", 1):
 			migration.rollback()
 		self.assertEqual(sorted(set(seen), reverse=True), list(range(len(made), -1, -1)))
 
@@ -677,6 +683,39 @@ class TestWhoeverIsPaying(PaymentCase):
 		self.assertNotIn("waits_for_payments", report)
 		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
 
+	def pay_without_an_order(self, amount: float):
+		request = self.create_pending_payment_request(self.quotation, amount)
+		paid = {"status": "Paid", "creation": add_to_date(now_datetime(), minutes=-30)}
+		frappe.db.set_value(REQUEST, request.name, paid)
+		return request
+
+	def test_an_order_lost_is_placed_before_the_end(self):  # role-check: ok the provider, then a job
+		self.pay_without_an_order(self.quotation.grand_total)
+
+		report = migration.rollback()
+
+		self.assert_ordered(self.quotation.grand_total)
+		self.assertNotIn("payments_without_an_order", report)
+		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
+
+	def test_the_end_names_the_payments_that_have_no_order(self):  # role-check: ok the provider, then a job
+		"""One the merchant booked by hand is settled, and is not named."""
+		request = self.pay_without_an_order(self.quotation.grand_total - 1)
+
+		with patch("commera.unplaced_payments.tell") as told:
+			report = migration.rollback()
+
+		self.assertEqual(report["payments_without_an_order"], [request.name])
+		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
+		self.assertEqual(self.submitted_sales_orders(), [])
+		about_it, the_end = (call.args for call in told.call_args_list)
+		self.assertEqual(about_it[:2], ("Quotation", self.quotation.name))
+		self.assertEqual(the_end[0], "Commera Settings")
+		for word in the_end[2:4]:
+			self.assertIn(request.name, word)
+		with patch("commera.unplaced_payments.is_booked", return_value=True):
+			self.assertEqual(unplaced_payments.name_all_left(), [])
+
 	def test_how_long_a_payment_holds_the_end(self):
 		request = self.create_pending_payment_request(self.quotation)  # role-check: ok this is the decor
 		for status, reason, hours, held in (
@@ -687,7 +726,8 @@ class TestWhoeverIsPaying(PaymentCase):
 			("Expired", "", 25, 0),
 			("Not Paid", "", 23, 1),
 			("Not Paid", "", 25, 0),
-			("Paid", "", 0, 0),
+			("Paid", "", 0, 1),  # no order yet: the hourly run places it, or tells the shop
+			("Paid", "", 8 * 24, 0),
 			("Cancelled", "", 0, 0),
 		):
 			with self.subTest(status=status, reason=reason, hours=hours):

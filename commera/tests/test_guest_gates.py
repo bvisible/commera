@@ -32,6 +32,7 @@ from commera.tests.guest_gate_support import (
 	STAFF,
 	VISITOR,
 	GateCase,
+	find_customer_methods,
 	get_page_of_the_shop,
 	offer_quotes_to_visitors,
 	prints_a_price,
@@ -918,4 +919,5 @@ class TestEveryGuestMethodIsClassified(GateCase):
 						if "allow_guest=True" in source or "rate_limited_guest_api" in source:
 							found.add(f"commera.{module}.{node.name}")
 		self.assertEqual(sorted(found - set(guest_gates.METHOD_CLASS)), [])
-		self.assertEqual(sorted(set(guest_gates.METHOD_CLASS) - found), [])
+		# The buying calls of signed-in people are in it too: test_a_closed_shop.TestEveryCallOfACustomerHasItsPlace.
+		self.assertEqual(sorted(set(guest_gates.METHOD_CLASS) - found - find_customer_methods()), [])

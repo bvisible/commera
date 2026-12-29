@@ -21,7 +21,6 @@ from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_varian
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_entry,
 	create_menu,
-	delete_subtree,
 )
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.commera_ecommerce.doctype.product_review.product_review import write_variant_rating
@@ -62,6 +61,7 @@ from commera.webshop_catalog import (
 	former_shop,  # //// Neoffice — see run_settings
 	left_behind,  # //// Neoffice — see run
 	listing,
+	lots,  # //// Neoffice — see remove_documents
 	option_rows,  # //// Neoffice — see note_option_rows
 	payment_methods,
 	preflight,
@@ -149,8 +149,6 @@ OLD_VALUES = {
 }
 # //// Neoffice — of these, what the former shop reads too: the way back gives them back first (way_back.switch).
 SHARED_WITH_THE_FORMER_SHOP = ("Item", "Website Item", "Site Menu", "Website Menu Item")
-# Documents removed between two saves, when the way back cleans behind the former shop.
-BY_LOTS_FLAG, REMOVED_AT_ONCE = "commera_way_back", 100
 CHILD_TABLES = {
 	"videos": "Website Item Video",
 	"tabs": "Website Item Tabbed Section",
@@ -224,7 +222,8 @@ def run(steps=None) -> dict:
 	check_ready()
 	with way_back.one_at_a_time(way_back.TAKEOVER_PATIENCE):
 		way_back.make_way_for_a_takeover()
-		report = run_steps(steps)
+		with lots.by_lots(may_stop=False):  # //// Neoffice — saved, and told to the search, by lots
+			report = run_steps(steps)
 		left_behind.keep(report)  # //// Neoffice — Home says it to the merchant until it is settled
 	return report
 
@@ -257,7 +256,7 @@ def run_steps(steps=None, codes=None) -> dict:
 					frappe.db.rollback()
 				else:
 					save_journal(journal)
-					frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+					lots.save()  # a step is a checkpoint
 			if given_back:
 				return report
 		if opens and takeover.mark_end():  # //// Neoffice
@@ -1030,7 +1029,7 @@ def prune_sizes(journal: dict, included: list[dict], earlier: set[str]) -> int:
 	"""A template's pages hold every enabled variant; only the published ones are sold. Left without a size, a page of
 	an `earlier` run goes offline with its words and photos, until a size comes back; one made just now is not kept."""
 	created = set(journal["products"]["created"].get(PAGE, []))
-	removed, emptied = 0, []
+	removed, emptied, unsold = 0, [], []
 	for group in included:
 		if group["kind"] != "template":
 			continue
@@ -1050,11 +1049,12 @@ def prune_sizes(journal: dict, included: list[dict], earlier: set[str]) -> int:
 			if page in earlier:
 				emptied.append(page)
 			else:
-				frappe.delete_doc(PAGE, page, force=True, ignore_permissions=True)
+				unsold.append(page)
 	if emptied:
 		journal["publication"] = [page for page in journal.get("publication", []) if page not in emptied]
 		if live := frappe.get_all(PAGE, filters={"name": ["in", emptied], "is_published": 1}, pluck="name"):
 			publish_variants(0, names=live)
+	lots.remove(PAGE, unsold)
 	return removed
 
 
@@ -1345,6 +1345,7 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 		total = journal.setdefault("page_data", {})
 		for name, count in counts.items():
 			total[name] = total.get(name, 0) + count
+		lots.tell_the_search()  # //// Neoffice — the importer saves this batch right after
 	return counts
 
 
@@ -1733,14 +1734,22 @@ def run_publication(journal, included, left_out) -> dict:
 	templates = {group["product"] for group in included if group["kind"] == "template"}
 	filled = website_items.get_pages_with_sizes([page.name for page in drafts])
 	drafts = [page for page in drafts if page.item_style not in templates or page.name in filled]
-	offline = get_offline_sheets(drafts)
-	try:
-		result = publish_drafts(drafts) if drafts else {"published": 0, "not_published": []}
-	finally:  # what a run that stops here put online is saved all the same (run_steps): its undo has to know it
-		note_sheets_put_online(journal, offline)
-		filters = {"name": ["in", [draft.name for draft in drafts]], "is_published": 1}
-		live = frappe.get_all(PAGE, filters=filters, pluck="name")
-		journal["publication"] = sorted(set(journal.get("publication", [])) | set(live))
+	result = {"published": 0, "not_published": []}
+	# //// Neoffice — by lots (lots.py): an app that listens gets a job for each product put online.
+	for lot in lots.split_by_product(drafts):
+		offline = get_offline_sheets(lot)
+		try:
+			done = publish_drafts(lot)
+		finally:  # what a run that stops here put online is saved all the same (run_steps): its undo has to know it
+			note_sheets_put_online(journal, offline)
+			filters = {"name": ["in", [draft.name for draft in lot]], "is_published": 1}
+			live = frappe.get_all(PAGE, filters=filters, pluck="name")
+			journal["publication"] = sorted(set(journal.get("publication", [])) | set(live))
+		result["published"] += done["published"]
+		result["not_published"] += done["not_published"]
+		if lots.is_on():
+			save_journal(journal)
+			lots.end_a_lot()
 	return result
 
 
@@ -2213,9 +2222,18 @@ def undo_categories(journal: dict) -> dict:
 			frappe.db.rollback(save_point="copy_of_a_menu")
 			frappe.clear_last_message()
 			kept.append(frappe.db.get_value("Commera Menu", root, "title"))
-		delete_subtree(root)
+		lots.end_a_lot()
+		lots.remove("Commera Menu", get_subtree(root), force=False)
 	removed = remove_documents(created, ("Collection Product", "Commera Collection"))
 	return {"removed_collections": removed, **({"menus_kept": kept} if kept else {})}
+
+
+def get_subtree(root: str) -> list[str]:
+	"""A menu and its entries, the deepest first: each leaves before what holds it."""
+	# //// Neoffice — added function.
+	lft, rgt = frappe.db.get_value("Commera Menu", root, ["lft", "rgt"])
+	bounds = {"lft": (">=", lft), "rgt": ("<=", rgt)}
+	return frappe.get_all("Commera Menu", filters=bounds, order_by="lft desc", pluck="name")
 
 
 def remove_documents(created: dict, doctypes) -> int:
@@ -2226,12 +2244,8 @@ def remove_documents(created: dict, doctypes) -> int:
 		if frappe.get_meta(doctype).istable:
 			frappe.db.delete(doctype, {"name": ["in", names]})
 		else:
-			for count, name in enumerate(names, 1):
-				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
-				# //// Neoffice — each removal is told at the commit and compared with those already waiting: past a few
-				# //// hundred, that costs more than the removals.
-				if frappe.flags.get(BY_LOTS_FLAG) and count % REMOVED_AT_ONCE == 0:
-					frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the journal finds what is left
+			# //// Neoffice — by lots for the way back: the journal finds what is left.
+			lots.remove(doctype, names)
 		removed += len(names)
 	return removed
 
@@ -2273,13 +2287,13 @@ def undo_pages(journal: dict) -> dict:
 
 
 def undo_publication(journal: dict) -> dict:
-	names = frappe.get_all(
-		PAGE, filters={"name": ["in", journal.get("publication", [])], "is_published": 1}, pluck="name"
-	)
-	if names:
-		publish_variants(0, names=names)
+	filters = {"name": ["in", journal.get("publication", [])], "is_published": 1}
+	pages = frappe.get_all(PAGE, filters=filters, fields=["name", "item_style"])
+	for lot in lots.split_by_product(pages):  # //// Neoffice — see run_publication
+		publish_variants(0, names=[page.name for page in lot])
+		lots.end_a_lot()
 	untick_sheets(journal)
-	return {"unpublished": len(names)}
+	return {"unpublished": len(pages)}
 
 
 def untick_sheets(journal: dict) -> None:

@@ -257,7 +257,7 @@ def keep() -> None:
 			if not kept:
 				raise
 			failed, step = True, frappe.db.after_commit.run
-			frappe.log_error("Bulk action: after the commit of a product", frappe.get_traceback())
+			frappe.log_error("After the commit of a bulk write", frappe.get_traceback())
 	if failed:
 		# nosemgrep: frappe-manual-commit  # job only — the next product must not undo this trace
 		frappe.db.commit()

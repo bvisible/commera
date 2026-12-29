@@ -7,13 +7,15 @@ import frappe
 import redis
 import requests
 from frappe import _
-from frappe.utils import escape_html, get_url_to_form
+from frappe.utils import add_to_date, escape_html, get_url_to_form, now_datetime
 from rq.timeouts import JobTimeoutException
 
+from commera.account_papers import INVOICE
 from commera.shop_notices import in_team_language, tell
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
 FLAG = "custom_unplaced_reason"
+SETTINGS = "Commera Settings"
 
 CUSTOM_FIELDS = {
 	REQUEST_DOCTYPE: [
@@ -40,9 +42,15 @@ RETRIED_ERRORS = (
 	requests.ConnectionError,
 	requests.Timeout,
 	JobTimeoutException,
+	frappe.QueueOverloaded,
 )
-# What Frappe and the storefront cache keep, beside the queue of callbacks, for what runs after the commit.
+# Days a payment without an order is looked after, and minutes its buyer may still be on the page that orders it.
+DAYS_LOOKED_AFTER, BUYER_STAYS = 7, 10
+LOOKED_AFTER = ("Quotation", INVOICE)
+# What Frappe and the storefront cache keep, beside the queue of callbacks, for what runs after the commit. And what the
+# order undone would have told: an app that caught a refusal of its own leaves its words there, for the buyer to read.
 LOCAL_STATE = (
+	"message_log",
 	"_webhook_queue",
 	"_realtime_log",
 	"_commera_sf_hooks_registered",
@@ -67,9 +75,31 @@ def forget_queued_since(queued: tuple[list, dict]):
 		queue._functions.extend(functions)
 	for name in LOCAL_STATE:
 		if name in state:
-			setattr(frappe.local, name, state[name])
+			setattr(frappe.local, name, copy(state[name]))  # it may be asked for twice
 		elif hasattr(frappe.local, name):
 			delattr(frappe.local, name)
+
+
+def undo_to(savepoint: str) -> None:
+	"""A deadlock has already undone everything, savepoint included, and a payment the payments app settles is committed: what
+	is left to undo since goes whole."""
+	try:
+		frappe.db.rollback(save_point=savepoint)
+	except frappe.db.OperationalError:
+		frappe.db.rollback()
+
+
+class NoPlaceLeft(frappe.QueryDeadlockError):
+	"""Not one more job can be queued, even in the places kept for money (side_jobs.py). Whoever takes a payment already plays
+	a deadlock again: the job of a webhook, the page of the buyer, the hourly run."""
+
+
+def read_it_again(error: Exception, queued: tuple[list, dict]) -> None:
+	"""The end of a payment stopped by one of RETRIED_ERRORS: nothing of it leaves."""
+	forget_queued_since(queued)
+	if isinstance(error, frappe.QueueOverloaded):
+		raise NoPlaceLeft(str(error)) from error
+	raise error
 
 
 def is_unplaced(payment_request) -> bool:
@@ -133,13 +163,23 @@ def report_unplaced_payment(
 
 
 @in_team_language()
-def tell_the_shop(request_name: str, reason: str, subject: str | None = None):
-	link = get_url_to_form(REQUEST_DOCTYPE, request_name)
+def tell_the_shop(request_name: str, reason: str, subject: str | None = None, at_once: bool = False):
+	doctype, name = get_paid_document(request_name)
+	if not subject and doctype == INVOICE:
+		subject = _("Payment to book by hand: {0}").format(name)
 	tell(
-		*get_paid_document(request_name),
+		doctype,
+		name,
 		subject or _("Payment received without an order: {0}").format(request_name),
-		f'<p>{escape_html(reason)}</p><p><a href="{link}">{_("Open the payment request")}</a></p>',
+		describe(request_name, reason),
+		about=(REQUEST_DOCTYPE, request_name),
+		at_once=at_once,
 	)
+
+
+def describe(request_name: str, reason: str | None) -> str:
+	link = get_url_to_form(REQUEST_DOCTYPE, request_name)
+	return f'<p>{escape_html(reason or "")}</p><p><a href="{link}">{_("Open the payment request")}</a></p>'
 
 
 def get_paid_document(request_name: str) -> tuple[str, str]:
@@ -148,3 +188,71 @@ def get_paid_document(request_name: str) -> tuple[str, str]:
 	if paid and paid.ref_docname and frappe.db.exists(paid.ref_doctype, paid.ref_docname):
 		return paid.ref_doctype, paid.ref_docname
 	return REQUEST_DOCTYPE, request_name
+
+
+def look_after_all() -> None:
+	"""Hourly. Money taken, no order, nobody told: whatever stopped it, the order is placed, or the shop hears why it cannot be.
+	A payment the shop was told to settle is never ordered here, it may have been by hand; but the shop must have heard."""
+	now = now_datetime()
+	window = [add_to_date(now, days=-DAYS_LOOKED_AFTER), add_to_date(now, minutes=-BUYER_STAYS)]
+	for request in read_without_an_order(creation=("between", window)):
+		queued = queued_for_commit()
+		frappe.db.savepoint("commera_look_after")
+		try:
+			look_after(request.name)
+		except Exception:
+			undo_to("commera_look_after")
+			forget_queued_since(queued)
+			frappe.log_error(
+				title="A payment without an order could not be looked after",
+				reference_doctype=REQUEST_DOCTYPE,
+				reference_name=request.name,
+			)
+		# nosemgrep: frappe-manual-commit  # each payment is settled by itself
+		frappe.db.commit()
+
+
+def read_without_an_order(**filters) -> list[dict]:
+	"""Paid, and still on its cart or its quote: no order has this money, and the shop has not booked it by hand. The money of
+	an invoice paid from the account that no receipt books, too."""
+	filters |= {
+		"status": "Paid",
+		"ref_doctype": ("in", LOOKED_AFTER),
+		"capture_payment_entry": ("is", "not set"),
+	}
+	found = frappe.get_all(REQUEST_DOCTYPE, filters, ["name", "order_ref", FLAG], order_by="creation asc")
+	return [request for request in found if not is_booked(request)]
+
+
+def look_after(name: str) -> None:
+	from commera.doc_events.payment_request import on_payment_request_update
+
+	# Its webhook may be placing the order now: what it saved is read once it is done.
+	request = frappe.get_doc(REQUEST_DOCTYPE, name, for_update=True)
+	if request.status != "Paid" or request.ref_doctype not in LOOKED_AFTER or request.capture_payment_entry:
+		return
+	if not request.get(FLAG):
+		on_payment_request_update(request)
+	elif not was_told(name):
+		# The first word may wait in a slow queue: another there would leave the next run as ignorant.
+		tell_the_shop(name, request.get(FLAG), at_once=True)
+
+
+def was_told(name: str) -> bool:
+	"""By the bell or by e-mail."""
+	doctype, document = get_paid_document(name)
+	bell = {"document_type": doctype, "document_name": document, "email_content": ("like", f"%{name}%")}
+	mail = {"reference_doctype": REQUEST_DOCTYPE, "reference_name": name}
+	return bool(frappe.db.exists("Notification Log", bell) or frappe.db.exists("Email Queue", mail))
+
+
+@in_team_language()
+def name_all_left() -> list[str]:
+	"""The way back to the former shop ends (way_back.py): nobody looks at the payments of this one any more."""
+	left = read_without_an_order()
+	names = [request.name for request in left]
+	if names:
+		subject = _("Payment received without an order: {0}").format(", ".join(names))
+		words = "".join(describe(request.name, request.get(FLAG)) for request in left)
+		tell(SETTINGS, SETTINGS, subject, words)
+	return names

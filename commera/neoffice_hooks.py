@@ -258,9 +258,17 @@ doc_events = {
 		"after_rename": "commera.shipping.rule_services.follow_renamed_rule",
 	},
 	# A refund the provider confirms or gives up later is told to the shop (commera/refunds.py)
-	"Gateway Refund": {"on_update": "commera.refunds.on_gateway_refund_update"},
+	"Gateway Refund": {
+		"before_validate": "commera.side_jobs.keep_a_place",
+		"on_update": "commera.refunds.on_gateway_refund_update",
+	},
+	# What an order, a payment, an invoice or a refund queues finds a place, however full the queue is (side_jobs.py).
+	"Gateway Payment Request": {"before_validate": "commera.side_jobs.keep_a_place"},
 	# A payment the payments app confirms places the order here (commera_swiss_payments)
-	"Payment Intent": {"on_update": "commera.commera_swiss_payments.bridge.on_payment_intent_update"},
+	"Payment Intent": {
+		"before_validate": "commera.side_jobs.keep_a_place",
+		"on_update": "commera.commera_swiss_payments.bridge.on_payment_intent_update",
+	},
 	# The shops a payment method, a delivery option, a product listing or a cart names are kept as text:
 	# a renamed shop is followed, and a shop a method or an option names cannot be deleted (commera/shop_names.py).
 	"Website Profile": {
@@ -272,7 +280,10 @@ doc_events = {
 	"Quotation": {
 		"on_discard": "commera.b2b.quote_access.keep_untold",  # Frappe 16 only
 		"before_submit": "commera.b2b.quote_destination.keep_priced_country",
-		"before_validate": "commera.webshop_catalog.way_back.free_the_cart",
+		"before_validate": [
+			"commera.side_jobs.keep_a_place",
+			"commera.webshop_catalog.way_back.free_the_cart",
+		],
 		"on_trash": "commera.webshop_catalog.way_back.free_the_cart",
 	},
 	"Sales Order": {
@@ -284,6 +295,8 @@ doc_events = {
 			"commera.webshop_catalog.order_warehouses.leave_the_group",
 			"commera.orders.kept_number.leave_the_deleted_amendments_theirs",
 		],
+		"before_validate": "commera.side_jobs.keep_a_place",
+		"before_cancel": "commera.side_jobs.keep_a_place",
 		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # points
 		"after_insert": "commera.discounts.neo_usage.record_uses_on_placement",
 		# The merchant's submit of a draft the partner API sent asks for the money, as the cart does.
@@ -368,6 +381,7 @@ doc_events = {
 		# ERPNext gives the whole discount of the sale to one article that comes back
 		"before_insert": "commera.orders.copied_discount.share_the_copied_discount",
 		"before_validate": [
+			"commera.side_jobs.keep_a_place",
 			"commera.orders.copied_discount.share_the_copied_discount",
 			"commera.orders.refund_offer.name_the_order",  # a line written by hand is the order's
 		],
@@ -379,7 +393,10 @@ doc_events = {
 			"commera.commera_loyalty.returns.on_submit",  # a return gives back points and card
 		],
 		"before_submit": "commera.commera_loyalty.returns.before_submit",
-		"before_cancel": "commera.commera_loyalty.returns.before_cancel",
+		"before_cancel": [
+			"commera.side_jobs.keep_a_place",
+			"commera.commera_loyalty.returns.before_cancel",
+		],
 		"on_update": "commera.commera_loyalty.points_orders.hold_again_for_draft",
 		"on_cancel": [
 			"commera.commera_loyalty.sales.on_invoice_cancel",
@@ -389,6 +406,8 @@ doc_events = {
 		],
 	},
 	"Payment Entry": {
+		"before_validate": "commera.side_jobs.keep_a_place",
+		"before_cancel": "commera.side_jobs.keep_a_place",
 		# A transfer order's money closes its Payment Request the ERPNext way (commera_b2b), and a
 		# refund is asked of the provider before the entry is submitted.
 		"before_submit": [
@@ -409,14 +428,20 @@ doc_events = {
 	"Delivery Note": {
 		# ERPNext gives the whole discount of the sale to one article that comes back
 		"before_insert": "commera.orders.copied_discount.share_the_copied_discount",
-		"before_validate": "commera.orders.copied_discount.share_the_copied_discount",
+		"before_validate": [
+			"commera.side_jobs.keep_a_place",
+			"commera.orders.copied_discount.share_the_copied_discount",
+		],
 		# Goods whose money went back in full do not leave.
 		"before_submit": [
 			"commera.refunds.refuse_shipping_a_refunded_order",
 			"commera.doc_events.neo_delivery_note.before_submit",  # one credit note per return
 		],
 		"on_submit": "commera.doc_events.neo_delivery_note.on_submit",  # the buyer's request, the Swiss Post label
-		"before_cancel": "commera.doc_events.neo_delivery_note.before_cancel",  # its credit note first
+		"before_cancel": [
+			"commera.side_jobs.keep_a_place",
+			"commera.doc_events.neo_delivery_note.before_cancel",  # its credit note first
+		],
 		"on_cancel": "commera.doc_events.neo_delivery_note.on_cancel",  # the buyer's return request
 	},
 }
@@ -573,6 +598,8 @@ scheduler_events = {
 	"hourly_long": [
 		# A refund the provider never answered is looked up there (lost_refunds.py).
 		"commera.commera_payment_gateways.lost_refunds.look_up_all",
+		"commera.unplaced_payments.look_after_all",  # money received without an order: placed, or told to the shop
+		"commera.commera_loyalty.emails.send_codes_left",  # the code of a gift card sold, whose job was lost
 		"commera.webshop_catalog.way_back.go_on",  # the end of a way back to the former shop, held by a payment or stopped
 	],
 	"daily_long": [

@@ -10,8 +10,8 @@ from frappe.utils import add_to_date, now_datetime
 from frappe.utils.file_lock import LockTimeoutError
 from frappe.utils.synchronization import filelock
 
-from commera import listed_addresses
-from commera.webshop_catalog import former_notices, left_behind, takeover
+from commera import listed_addresses, unplaced_payments
+from commera.webshop_catalog import former_notices, left_behind, lots, takeover
 
 LOCK = "commera_takeover"
 # Seconds a way back waits for the takeover or the way back at work, and a takeover for the one at work.
@@ -68,7 +68,10 @@ def make_way_for_a_takeover() -> None:
 	the money stays if a payment is open: the run finds it as it is."""
 	from commera.webshop_catalog import migration
 
-	if takeover.is_returning() and "waits_for_payments" in clean():
+	report = clean() if takeover.is_returning() else {}
+	if "stopped" in report:
+		raise lots.StoppedShort(report["stopped"])
+	if "waits_for_payments" in report:
 		# The journal still holds the settings: mark_start would take the shop for one already open.
 		frappe.db.set_global(takeover.PROGRESS, takeover.RUNNING)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the steps of the run commit one by one
@@ -109,19 +112,33 @@ def check_the_former_shop(journal: dict) -> None:
 
 
 def clean() -> dict:
-	"""Each step leaves the journal once it is done, and the last ones once no money can come here any more."""
+	"""Each step leaves the journal once it is done, and the last ones once no money can come here any more. A pass that had to
+	stop (lots.py) says why: the next hour takes up what the journal still holds."""
 	from commera.webshop_catalog import migration
 
 	report = {}
-	frappe.flags[migration.BY_LOTS_FLAG] = True
-	try:
-		undo(CLEANED, report)
-		close_unpaid_payments()
-		if held := count_open_payments():
-			return {**report, "waits_for_payments": held}
-		undo(LAST, report)
-	finally:
-		frappe.flags[migration.BY_LOTS_FLAG] = False
+	with lots.by_lots(may_stop=True):
+		try:
+			for step in CLEANED:
+				lots.make_room()
+				undo(step, report)
+			# Not after the payments are counted: none may be left open during a wait.
+			lots.make_room()
+			close_unpaid_payments()
+			unplaced_payments.look_after_all()
+			if held := count_open_payments():
+				return {**report, "waits_for_payments": held}
+			for step in LAST:
+				undo(step, report)
+		except lots.StoppedShort as stop:
+			return {**report, "stopped": str(stop)}
+		except frappe.QueueOverloaded as refusal:
+			# Others filled the queue during a lot, which is undone: all before it is saved.
+			frappe.db.rollback()
+			frappe.clear_last_message()
+			return {**report, "stopped": str(refusal)}
+	if left := unplaced_payments.name_all_left():
+		report["payments_without_an_order"] = left
 	migration.save_journal({})
 	takeover.mark_given_back()
 	takeover.change_shop()
@@ -129,16 +146,15 @@ def clean() -> dict:
 	return report
 
 
-def undo(steps: tuple, report: dict) -> None:
+def undo(step: str, report: dict) -> None:
 	from commera.webshop_catalog import migration
 
 	journal = migration.get_journal()
-	for step in steps:
-		if step in journal:
-			report[step] = migration.UNDO[step](journal)
-			journal.pop(step, None)
-			migration.save_journal(journal)
-			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+	if step in journal:
+		report[step] = migration.UNDO[step](journal)
+		journal.pop(step, None)
+		migration.save_journal(journal)
+		lots.save()  # a step is a checkpoint
 
 
 def free_the_cart(quotation, method=None) -> None:
@@ -182,12 +198,13 @@ def close_unpaid_payments() -> None:
 
 
 def count_open_payments() -> int:
-	"""The payments whose money may still come, and the carts whose buyer has only to confirm."""
+	"""The payments whose money may still come or has no order yet, and the carts whose buyer has only to confirm."""
 	from commera.commera_b2b.offline import CHOICE_FIELD
 
 	now = now_datetime()
 	asked, closed = add_to_date(now, days=-DAYS_ASKED), add_to_date(now, hours=-HOURS_AFTER_CLOSING)
-	held = set()
+	paid = unplaced_payments.read_without_an_order(creation=(">", asked))
+	held = {request.name for request in paid if not request.get(unplaced_payments.FLAG)}
 	for filters in (
 		{"status": "Pending", "creation": (">", asked)},
 		{"status": "Expired", "status_reason_code": "unconfirmed", "creation": (">", asked)},

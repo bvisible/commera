@@ -56,6 +56,7 @@ from commera.unplaced_payments import (
 	forget_queued_since,
 	is_booked,
 	queued_for_commit,
+	read_it_again,
 	report_unplaced_payment,
 	tell_the_shop,
 )
@@ -427,9 +428,8 @@ def settle_invoice(request):
 		with system_user_session():
 			book_receipt(request)
 	# The webhook, the sweep or the buyer's page reads the payment again.
-	except RETRIED_ERRORS:
-		forget_queued_since(queued)
-		raise
+	except RETRIED_ERRORS as error:
+		read_it_again(error, queued)
 	except Exception as error:
 		frappe.db.rollback(save_point="commera_invoice")
 		forget_queued_since(queued)
@@ -452,7 +452,6 @@ def tell_about_a_payment_not_booked(request, error: Exception):
 		request,
 		reason.format(request.ref_docname, error, request.order_ref),
 		title="Payment of an invoice not booked",
-		subject=_("Payment to book by hand: {0}").format(request.ref_docname),
 	)
 
 
