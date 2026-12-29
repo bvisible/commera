@@ -86,6 +86,19 @@ class TestTheProductEntriesOfTheSiteMenus(IntegrationTestCase):
 
 		self.assertEqual({entry: self.value_of(entry) for entry in before}, before)
 
+	def test_a_product_saved_while_the_former_shop_serves_leaves_them_to_it(self):
+		website_item = self.make_website_item(self.template)
+		entry = self.make_entry(website_item)
+		frappe.flags[migration.FOLLOW_FLAG] = True
+		self.addCleanup(frappe.flags.pop, migration.FOLLOW_FLAG, None)
+		for awaited, value in ((True, website_item), (False, self.configurator)):
+			with (
+				self.subTest(awaited=awaited),
+				patch.object(migration.takeover, "read_awaited", return_value=awaited),
+			):
+				migration.convert_menu_products({})
+				self.assertEqual(self.value_of(entry), value)
+
 	def test_a_second_run_changes_nothing(self):
 		self.make_entry(self.make_website_item(self.template))
 		migration.convert_menu_products({})

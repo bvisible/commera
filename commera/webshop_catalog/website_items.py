@@ -41,6 +41,9 @@ def is_made_meanwhile(product: str, error: Exception) -> bool:
 	"""Whether an import failed because another run made the product since its list was read: a Website Item saved during
 	an import queues its product (follow.py). The database refuses the second one, and this transaction may not see the
 	first. One it does see and which sells another item is a renamed item's, under the name it had: a real failure."""
+	from commera.webshop_catalog import lots
+
+	lots.hold_the_product(error)
 	if not isinstance(error, frappe.DuplicateEntryError) or error.args[:1] != (
 		"Style Attribute Configurator",
 	):
@@ -123,6 +126,22 @@ def get_variants_off_sale(item_codes: list) -> set:
 	return disabled | {
 		code for code, product in products.items() if ticks.get(code) == 0 and ticks.get(product)
 	}
+
+
+def get_unsold_in_the_former_shop(item_codes: list) -> set:
+	"""Those a Website Item of their own says offline, or their product's when they have none. An item with neither is a line a
+	seller wrote."""
+	products = dict(
+		frappe.get_all(
+			"Item", filters={"name": ["in", item_codes]}, fields=["name", "variant_of"], as_list=True
+		)
+	)
+	family = [code for code in {*products, *products.values()} if code]
+	fields = ["item_code", "published"]
+	ticks = dict(
+		frappe.get_all("Website Item", filters={"item_code": ["in", family]}, fields=fields, as_list=True)
+	)
+	return {code for code, product in products.items() if ticks.get(code, ticks.get(product)) == 0}
 
 
 def leave_out_off_sale(sizes_by_page: dict[str, list]) -> dict[str, list]:

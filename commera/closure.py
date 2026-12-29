@@ -68,13 +68,15 @@ CUSTOMER_METHODS = (
 	"commera.api.utils.get_stock_for_items",
 	"commera.api.utils.notify_user_product",
 )
-# Those by which the old shop's pages order, whoever serves: what reads its prices is in guest_gates.OLD_SHOP_BUYING.
+# Those by which the old shop's pages order, whoever serves: what reads its prices is in guest_gates.OLD_SHOP_BUYING. Once
+# this shop is open they answer nobody (webshop_catalog/former_purchases.py).
 OLD_SHOP_METHODS = (
 	"webshop.controllers.payment_handler.create_payment_request",
 	"webshop.controllers.payment_handler.handle_direct_order",
 	"webshop.templates.pages.checkout.start_cart_intent",
 	"webshop.templates.payments.paypal.create_paypal_payment_request",
 	"webshop.webshop.api.get_all_product_info",
+	"webshop.webshop.doctype.webshopsi_settings.webshopsi_settings.on_payment_authorized",
 	"webshop.webshop.doctype.wishlist.wishlist.add_to_wishlist",
 	"webshop.webshop.shopping_cart.cart.apply_coupon_code",
 	"webshop.webshop.shopping_cart.cart.apply_shipping_rule",

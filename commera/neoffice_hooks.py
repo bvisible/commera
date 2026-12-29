@@ -33,6 +33,7 @@ persistent_cache_keys = [
 	"commera:translation_import:*",
 	"commera:erpnext_import:*",
 	"commera:storefront_checkout:*",
+	"commera_follow_left_to_the_takeover",
 	# The numbers under which the shop keeps its answers (storefront_cache.py). Started again from 1, they are given twice, and
 	# a web process that still holds in its own memory the answer of an earlier « 2 » shows it as the new one: an old price.
 	"commera:sf_epochs",
@@ -85,6 +86,8 @@ has_website_permission = {"Quotation": "commera.b2b.quote_access.is_open_on_the_
 page_renderer = [
 	# The Payrexx return of a payment opened here goes to the order confirmation (commera_swiss_payments)
 	"commera.commera_swiss_payments.return_page.ReturnPageRenderer",
+	# After the pages of this shop: once it is open, what only the old one would draw is a page nobody knows
+	"commera.old_shop_pages.SilentShopPage",
 ]
 
 # bwhtech/commera#837 (open upstream): Bob's tools and guide through a workspace, as Builder asks since it
@@ -295,12 +298,21 @@ doc_events = {
 			"commera.webshop_catalog.order_warehouses.leave_the_group",
 			"commera.orders.kept_number.leave_the_deleted_amendments_theirs",
 		],
-		"before_validate": "commera.side_jobs.keep_a_place",
+		"before_validate": [
+			"commera.side_jobs.keep_a_place",
+			"commera.webshop_catalog.former_notices.leave_it_to_ours",
+		],
 		"before_cancel": "commera.side_jobs.keep_a_place",
 		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # points
-		"after_insert": "commera.discounts.neo_usage.record_uses_on_placement",
-		# The merchant's submit of a draft the partner API sent asks for the money, as the cart does.
-		"on_submit": "commera.commera_b2b.partner_api.orders.settle_a_confirmed_draft",
+		"after_insert": [
+			"commera.discounts.neo_usage.record_uses_on_placement",
+			"commera.webshop_catalog.former_notices.confirm_what_it_began",
+		],
+		"on_submit": [
+			# The merchant's submit of a draft the partner API sent asks for the money, as the cart does.
+			"commera.commera_b2b.partner_api.orders.settle_a_confirmed_draft",
+			"commera.webshop_catalog.former_notices.confirm_what_it_began",
+		],
 		"on_cancel": [
 			"commera.commera_loyalty.orders.give_card_back",
 			"commera.commera_loyalty.points_orders.release_on_cancel",

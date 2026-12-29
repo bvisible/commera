@@ -13,7 +13,7 @@ from commera.discounts.neo_codes import get_coupon
 from commera.discounts.shop_discount import DiscountCodeError
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_cards import GiftCardCartCase
-from commera.webshop_catalog import coupons, migration
+from commera.webshop_catalog import coupons, left_behind, migration
 
 
 def make_coupon(code: str, rule: dict | None = None, **values):
@@ -150,6 +150,48 @@ class TestCouponMigration(CouponMigrationCase):
 		self.assertIsNone(discount_of("ZZONCE"))
 		self.assertFalse(frappe.db.get_value("Pricing Rule", first, "custom_applied_by_shop"))
 		self.assertTrue(frappe.db.exists("Coupon Code", {"coupon_code": "ZZONCE", "pricing_rule": first}))
+
+
+class TestTheMerchantIsTold(CouponMigrationCase):
+	def setUp(self):
+		super().setUp()
+		frappe.local.lang = "en"
+		for coupon in coupons.get_live_coupons():  # those the site has of its own
+			frappe.db.set_value(
+				"Coupon Code", {"coupon_code": coupon.coupon_code}, "coupon_type", "Gift Card"
+			)
+
+	def make_cumulative(self, code: str, **values):
+		"""It counts what the customer bought over a time: nothing here does."""
+		ends = add_days(today(), 30)
+		return make_coupon(code, {"is_cumulative": 1, "valid_from": today(), "valid_upto": ends, **values})
+
+	def read_home(self) -> list[str]:
+		return [line["text"] for line in left_behind.get_lines()]
+
+	def test_a_code_that_stops_working_is_named_before_and_after_until_nobody_waits_for_it(self):
+		self.make_cumulative("ZZSUM")
+		off = self.make_cumulative("ZZOFF").pricing_rule  # it gave nothing there either
+		frappe.db.set_value("Pricing Rule", off, "disable", 1)
+		make_coupon("ZZGOOD")
+		self.assertEqual(coupons.find_not_taken(), ["ZZSUM"])
+
+		left_behind.write_kept({})
+		left_behind.keep({"codes": self.migrate()})
+		[said] = self.read_home()
+		self.assertIn("stop working: ZZSUM.", said)
+
+		frappe.db.set_value("Coupon Code", {"coupon_code": "ZZSUM"}, {"maximum_use": 1, "used": 1})
+		self.assertEqual(self.read_home(), [])
+
+	def test_many_codes_are_counted_not_listed(self):
+		for number in range(7):
+			self.make_cumulative(f"ZZSUM{number}")
+		left_behind.write_kept({})
+		left_behind.keep({"codes": self.migrate()})
+		[said] = self.read_home()
+		self.assertIn("ZZSUM4, and 2 more.", said)
+		self.assertNotIn("ZZSUM5", said)
 
 
 class TestTheStep(CouponMigrationCase):

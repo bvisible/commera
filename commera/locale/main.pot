@@ -50029,3 +50029,47 @@ msgstr ""
 #: dashboard/src/components/settings/StockSettings.vue:31
 msgid "A group: the shop counts the stock of {0}. The goods leave from the one that holds them."
 msgstr ""
+
+#: commera/webshop_catalog/missing_products.py:37
+msgid "Its former address leads nowhere."
+msgstr ""
+
+#: commera/webshop_catalog/missing_products.py:101
+msgid "Its page is offline here. Put it online."
+msgstr ""
+
+#: commera/webshop_catalog/missing_products.py:103
+#, python-brace-format
+msgid "Its page does not sell {0}. Check the attributes of this variant."
+msgstr ""
+
+#: commera/webshop_catalog/missing_products.py:104
+msgid "Its page could not be made."
+msgstr ""
+
+#: dashboard/src/data/takeover.js:23
+msgid "The server was too busy to finish. Visitors see no change. Try again later."
+msgstr ""
+
+#: dashboard/src/data/takeover.js:26
+msgid "A product could not come over. Visitors see no change. Correct it, or take it offline in the former shop, then try again."
+msgstr ""
+
+#: dashboard/src/data/takeover.js:28
+#, python-brace-format
+msgid "{0} products could not come over. Visitors see no change. Correct them, or take them offline in the former shop, then try again."
+msgstr ""
+
+#: commera/guest_gates.py:503
+msgid "This page belongs to our former shop, which takes no more orders."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:106
+#, python-brace-format
+msgid "These discount codes stop working: {0}. Create the discounts again in the shop, with other codes."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py:109
+#, python-brace-format
+msgid "Reviews not brought over, because their stars, their product, or their author is missing: {0}."
+msgstr ""

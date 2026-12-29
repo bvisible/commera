@@ -1,20 +1,29 @@
 # //// Neoffice — added file (no upstream equivalent)
 """A buyer is told once that the order is received: before the takeover, after it, and once it is undone."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
+from erpnext.selling.doctype.quotation.quotation import _make_sales_order
+from frappe.utils import today
 
 from commera.doc_events.payment_request import on_payment_request_update
 from commera.notifications import get_customer_email_setting, seed_customer_emails
+from commera.order_access import set_order_access_key
 from commera.patches import stop_the_notices_of_a_former_shop
 from commera.tests import test_customer_emails
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.full_queue import play_whole_rollbacks
 from commera.tests.test_admin_customers import make_webshop_order
 from commera.tests.test_left_behind import Reading
 from commera.tests.test_order_event_emails import run_enqueued_jobs_now
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import former_notices, left_behind, migration, takeover
+from commera.webshop_catalog import former_notices, left_behind, migration, takeover, way_back
+
+try:
+	from frappe.tests.roles import as_role
+except ImportError:  # upstream's Frappe
+	from contextlib import nullcontext as as_role
 
 OF_THE_SHOP = 'doc.order_type=="Shopping Cart"'
 STOPS = "Your email “{0}” stops: the shop sends its own confirmation."
@@ -127,6 +136,126 @@ class TestTheBuyerIsToldOnce(NoticeCase):  # role-check: ok a payment's webhook 
 
 		migration.rollback()
 		self.assertEqual(self.order_in_the_former_shop(), ["ZZ Thank you"])
+
+	def test_an_order_paid_here_is_confirmed_once_whenever_its_money_comes(self):
+		"""A payment begun here ends once the former shop serves again, and its notice with it. Each shop confirms the orders it
+		takes: ours says more, and its link opens the page of the order."""
+		on_creation = self.write_notice(event="New")
+		migration.run()
+		self.assertEqual(self.order_here(), ["Order … confirmed"], "before")
+		stops = patch.dict(migration.UNDO, reviews=MagicMock(side_effect=ValueError))
+		held = patch.object(way_back, "count_open_payments", return_value=1)
+		with stops:
+			self.assertRaises(ValueError, migration.rollback)
+		for moment in ("the switch", "the pages gone", "the end"):
+			with self.subTest(moment=moment):
+				if moment == "the pages gone":
+					with held:
+						self.assertIn("waits_for_payments", way_back.go_back())
+				if moment == "the end":
+					way_back.go_back()
+					self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
+				self.assertTrue(self.is_on(self.notice) and self.is_on(on_creation))
+				self.assertEqual(self.order_here(), ["Order … confirmed"])
+				self.assertEqual(self.order_in_the_former_shop(), ["ZZ Thank you"])
+
+	def test_an_order_that_began_before_the_switch_and_is_saved_after_it(self):
+		"""It reads the site as it was; the list of the notices, kept for everybody, already names the former shop's."""
+		migration.run()
+		frappe.db.set_value("Notification", self.notice, "enabled", 1)
+		former_notices.clear_notification_cache()
+		frappe.new_doc("Sales Order").run_notifications("on_update")  # Frappe keeps the list from here on
+		frappe.db.set_value("Notification", self.notice, "enabled", 0)
+
+		self.assertEqual(self.order_here(), ["Order … confirmed"])
+
+	def test_the_buyer_reads_theirs_when_ours_is_off(self):
+		migration.run()
+		with patch.object(way_back, "count_open_payments", return_value=1):
+			migration.rollback()
+		self.answer_order_confirmation(0)
+		self.assertEqual(self.order_here(), ["ZZ Thank you"])
+
+	def order_a_cart_of_the_former_shop(self, cart) -> list[str]:
+		"""As it does when the provider tells it that the cart is paid."""
+		play_whole_rollbacks(self)
+		order = frappe.get_doc(_make_sales_order(cart.name, ignore_permissions=True))
+		order.update({"delivery_date": today(), "contact_email": self.contact_email})
+		order.flags.ignore_permissions = True
+		with patch.object(frappe.db, "commit"):
+			frappe.db.after_commit.reset()
+			order.insert()
+			order.submit()
+			frappe.db.after_commit.run()
+		return self.subjects(order.name)
+
+	def fill_a_cart(self):
+		cart = self.create_cart_quotation()
+		cart.submit()
+		return cart
+
+	def test_a_cart_of_the_former_shop_paid_once_this_one_has_opened(self):
+		"""It sends nothing of its own, and its notice is stopped: the buyer who had begun to pay there would read nothing."""
+		on_creation = self.write_notice(event="New", subject="ZZ We have it")
+		before = [self.fill_a_cart() for _cart in range(3)]
+		self.assertEqual(
+			sorted(self.order_a_cart_of_the_former_shop(before.pop())), ["ZZ Thank you", "ZZ We have it"]
+		)
+
+		migration.run()
+		self.assertFalse(self.is_on(self.notice) or self.is_on(on_creation))
+		self.assertEqual(
+			sorted(self.order_a_cart_of_the_former_shop(before.pop())), ["ZZ Thank you", "ZZ We have it"]
+		)
+		self.assertEqual(self.order_a_cart_of_the_former_shop(self.fill_a_cart()), [], "a cart of today")
+
+		migration.rollback()
+		self.assertEqual(
+			sorted(self.order_a_cart_of_the_former_shop(before.pop())), ["ZZ Thank you", "ZZ We have it"]
+		)
+
+	def test_that_cart_is_confirmed_once_though_frappes_list_still_names_the_notice(self):
+		cart = self.fill_a_cart()
+		migration.run()
+		frappe.db.set_value("Notification", self.notice, "enabled", 1, update_modified=False)
+		former_notices.clear_notification_cache()
+		frappe.new_doc("Sales Order").run_notifications("on_update")  # Frappe keeps the list from here on
+		frappe.db.set_value("Notification", self.notice, "enabled", 0, update_modified=False)
+
+		self.assertEqual(self.order_a_cart_of_the_former_shop(cart), ["ZZ Thank you"])
+
+	def test_a_notice_that_fails_then_undoes_no_order(self):
+		cart = self.fill_a_cart()
+		migration.run()
+		errors = frappe.db.count("Error Log")
+		with patch.object(former_notices, "evaluate_alert", side_effect=ValueError):
+			self.assertEqual(self.order_a_cart_of_the_former_shop(cart), [])
+		self.assertGreater(frappe.db.count("Error Log"), errors)
+		self.assertTrue(self.submitted_sales_orders(cart.name))
+
+	def test_an_order_paid_on_delivery_is_not_confirmed_again_by_its_submit(self):
+		"""As the checkout of this shop leaves it: a draft, confirmed then."""
+		self.assertEqual(self.submit_a_draft_once_undone("COD"), [])
+
+	def test_one_of_the_former_shop_that_an_email_gave_a_key_is_confirmed(self):
+		self.assertEqual(self.submit_a_draft_once_undone(""), ["ZZ Thank you"])
+
+	def submit_a_draft_once_undone(self, payment_mode) -> list[str]:
+		order = make_webshop_order(self.customer, self.item_code, payment_mode=payment_mode)
+		order.db_set("contact_email", self.contact_email)
+		set_order_access_key(order)
+		migration.run()
+		migration.rollback()
+
+		with as_role("sales_user"):
+			frappe.get_doc("Sales Order", order.name).submit()
+		return self.subjects(order.name)
+
+	def test_one_the_merchant_switched_on_again_speaks(self):
+		migration.run()
+		frappe.db.set_value("Notification", self.notice, "enabled", 1)
+		former_notices.clear_notification_cache()
+		self.assertEqual(sorted(self.order_here()), ["Order … confirmed", "ZZ Thank you"])
 
 	def test_the_settings_alone_undone_to_be_played_again_leave_it_stopped(self):
 		migration.run()

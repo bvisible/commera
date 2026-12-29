@@ -1,9 +1,14 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""Orders delivered before the takeover: a note made at the desk says nothing of the delivery, so the buyer and the merchant
-read « in transit » until somebody says it, order by order."""
+"""Orders taken before the takeover. Delivered: a note made at the desk says nothing of the delivery, so the buyer and the
+merchant read « in transit » until somebody says it, order by order. And paid in a way nobody chose."""
 
 import frappe
+from frappe.query_builder import Interval
 from frappe.query_builder.functions import Coalesce, CombineDatetime
+
+from commera.cart_prices import MARKET_FIELD
+from commera.commera_b2b.customizations import VIA_API_FIELD
+from commera.core import COD_PAYMENT_MODE
 
 SAYS, SINCE = "custom_fulfilment_status", "custom_delivered_at"
 
@@ -48,3 +53,29 @@ def write(names: list, said: str, word: str | None, since) -> int:
 		changed = frappe.qb.update(note).set(note[SAYS], word).set(note[SINCE], since)
 		changed.where(note.name.isin(names) & (Coalesce(note[SAYS], "") == said)).run()
 	return len(names)
+
+
+def find_with_an_invented_mode() -> list[str]:
+	"""The orders the former shop took while each new one was given cash on delivery (neo_order_access). One of this shop names
+	the market its cart was priced in, amended too, and carries the key of its link from its first minute, where one of the
+	former shop gets it with an email; or it comes from a quote or from the partner API."""
+	order, line = frappe.qb.DocType("Sales Order"), frappe.qb.DocType("Sales Order Item")
+	cart = frappe.qb.DocType("Quotation")
+	keyed_late = order.custom_order_access_key_issued_on > order.creation + Interval(minutes=1)
+	found = (
+		frappe.qb.from_(order)
+		.left_join(line)
+		.on(line.parent == order.name)
+		.left_join(cart)
+		.on(cart.name == line.prevdoc_docname)
+		.select(order.name)
+		.distinct()
+		.where(
+			(order.order_type == "Shopping Cart") & (order.custom_ecommerce_payment_mode == COD_PAYMENT_MODE)
+		)
+		.where((Coalesce(order.custom_order_access_key, "") == "") | keyed_late)
+		.where((Coalesce(order[VIA_API_FIELD], 0) == 0) & (Coalesce(order[MARKET_FIELD], "") == ""))
+		# Asked of the cart: Frappe 16 writes the name of any cart in the order's own link to a quote.
+		.where(Coalesce(cart.commera_is_b2b_quote, 0) == 0)
+	)
+	return found.run(pluck=True)

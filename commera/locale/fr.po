@@ -45359,3 +45359,52 @@ msgstr "La boutique y compte son stock."
 #: dashboard/src/components/settings/StockSettings.vue:31
 msgid "A group: the shop counts the stock of {0}. The goods leave from the one that holds them."
 msgstr "Un groupe : la boutique compte le stock de {0}. La marchandise part de celui qui la détient."
+
+#: commera/webshop_catalog/missing_products.py:37
+msgid "Its former address leads nowhere."
+msgstr "Son ancienne adresse ne mène nulle part."
+
+#: commera/webshop_catalog/missing_products.py:101
+msgid "Its page is offline here. Put it online."
+msgstr "Sa page est hors ligne ici. Mettez-la en ligne."
+
+#: commera/webshop_catalog/missing_products.py:103
+#, python-brace-format
+msgid "Its page does not sell {0}. Check the attributes of this variant."
+msgstr "Sa page ne vend pas {0}. Vérifiez les attributs de cette variante."
+
+#: commera/webshop_catalog/missing_products.py:104
+msgid "Its page could not be made."
+msgstr "Sa page n'a pas pu être créée."
+
+#: dashboard/src/data/takeover.js:23
+msgid "The server was too busy to finish. Visitors see no change. Try again later."
+msgstr "Le serveur était trop chargé pour terminer l'opération. Les visiteurs ne voient aucun changement. Réessayez plus tard."
+
+#: dashboard/src/data/takeover.js:26
+msgid "A product could not come over. Visitors see no change. Correct it, or take it offline in the former shop, then try again."
+msgstr "Un produit n'a pas pu être repris. Les visiteurs ne voient aucun changement. Corrigez-le, ou mettez-le hors ligne dans l'ancienne boutique, puis réessayez."
+
+#: dashboard/src/data/takeover.js:28
+#, python-brace-format
+msgid "{0} products could not come over. Visitors see no change. Correct them, or take them offline in the former shop, then try again."
+msgstr "{0} produits n'ont pas pu être repris. Les visiteurs ne voient aucun changement. Corrigez-les, ou mettez-les hors ligne dans l'ancienne boutique, puis réessayez."
+
+#: dashboard/src/components/home/NeoTakeover.vue:81
+#, python-brace-format
+msgid "and {0} more"
+msgstr "et {0} de plus"
+
+#: commera/guest_gates.py:503
+msgid "This page belongs to our former shop, which takes no more orders."
+msgstr "Cette page appartient à notre ancienne boutique, qui ne prend plus de commandes."
+
+#: commera/webshop_catalog/left_behind.py:106
+#, python-brace-format
+msgid "These discount codes stop working: {0}. Create the discounts again in the shop, with other codes."
+msgstr "Ces codes de remise cessent de fonctionner : {0}. Recréez ces remises dans la boutique, avec d'autres codes."
+
+#: commera/webshop_catalog/left_behind.py:109
+#, python-brace-format
+msgid "Reviews not brought over, because their stars, their product, or their author is missing: {0}."
+msgstr "Avis non repris, car il manque des étoiles, un produit ou un auteur : {0}."

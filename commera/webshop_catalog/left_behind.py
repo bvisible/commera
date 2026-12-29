@@ -102,6 +102,12 @@ def get_sentences() -> dict[str, str]:
 		"not_for_sale": _("Not brought over, because an article is disabled or not for sale: {0}."),
 		"not_new": _("Not brought over, because the shop cannot show their condition: {0}."),
 		"no_variants": _("Not brought over, because none of their variants is online: {0}."),
+		"codes": _(
+			"These discount codes stop working: {0}. Create the discounts again in the shop, with other codes."
+		),
+		"reviews": _(
+			"Reviews not brought over, because their stars, their product, or their author is missing: {0}."
+		),
 		"notice:stops": _("Your email “{0}” stops: the shop sends its own confirmation."),
 		"notice:goes_on": _(
 			"Your email “{0}” goes on, because it does not go to the buyers of the shop alone: they may receive two confirmations."
@@ -127,6 +133,8 @@ def get_notes(report: dict) -> dict[str, list[dict]]:
 		"settings": read_settings,
 		"shipping": read_shipping,
 		"products": read_products,
+		"codes": read_codes,
+		"reviews": read_reviews,
 		"notices": read_notices,
 	}
 	return {step: read(report[step]) for step, read in readers.items() if step in report}
@@ -204,6 +212,15 @@ def read_products(report: dict) -> list[dict]:
 	return [{"code": reason, "products": products} for reason, products in by_reason.items()]
 
 
+def read_codes(report: dict) -> list[dict]:
+	codes = list(report["not_taken"])
+	return [{"code": "codes", "codes": codes}] if codes else []
+
+
+def read_reviews(report: dict) -> list[dict]:
+	return [{"code": "reviews", "name": report["left_out"]}] if report["left_out"] else []
+
+
 def read_notices(report: dict) -> list[dict]:
 	return [{"code": f"notice:{what}", "name": name} for what, names in report.items() for name in names]
 
@@ -211,7 +228,7 @@ def read_notices(report: dict) -> list[dict]:
 def foresee() -> dict:
 	"""The report of a takeover started now, read only; what an unfinished one already did to the payments is what it said."""
 	from commera.shipping.rule_services import get_rules_to_offer
-	from commera.webshop_catalog import migration
+	from commera.webshop_catalog import coupons, migration
 
 	done = migration.get_journal().get(payment_methods.STEP, {})
 	webshop = migration.get_webshop_settings()
@@ -226,6 +243,7 @@ def foresee() -> dict:
 		},
 		"shipping": {"not_carried": {"free_shipping_from": promised}},
 		"products": {"left_out": migration.get_included_products()[1]},
+		"codes": {"not_taken": coupons.find_not_taken()},
 		"notices": former_notices.read_notices(),
 	}
 
@@ -308,6 +326,12 @@ def get_what_is_left(note: dict) -> dict | None:
 		return note if migration.get_promise_no_rule_keeps({code: note["amount"]}) else None
 	if code == "measurement":
 		return None if frappe.db.get_single_value(ANALYTICS_SETTINGS, "ga4_measurement_id") else note
+	if codes := note.get("codes"):
+		from commera.webshop_catalog.coupons import get_codes_of_others  # it loads the discounts
+
+		live = get_codes_of_others()
+		codes = [code for code in codes if code in live]
+		return {**note, "codes": codes} if codes else None
 	if products := note.get("products"):
 		pages = {"item_style": ["in", products]}
 		shown = set(frappe.get_all(takeover.PAGE, filters=pages, pluck="item_style", distinct=True))
@@ -382,9 +406,14 @@ def get_name(note: dict) -> str:
 				"Item", filters={"name": ["in", shown]}, fields=["name", "item_name"], as_list=True
 			)
 		)
-		named = ", ".join(titles.get(product) or product for product in shown)
-		others = len(products) - len(shown)
-		return _("{0}, and {1} more").format(named, others) if others else named
+		return name_some([titles.get(product) or product for product in shown], len(products))
+	if codes := note.get("codes"):
+		return name_some(codes[:NAMES_SHOWN], len(codes))
 	if names := note.get("names"):
 		return ", ".join(_(name) for name in names)
 	return cstr(note.get("name"))
+
+
+def name_some(shown: list[str], count: int) -> str:
+	named, others = ", ".join(shown), count - len(shown)
+	return _("{0}, and {1} more").format(named, others) if others else named

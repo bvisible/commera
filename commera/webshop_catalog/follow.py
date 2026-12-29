@@ -6,6 +6,7 @@ from functools import partial
 
 import frappe
 from frappe import _
+from frappe.utils import cstr
 
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.storefront_cache import bump_catalog
@@ -21,6 +22,8 @@ from commera.webshop_catalog import (
 FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
 CHANGED_AGAIN = "commera_follow_changed_again"
 MOST_RUNS = 20
+# The products saved while a takeover has them: it reads them at its start, and those saved after that come at its end.
+LEFT_TO_THE_TAKEOVER = "commera_follow_left_to_the_takeover"
 
 
 def get_product_code(item_code: str) -> str:
@@ -29,8 +32,12 @@ def get_product_code(item_code: str) -> str:
 
 
 def on_website_item_change(doc, method=None):
-	if not doc.item_code or takeover.is_returning():
-		return  # the former shop serves it again, and way_back.py removes its pages here
+	if not doc.item_code:
+		return
+	if takeover.has_the_products():
+		# The former shop sells by it, whatever this one would refuse of it.
+		frappe.db.after_commit.add(partial(leave_to_the_takeover, get_product_code(doc.item_code)))
+		return
 	# Ticked or unticked in the ERP: the pages follow at once, so the person saving sees why one stays offline.
 	if method == "on_update":
 		website_items.apply_publication(doc)
@@ -71,6 +78,33 @@ def queue_follow(product: str):
 	)
 
 
+def leave_to_the_takeover(product: str) -> None:
+	frappe.cache.hset(LEFT_TO_THE_TAKEOVER, product, 1)
+
+
+def forget_what_was_left() -> None:
+	"""A takeover starts, and reads the products after this. One followed at that moment is left to it again."""
+	frappe.cache.delete_value(LEFT_TO_THE_TAKEOVER)
+
+
+def follow_what_was_left() -> None:
+	"""Once this shop is open; hourly, those that could not be followed then."""
+	left = [cstr(product) for product in frappe.cache.hkeys(LEFT_TO_THE_TAKEOVER)]
+	if not left or takeover.has_the_products():
+		return
+	for product in left:
+		try:
+			follow_website_item(product)
+			if not takeover.has_the_products():
+				frappe.cache.hdel(LEFT_TO_THE_TAKEOVER, product)
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(
+				f"{product}, saved during the takeover, could not be followed", frappe.get_traceback()
+			)
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # what the others did, and the log
+
+
 def on_sold_change(website_item: str):
 	"""A used unit sold, or back: its product follows (the webshop writes the flag without saving)."""
 	item_code = frappe.db.get_value("Website Item", website_item, "item_code")
@@ -103,7 +137,10 @@ def sync_product(product: str) -> dict:
 	"""Make the product's pages as its Website Items say: sold when published and sellable, else withdrawn."""
 	# //// Neoffice — a removed webshop leaves its tables: they write nothing any more. The test is the type's, not the
 	# app's name: once Commera owns the Website Item, the follow goes on without the webshop (R14, step 1).
-	if not preflight.is_webshop_installed() or takeover.is_returning():
+	if not preflight.is_webshop_installed():
+		return {}
+	if takeover.has_the_products():
+		leave_to_the_takeover(product)
 		return {}
 	included, _left_out = migration.get_included_products([product])
 	if not included:
@@ -115,7 +152,8 @@ def sync_product(product: str) -> dict:
 		report = migration.run_steps(FOLLOW_STEPS, [product])
 	finally:
 		frappe.flags[migration.FOLLOW_FLAG] = False
-	return report
+	# Nothing of it was kept: a takeover or a way back began or ended meanwhile.
+	return sync_product(product) if report is None else report
 
 
 def is_sold(product: str) -> bool:
@@ -152,9 +190,9 @@ def get_website_item(product: str) -> str | None:
 
 def withdraw(product: str) -> int:
 	"""The pages this tool made leave the shop; they stay, for the day the product comes back."""
-	if takeover.is_returning(for_update=True):
+	if takeover.has_the_products(for_update=True):
 		return 0
-	journal = migration.get_journal()
+	journal = migration.get_journal(for_update=True)
 	made = journal.get("products", {}).get("created", {}).get(migration.PAGE, [])
 	live = (
 		frappe.get_all(

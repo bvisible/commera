@@ -846,7 +846,9 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 					set_gate(**values)
 					with self.assertRaises(refused):
 						call_api(VISITOR, method)
-					if "custom_prices_shown" in values or "custom_login_required" in values:
+					signed_in = "custom_prices_shown" in values or "custom_login_required" in values
+					# Its cart is read by nobody any more: test_the_former_shop_is_silent_once_this_one_is_open.py.
+					if signed_in and method == self.PRICED:
 						call_api(CUSTOMER, method)
 					set_gate(**{field: EVERYONE if field == "custom_prices_shown" else 0 for field in values})
 		call_api(VISITOR, self.PRICED)

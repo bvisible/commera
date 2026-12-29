@@ -96,8 +96,12 @@ def forget_the_pages(*_args, **_kwargs):
 		return
 	from frappe.website.utils import clear_website_cache
 
-	clear_website_cache()
-	frappe.db.after_commit.add(clear_website_cache)
+	from commera.webshop_catalog import lots
+
+	if not lots.is_on():  # a lot of a takeover is told once it is saved
+		clear_website_cache()
+	if clear_website_cache not in frappe.db.after_commit._functions:
+		frappe.db.after_commit.add(clear_website_cache)
 
 
 def groups_of(value: str | None) -> list[str]:

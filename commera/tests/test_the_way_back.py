@@ -35,7 +35,15 @@ from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_offline_payments import TRANSFER, OfflineCase
 from commera.tests.test_swiss_payments import ensure_bank_account
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import follow, left_behind, lots, migration, takeover, way_back
+from commera.webshop_catalog import (
+	follow,
+	left_behind,
+	lots,
+	migration,
+	takeover,
+	way_back,
+	website_items,
+)
 
 API = "commera.api.storefront."
 REQUEST = "Gateway Payment Request"
@@ -294,16 +302,13 @@ class TestWhatHappensMeanwhile(WayBackCase):  # role-check: ok we run the way ba
 		for state, journal in ((takeover.DONE, taken_over), (None, taken_over), (None, {})):
 			with self.subTest(state=state, journal=journal):
 				self.assertFalse(self.follow_while(state, journal, takeover.GIVEN_BACK))
+			with self.subTest(state=state, journal=journal, taken_over="meanwhile"):
+				self.assertFalse(self.follow_while(state, journal, takeover.RUNNING))
 
-	def test_a_product_followed_during_a_takeover_or_after_a_way_back_keeps_its_pages(self):
+	def test_a_product_followed_in_a_shop_that_stays_open_keeps_its_pages(self):
 		self.take_over()
-		for state, becomes in (
-			(takeover.DONE, takeover.RUNNING),
-			(takeover.RUNNING, takeover.DONE),
-			(takeover.GIVEN_BACK, takeover.GIVEN_BACK),
-		):
-			with self.subTest(state=state, becomes=becomes):
-				self.assertTrue(self.follow_while(state, {"settings": {}, "settings_seen": []}, becomes))
+		self.assertTrue(self.follow_while(takeover.DONE, {"settings": {}}, takeover.DONE))
+		self.assertTrue(self.follow_while(None, {}, None), "one filled product by product")
 
 	def test_the_shop_is_taken_over_again_in_the_middle_of_it(self):
 		self.take_over()
@@ -352,7 +357,7 @@ class TestWhatHappensMeanwhile(WayBackCase):  # role-check: ok we run the way ba
 	def test_a_shop_never_taken_over_has_nothing_to_undo(self):
 		"""One filled product by product, whose takeover stopped before its first step or never began."""
 		migration.save_journal({})
-		for state in (None, takeover.RUNNING):
+		for state in (None, takeover.RUNNING, takeover.STOPPED):
 			frappe.db.set_global(takeover.PROGRESS, state)
 			migration.rollback()
 			self.assertIsNone(takeover.get_progress())
@@ -781,6 +786,80 @@ class TestWhoeverPaysByTransfer(PaymentCase):
 		frappe.db.set_value("Quotation", self.quotation.name, CHOICE_FIELD, chosen)
 
 		self.confirm()
+
+	def test_it_is_ordered_too_while_the_shop_is_taken_over_again(self):
+		self.choose_the_transfer()
+		self.confirm()  # a shop that never took an order keeps nothing open then (takeover.keeps_orders)
+		for state in (takeover.RUNNING, takeover.STOPPED):
+			with self.subTest(state=state):
+				self.quotation = self.create_cart_quotation()
+				self.give_the_cart_an_address()
+				self.choose_the_transfer()
+				self.assertTrue(migration.rollback()["waits_for_payments"])
+				way_back.make_way_for_a_takeover()
+				self.assertEqual(takeover.get_progress(), takeover.RUNNING)
+				frappe.db.set_global(takeover.PROGRESS, state)
+				self.assertFalse(self.get_pages(self.plain))
+
+				self.confirm()
+
+				frappe.db.set_global(takeover.PROGRESS, takeover.STOPPED)
+				migration.run()  # for the next one
+
+	def test_what_the_merchant_took_off_sale_is_not_ordered_meanwhile(self):
+		self.choose_the_transfer()
+		[page] = self.get_pages(self.plain)
+		frappe.get_doc("Style Attribute Variant", page.name).update({"is_published": 0}).save()
+		self.assertTrue(migration.rollback()["waits_for_payments"])
+
+		frappe.db.savepoint("the_request_of_the_buyer")
+		with self.assertRaisesRegex(frappe.ValidationError, "no longer for sale"):
+			self.come_back_from_the_bank(self.ENDINGS[0], self.quotation.name)
+		frappe.db.rollback(save_point="the_request_of_the_buyer")
+		self.assertEqual(self.submitted_sales_orders(), [])
+
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "published", 1)
+		self.confirm()
+
+	def test_what_the_former_shop_does_not_sell(self):
+		first, second = self.variants
+		by_hand = self.make_priced_plain_item()
+		codes = [first, second, self.plain, by_hand]
+		frappe.db.delete("Website Item", {"item_code": second})  # it follows its product
+		for ticks, unsold in (
+			({self.template: 1, first: 1}, set()),
+			({self.template: 1, first: 0}, {first}),
+			({self.template: 0, first: 1}, {second}),
+			({self.template: 0, first: 0}, {first, second}),
+		):
+			with self.subTest(ticks=ticks):
+				for code, tick in ticks.items():
+					frappe.db.set_value("Website Item", {"item_code": code}, "published", tick)
+				self.assertEqual(website_items.get_unsold_in_the_former_shop(codes), unsold)
+
+	def test_what_waits_in_a_cart_is_ordered_though_its_page_has_left(self):
+		"""The buyer chose to pay later and only has to confirm: nobody took the product off sale, the former shop sells it."""
+		for moment, stopped_at in {"the pages hidden": "pages", "the pages gone": "payments"}.items():
+			with self.subTest(moment=moment):
+				self.quotation = self.create_cart_quotation()
+				self.give_the_cart_an_address()
+				cart = frappe.new_doc("Commera Cart")
+				cart.update({"user": self.shopper, "cart_key": frappe.generate_hash(length=20)})
+				cart.append("lines", {"item_code": self.plain, "qty": 1, "selected": 1})
+				cart.db_insert()
+				cart.lines[0].db_insert()
+				self.choose_the_transfer()
+				with patch.dict(migration.UNDO, {stopped_at: MagicMock(side_effect=ValueError)}):
+					if stopped_at == "payments":
+						self.assertTrue(migration.rollback()["waits_for_payments"])
+						self.assertFalse(self.get_pages(self.plain))
+					else:
+						self.assertRaises(ValueError, migration.rollback)
+
+				placed = {"event": "order_placed", "reference_name": self.confirm()}
+				self.assertEqual(frappe.db.count("Commera Event", placed), 1)
+				frappe.db.delete("Commera Cart", {"name": cart.name})
+				migration.run()  # for the next one
 
 	def read_as_the_buyer(self, order) -> None:
 		for user, key in ((VISITOR, order.custom_order_access_key), (self.shopper, None)):

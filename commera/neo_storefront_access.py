@@ -27,7 +27,7 @@ from commera.shop_contact import get_contact
 from commera.shop_name import get_unnamed_shop_name
 from commera.shop_themes import shop_picture
 from commera.side_jobs import keep_a_place
-from commera.webshop_catalog import takeover
+from commera.webshop_catalog import former_purchases, takeover
 
 # The pages a visitor signs in on, which a shop for signed-in customers keeps open.
 SIGN_IN_PATHS = frozenset({"account/login", "account/signup", "storefront-login"})
@@ -181,6 +181,8 @@ def guard_api_request():
 	if guest_gates.sells(method, kind) and not guest_gates.ends_a_payment(method):
 		if closure.is_closed() or guest_gates.ends_the_cart_of_a_closed_shop(method):
 			guest_gates.refuse(closure.CLOSED, method)
+	if former_purchases.is_over(method):
+		guest_gates.refuse("moved", method)
 	if kind in (None, guest_gates.OPEN):
 		return
 	# Whoever paid before the shop closed sees the payment land: open for upstream too.

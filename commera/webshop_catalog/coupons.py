@@ -57,6 +57,27 @@ def run_codes(journal: dict) -> dict:
 	return report
 
 
+def find_not_taken() -> list[str]:
+	"""The live codes a takeover started now would leave behind. Nothing is written."""
+	left = []
+	for code, rule in get_codes_of_others().items():
+		try:
+			as_settings(frappe.get_doc(RULE, rule))
+		except NotTaken:
+			left.append(code)
+	return left
+
+
+def get_codes_of_others() -> dict[str, str]:
+	"""{live code no discount of the shop answers for: its rule}. Of a rule switched off, it gave nothing before either."""
+	rules = {normalize_code(coupon.coupon_code): coupon.pricing_rule for coupon in get_live_coupons()}
+	return {
+		code: rule
+		for code, rule in rules.items()
+		if code and not records.is_shop_rule(rule) and not frappe.get_cached_value(RULE, rule, "disable")
+	}
+
+
 def take_rule(name: str) -> str | None:
 	"""Makes it a shop rule; returns the condition it had, for the way back."""
 	rule = frappe.get_doc(RULE, name)

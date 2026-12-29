@@ -13,7 +13,7 @@ from frappe.utils.synchronization import filelock
 from commera import listed_addresses, unplaced_payments
 from commera.webshop_catalog import former_notices, left_behind, lots, takeover
 
-LOCK = "commera_takeover"
+LOCK, GO_ON = "commera_takeover", "commera.webshop_catalog.way_back.go_on"
 # Seconds a way back waits for the takeover or the way back at work, and a takeover for the one at work.
 PATIENCE, TAKEOVER_PATIENCE = 10, 3600
 # Undone at the switch, whole, and what of these steps the former shop needs to serve.
@@ -49,18 +49,44 @@ def one_at_a_time(patience: int | None = None):
 def go_back() -> dict:
 	with one_at_a_time():
 		report = {} if takeover.is_returning() else switch()
-		return {**report, **clean()}
+		report.update(clean())
+	if report.get("goes_on"):
+		ask_for_the_next(0)
+	return report
 
 
-def go_on() -> None:
-	"""Hourly: the end a payment held back, or a cleaning the server stopped. The one at work is left alone."""
-	if not takeover.is_returning():
+def go_on(turn: int = 0) -> None:
+	"""Hourly: the end a payment held back, or a cleaning the server stopped. The one at work is left alone. A pass that had to
+	stop asks for the next one, which comes behind what waits for the same worker: not one that could do nothing, on a site
+	whose jobs no longer move. A takeover that nobody plays was killed: no code of ours could give back what it changed. Nothing
+	of all that: the products a takeover left to its end are followed, if one could not be then."""
+	from commera.webshop_catalog import follow
+
+	state = takeover.get_progress()
+	if state not in (takeover.RETURNING, takeover.RUNNING):
+		follow.follow_what_was_left()
 		return
 	try:
 		with one_at_a_time(0):
-			clean()
+			if state == takeover.RUNNING:
+				leave_it_selling()
+				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # what the former shop reads is its own again
+				return
+			report = clean()
 	except AlreadyMoving:
 		frappe.clear_last_message()
+		return
+	if report.get("goes_on"):
+		ask_for_the_next(1 - turn)
+
+
+def ask_for_the_next(turn: int) -> None:
+	"""Two names, one after the other: the job at work holds its own until it ends."""
+	name = f"commera_way_back_{turn}"
+	try:
+		frappe.enqueue(GO_ON, queue="long", job_id=name, deduplicate=True, turn=turn)
+	except frappe.QueueOverloaded:
+		frappe.clear_last_message()  # the hourly job comes all the same
 
 
 def make_way_for_a_takeover() -> None:
@@ -87,10 +113,7 @@ def switch() -> dict:
 	journal = migration.get_journal(for_update=True)
 	check_the_former_shop(journal)
 	frappe.db.set_global(takeover.PROGRESS, takeover.RETURNING)
-	report = {CODES: migration.UNDO[CODES](journal)}
-	journal.pop(CODES, None)
-	migration.untick_sheets(journal)
-	migration.give_back_values(journal, migration.SHARED_WITH_THE_FORMER_SHOP)
+	report = {CODES: give_back_what_it_reads(journal)}
 	former_notices.start_again(journal)
 	migration.save_journal(journal)
 	left_behind.forget()
@@ -98,6 +121,38 @@ def switch() -> dict:
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the former shop serves
 	migration.clear_sitemaps()
 	return report
+
+
+def give_back_what_it_reads(journal: dict) -> dict:
+	"""What the steps changed of the former shop's own: its codes, the products put online, its addresses and its menus."""
+	from commera.webshop_catalog import migration
+
+	codes = migration.UNDO[CODES](journal)
+	journal.pop(CODES, None)
+	migration.untick_sheets(journal)
+	migration.give_back_values(journal, migration.SHARED_WITH_THE_FORMER_SHOP)
+	return codes
+
+
+def leave_it_selling() -> None:
+	"""A takeover that stopped may wait for days: until the next try, whose steps change it again, the former shop sells by what
+	it had. A code of this shop would refuse there an order already paid. The caller saves it."""
+	from commera.webshop_catalog import migration
+
+	if takeover.get_progress(for_update=True) != takeover.RUNNING:
+		return
+	journal = migration.get_journal(for_update=True)
+	sheets = {
+		name
+		for key in (migration.SHEETS_PUT_ONLINE, migration.SHEETS_GIVEN_BACK)
+		for name in journal.get(key, [])
+	}
+	give_back_what_it_reads(journal)
+	journal[migration.SHEETS_GIVEN_BACK] = sorted(sheets)
+	migration.save_journal(journal)
+	frappe.db.set_global(takeover.PROGRESS, takeover.STOPPED)
+	takeover.change_shop()
+	frappe.db.after_commit.add(migration.clear_sitemaps)
 
 
 def check_the_former_shop(journal: dict) -> None:
@@ -117,7 +172,7 @@ def clean() -> dict:
 	from commera.webshop_catalog import migration
 
 	report = {}
-	with lots.by_lots(may_stop=True):
+	with lots.by_lots():
 		try:
 			for step in CLEANED:
 				lots.make_room()
@@ -131,12 +186,12 @@ def clean() -> dict:
 			for step in LAST:
 				undo(step, report)
 		except lots.StoppedShort as stop:
-			return {**report, "stopped": str(stop)}
+			return {**report, "stopped": str(stop), "goes_on": lots.has_saved()}
 		except frappe.QueueOverloaded as refusal:
 			# Others filled the queue during a lot, which is undone: all before it is saved.
 			frappe.db.rollback()
 			frappe.clear_last_message()
-			return {**report, "stopped": str(refusal)}
+			return {**report, "stopped": str(refusal), "goes_on": lots.has_saved()}
 	if left := unplaced_payments.name_all_left():
 		report["payments_without_an_order"] = left
 	migration.save_journal({})

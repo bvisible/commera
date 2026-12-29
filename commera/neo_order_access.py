@@ -5,6 +5,7 @@ import frappe
 from frappe.query_builder import DocType
 
 from commera import order_access as upstream
+from commera.webshop_catalog import takeover
 
 
 # A gift card's code is money: who typed the order at the desk owns it, and is not its buyer.
@@ -62,6 +63,30 @@ def is_not_a_placeholder(sales_order):  # see PLACEHOLDER_PREFIX
 def set_default_payment_mode(sales_order, method=None):
 	"""A new order is cash on delivery until a checkout says otherwise, as upstream's field default
 	made it. A column default would also claim every order placed before Commera (customizations.py).
-	Only a mode nobody set: an order with nothing to pay is placed with an empty one, and is not paid at the door."""
+	Only a mode nobody set: an order with nothing to pay is placed with an empty one, and is not paid at the door. Nor is one
+	of the former shop, which has no cash on delivery and says no mode."""
 	if sales_order.get("custom_ecommerce_payment_mode") is None:
-		sales_order.custom_ecommerce_payment_mode = "COD"
+		sales_order.custom_ecommerce_payment_mode = "" if is_of_the_former_shop(sales_order) else "COD"
+
+
+def is_of_the_former_shop(sales_order) -> bool:
+	"""Of an order whose mode nobody said: the checkouts of this shop say it. A cart begun in the former shop is ordered by it
+	even once this one has opened, when its money comes later."""
+	if comes_by_its_partner_api():
+		return True
+	if sales_order.order_type != "Shopping Cart":
+		return False
+	if takeover.is_serving():
+		return True
+	opened_on = takeover.get_opening()
+	carts = opened_on and {row.prevdoc_docname for row in sales_order.items if row.get("prevdoc_docname")}
+	began_there = {"name": ("in", list(carts or [])), "creation": ("<", opened_on)}
+	return bool(carts and frappe.db.exists("Quotation", began_there))
+
+
+def comes_by_its_partner_api() -> bool:
+	"""Both shops answer partners at one address, and this one says there how its order is paid (partner_api/orders.py)."""
+	from commera.commera_b2b.partner_api.renderer import ROOT
+
+	request = getattr(frappe.local, "request", None)
+	return bool(request) and f"{request.path.strip('/')}/".startswith(f"{ROOT}/")

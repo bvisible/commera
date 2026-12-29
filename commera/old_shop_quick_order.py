@@ -7,8 +7,9 @@ Dies with webshop's page: once no site draws it, hooks.py loses its two override
 
 import frappe
 
-from commera import account_menu, quick_order
+from commera import account_menu, guest_gates, quick_order
 from commera.api.storefront import rate_limited_guest_api
+from commera.webshop_catalog import takeover
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
@@ -16,6 +17,8 @@ def add_lines(lines=None):
 	"""Takes the place of `webshop.webshop.quick_order.api.add_lines` (hooks.py)."""
 	if account_menu.shop_account_is_on():
 		return quick_order.add_lines(lines)
+	if not takeover.is_serving():
+		guest_gates.refuse("moved")  # its cart is read by nobody any more
 	from webshop.webshop.quick_order import api as old_quick_order
 
 	return old_quick_order.add_lines(lines)

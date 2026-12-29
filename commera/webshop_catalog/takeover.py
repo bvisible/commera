@@ -15,8 +15,10 @@ FIRST_STEP = "settings"
 PROGRESS, RUNNING, DONE = "commera_takeover_progress", "running", "done"
 # The webshop serves again: what the takeover made is not cleaned yet, then it is (way_back.py).
 RETURNING, GIVEN_BACK = "returning", "given_back"
+# A takeover ended without opening this shop, and the former one has back what it sells by (way_back.leave_it_selling).
+STOPPED = "stopped"
 # Until the takeover has ended, the webshop serves whatever its products show here.
-WAITING = (RUNNING, GIVEN_BACK)
+WAITING = (RUNNING, STOPPED, GIVEN_BACK)
 JOB = "commera_takeover"
 FAILED = "commera_takeover_failed"
 DOMAINS = ("shop", "catalog")
@@ -31,19 +33,25 @@ def is_awaited() -> bool:
 
 
 def read_awaited() -> bool:
-	from commera.webshop_catalog import migration, preflight
+	from commera.webshop_catalog import migration
 
 	state = get_progress()
 	if state == RETURNING:
 		return True
 	if state == DONE or (state not in WAITING and FIRST_STEP in migration.get_journal()):
 		return False
-	if not preflight.is_webshop_installed() or not frappe.db.exists(ITEM, {"published": 1}):
+	if not has_products_there():
 		return False
 	# Without a company no product can be made at all.
 	if state in WAITING or not frappe.db.get_single_value(SETTINGS, "company"):
 		return True
 	return has_a_product_left_behind()
+
+
+def has_products_there() -> bool:
+	from commera.webshop_catalog import preflight
+
+	return preflight.is_webshop_installed() and bool(frappe.db.exists(ITEM, {"published": 1}))
 
 
 def has_a_product_left_behind() -> bool:
@@ -75,17 +83,36 @@ def get_progress(for_update: bool = False) -> str | None:
 	return frappe.db.get_value("DefaultValue", row, "defvalue", for_update=for_update)
 
 
-def is_returning(for_update: bool = False) -> bool:
-	"""Whether the webshop was given its site back and the cleaning goes on. `for_update` reads what is saved now, and holds
-	the switch back until this transaction ends."""
-	return get_progress(for_update) == RETURNING
+def get_opening():
+	"""When this shop opened after the takeover, if it did: each change of the progress writes a row of its own."""
+	return frappe.db.get_value(
+		"DefaultValue", {"parent": "__global", "defkey": PROGRESS, "defvalue": DONE}, "creation"
+	)
 
 
-def was_given_back_since(state: str | None) -> bool:
-	"""Whether the webshop got its site back since the progress was `state`: the way back goes on, or has ended. Held until
-	this transaction ends, as in is_returning."""
-	now = get_progress(for_update=True)
-	return now == RETURNING or (now == GIVEN_BACK and state != GIVEN_BACK)
+def is_returning() -> bool:
+	"""Whether the webshop was given its site back and the cleaning goes on."""
+	return get_progress() == RETURNING
+
+
+def is_between_two_shops() -> bool:
+	"""Whether a payment opened here may still end while the webshop serves: since the way back, and until the takeover that
+	follows it opens this shop again."""
+	return get_progress() in (RETURNING, RUNNING, STOPPED)
+
+
+def has_the_products(for_update: bool = False) -> bool:
+	"""Whether the products are a takeover's or a way back's to bring: one is at work, or the webshop serves until the next one.
+	A Website Item saved there then changes nothing here, neither a page nor the journal. `for_update` reads what is saved now,
+	and holds the progress until this transaction ends."""
+	state = get_progress(for_update)
+	return state == RETURNING or (state in WAITING and has_products_there())
+
+
+def has_moved_since(state: str | None) -> bool:
+	"""Whether a takeover or a way back began or ended since the progress was `state`: the journal read then is no longer the
+	one to save. Held as in has_the_products."""
+	return get_progress(for_update=True) != state
 
 
 def get_first_day():
@@ -128,18 +155,24 @@ def get_state() -> dict | None:
 	if not read_awaited():
 		return None
 	from commera.closure import get_shops_sold_offline  # it reads this file
+	from commera.webshop_catalog import missing_products
 
-	status = "running" if is_job_enqueued(JOB) else "failed" if frappe.cache.get_value(FAILED) else "waiting"
+	stopped = missing_products.read()
+	has_failed = stopped or frappe.cache.get_value(FAILED)
 	return {
 		"products": frappe.db.count(ITEM, {"published": 1}),
-		"status": status,
+		"status": "running" if is_job_enqueued(JOB) else "failed" if has_failed else "waiting",
+		"stopped": stopped,
 		"old_shop_serves": "webshop" in frappe.get_installed_apps(),
 		"sold_offline": get_shops_sold_offline(),
 	}
 
 
 def start() -> None:
+	from commera.webshop_catalog import missing_products
+
 	frappe.cache.delete_value(FAILED)
+	missing_products.forget()
 	frappe.enqueue(
 		"commera.webshop_catalog.takeover.take_over",
 		queue="long",
@@ -147,15 +180,18 @@ def start() -> None:
 		job_id=JOB,
 		deduplicate=True,
 		enqueue_after_commit=True,
+		language=frappe.local.lang,
 	)
 
 
-def take_over() -> None:
+def take_over(language: str | None = None) -> None:
 	"""The job of the home's button. It writes pages, prices and settings its merchant holds no right on one by one: the
-	right was asked for the whole of it (api/admin/takeover.py)."""
-	from commera.webshop_catalog import migration
+	right was asked for the whole of it (api/admin/takeover.py). A job has no language of its own, and its merchant reads why a
+	product did not come over."""
+	from commera.webshop_catalog import lots, migration, missing_products
 
 	user = frappe.session.user
+	frappe.local.lang = language or frappe.local.lang
 	frappe.set_user("Administrator")
 	try:
 		report = migration.run()
@@ -163,10 +199,12 @@ def take_over() -> None:
 			frappe.cache.set_value(FAILED, 1)
 		if left_out := report.get("products", {}).get("left_out"):
 			frappe.log_error("Products the takeover of the webshop left out", frappe.as_json(left_out))
-	except Exception:
+	except Exception as error:
 		frappe.db.rollback()
 		frappe.cache.set_value(FAILED, 1)
 		frappe.log_error("The takeover of the webshop stopped", frappe.get_traceback())
+		if isinstance(error, lots.StoppedShort) or lots.passes(error):
+			missing_products.note_busy()
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the log outlives the failed job
 		raise
 	finally:
@@ -176,7 +214,7 @@ def take_over() -> None:
 def mark_start(journal: dict) -> None:
 	"""The settings come first and open the shop: it stays closed until the products are there."""
 	state = get_progress()
-	if state == GIVEN_BACK or (FIRST_STEP not in journal and state != DONE):
+	if state in (STOPPED, GIVEN_BACK) or (FIRST_STEP not in journal and state != DONE):
 		frappe.db.set_global(PROGRESS, RUNNING)
 
 
@@ -192,6 +230,9 @@ def mark_end() -> bool:
 def mark_undone(journal: dict, was_taken_over: bool = True) -> None:
 	"""Undone whole, the shop is the webshop's again. The settings alone are undone to be played again, and a takeover
 	stopped before them leaves things as they were."""
+	from commera.webshop_catalog import missing_products
+
+	missing_products.forget()
 	if FIRST_STEP in journal:
 		return
 	if was_taken_over and "products" not in journal:
@@ -203,6 +244,9 @@ def mark_undone(journal: dict, was_taken_over: bool = True) -> None:
 def mark_given_back() -> None:
 	"""The webshop serves until the next takeover. Left to has_a_product_left_behind, it would step aside the day its last
 	older product has a page here or goes offline."""
+	from commera.webshop_catalog import missing_products
+
+	missing_products.forget()
 	frappe.db.set_global(PROGRESS, GIVEN_BACK)
 
 
