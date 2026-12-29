@@ -295,12 +295,21 @@ doc_events = {
 			"commera.webshop_catalog.order_warehouses.leave_the_group",
 			"commera.orders.kept_number.leave_the_deleted_amendments_theirs",
 		],
-		"before_validate": "commera.side_jobs.keep_a_place",
+		"before_validate": [
+			"commera.side_jobs.keep_a_place",
+			"commera.webshop_catalog.former_notices.leave_it_to_ours",
+		],
 		"before_cancel": "commera.side_jobs.keep_a_place",
 		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # points
-		"after_insert": "commera.discounts.neo_usage.record_uses_on_placement",
-		# The merchant's submit of a draft the partner API sent asks for the money, as the cart does.
-		"on_submit": "commera.commera_b2b.partner_api.orders.settle_a_confirmed_draft",
+		"after_insert": [
+			"commera.discounts.neo_usage.record_uses_on_placement",
+			"commera.webshop_catalog.former_notices.confirm_what_it_began",
+		],
+		"on_submit": [
+			# The merchant's submit of a draft the partner API sent asks for the money, as the cart does.
+			"commera.commera_b2b.partner_api.orders.settle_a_confirmed_draft",
+			"commera.webshop_catalog.former_notices.confirm_what_it_began",
+		],
 		"on_cancel": [
 			"commera.commera_loyalty.orders.give_card_back",
 			"commera.commera_loyalty.points_orders.release_on_cancel",

@@ -1,13 +1,19 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The e-mail a site wrote itself to confirm the orders of its former shop, which sent none: this shop confirms each order,
-and the buyer would be told twice. It stops when this shop opens, and starts again when the takeover is undone."""
+and the buyer would be told twice. It stops when this shop opens, and starts again when the takeover is undone. Whatever the
+moment its money comes, an order is confirmed by the shop its cart was filled in (leave_it_to_ours, confirm_what_it_began)."""
 
 import ast
+from functools import partial
 
 import frappe
+from frappe.email.doctype.notification.notification import evaluate_alert
 from frappe.utils.data import cstr, evaluate_filters
 
+from commera.item_price_guard import SKIP_FLAG
 from commera.sdk import STORE_ORDER_TYPE
+from commera.side_jobs import do_and_save
+from commera.webshop_catalog import takeover
 
 try:
 	from frappe.email.doctype.notification.notification import clear_notification_cache
@@ -23,6 +29,7 @@ NOTICE, ORDER = "Notification", "Sales Order"
 CONFIRMATION = "order_confirmation"
 # An order is confirmed when it is made: a reminder, a change of status or a cancellation says something else.
 MOMENTS = ("New", "Submit")
+MOMENT_OF = {"after_insert": "New", "on_submit": "Submit"}
 BUYER, TYPE = "contact_email", "order_type"
 # In the journal of the takeover: each notice it stopped, with the date this gave it. Another date is the merchant's.
 STOPPED = "stopped_notices"
@@ -143,9 +150,53 @@ def stop(journal: dict) -> dict[str, list[str]]:
 def start_again(journal: dict) -> None:
 	"""When the former shop sells again; not those somebody wrote in since."""
 	for name, stopped_on in journal.pop(STOPPED, {}).items():
-		now = frappe.db.get_value(NOTICE, name, ["enabled", "modified"], as_dict=True)
-		if now and not now.enabled and cstr(now.modified) == stopped_on:
+		if is_as_left(name, stopped_on):
 			switch(name, 1)
+
+
+def is_as_left(name: str, stopped_on: str) -> bool:
+	now = frappe.db.get_value(NOTICE, name, ["enabled", "modified"], as_dict=True)
+	return bool(now and not now.enabled and cstr(now.modified) == stopped_on)
+
+
+def leave_it_to_ours(order, method=None) -> None:
+	"""Sales Order, before it is saved. One paid here while the former shop serves again (a payment begun before, a draft of
+	cash on delivery) is confirmed by this shop, whose link opens its page: the notice is silent for it, and for it alone. When
+	the merchant has switched ours off, `read_notices` names none: theirs goes."""
+	if not is_ours(order):
+		return
+	# An order that began before the switch reads them stopped still, and Frappe already lists them for everybody.
+	silent = frappe.get_all(NOTICE, filters={"document_type": ORDER, "enabled": 0}, pluck="name")
+	if takeover.read_awaited():
+		silent += read_notices()["stops"]
+	order.flags.notifications_executed = [*(order.flags.notifications_executed or []), *silent]
+
+
+def is_ours(order) -> bool:
+	"""From a checkout of this shop."""
+	return bool(order.get("custom_order_access_key") or frappe.flags.get(SKIP_FLAG))
+
+
+def confirm_what_it_began(order, method) -> None:
+	"""Sales Order, made or submitted. A cart of the former shop whose money comes once this shop has opened is ordered by the
+	former one, which counts on the notice: stopped by then, it speaks for that order still."""
+	if order.order_type != STORE_ORDER_TYPE or is_ours(order):
+		return
+	carts = {row.prevdoc_docname for row in order.items if row.prevdoc_docname}
+	filters = {"name": ("in", list(carts))}
+	began = carts and frappe.db.get_value("Quotation", filters, "creation", order_by="creation asc")
+	if not began:
+		return
+	from commera.webshop_catalog.migration import get_journal
+
+	for name, stopped_on in get_journal().get(STOPPED, {}).items():
+		moment = frappe.db.get_value(NOTICE, name, "event")
+		if moment == MOMENT_OF[method] and cstr(began) < stopped_on and is_as_left(name, stopped_on):
+			frappe.db.after_commit.add(partial(do_and_save, partial(tell, order.name, name, moment)))
+
+
+def tell(order: str, name: str, moment: str) -> None:
+	evaluate_alert(frappe.get_doc(ORDER, order), name, moment)
 
 
 def switch(name: str, enabled: int) -> str:
