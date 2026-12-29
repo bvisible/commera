@@ -35,7 +35,15 @@ from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_offline_payments import TRANSFER, OfflineCase
 from commera.tests.test_swiss_payments import ensure_bank_account
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import follow, left_behind, lots, migration, takeover, way_back
+from commera.webshop_catalog import (
+	follow,
+	left_behind,
+	lots,
+	migration,
+	takeover,
+	way_back,
+	website_items,
+)
 
 API = "commera.api.storefront."
 REQUEST = "Gateway Payment Request"
@@ -781,6 +789,37 @@ class TestWhoeverPaysByTransfer(PaymentCase):
 		frappe.db.set_value("Quotation", self.quotation.name, CHOICE_FIELD, chosen)
 
 		self.confirm()
+
+	def test_what_the_merchant_took_off_sale_is_not_ordered_meanwhile(self):
+		self.choose_the_transfer()
+		[page] = self.get_pages(self.plain)
+		frappe.get_doc("Style Attribute Variant", page.name).update({"is_published": 0}).save()
+		self.assertTrue(migration.rollback()["waits_for_payments"])
+
+		frappe.db.savepoint("the_request_of_the_buyer")
+		with self.assertRaisesRegex(frappe.ValidationError, "no longer for sale"):
+			self.come_back_from_the_bank(self.ENDINGS[0], self.quotation.name)
+		frappe.db.rollback(save_point="the_request_of_the_buyer")
+		self.assertEqual(self.submitted_sales_orders(), [])
+
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "published", 1)
+		self.confirm()
+
+	def test_what_the_former_shop_does_not_sell(self):
+		first, second = self.variants
+		by_hand = self.make_priced_plain_item()
+		codes = [first, second, self.plain, by_hand]
+		frappe.db.delete("Website Item", {"item_code": second})  # it follows its product
+		for ticks, unsold in (
+			({self.template: 1, first: 1}, set()),
+			({self.template: 1, first: 0}, {first}),
+			({self.template: 0, first: 1}, {second}),
+			({self.template: 0, first: 0}, {first, second}),
+		):
+			with self.subTest(ticks=ticks):
+				for code, tick in ticks.items():
+					frappe.db.set_value("Website Item", {"item_code": code}, "published", tick)
+				self.assertEqual(website_items.get_unsold_in_the_former_shop(codes), unsold)
 
 	def test_what_waits_in_a_cart_is_ordered_though_its_page_has_left(self):
 		"""The buyer chose to pay later and only has to confirm: nobody took the product off sale, the former shop sells it."""

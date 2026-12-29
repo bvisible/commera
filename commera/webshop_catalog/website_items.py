@@ -125,6 +125,22 @@ def get_variants_off_sale(item_codes: list) -> set:
 	}
 
 
+def get_unsold_in_the_former_shop(item_codes: list) -> set:
+	"""Those a Website Item of their own says offline, or their product's when they have none. An item with neither is a line a
+	seller wrote."""
+	products = dict(
+		frappe.get_all(
+			"Item", filters={"name": ["in", item_codes]}, fields=["name", "variant_of"], as_list=True
+		)
+	)
+	family = [code for code in {*products, *products.values()} if code]
+	fields = ["item_code", "published"]
+	ticks = dict(
+		frappe.get_all("Website Item", filters={"item_code": ["in", family]}, fields=fields, as_list=True)
+	)
+	return {code for code, product in products.items() if ticks.get(code, ticks.get(product)) == 0}
+
+
 def leave_out_off_sale(sizes_by_page: dict[str, list]) -> dict[str, list]:
 	"""{page: its sizes}, without those the store must not offer."""
 	off = get_variants_off_sale([size["item_code"] for sizes in sizes_by_page.values() for size in sizes])
