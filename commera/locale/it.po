@@ -45943,6 +45943,10 @@ msgstr "Un prodotto non ha potuto essere trasferito. I visitatori non vedono alc
 msgid "{0} products could not come over. Visitors see no change. Correct them, or take them offline in the former shop, then try again."
 msgstr "{0} prodotti non hanno potuto essere trasferiti. I visitatori non vedono alcuna modifica. Li corregga o li metta offline nel vecchio negozio, poi riprovi."
 
+#: commera/guest_gates.py:503
+msgid "This page belongs to our former shop, which takes no more orders."
+msgstr "Questa pagina appartiene al nostro vecchio negozio, che non accetta più ordini."
+
 #: commera/webshop_catalog/left_behind.py:106
 #, python-brace-format
 msgid "These discount codes stop working: {0}. Create the discounts again in the shop, with other codes."

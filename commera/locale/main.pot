@@ -48532,6 +48532,10 @@ msgstr ""
 msgid "{0} products could not come over. Visitors see no change. Correct them, or take them offline in the former shop, then try again."
 msgstr ""
 
+#: commera/guest_gates.py:503
+msgid "This page belongs to our former shop, which takes no more orders."
+msgstr ""
+
 #: commera/webshop_catalog/left_behind.py:106
 #, python-brace-format
 msgid "These discount codes stop working: {0}. Create the discounts again in the shop, with other codes."

@@ -43494,6 +43494,10 @@ msgstr "{0} produits n'ont pas pu être repris. Les visiteurs ne voient aucun ch
 msgid "and {0} more"
 msgstr "et {0} de plus"
 
+#: commera/guest_gates.py:503
+msgid "This page belongs to our former shop, which takes no more orders."
+msgstr "Cette page appartient à notre ancienne boutique, qui ne prend plus de commandes."
+
 #: commera/webshop_catalog/left_behind.py:106
 #, python-brace-format
 msgid "These discount codes stop working: {0}. Create the discounts again in the shop, with other codes."

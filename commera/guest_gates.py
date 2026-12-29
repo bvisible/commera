@@ -489,5 +489,15 @@ def refuse(reason: str, method: str = ""):
 		"quote": _("Orders are not taken online: send a quote request."),
 		"catalogue": _("This shop shows its products and takes no orders online."),
 		"business": _("This shop is reserved for approved business accounts. Sign in to order."),
+		"moved": get_way_to_this_shop,
 	}
-	frappe.throw(messages[reason], frappe.PermissionError)
+	said = messages[reason]
+	frappe.throw(said() if callable(said) else said, frappe.PermissionError)
+
+
+def get_way_to_this_shop() -> str:
+	"""What a page of the former shop, left open in a browser, says once this one has taken its place."""
+	from commera.localization import url
+
+	link = f'<a href="{url("/products")}">{_("See the shop")}</a>'
+	return f"{_('This page belongs to our former shop, which takes no more orders.')} {link}"

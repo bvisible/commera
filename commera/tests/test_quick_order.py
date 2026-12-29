@@ -716,10 +716,11 @@ class TestTheOldPageStaysWhereTheThemeHasNone(unittest.TestCase):
 		new.assert_called_once_with("[]")
 		grid.assert_called_once_with("TEE")
 
-	def test_a_site_without_the_shop_s_account_fills_the_old_cart_as_before(self):
+	def test_a_site_without_the_shop_s_account_fills_the_old_cart_as_long_as_that_shop_serves(self):
 		old_add, old_grid = MagicMock(return_value={"added": []}), MagicMock(return_value={"variants": []})
 		with (
 			self.fake_old_shop(add_lines=old_add, get_matrix=old_grid),
+			patch.object(old_shop_quick_order.takeover, "is_serving", return_value=True),
 			patch.object(account_menu, "shop_account_is_on", return_value=False),
 			patch.object(quick_order, "add_lines") as new,
 		):

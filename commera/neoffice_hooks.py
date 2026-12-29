@@ -86,6 +86,8 @@ has_website_permission = {"Quotation": "commera.b2b.quote_access.is_open_on_the_
 page_renderer = [
 	# The Payrexx return of a payment opened here goes to the order confirmation (commera_swiss_payments)
 	"commera.commera_swiss_payments.return_page.ReturnPageRenderer",
+	# After the pages of this shop: once it is open, what only the old one would draw is a page nobody knows
+	"commera.old_shop_pages.SilentShopPage",
 ]
 
 # bwhtech/commera#837 (open upstream): Bob's tools and guide through a workspace, as Builder asks since it
