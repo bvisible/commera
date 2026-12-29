@@ -214,6 +214,16 @@ class TestTheBuyerIsToldOnce(NoticeCase):  # role-check: ok a payment's webhook 
 			sorted(self.order_a_cart_of_the_former_shop(before.pop())), ["ZZ Thank you", "ZZ We have it"]
 		)
 
+	def test_that_cart_is_confirmed_once_though_frappes_list_still_names_the_notice(self):
+		cart = self.fill_a_cart()
+		migration.run()
+		frappe.db.set_value("Notification", self.notice, "enabled", 1, update_modified=False)
+		former_notices.clear_notification_cache()
+		frappe.new_doc("Sales Order").run_notifications("on_update")  # Frappe keeps the list from here on
+		frappe.db.set_value("Notification", self.notice, "enabled", 0, update_modified=False)
+
+		self.assertEqual(self.order_a_cart_of_the_former_shop(cart), ["ZZ Thank you"])
+
 	def test_a_notice_that_fails_then_undoes_no_order(self):
 		cart = self.fill_a_cart()
 		migration.run()
@@ -224,15 +234,22 @@ class TestTheBuyerIsToldOnce(NoticeCase):  # role-check: ok a payment's webhook 
 		self.assertTrue(self.submitted_sales_orders(cart.name))
 
 	def test_an_order_paid_on_delivery_is_not_confirmed_again_by_its_submit(self):
-		order = make_webshop_order(self.customer, self.item_code)
+		"""As the checkout of this shop leaves it: a draft, confirmed then."""
+		self.assertEqual(self.submit_a_draft_once_undone("COD"), [])
+
+	def test_one_of_the_former_shop_that_an_email_gave_a_key_is_confirmed(self):
+		self.assertEqual(self.submit_a_draft_once_undone(""), ["ZZ Thank you"])
+
+	def submit_a_draft_once_undone(self, payment_mode) -> list[str]:
+		order = make_webshop_order(self.customer, self.item_code, payment_mode=payment_mode)
 		order.db_set("contact_email", self.contact_email)
-		set_order_access_key(order)  # as the checkout of this shop leaves it: a draft, confirmed then
+		set_order_access_key(order)
 		migration.run()
 		migration.rollback()
 
 		with as_role("sales_user"):
 			frappe.get_doc("Sales Order", order.name).submit()
-		self.assertEqual(self.subjects(order.name), [])
+		return self.subjects(order.name)
 
 	def test_one_the_merchant_switched_on_again_speaks(self):
 		migration.run()

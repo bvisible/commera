@@ -1806,7 +1806,8 @@ def set_past_statuses(kept: dict) -> int:
 
 
 def blank_invented_payment_modes(kept: dict) -> int:
-	"""The payment mode column came with a "cash on delivery" default: no order older than it chose that."""
+	"""The payment mode column came with a "cash on delivery" default: no order older than it chose that, nor one the former
+	shop took since."""
 	added = frappe.db.get_value("Custom Field", "Sales Order-custom_ecommerce_payment_mode", "creation")
 	names = added and frappe.get_all(
 		"Sales Order",
@@ -1814,10 +1815,11 @@ def blank_invented_payment_modes(kept: dict) -> int:
 		pluck="name",
 		limit_page_length=0,
 	)
-	for name in names or []:
+	names = {cstr(name) for name in [*(names or []), *former_orders.find_with_an_invented_mode()]}
+	for name in names:
 		write_order(name, "custom_ecommerce_payment_mode", "")
-	kept["payment_modes"] = sorted(set(kept.get("payment_modes", [])) | {cstr(name) for name in names or []})
-	return len(names or [])
+	kept["payment_modes"] = sorted(set(kept.get("payment_modes", [])) | names)
+	return len(names)
 
 
 def mark_guest_carts(kept: dict) -> int:

@@ -75,6 +75,13 @@ def get_progress(for_update: bool = False) -> str | None:
 	return frappe.db.get_value("DefaultValue", row, "defvalue", for_update=for_update)
 
 
+def get_opening():
+	"""When this shop opened after the takeover, if it did: each change of the progress writes a row of its own."""
+	return frappe.db.get_value(
+		"DefaultValue", {"parent": "__global", "defkey": PROGRESS, "defvalue": DONE}, "creation"
+	)
+
+
 def is_returning(for_update: bool = False) -> bool:
 	"""Whether the webshop was given its site back and the cleaning goes on. `for_update` reads what is saved now, and holds
 	the switch back until this transaction ends."""

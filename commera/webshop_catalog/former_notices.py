@@ -8,7 +8,7 @@ from functools import partial
 
 import frappe
 from frappe.email.doctype.notification.notification import evaluate_alert
-from frappe.utils.data import cstr, evaluate_filters
+from frappe.utils.data import cstr, evaluate_filters, flt
 
 from commera.item_price_guard import SKIP_FLAG
 from commera.sdk import STORE_ORDER_TYPE
@@ -173,8 +173,10 @@ def leave_it_to_ours(order, method=None) -> None:
 
 
 def is_ours(order) -> bool:
-	"""From a checkout of this shop."""
-	return bool(order.get("custom_order_access_key") or frappe.flags.get(SKIP_FLAG))
+	"""From a checkout of this shop, which gives the order the key of its link and says how it is paid, unless nothing is due. An
+	email gives a key to one of the former shop too, and no mode (neo_order_access.set_default_payment_mode)."""
+	says_how = order.get("custom_ecommerce_payment_mode") or not flt(order.get("grand_total"))
+	return bool(frappe.flags.get(SKIP_FLAG) or (order.get("custom_order_access_key") and says_how))
 
 
 def confirm_what_it_began(order, method) -> None:
@@ -192,6 +194,8 @@ def confirm_what_it_began(order, method) -> None:
 	for name, stopped_on in get_journal().get(STOPPED, {}).items():
 		moment = frappe.db.get_value(NOTICE, name, "event")
 		if moment == MOMENT_OF[method] and cstr(began) < stopped_on and is_as_left(name, stopped_on):
+			# The list of the notices, kept for everybody, may still name it: Frappe would send it too.
+			order.flags.notifications_executed = [*(order.flags.notifications_executed or []), name]
 			frappe.db.after_commit.add(partial(do_and_save, partial(tell, order.name, name, moment)))
 
 
