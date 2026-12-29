@@ -13,7 +13,7 @@ from frappe.utils.synchronization import filelock
 from commera import listed_addresses, unplaced_payments
 from commera.webshop_catalog import former_notices, left_behind, lots, takeover
 
-LOCK = "commera_takeover"
+LOCK, GO_ON = "commera_takeover", "commera.webshop_catalog.way_back.go_on"
 # Seconds a way back waits for the takeover or the way back at work, and a takeover for the one at work.
 PATIENCE, TAKEOVER_PATIENCE = 10, 3600
 # Undone at the switch, whole, and what of these steps the former shop needs to serve.
@@ -49,18 +49,34 @@ def one_at_a_time(patience: int | None = None):
 def go_back() -> dict:
 	with one_at_a_time():
 		report = {} if takeover.is_returning() else switch()
-		return {**report, **clean()}
+		report.update(clean())
+	if "stopped" in report:
+		ask_for_the_next(0)
+	return report
 
 
-def go_on() -> None:
-	"""Hourly: the end a payment held back, or a cleaning the server stopped. The one at work is left alone."""
+def go_on(turn: int = 0) -> None:
+	"""Hourly: the end a payment held back, or a cleaning the server stopped. The one at work is left alone. A pass that had to
+	stop asks for the next one, which comes behind what waits for the same worker."""
 	if not takeover.is_returning():
 		return
 	try:
 		with one_at_a_time(0):
-			clean()
+			report = clean()
 	except AlreadyMoving:
 		frappe.clear_last_message()
+		return
+	if "stopped" in report:
+		ask_for_the_next(1 - turn)
+
+
+def ask_for_the_next(turn: int) -> None:
+	"""Two names, one after the other: the job at work holds its own until it ends."""
+	name = f"commera_way_back_{turn}"
+	try:
+		frappe.enqueue(GO_ON, queue="long", job_id=name, deduplicate=True, turn=turn)
+	except frappe.QueueOverloaded:
+		frappe.clear_last_message()  # the hourly job comes all the same
 
 
 def make_way_for_a_takeover() -> None:

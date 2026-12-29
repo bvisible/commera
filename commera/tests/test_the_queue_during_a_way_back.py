@@ -2,12 +2,16 @@
 """A shop of thousands of pages is cleaned while others buy: Frappe refuses the background jobs of everybody once too many wait,
 and a test never sees it, since Frappe runs its own there at once. The queue is played here."""
 
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
+from frappe.model import delete_doc
+from frappe.website import utils as website_utils
 
+from commera.commera_ecommerce.doctype.commera_menu import site_menus
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import create_entry, create_menu
 from commera.search import sync
 from commera.search.test_search_price_events import PriceJobTestCase
@@ -16,6 +20,7 @@ from commera.tests.test_the_way_back import PaymentCase, WayBackCase
 from commera.webshop_catalog import lots, migration, takeover, way_back
 
 COLLECTION, PAGE, MENU = "Commera Collection", "Style Attribute Variant", "Commera Menu"
+ADDRESS = "Commera Old Address"
 # 500 jobs and 50 a site (frappe.utils.background_jobs), and what one lot may add to those a lot waits for.
 REFUSED_FROM, WELL_BELOW = 550, 160
 
@@ -78,7 +83,8 @@ class SiteQueue:
 
 
 class QueueCase(WayBackCase):
-	def play_the_queue(self, **kwargs) -> SiteQueue:
+	def play_the_queue(self, room: int = lots.ROOM, **kwargs) -> SiteQueue:
+		"""`room` at 0: each lot waits for its own jobs to be done."""
 		queue = SiteQueue(**kwargs)
 		clock = SimpleNamespace(sleep=queue.nap, time=lambda: self.began + queue.clock)
 		self.began = datetime.now(UTC).timestamp()
@@ -86,6 +92,7 @@ class QueueCase(WayBackCase):
 			patch.object(frappe, "enqueue", queue.enqueue),
 			patch.object(lots, "count_waiting", side_effect=lambda: len(queue.waiting)),
 			patch.object(lots, "time", clock),
+			patch.object(lots, "ROOM", room),
 		):
 			patcher.start()
 			self.addCleanup(patcher.stop)
@@ -123,6 +130,19 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
 		self.assertEqual(self.count_left(made), 0)
 		self.assertLessEqual(queue.highest, WELL_BELOW)
+
+	def test_it_goes_to_its_end_though_nobody_does_the_jobs(self):
+		"""It adds next to nothing: Frappe's own job for each document removed is one for a lot."""
+		self.take_over()
+		made = self.add_what_a_big_shop_made(620)
+		queue = self.play_the_queue(done_at_a_nap=0)
+
+		report = migration.rollback()
+
+		self.assertNotIn("stopped", report)
+		self.assertEqual(self.count_left(made), 0)
+		self.assertEqual(queue.clock, 0, "it waited for nothing")
+		self.assertNotIn(lots.LINKS_OF_ONE, {job.method for job in queue.all})
 
 	def test_the_search_hears_of_a_lot_once(self):
 		self.take_over()
@@ -165,8 +185,15 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 	def test_a_queue_that_no_longer_moves_ends_the_pass_and_the_next_one_goes_on(self):
 		self.take_over()
 		made = self.add_what_a_big_shop_made(250)
-		queue = self.play_the_queue(done_at_a_nap=0)
+		queue = self.play_the_queue(room=0)
 		errors = frappe.db.count("Error Log")
+
+		def commit():
+			queue.commit()
+			if self.count_left(made) < len(made):
+				queue.done_at_a_nap = 0
+
+		frappe.db.commit.side_effect = commit
 
 		report = migration.rollback()
 
@@ -178,7 +205,7 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 		self.assertTrue(0 < left < len(made), left)
 		self.assertEqual(frappe.db.count("Error Log"), errors + 1, "whoever looks after the server reads it")
 
-		queue.done_at_a_nap = 20
+		frappe.db.commit.side_effect, queue.done_at_a_nap = queue.commit, 20
 		way_back.go_on()
 		self.assertEqual(self.count_left(made), 0)
 		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
@@ -242,7 +269,7 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 	def test_no_wait_between_the_last_look_at_the_payments_and_the_end_of_what_takes_them(self):
 		self.take_over()
 		self.add_what_a_big_shop_made(80)
-		queue, seen = self.play_the_queue(done_at_a_nap=5), []
+		queue, seen = self.play_the_queue(room=0, done_at_a_nap=5), []
 		count, undo = way_back.count_open_payments, migration.UNDO["payments"]
 
 		def look():
@@ -273,6 +300,7 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 			asked.append(name)
 			if len(set(asked) & set(made)) == 150:
 				queue.waiting = [SimpleNamespace(queue="default")] * REFUSED_FROM
+				queue.enqueue("another.app.hears_of_it")  # nothing of ours or of Frappe's is asked here
 			return delete(doctype, name, **kwargs)
 
 		with (
@@ -293,15 +321,20 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 		"""Frappe cuts a job at its limit wherever it is: in the middle of a document too."""
 		self.take_over()
 		made = self.add_what_a_big_shop_made(250)
-		self.play_the_queue(done_at_a_nap=1)
+		queue, delete = self.play_the_queue(room=0), frappe.delete_doc
 		errors = frappe.db.count("Error Log")
+
+		def delete_slowly(doctype, name, **kwargs):
+			queue.clock += 0.15 if name in made else 0
+			return delete(doctype, name, **kwargs)
+
+		self.enterContext(patch.object(frappe, "delete_doc", delete_slowly))
 		for started in (
 			datetime.fromtimestamp(self.began - 1190, UTC),
 			datetime.fromtimestamp(self.began - 1190, UTC).replace(tzinfo=None),
 		):
 			with self.subTest(started=started):
-				left = self.count_left(made)
-				lots.time.sleep(-10)
+				left, queue.clock = self.count_left(made), 0
 				job = SimpleNamespace(started_at=started, timeout=1500)
 				with patch.object(lots, "get_current_job", return_value=job):
 					report = way_back.go_back()
@@ -317,7 +350,7 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 	def test_a_takeover_does_not_start_on_what_is_not_cleaned(self):
 		self.take_over()
 		self.add_what_a_big_shop_made(250)
-		self.play_the_queue(done_at_a_nap=0)
+		self.play_the_queue(room=0, done_at_a_nap=0)
 		migration.rollback()
 
 		with patch.object(migration, "run_steps") as steps:
@@ -346,6 +379,183 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 
 		self.assertEqual(sorted({left for left, _root in seen}, reverse=True), [6, 5, 4, 3, 2, 1, 0])
 		self.assertTrue(all(there for left, there in seen if left), "the menu itself goes last")
+
+
+class TestAPassThatHadToStop(QueueCase):  # role-check: ok we run the way back, or a job
+	"""It leaves the worker to the others, and is taken up as soon as they are done, not an hour later."""
+
+	def get_the_next_passes(self, queue) -> list:
+		return [job for job in queue.all if job.method == way_back.GO_ON]
+
+	def test_the_next_one_is_already_asked_for(self):
+		self.take_over()
+		made = self.add_what_a_big_shop_made(250)
+		queue = self.play_the_queue(room=0, done_at_a_nap=0)
+
+		self.assertIn("stopped", migration.rollback())
+		names = []
+		for _pass in range(2):
+			*_before, following = self.get_the_next_passes(queue)
+			self.assertEqual((following.queue, following.deduplicate), ("long", True))
+			names.append(following.job_id)
+			left, queue.waiting = self.count_left(made), []
+			way_back.go_on(following.turn)
+			self.assertLess(self.count_left(made), left)
+		self.assertNotEqual(*names, "the one at work still holds its own name")
+
+		queue.done_at_a_nap, asked = 20, len(self.get_the_next_passes(queue))
+		way_back.go_on()
+		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
+		self.assertEqual(len(self.get_the_next_passes(queue)), asked, "nothing is left to do")
+
+	def test_one_that_waits_for_a_payment_leaves_it_to_the_hour(self):
+		self.take_over()
+		queue = self.play_the_queue()
+		with patch.object(way_back, "count_open_payments", return_value=1):
+			self.assertIn("waits_for_payments", migration.rollback())
+		self.assertEqual(self.get_the_next_passes(queue), [])
+
+	def test_a_queue_that_takes_no_more_leaves_it_to_the_hour(self):
+		self.take_over()
+		self.add_what_a_big_shop_made(250)
+		queue = self.play_the_queue(room=0, done_at_a_nap=0)
+		enqueue = queue.enqueue
+
+		def refuse(method, *args, **kwargs):
+			if method == way_back.GO_ON:
+				raise frappe.QueueOverloaded
+			return enqueue(method, *args, **kwargs)
+
+		with patch.object(frappe, "enqueue", refuse):
+			self.assertIn("stopped", migration.rollback())
+		self.assertTrue(takeover.is_returning())
+
+
+class TestWhatIsDoneOnceALot(QueueCase):  # role-check: ok we run the way back, or a job
+	def hang_things_on(self, doctype: str, name: str) -> list[tuple]:
+		"""One row in each place Frappe looks at when it removes a document (delete_dynamic_links)."""
+		rows = []
+		for table, type_field, name_field in (*lots.LEAVE, *lots.ARE_EMPTIED):
+			row = frappe.new_doc(table)
+			row.update({"name": frappe.generate_hash(length=12), type_field: doctype, name_field: name})
+			row.db_insert()
+			rows.append((table, type_field, name_field, row.name))
+		return rows
+
+	def read(self, rows: list[tuple]) -> list:
+		return [frappe.db.get_value(table, name, name_field) for table, _type, name_field, name in rows]
+
+	def test_what_hung_on_a_document_leaves_with_it(self):
+		self.take_over()
+		made = self.add_what_a_big_shop_made(3)
+		here = f"zz-stays-{frappe.generate_hash(length=6)}"
+		of_one, of_another, of_a_page_that_stays = (
+			self.hang_things_on(COLLECTION, name) for name in (made[0], made[2], here)
+		)
+		self.play_the_queue()
+
+		migration.rollback()
+
+		for rows in (of_one, of_another):
+			self.assertEqual(self.read(rows), [None] * len(rows))
+		self.assertEqual(self.read(of_a_page_that_stays), [here] * len(of_a_page_that_stays))
+		for table, _type, _name, name in of_one[len(lots.LEAVE) :]:
+			self.assertTrue(frappe.db.exists(table, name), "what was written or said stays")
+
+	def test_a_table_held_by_others_costs_what_hung_there_only(self):
+		self.take_over()
+		made = self.add_what_a_big_shop_made(150)
+		self.play_the_queue()
+		errors = frappe.db.count("Error Log")
+		with (
+			patch.object(lots, "forget_links", side_effect=frappe.QueryTimeoutError),
+			patch.object(frappe.db, "rollback"),
+		):
+			report = migration.rollback()
+
+		self.assertNotIn("stopped", report)
+		self.assertEqual(self.count_left(made), 0)
+		self.assertGreater(frappe.db.count("Error Log"), errors)
+
+	def test_whoever_removes_a_document_meanwhile_is_served_by_frappe(self):
+		"""The process of a pass may serve somebody else: only the pass gathers."""
+		queue = self.play_the_queue()
+		lots.gather()
+		name = f"zz-other-{frappe.generate_hash(length=6)}"
+		frappe.get_doc({"doctype": COLLECTION, "name": name, "title": name, "route_slug": name}).db_insert()
+		frappe.delete_doc(COLLECTION, name, ignore_permissions=True)
+		queue.commit()
+		self.assertIn(name, [job.name for job in queue.all if job.method == lots.LINKS_OF_ONE])
+
+	def test_nothing_frappe_forgets_is_left(self):
+		"""The lists are Frappe's: a version that looks elsewhere too is seen here."""
+		leave, emptied = [], []
+
+		def empty(query, *_args, **_kwargs):
+			emptied.append(re.search(r"`tab(.+?)`\s+set\s+(\w+)=NULL, (\w+)=NULL", query).groups())
+
+		with (
+			patch.object(frappe.db, "delete", lambda table, filters: leave.append((table, *filters))),
+			patch.object(frappe.db, "sql", empty),
+		):
+			delete_doc.delete_dynamic_links(COLLECTION, "zz")
+		self.assertEqual(sorted(leave), sorted(lots.LEAVE))
+		self.assertEqual(sorted(emptied), sorted(lots.ARE_EMPTIED))
+
+	def test_the_old_addresses_leave_by_a_query(self):
+		self.take_over()
+		names = [f"zz-old-{number:04}" for number in range(1200)]
+		for name in names:
+			frappe.get_doc({"doctype": ADDRESS, "name": name, "source": name, "target": "/"}).db_insert()
+		journal = migration.get_journal()
+		journal["redirects"]["created"].setdefault(ADDRESS, []).extend(names)
+		migration.save_journal(journal)
+		queue, removed, delete = self.play_the_queue(done_at_a_nap=0), [], frappe.delete_doc
+
+		def look(doctype, name, **kwargs):
+			removed.append(doctype)
+			return delete(doctype, name, **kwargs)
+
+		with patch.object(frappe, "delete_doc", look):
+			migration.rollback()
+
+		self.assertNotIn(ADDRESS, removed)
+		self.assertFalse(frappe.db.count(ADDRESS, {"name": ("in", names)}))
+		self.assertFalse(
+			frappe.db.count("Deleted Document", {"deleted_doctype": ADDRESS, "deleted_name": names[0]})
+		)
+		self.assertEqual([job for job in queue.all if getattr(job, "doctype", None) == ADDRESS], [])
+
+	def test_a_site_whose_menu_shows_the_catalogue_is_drawn_again_once_a_lot(self):
+		"""Frappe looks through its whole cache for that, some fifteen times: twice for each category, it was most of the
+		time of a cleaning."""
+		if not site_menus.has_site_menus():
+			self.skipTest("the Builder of this bench has no menus of its own")
+		frappe.get_doc(
+			{"doctype": "Site Menu", "name": "zz-shows-the-shop", "title": "ZZ", "link_type": "category"}
+		).db_insert()
+		self.take_over()
+		made = self.add_what_a_big_shop_made(250)
+		queue, left = self.play_the_queue(), []
+		commit = queue.commit
+
+		def draw_again():
+			left.append(self.count_left(made))
+
+		def commit_and_tell():
+			commit()
+			waiting = frappe.db.after_commit._functions
+			while draw_again in waiting:
+				waiting.remove(draw_again)
+				draw_again()
+
+		frappe.db.commit.side_effect = commit_and_tell
+		with patch.object(website_utils, "clear_website_cache", draw_again):
+			migration.rollback()
+
+		in_the_lots = [count for count in left if count < len(made)]
+		self.assertEqual(in_the_lots[:3], [150, 50, 0], "once for each lot, and once it is saved")
+		self.assertLess(len(left), 20, "with those of the other steps")
 
 
 class TestTheTakeoverIsToldByLots(QueueCase):  # role-check: ok we run the takeover, or a job

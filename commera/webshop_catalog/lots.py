@@ -1,7 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent)
 """What a takeover writes and its way back removes, by lots: each is told to the search in one job, and leaves room in the queue
-of the site. Frappe refuses the jobs of everybody, a buyer's order with them, once some five hundred wait."""
+of the site. Frappe refuses the jobs of everybody, a buyer's order with them, once some five hundred wait. The job Frappe
+asks for each document it removes is done once a lot (gather)."""
 
+import functools
 import math
 import time
 from contextlib import contextmanager
@@ -12,12 +14,32 @@ from frappe.utils import create_batch, cstr
 from frappe.utils.background_jobs import get_queue
 from rq import get_current_job
 
-from commera import indexnow
+from commera import indexnow, old_addresses
 from commera.catalog.bulk_products import keep
 from commera.search import sync
 
-# Each removal queues a job of Frappe's own (delete_dynamic_links), and each review one more, which counts its page again.
-AT_ONCE, JOBS_OF_A_REMOVAL = 100, {"Product Review": 2}
+# A review still queues a job of its own, which counts its page again. An old address has nothing to tell: a query removes it.
+AT_ONCE, OF_REVIEWS, OF_ADDRESSES = 100, 50, 1000
+# What Frappe looks for by the name of a document it removed (delete_dynamic_links): the rows that go, and those that stay
+# without it.
+LINKS_OF_ONE = "frappe.model.delete_doc.delete_dynamic_links"
+LEAVE = (
+	("Submission Queue", "ref_doctype", "ref_docname"),
+	("ToDo", "reference_type", "reference_name"),
+	("Email Unsubscribe", "reference_doctype", "reference_name"),
+	("DocShare", "share_doctype", "share_name"),
+	("Version", "ref_doctype", "docname"),
+	("Comment", "reference_doctype", "reference_name"),
+	("View Log", "reference_doctype", "reference_name"),
+	("Document Follow", "ref_doctype", "ref_docname"),
+	("Notification Log", "document_type", "document_name"),
+	("Communication Link", "link_doctype", "link_name"),
+)
+ARE_EMPTIED = (
+	("Communication", "reference_doctype", "reference_name"),
+	("Activity Log", "reference_doctype", "reference_name"),
+	("Activity Log", "timeline_doctype", "timeline_name"),
+)
 # The next lot goes once no more than ROOM wait in that queue, or than waited there before the first one, up to CROWDED.
 QUEUE, ROOM, CROWDED = "default", 50, 200
 # Seconds a cleaning waits for a lot, and a takeover, which nobody takes up again, for all of its own. A job may last 300.
@@ -35,8 +57,9 @@ class StoppedShort(Exception):
 def by_lots(may_stop: bool):
 	"""What is made or removed in here is saved lot by lot. A cleaning `may_stop` between two, since the hourly job takes it up
 	again; a takeover goes to its end."""
+	gather()
 	room = min(max(ROOM, count_waiting()), CROWDED)
-	frappe.flags[PASS] = frappe._dict(may_stop=may_stop, room=room, patience=PATIENCE)
+	frappe.flags[PASS] = frappe._dict(may_stop=may_stop, room=room, patience=PATIENCE, removed={})
 	try:
 		with sync.batched_upserts():
 			yield
@@ -47,6 +70,24 @@ def by_lots(may_stop: bool):
 
 def is_on() -> bool:
 	return bool(frappe.flags.get(PASS))
+
+
+def gather() -> None:
+	"""Once per process: during a pass, the job Frappe asks for each document it removes is noted for the end of the lot. It has
+	no hook to say so. Everybody else is served as before."""
+	if not getattr(frappe.enqueue, "waits_for_the_lot", False):
+		frappe.enqueue = note_the_removed(frappe.enqueue)  # nosemgrep: frappe-monkey-patching-not-allowed
+
+
+def note_the_removed(enqueue):
+	@functools.wraps(enqueue)
+	def enqueue_unless_noted(method, *args, **kwargs):
+		if not is_on() or method != LINKS_OF_ONE:
+			return enqueue(method, *args, **kwargs)
+		frappe.flags[PASS].removed.setdefault(kwargs["doctype"], []).append(kwargs["name"])
+
+	enqueue_unless_noted.waits_for_the_lot = True
+	return enqueue_unless_noted
 
 
 def split_by_product(pages: list) -> list[list]:
@@ -61,9 +102,18 @@ def split_by_product(pages: list) -> list[list]:
 
 
 def remove(doctype: str, names: list, force: bool = True) -> None:
-	for lot in create_batch(names, max(AT_ONCE // JOBS_OF_A_REMOVAL.get(doctype, 1), 1)):
+	if doctype == old_addresses.DOCTYPE and is_on():
+		return remove_addresses(names)
+	for lot in create_batch(names, OF_REVIEWS if doctype == "Product Review" else AT_ONCE):
 		for name in lot:
 			frappe.delete_doc(doctype, name, force=force, ignore_permissions=True)
+		end_a_lot()
+
+
+def remove_addresses(names: list) -> None:
+	for lot in create_batch(names, OF_ADDRESSES):
+		frappe.db.delete(old_addresses.DOCTYPE, {"name": ("in", lot)})
+		frappe.flags[PASS].removed[old_addresses.DOCTYPE] = lot
 		end_a_lot()
 
 
@@ -77,6 +127,30 @@ def save() -> None:
 	"""The search hears of a lot with the commit that saves it: a stop right after leaves nothing there that is gone."""
 	tell_the_search()
 	keep()
+	if is_on():
+		forget_the_removed()
+
+
+def forget_the_removed() -> None:
+	"""Behind the commit of the lot, as Frappe's own job: a table held by others costs what hung there, not the lot."""
+	removed = frappe.flags[PASS].removed
+	while removed:
+		doctype, names = removed.popitem()
+		try:
+			forget_links(doctype, names)
+		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+			frappe.db.rollback()
+			frappe.log_error(f"What hung on {len(names)} removed documents ({doctype}) is still there")
+		keep()
+
+
+def forget_links(doctype: str, names: list) -> None:
+	for table, type_field, name_field in LEAVE:
+		frappe.db.delete(table, {type_field: doctype, name_field: ("in", names)})
+	for table, type_field, name_field in ARE_EMPTIED:
+		of_them = {type_field: doctype, name_field: ("in", names)}
+		if frappe.db.exists(table, of_them):  # writing on none empties the cache of all of them still
+			frappe.db.set_value(table, of_them, {type_field: None, name_field: None}, update_modified=False)
 
 
 def tell_the_search() -> None:
