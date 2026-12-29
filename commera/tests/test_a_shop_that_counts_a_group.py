@@ -462,6 +462,11 @@ class TestAnAcceptedQuote(test_quote_payment_methods.TestQuotePaidWithoutAGatewa
 		)
 	)
 
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.addClassCleanup(frappe.db.rollback)
+
 	def setUp(self):
 		# The site it is played on may name the QR bill of another company.
 		frappe.db.set_single_value(test_quote_payment_methods.TRANSFER_SETTINGS, "mode_of_payment", None)
