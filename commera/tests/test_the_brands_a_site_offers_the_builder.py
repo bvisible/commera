@@ -45,6 +45,10 @@ class TestTheBrandsASiteOffersTheBuilder(TestCase):
 		profiles.start()
 		self.addCleanup(profiles.stop)
 
+		serving = patch("commera.webshop_catalog.takeover.is_serving", return_value=False)
+		self.former_serves = serving.start()
+		self.addCleanup(serving.stop)
+
 	def ask(self, profile):
 		from commera.builder_blocks import get_site_brands
 
@@ -96,4 +100,12 @@ class TestTheBrandsASiteOffersTheBuilder(TestCase):
 	def test_a_site_without_profiles_is_not_answered_for_a_profile(self):
 		with patch("commera.shop.has_profiles", return_value=False):
 			self.assertIsNone(self.ask("Shop B"))
+		self.counts.assert_not_called()
+
+	def test_the_former_shop_answers_for_its_own_brands_while_it_serves(self):
+		"""« No brand » said here took its strip off the home page: this shop has no product yet."""
+		self.former_serves.return_value = True
+		for profile in (None, "Shop A", "Shop B"):
+			with self.subTest(profile=profile):
+				self.assertIsNone(self.ask(profile))
 		self.counts.assert_not_called()

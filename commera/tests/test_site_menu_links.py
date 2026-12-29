@@ -9,6 +9,8 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.website import utils as website_utils
 
+from commera import storefront_access
+from commera.commera_b2b import terms
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_entry,
 	create_menu,
@@ -17,6 +19,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 from commera.site_menu_links import search_categories
 from commera.tests import test_shop_category_tree as category_case
 from commera.tests.test_category_pages import CategoryCase
+from commera.webshop_catalog import takeover
 from commera.webshop_catalog.fields import install_fields
 
 # //// Neoffice — the second CI lane runs the upstream Builder, which has no site menus: nothing here runs there
@@ -96,8 +99,6 @@ class SiteMenuCase(CategoryCase):
 
 class TestSiteMenuOnTheShop(SiteMenuCase):
 	def test_a_link_typed_to_the_terms_leaves_the_menu_while_the_shop_has_none(self):
-		from commera.commera_b2b import terms
-
 		column = self.add("Help", self.menu, link_type="url", link_url="/help")
 		for title, address in (
 			("Terms", "/terms-and-conditions"),
@@ -110,6 +111,20 @@ class TestSiteMenuOnTheShop(SiteMenuCase):
 				self.assertEqual(self.shown(), [("Help", shown)])
 				nodes = get_menu_tree(self.menu, enabled_only=True)
 				self.assertEqual([child["label"] for child in nodes[0]["children"]], shown)
+
+	def test_the_terms_of_the_former_shop_stay_in_the_menu_while_it_serves(self):
+		"""It has a page of its own at the address, whatever this shop has: the link leaves only once this one is open."""
+		column = self.add("Help", self.menu, link_type="url", link_url="/help")
+		self.add("Terms", column, link_type="url", link_url="/terms-and-conditions")
+		self.add("Conditions", column, link_type="url", link_url="/cgv")
+		for former_serves, shown in ((True, ["Terms", "Conditions"]), (False, [])):
+			with (
+				self.subTest(former_serves=former_serves),
+				patch.object(terms, "has_terms_page", return_value=False),
+				patch.object(takeover, "is_serving", return_value=former_serves),
+				patch.object(storefront_access, "is_storefront_published", return_value=not former_serves),
+			):
+				self.assertEqual(self.shown(), [("Help", shown)])
 
 	def test_a_switched_off_category_is_not_in_the_menu(self):
 		chairs = self.category("Chairs", self.chairs)
