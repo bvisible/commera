@@ -11,7 +11,7 @@ from frappe.utils.file_lock import LockTimeoutError
 from frappe.utils.synchronization import filelock
 
 from commera import listed_addresses
-from commera.webshop_catalog import former_notices, left_behind, takeover
+from commera.webshop_catalog import former_notices, left_behind, lots, takeover
 
 LOCK = "commera_takeover"
 # Seconds a way back waits for the takeover or the way back at work, and a takeover for the one at work.
@@ -68,7 +68,10 @@ def make_way_for_a_takeover() -> None:
 	the money stays if a payment is open: the run finds it as it is."""
 	from commera.webshop_catalog import migration
 
-	if takeover.is_returning() and "waits_for_payments" in clean():
+	report = clean() if takeover.is_returning() else {}
+	if "stopped" in report:
+		raise lots.StoppedShort(report["stopped"])
+	if "waits_for_payments" in report:
 		# The journal still holds the settings: mark_start would take the shop for one already open.
 		frappe.db.set_global(takeover.PROGRESS, takeover.RUNNING)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the steps of the run commit one by one
@@ -109,19 +112,30 @@ def check_the_former_shop(journal: dict) -> None:
 
 
 def clean() -> dict:
-	"""Each step leaves the journal once it is done, and the last ones once no money can come here any more."""
+	"""Each step leaves the journal once it is done, and the last ones once no money can come here any more. A pass that had to
+	stop (lots.py) says why: the next hour takes up what the journal still holds."""
 	from commera.webshop_catalog import migration
 
 	report = {}
-	frappe.flags[migration.BY_LOTS_FLAG] = True
-	try:
-		undo(CLEANED, report)
-		close_unpaid_payments()
-		if held := count_open_payments():
-			return {**report, "waits_for_payments": held}
-		undo(LAST, report)
-	finally:
-		frappe.flags[migration.BY_LOTS_FLAG] = False
+	with lots.by_lots(may_stop=True):
+		try:
+			for step in CLEANED:
+				lots.make_room()
+				undo(step, report)
+			# Not after the payments are counted: none may be left open during a wait.
+			lots.make_room()
+			close_unpaid_payments()
+			if held := count_open_payments():
+				return {**report, "waits_for_payments": held}
+			for step in LAST:
+				undo(step, report)
+		except lots.StoppedShort as stop:
+			return {**report, "stopped": str(stop)}
+		except frappe.QueueOverloaded as refusal:
+			# Others filled the queue during a lot, which is undone: all before it is saved.
+			frappe.db.rollback()
+			frappe.clear_last_message()
+			return {**report, "stopped": str(refusal)}
 	migration.save_journal({})
 	takeover.mark_given_back()
 	takeover.change_shop()
@@ -129,16 +143,15 @@ def clean() -> dict:
 	return report
 
 
-def undo(steps: tuple, report: dict) -> None:
+def undo(step: str, report: dict) -> None:
 	from commera.webshop_catalog import migration
 
 	journal = migration.get_journal()
-	for step in steps:
-		if step in journal:
-			report[step] = migration.UNDO[step](journal)
-			journal.pop(step, None)
-			migration.save_journal(journal)
-			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+	if step in journal:
+		report[step] = migration.UNDO[step](journal)
+		journal.pop(step, None)
+		migration.save_journal(journal)
+		lots.save()  # a step is a checkpoint
 
 
 def free_the_cart(quotation, method=None) -> None:

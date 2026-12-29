@@ -29,7 +29,7 @@ from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_offline_payments import TRANSFER, OfflineCase
 from commera.tests.test_swiss_payments import ensure_bank_account
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import follow, left_behind, migration, takeover, way_back
+from commera.webshop_catalog import follow, left_behind, lots, migration, takeover, way_back
 
 API = "commera.api.storefront."
 REQUEST = "Gateway Payment Request"
@@ -157,7 +157,7 @@ class TestTheFormerShopFirst(WayBackCase):  # role-check: ok we run the way back
 		seen = self.look_at_each_commit(
 			lambda: frappe.db.count("Style Attribute Variant", {"name": ("in", made)})
 		)
-		with patch.object(migration, "REMOVED_AT_ONCE", 1):
+		with patch.object(lots, "AT_ONCE", 1):
 			migration.rollback()
 		self.assertEqual(sorted(set(seen), reverse=True), list(range(len(made), -1, -1)))
 

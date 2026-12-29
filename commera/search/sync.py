@@ -93,6 +93,8 @@ def enqueue_upsert_many(doctype, names):
 def enqueue_remove(doctype, name):
 	if skip_sync():
 		return
+	if frappe.flags.commera_pending_upserts is not None:
+		return enqueue_upsert(doctype, name)  # //// Neoffice — a batch reads each doc again, gone or not
 	bump_if_priced(doctype)
 	frappe.enqueue(
 		"commera.search.sync.remove_doc",

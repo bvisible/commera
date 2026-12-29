@@ -73,6 +73,10 @@ class MigrationCase(PreflightTestCase):
 		no_payments = patch.object(payment_methods, "get_old_rows", return_value=[])
 		no_payments.start()
 		self.addCleanup(no_payments.stop)
+		# No worker empties the queue of a bench under test: test_the_queue_during_a_way_back.py plays one that is full.
+		no_jobs = patch("commera.webshop_catalog.lots.count_waiting", return_value=0)
+		no_jobs.start()
+		self.addCleanup(no_jobs.stop)
 		# A site that was really moved holds the journal of that run, and a rollback undoes the whole journal: a test
 		# starts from a site never moved, so its rollback undoes what the test made and nothing of the real run.
 		migration.save_journal({})
