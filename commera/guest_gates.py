@@ -450,7 +450,7 @@ def was_about_to_order(quotation: str) -> bool:
 	"""The former shop took its site back (way_back.py) between the choice of a transfer or of cash and its confirmation."""
 	from commera.sdk.checkout import get_payment_mode
 
-	return takeover.is_returning() and bool(get_payment_mode(quotation))
+	return takeover.is_between_two_shops() and bool(get_payment_mode(quotation))
 
 
 def ends_the_cart_of_a_closed_shop(method: str) -> bool:

@@ -11,6 +11,7 @@ from commera import erpnext_import, hooks, neoffice_hooks, storefront_cache
 from commera.api.storefront import cart
 from commera.catalog import bulk_prices, bulk_products, variant_jobs
 from commera.localization import exchange_job
+from commera.webshop_catalog import follow
 
 
 class TestNeofficeHooks(unittest.TestCase):
@@ -72,6 +73,7 @@ class TestNeofficeHooks(unittest.TestCase):
 			erpnext_import.status_key(""),
 			cart.CHECKOUT_CODE_PREFIX,
 			storefront_cache.EPOCHS_HASH_KEY,
+			follow.LEFT_TO_THE_TAKEOVER,
 		]
 		for name in written:
 			with self.subTest(key=name):

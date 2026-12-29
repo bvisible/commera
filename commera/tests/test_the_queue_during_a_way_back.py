@@ -4,6 +4,7 @@ and a test never sees it, since Frappe runs its own there at once. The queue is 
 
 import re
 from datetime import UTC, datetime
+from itertools import pairwise
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -93,6 +94,7 @@ class QueueCase(WayBackCase):
 			patch.object(lots, "count_waiting", side_effect=lambda: len(queue.waiting)),
 			patch.object(lots, "time", clock),
 			patch.object(lots, "ROOM", room),
+			patch.object(lots, "BUSY", lots.BUSY if room else 0),
 		):
 			patcher.start()
 			self.addCleanup(patcher.stop)
@@ -221,7 +223,7 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 		def commit():
 			queue.commit()
 			if self.count_left(made) < len(made) and not at_the_end:
-				at_the_end.append(queue.stay_high(300))
+				at_the_end.append(queue.stay_high(400))
 
 		frappe.db.commit.side_effect = commit
 
@@ -231,6 +233,25 @@ class TestTheQueueOfTheSite(QueueCase):  # role-check: ok we run the way back, o
 		self.assertLessEqual(queue.clock, lots.PATIENCE + 60)
 		self.assertEqual(frappe.db.count("Error Log"), errors + 1)
 		self.assertIn("products", migration.get_journal())
+
+	def test_a_queue_that_others_keep_high_but_not_full_makes_the_lots_smaller(self):
+		self.take_over()
+		made, left = self.add_what_a_big_shop_made(150), []
+		queue = self.play_the_queue()
+		queue.stay_high(250)
+
+		def commit():
+			queue.commit()
+			left.append(self.count_left(made))
+
+		frappe.db.commit.side_effect = commit
+
+		self.assertNotIn("stopped", migration.rollback())
+
+		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
+		self.assertLessEqual(queue.clock, lots.PATIENCE, "it waits once, not for each lot")
+		self.assertLessEqual(max(before - after for before, after in pairwise(left)), 20)
+		self.assertLess(queue.highest, 400, "a buyer's order is not refused")
 
 	def test_what_a_full_queue_refused_to_hear_is_told_when_the_pass_ends(self):
 		self.take_over()
@@ -408,6 +429,18 @@ class TestAPassThatHadToStop(QueueCase):  # role-check: ok we run the way back, 
 		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
 		self.assertEqual(len(self.get_the_next_passes(queue)), asked, "nothing is left to do")
 
+	def test_one_that_could_do_nothing_leaves_it_to_the_hour(self):
+		"""Asked for again at once, it would hold the worker of the long jobs ten minutes out of ten."""
+		self.take_over()
+		queue = self.play_the_queue(done_at_a_nap=0)
+		queue.waiting = [SimpleNamespace(queue="default")] * 400
+		with patch.object(lots, "has_saved", wraps=lots.has_saved) as asked:
+			self.assertIn("stopped", migration.rollback())
+			way_back.go_on()
+		self.assertEqual(asked.call_count, 2)
+		self.assertEqual(self.get_the_next_passes(queue), [])
+		self.assertTrue(takeover.is_returning())
+
 	def test_one_that_waits_for_a_payment_leaves_it_to_the_hour(self):
 		self.take_over()
 		queue = self.play_the_queue()
@@ -569,18 +602,7 @@ class TestTheTakeoverIsToldByLots(QueueCase):  # role-check: ok we run the takeo
 		by_default = {name for job in told if job.queue == "default" for name in job.names}
 		self.assertLessEqual(pages, by_default, "before the takeover ends: it holds the other queue")
 
-	def test_a_queue_filled_by_others_costs_neither_a_page_nor_the_journal(self):
-		queue = self.play_the_queue(done_at_a_nap=0)
-		queue.waiting = [SimpleNamespace(queue="default")] * REFUSED_FROM
-		self.take_over()
-		self.assertLessEqual(queue.clock, lots.PATIENCE, "it waits so long in all, and goes to its end")
-		pages = {page.name for code in (self.template, self.plain) for page in self.get_pages(code)}
-		self.assertLessEqual(pages, set(migration.get_journal()["products"]["created"][PAGE]))
-		frappe.db.commit()
-		told = {name for job in queue.get_told(PAGE) for name in job.names}
-		self.assertLessEqual(pages, told, "as soon as there is room")
-
-	def test_nor_does_one_that_others_keep_high_use_up_its_time(self):
+	def test_a_queue_that_others_keep_high_does_not_use_up_its_time(self):
 		queue = self.play_the_queue()
 		queue.stay_high(300)
 		self.take_over()
@@ -700,7 +722,7 @@ class TestARemovalInABatch(PriceJobTestCase):  # role-check: ok we watch the job
 			with (
 				patch.object(frappe.db, "commit", side_effect=after_the_commit.run),
 				patch.object(lots, "count_waiting", return_value=0),
-				lots.by_lots(may_stop=True),
+				lots.by_lots(),
 			):
 				frappe.delete_doc(PRODUCT, self.other, ignore_permissions=True, force=True)
 				after_the_commit._functions.appendleft(refuse)

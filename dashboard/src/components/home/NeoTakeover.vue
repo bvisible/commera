@@ -7,6 +7,7 @@ import { canPublish } from '../../data/boot'
 import { trySubmit, useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { callShops } from '../../data/shops'
+import { count } from '../../data/format'
 import { sayDuration, siteToAnswerFor } from '../../data/takeover'
 import { __ } from '../../data/translation'
 
@@ -49,6 +50,10 @@ async function putOnline() {
   emit('change')
 }
 
+// The first of the products the shop would have opened without; the sentence above says how many they are.
+const missing = computed(() => (props.takeover.status === 'failed' && !site.value && props.takeover.stopped?.products) || [])
+const others = computed(() => (props.takeover.stopped?.count ?? 0) - missing.value.length)
+
 // No socket is open in the dashboard: the end of the job is asked for.
 let timer = null
 watch(
@@ -66,6 +71,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <ul v-if="missing.length" class="m-0 mb-2 w-full list-none p-0">
+    <li v-for="(product, index) in missing" :key="index" class="neo-row">
+      <span class="min-w-0 flex-1">
+        <span class="block break-words text-p-base text-ink-gray-8">{{ product.title }}</span>
+        <span class="neo-line__meta block break-words">{{ product.reason }}</span>
+      </span>
+    </li>
+    <li v-if="others > 0" class="neo-row text-p-base text-ink-gray-6">{{ __('and {0} more', [count(others)]) }}</li>
+  </ul>
   <Button
     v-if="canPublish && site"
     variant="solid"

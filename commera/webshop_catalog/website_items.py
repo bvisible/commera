@@ -41,6 +41,9 @@ def is_made_meanwhile(product: str, error: Exception) -> bool:
 	"""Whether an import failed because another run made the product since its list was read: a Website Item saved during
 	an import queues its product (follow.py). The database refuses the second one, and this transaction may not see the
 	first. One it does see and which sells another item is a renamed item's, under the name it had: a real failure."""
+	from commera.webshop_catalog import lots
+
+	lots.hold_the_product(error)
 	if not isinstance(error, frappe.DuplicateEntryError) or error.args[:1] != (
 		"Style Attribute Configurator",
 	):

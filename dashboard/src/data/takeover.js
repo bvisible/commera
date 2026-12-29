@@ -18,7 +18,22 @@ const says = (headline, subline) => ({ dot: null, label: null, headline, subline
 // The website to answer for first: said offline while the former shop still sells on it (closure.get_shops_sold_offline).
 export const siteToAnswerFor = ({ status, sold_offline: sites = [] }) => (status === 'running' ? null : (sites[0] ?? null))
 
-export function describeTakeover({ products, status, old_shop_serves: isServing, sold_offline: sites = [] }, { closed } = {}) {
+// What stopped it, kept until the next try: the server, or the products it would have opened without.
+function sayWhatStopped({ busy, count: missing }) {
+  if (busy) return __('The server was too busy to finish. Visitors see no change. Try again later.')
+  if (!missing) return __('Visitors see no change. Try again, and contact support if it stops again.')
+  if (missing === 1) {
+    return __('A product could not come over. Visitors see no change. Correct it, or take it offline in the former shop, then try again.')
+  }
+  return __('{0} products could not come over. Visitors see no change. Correct them, or take them offline in the former shop, then try again.', [
+    count(missing),
+  ])
+}
+
+export function describeTakeover(
+  { products, status, stopped, old_shop_serves: isServing, sold_offline: sites = [] },
+  { closed } = {},
+) {
   if (status === 'running') {
     return says(__('Your shop is being brought over'), `${sayDuration(products)} ${__('You can leave this page.')}`)
   }
@@ -29,9 +44,7 @@ export function describeTakeover({ products, status, old_shop_serves: isServing,
       __('Put {0} online, or close the shop. You can then bring your shop over.', [site.title]),
     )
   }
-  if (status === 'failed') {
-    return says(__('Your shop was not brought over'), __('Visitors see no change. Try again, and contact support if it stops again.'))
-  }
+  if (status === 'failed') return says(__('Your shop was not brought over'), sayWhatStopped(stopped ?? {}))
   const missing =
     products === 1
       ? __('Its product is not in the new shop yet.')

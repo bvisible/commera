@@ -22,7 +22,14 @@ from commera.tests.test_free_delivery_kept import ShopWithRules
 from commera.tests.test_offline_payments import make_payment_terms
 from commera.tests.test_payment_migration import METHODS, QR_MODES, SECRET, PaymentMigrationCase
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import left_behind, migration, payment_methods, preflight, takeover
+from commera.webshop_catalog import (
+	coupons,
+	left_behind,
+	migration,
+	payment_methods,
+	preflight,
+	takeover,
+)
 
 # The functions of payment_methods.py that answer a code by itself, and the name it is said under.
 RETURNED = {"read_old_stripe": "old_keys", "find_missing": "to_enter"}
@@ -64,6 +71,7 @@ class LeftBehindCase(Reading, PaymentMigrationCase):
 			(migration, "get_dead_measurement", None),
 			(migration, "get_promise_no_rule_keeps", None),
 			(migration, "get_journal", {}),
+			(coupons, "find_not_taken", []),
 		):
 			self.enterContext(patch.object(target, name, return_value=value))
 
@@ -421,6 +429,13 @@ class TestTheRestOfTheShop(Reading, MigrationCase):
 			frappe.db.set_single_value("Analytics Settings", "ga4_measurement_id", "G-ZZ00000000")
 			for lines in (self.ask_home(), self.ask_before()):
 				self.assertFalse([text for text in self.read(lines) if "Google" in text])
+
+	def test_the_reviews_left_out_are_counted(self):
+		for left_out, said in ((0, []), (3, ["missing: 3."])):
+			with self.subTest(left_out=left_out):
+				left_behind.write_kept({})
+				left_behind.keep({"reviews": {"reviews": 1, "left_out": left_out, "wishes": 0}})
+				self.assertEqual([text[-11:] for text in self.read(self.ask_home())], said)
 
 	def test_a_filter_the_new_lists_have_too_is_not_called_lost(self):
 		names = ["item_group", "brand", "zz_no_such_field"]

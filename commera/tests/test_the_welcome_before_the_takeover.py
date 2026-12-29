@@ -264,10 +264,10 @@ class TestTheWelcomeThenTheTakeover(WelcomeCase):
 
 	def test_another_list_the_merchant_picks_is_the_one_he_sells_at(self):
 		his = self.make_list(f"ZZ His Own {self.suffix}")
+		self.set_price(self.plain, SOLD_AT, his)  # without one there, the shop would wait for this product
 		for picked in (his, self.strikes):
 			with self.subTest(picked):
-				self.empty_the_settings()
-				migration.save_journal({})
+				frappe.db.savepoint("a_pick")
 				self.welcome(price_list=picked)
 				self.assertEqual(self.get_lists(), (MADE_BY_THE_WELCOME, picked))
 				self.welcome(price_list=self.sells)  # he goes back, and takes the former one
@@ -280,6 +280,8 @@ class TestTheWelcomeThenTheTakeover(WelcomeCase):
 				self.assertEqual(self.get_lists(), (MADE_BY_THE_WELCOME, picked))
 				self.roll_back()
 				self.assertEqual(self.get_lists(), (MADE_BY_THE_WELCOME, picked))
+				frappe.db.rollback(save_point="a_pick")
+				self.forget()
 
 	def test_the_former_list_he_picks_after_the_takeover_comes_back_with_its_struck_one(self):
 		self.take_over()
@@ -500,8 +502,18 @@ class TestAShopWelcomedBefore(WelcomeCase):
 
 	def test_a_repair_that_failed_is_made_by_the_next_run(self):
 		self.take_over_as_before()
-		with patch.object(former_shop, "get_lists", side_effect=frappe.QueryTimeoutError):
-			self.assertRaises(frappe.QueryTimeoutError, self.replay)
+		rollback = frappe.db.rollback
+		frappe.db.savepoint("before_the_repair")  # what a site has saved, and a test never does
+		with (
+			patch.object(former_shop, "get_lists", side_effect=frappe.ValidationError),
+			patch.object(
+				frappe.db,
+				"rollback",
+				side_effect=lambda save_point="before_the_repair": rollback(save_point=save_point),
+			),
+		):
+			self.assertRaises(frappe.ValidationError, self.replay)
+		self.forget()
 		self.assertEqual(self.get_lists(), (self.empty, self.sells))
 
 		with patch.object(former_shop, "enqueue_full_rebuild") as rebuild:

@@ -36,7 +36,7 @@ def refuse_withdrawn(item_codes) -> None:
 	no page carries (a line the seller wrote on the buyer's quotation) was never withdrawn, unless it waits in the cart; one whose
 	page is a draft is refused with the rest."""
 	codes = [cstr(item_code) for item_code in item_codes if item_code]
-	if takeover.is_returning():
+	if takeover.is_between_two_shops():
 		# The pages leave with this shop (way_back.py): the former one says what it sells.
 		withdrawn = get_unsold_in_the_former_shop(codes)
 	else:

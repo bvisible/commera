@@ -535,7 +535,8 @@ class TestSettings(MigrationCase):
 		frappe.db.set_global(takeover.PROGRESS, takeover.RUNNING)
 		migration.save_journal({"settings": {}})
 
-		report = self.run_migration("settings")
+		# What the whole run plays: run() refuses one step alone there.
+		report = migration.run_steps(["settings"])
 
 		self.assertEqual(report["settings"]["set"]["sale_price_list"], self.sale_price_list)
 
@@ -548,7 +549,10 @@ class TestSettings(MigrationCase):
 		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
 
 	def test_a_run_stopped_half_way_is_finished_by_the_next_one(self):
-		with patch.object(migration, "copy_page_size", side_effect=ValueError):
+		with (
+			patch.object(migration, "copy_page_size", side_effect=ValueError),
+			patch.object(frappe.db, "rollback"),  # to what was saved: the whole test, here
+		):
 			self.assertRaises(ValueError, self.run_migration, "settings")
 		frappe.db.set_single_value("Commera Settings", "sale_price_list", None)
 
@@ -1308,10 +1312,14 @@ class TestEverythingTogether(MigrationCase):
 
 		def publish_and_stop(drafts):
 			publish_drafts(drafts)
-			raise frappe.QueryTimeoutError
+			raise ValueError
 
-		with patch.object(migration, "publish_drafts", publish_and_stop):
-			self.assertRaises(frappe.QueryTimeoutError, migration.run)
+		frappe.db.set_global(takeover.PROGRESS, takeover.DONE)  # open: nothing goes back to the former shop
+		with (
+			patch.object(migration, "publish_drafts", publish_and_stop),
+			patch.object(frappe.db, "rollback"),  # to what was saved: the whole test, here
+		):
+			self.assertRaises(ValueError, migration.run)
 		self.assertEqual(cint(read(self.template, "published")), 1)
 		migration.rollback(["publication"])
 

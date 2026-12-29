@@ -302,16 +302,13 @@ class TestWhatHappensMeanwhile(WayBackCase):  # role-check: ok we run the way ba
 		for state, journal in ((takeover.DONE, taken_over), (None, taken_over), (None, {})):
 			with self.subTest(state=state, journal=journal):
 				self.assertFalse(self.follow_while(state, journal, takeover.GIVEN_BACK))
+			with self.subTest(state=state, journal=journal, taken_over="meanwhile"):
+				self.assertFalse(self.follow_while(state, journal, takeover.RUNNING))
 
-	def test_a_product_followed_during_a_takeover_or_after_a_way_back_keeps_its_pages(self):
+	def test_a_product_followed_in_a_shop_that_stays_open_keeps_its_pages(self):
 		self.take_over()
-		for state, becomes in (
-			(takeover.DONE, takeover.RUNNING),
-			(takeover.RUNNING, takeover.DONE),
-			(takeover.GIVEN_BACK, takeover.GIVEN_BACK),
-		):
-			with self.subTest(state=state, becomes=becomes):
-				self.assertTrue(self.follow_while(state, {"settings": {}, "settings_seen": []}, becomes))
+		self.assertTrue(self.follow_while(takeover.DONE, {"settings": {}}, takeover.DONE))
+		self.assertTrue(self.follow_while(None, {}, None), "one filled product by product")
 
 	def test_the_shop_is_taken_over_again_in_the_middle_of_it(self):
 		self.take_over()
@@ -360,7 +357,7 @@ class TestWhatHappensMeanwhile(WayBackCase):  # role-check: ok we run the way ba
 	def test_a_shop_never_taken_over_has_nothing_to_undo(self):
 		"""One filled product by product, whose takeover stopped before its first step or never began."""
 		migration.save_journal({})
-		for state in (None, takeover.RUNNING):
+		for state in (None, takeover.RUNNING, takeover.STOPPED):
 			frappe.db.set_global(takeover.PROGRESS, state)
 			migration.rollback()
 			self.assertIsNone(takeover.get_progress())
@@ -789,6 +786,25 @@ class TestWhoeverPaysByTransfer(PaymentCase):
 		frappe.db.set_value("Quotation", self.quotation.name, CHOICE_FIELD, chosen)
 
 		self.confirm()
+
+	def test_it_is_ordered_too_while_the_shop_is_taken_over_again(self):
+		self.choose_the_transfer()
+		self.confirm()  # a shop that never took an order keeps nothing open then (takeover.keeps_orders)
+		for state in (takeover.RUNNING, takeover.STOPPED):
+			with self.subTest(state=state):
+				self.quotation = self.create_cart_quotation()
+				self.give_the_cart_an_address()
+				self.choose_the_transfer()
+				self.assertTrue(migration.rollback()["waits_for_payments"])
+				way_back.make_way_for_a_takeover()
+				self.assertEqual(takeover.get_progress(), takeover.RUNNING)
+				frappe.db.set_global(takeover.PROGRESS, state)
+				self.assertFalse(self.get_pages(self.plain))
+
+				self.confirm()
+
+				frappe.db.set_global(takeover.PROGRESS, takeover.STOPPED)
+				migration.run()  # for the next one
 
 	def test_what_the_merchant_took_off_sale_is_not_ordered_meanwhile(self):
 		self.choose_the_transfer()
