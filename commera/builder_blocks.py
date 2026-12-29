@@ -252,10 +252,12 @@ def get_offered_brands() -> list[dict]:
 def get_site_brands(profile: str | None = None) -> dict[str, int] | None:
 	"""{brand: published products} the shop of a Website Profile shows, for the Builder's brand carousel check
 	(hook `offered_brands_provider`). The count is the brand facet's, so the strip is drawn when the storefront
-	has brands to browse. `profile` empty: this request's own shop. None when the profile has no record, so the
-	Builder asks the next provider.
+	has brands to browse. `profile` empty: this request's own shop. None while the former shop serves the site, and when
+	the profile has no record, so the Builder asks the next provider.
 
 	The profile is set for the call, as the request resolves it, and the request's own restored after."""
+	if takeover.is_serving():
+		return None
 	current = shop.get_profile()
 	if not profile or (current and current.get("name") == profile):
 		return get_facet_counts_qb({}, "brands")

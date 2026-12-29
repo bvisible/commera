@@ -13,7 +13,15 @@ from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
-from commera import invoice_payments, order_notice, plugin_events, refunds, shop_notices, unplaced_payments
+from commera import (
+	invoice_payments,
+	order_notice,
+	plugin_events,
+	refunds,
+	shop_notices,
+	side_jobs,
+	unplaced_payments,
+)
 from commera.api.admin import shop_notices as notices_page
 from commera.api.admin.settings import get_advanced_settings
 from commera.b2b import quote_destination, quote_requests, visitor_request
@@ -62,6 +70,8 @@ class ShopNoticeCase(IntegrationTestCase):
 			patch.object(visitor_request, "read_contact_address", return_value=CONTACT)
 		)
 		self.bell = self.enterContext(patch(BELL))
+		# No worker empties the queue of a bench under test: once it is full, the bell rings without a job.
+		self.enterContext(patch.object(side_jobs, "is_full", return_value=False))
 
 	def choose(self, addresses: str):
 		frappe.db.set_single_value("Commera Settings", shop_notices.NOTICES_FIELD, addresses)

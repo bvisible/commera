@@ -70,8 +70,8 @@ def kinds() -> dict:
 
 
 def typed_address() -> dict:
-	"""The Builder's own kind, but a link typed to the page of the terms of sale leaves the menu while the shop has
-	none: it would open a 404."""
+	"""The Builder's own kind, but a link that would open a 404 leaves the menu: to the terms of sale while the shop has
+	none, or, while the former one serves, to a page of this shop. The former shop has its own page of the terms."""
 	from builder.site_menu import link_types
 
 	return {**link_types.builder_kinds()[link_types.URL], "resolve": live_addresses}
@@ -81,8 +81,8 @@ def live_addresses(values: list) -> dict:
 	from commera.commera_b2b.terms import is_missing_terms_link
 	from commera.neo_storefront_access import leads_to_a_page_left_shut
 
-	shut = leads_to_a_page_left_shut if takeover.is_serving() else lambda _value: False
-	return {value: value for value in values if not is_missing_terms_link(value) and not shut(value)}
+	leads_nowhere = leads_to_a_page_left_shut if takeover.is_serving() else is_missing_terms_link
+	return {value: value for value in values if not leads_nowhere(value)}
 
 
 def forget_the_pages(*_args, **_kwargs):

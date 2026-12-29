@@ -8,7 +8,7 @@ from frappe.utils.nestedset import get_root_of  # //// Neoffice — see make_ite
 
 from commera.product_detail import DEFAULT_PRODUCT_IMAGE, get_product_detail
 from commera.tests import make_test_configurator
-from commera.utils import get_discount_percent
+from commera.utils import get_discount_percent, get_store_company  # //// Neoffice — see setUp
 from commera.www.products import details
 
 
@@ -19,7 +19,9 @@ class ProductDetailPriceTestCase(IntegrationTestCase):
 		self.suffix = frappe.generate_hash(length=8).upper()
 		self.default_price_list = self.make_price_list("Default")
 		self.sale_price_list = self.make_price_list("Sale")
-		self.warehouse = frappe.db.get_value("Warehouse", {"is_group": 0}, "name")
+		# //// Neoffice — one of the shop's company: the last one written may be another's, and the ERP refuses an order from there.
+		of_the_shop = {"company": get_store_company(), "is_group": 0, "disabled": 0}
+		self.warehouse = frappe.db.get_value("Warehouse", of_the_shop, "name")
 
 		settings = frappe.get_doc("Commera Settings")
 		settings.default_price_list = self.default_price_list

@@ -30,7 +30,7 @@ from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_conte
 from commera.shop_themes.tests.test_commera_standard import STARTER, STARTER_DIR, without_builder_chrome
 from commera.store_frame import get_storefront_footer
 from commera.tests.guest_gate_support import CUSTOMER, VISITOR, GateCase
-from commera.webshop_catalog import migration
+from commera.webshop_catalog import migration, takeover
 
 ADDRESS = "/terms-and-conditions"
 TEXT = "<p>We deliver on Fridays.</p><script>alert(1)</script>"
@@ -310,6 +310,13 @@ class TestAShopWithoutATextHasNoTerms(TermsCase):
 				told = terms.get_site_sales_terms()
 				# Not an empty answer, which would leave the word to the old shop.
 				self.assertEqual(told, {"name": None, "address": None})
+
+	def test_the_former_shop_speaks_for_its_own_terms_while_it_serves(self):
+		"""« None » said here emptied the page a merchant made of them with the site editor."""
+		for way in ({"name": self.record}, *NO_TERMS):
+			with self.subTest(**way), patch.object(takeover, "is_serving", return_value=True):
+				self.take_away_the_terms(way)
+				self.assertFalse(terms.get_site_sales_terms())
 
 	def test_the_checkout_asks_nothing(self):
 		self.assertIn("checkbox", self.draw_checkout())

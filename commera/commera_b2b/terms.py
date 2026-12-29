@@ -53,7 +53,9 @@ def get_checkout_terms_text() -> str:
 
 def get_site_sales_terms() -> dict:
 	"""Builder's `site_sales_terms` hook: the record the checkout makes a buyer accept, and its page. A shop without
-	terms says so: an empty answer would leave the word to the old shop, whose page no longer answers."""
+	terms says so: an empty answer leaves the word to the former shop, whose page answers only while it serves."""
+	if takeover.is_serving():
+		return {}
 	name = get_checkout_terms()
 	return {"name": name, "address": PAGE if name else None}
 
