@@ -13,6 +13,7 @@ from frappe.utils import flt
 
 from commera import neo_core
 from commera.cart_prices import MARKET_FIELD, get_document_prices, price_regular_lines
+from commera.discounts import records
 from commera.doc_events import given_lines
 from commera.doc_events.cart_totals import CartTotals
 
@@ -64,7 +65,9 @@ class WebCart(PaidOrder):
 	a quote asked for in the shop. The quotation a colleague types is left to the ERP."""
 
 	def is_weighed(self) -> bool:
-		return not self.get(MARKET_FIELD) or (self.docstatus == 0 and self.order_type == "Shopping Cart")
+		if self.get(MARKET_FIELD):
+			return self.docstatus == 0 and self.order_type == "Shopping Cart"
+		return self.docstatus == 0 or not is_code_of_the_shop(self.coupon_code)
 
 	def before_validate(self):
 		# Read as received: the part of the codes leaves the amount next (discounts/pricing.py).
@@ -151,14 +154,37 @@ def get_key(row) -> tuple:
 
 
 def is_of_the_shop(doc) -> bool:
-	"""The shop writes its market on the order; what is made of it only knows the order."""
+	"""The shop writes its market on the order; what is made of it only knows the order. One of the former shop is held to its
+	price too, when it was given a code this shop has taken since: ERPNext no longer applies its rule, and would take it back."""
 	if doc.get(MARKET_FIELD):
 		return True
+	if doc.doctype == "Sales Order":
+		return was_sold_with_a_code(doc)
 	orders = {row.get(MADE_OF_AN_ORDER.get(doc.doctype)) for row in doc.items} - {None, ""}
-	return bool(
-		orders
-		and frappe.db.exists("Sales Order", {"name": ["in", list(orders)], MARKET_FIELD: ["is", "set"]})
+	if not orders:
+		return False
+	sold = frappe.get_all("Sales Order", {"name": ["in", list(orders)]}, [MARKET_FIELD, "coupon_code"])
+	return any(order.get(MARKET_FIELD) or is_code_of_the_shop(order.coupon_code) for order in sold)
+
+
+def was_sold_with_a_code(order) -> bool:
+	"""It is confirmed, or its quotation or the order it amends had the code. One typed on it now is for the shop
+	(discounts/neo_pricing.py)."""
+	if not is_code_of_the_shop(order.coupon_code):
+		return False
+	if order.docstatus == 1 and not order.is_new():
+		return True
+	sources = {("Quotation", row.prevdoc_docname) for row in order.items} | {
+		("Sales Order", order.amended_from)
+	}
+	return any(
+		name and frappe.db.get_value(doctype, name, "coupon_code") == order.coupon_code
+		for doctype, name in sources
 	)
+
+
+def is_code_of_the_shop(coupon: str | None) -> bool:
+	return bool(coupon) and records.is_shop_rule(frappe.db.get_value("Coupon Code", coupon, "pricing_rule"))
 
 
 def put_right(item, answer: dict) -> dict:

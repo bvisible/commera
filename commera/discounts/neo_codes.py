@@ -63,6 +63,8 @@ def keep_shop_coupon(coupon, method=None):
 	if not rule or not rule.custom_applied_by_shop:
 		return
 	coupon.coupon_code = upstream.normalize_code(coupon.coupon_code)
-	validate_code_shape(coupon.coupon_code)
+	# One of the former shop may hold a space, and the ERP saves the coupon to count the order just paid with it.
+	if not previous or upstream.normalize_code(previous.coupon_code) != coupon.coupon_code:
+		validate_code_shape(coupon.coupon_code)
 	if rule.custom_shop_method != "Code":
 		frappe.throw(_("Only a code discount takes codes."))

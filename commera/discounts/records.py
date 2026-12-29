@@ -217,10 +217,6 @@ def save(values: dict, name: str | None = None, ignore_permissions: bool = False
 
 	write(rule, record)
 	rule.save(ignore_permissions=ignore_permissions or None)
-	# One count for the shop, the till and the desk: the code's own number of uses.
-	for coupon in get_codes([rule.name]):
-		if not coupon.is_generated:
-			frappe.db.set_value("Coupon Code", coupon.name, "maximum_use", cint(record["usage_limit"]))
 	if not name and record["method"] == "Code" and code:
 		add_code(rule.name, code)
 	return rule.name
@@ -466,7 +462,7 @@ def price_cart_again(name: str):
 
 
 def mirror_codes(rule, method=None):
-	"""A change of the discount's dates or customer reaches its codes, where the till and the ERP read them."""
+	"""A change of the discount's dates, customer or uses reaches its codes, where the till and the ERP read them."""
 	before = rule.get_doc_before_save()
 	# A new discount has no code yet, and an ERP rule taken over leaves its codes their own terms.
 	if not (before and before.get(SHOP) and rule.get(SHOP)):
@@ -475,6 +471,10 @@ def mirror_codes(rule, method=None):
 	changed = {
 		key: value for key, value in code_terms(rule).items() if str(value or "") != str(old[key] or "")
 	}
-	if changed:
-		for coupon in get_codes([rule.name]):
-			frappe.db.set_value("Coupon Code", coupon.name, changed)
+	# One count for the shop, the till and the desk: the code's own number of uses. Left as it was, it is not written: a code
+	# of the former shop has its own, for a single use, which its rule never said.
+	limit = shop_field("usage_limit")
+	uses = {"maximum_use": cint(rule.get(limit))} if cint(rule.get(limit)) != cint(before.get(limit)) else {}
+	for coupon in get_codes([rule.name]) if changed or uses else ():
+		if values := changed if coupon.is_generated else {**changed, **uses}:
+			frappe.db.set_value("Coupon Code", coupon.name, values)

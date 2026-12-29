@@ -2,8 +2,6 @@ import math
 
 import frappe
 from frappe import _
-
-# //// Neoffice — the amount said at the desk
 from frappe.utils.data import flt
 
 from commera.commera_loyalty.cart import apply_gift_card, remove_gift_card  # //// Neoffice
@@ -98,7 +96,7 @@ def drop_copied_discounts(sales_order, method=None):
 	if (
 		quotation
 		and frappe.db.get_value("Quotation", quotation, "docstatus") == 1
-		and not frappe.db.exists("Sales Order Item", {"prevdoc_docname": quotation})
+		and not neo_pricing.was_ordered(quotation)  # //// Neoffice — but for a draft of the former shop
 	):
 		return
 	sales_order.flags.commera_discounts = []

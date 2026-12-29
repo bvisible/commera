@@ -2,14 +2,17 @@
 """The discounts of an order typed at the desk, and the code a till or a cart carries."""
 
 import frappe
+from erpnext.accounts.doctype.pricing_rule.utils import validate_coupon_code
 from frappe import _
 from frappe.utils.data import flt, fmt_money
 
+from commera.cart_prices import MARKET_FIELD
 from commera.discounts import document_shares, records
 from commera.discounts import pricing as upstream
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import get_code_discount, normalize_code
+from commera.discounts.neo_codes import get_coupon
 from commera.discounts.selection import (
 	get_automatic_discount_names,
 	get_discount,
@@ -47,8 +50,15 @@ def is_typed_at_the_desk(doc) -> bool:
 	return not any(item.get(source) for item in doc.items for source in sources)
 
 
+def was_ordered(quotation: str) -> bool:
+	"""The draft the former shop asks a payment on is no order (webshop's pending_order.py): the codes go to the one it makes."""
+	filters = {"prevdoc_docname": quotation, "parent": ["not like", "PENDING-%"]}
+	return bool(frappe.db.exists("Sales Order Item", filters))
+
+
 def before_the_codes(doc):
 	"""Before a document loses its codes, to be given them again."""
+	give_the_coupon_back(doc)
 	take_shop_coupon(doc)
 	drop_codes_of_gifts(doc)
 	document_shares.share_copied_discount(doc)
@@ -76,17 +86,68 @@ def drop_codes_of_gifts(doc):
 # A shop code typed in the ERP's "Coupon Code" field joins the shop's codes.
 def take_shop_coupon(doc):
 	coupon = doc.get("coupon_code")
-	# Only on what is priced here: elsewhere (the till) the ERP keeps its coupon and counts its use.
-	if not coupon or not (upstream.is_storefront_cart(doc) or is_typed_at_the_desk(doc)):
+	# Only on what is priced here: elsewhere (the till) the ERP keeps its coupon and counts its use. So does what the former
+	# shop sold with it: a cart being ordered keeps the price its buyer paid (doc_events/web_cart.py).
+	is_open = is_typed_at_the_desk(doc) or (upstream.is_storefront_cart(doc) and doc.docstatus == 0)
+	if not coupon or not (is_open or doc.doctype == "Sales Order"):
 		return
 	code = normalize_code(frappe.db.get_value("Coupon Code", coupon, "coupon_code"))
+	codes = get_discount_codes(doc)
+	if not is_open:
+		keep_the_price_of_the_cart(doc, code, code in codes)
+		return
 	if not code or not get_code_discount(code):
 		return  # a coupon of the ERP's own: the ERP applies and counts it
-	codes = get_discount_codes(doc)
 	if code not in codes:
 		doc.custom_discount_codes = "\n".join([*codes, code])
 	doc.coupon_code = None
 	doc.flags.commera_typed_code = code
+
+
+def keep_the_price_of_the_cart(order, code: str, was_given_here: bool) -> None:
+	"""webshop's place_order writes the code of the cart on the order, and its discount as one of the total, tax included: the
+	ERP's rule put it back on the net total. No rule does for a code of this shop, and one the cart was given here is given."""
+	coupon = order.coupon_code
+	if was_given_here:
+		order.coupon_code = None  # the ERP would apply it and count it a second time
+	elif not code or not get_code_discount(code):
+		return
+	name = next((row.prevdoc_docname for row in order.items if row.get("prevdoc_docname")), None)
+	if not name or not order.is_new() or order.get("amended_from"):
+		return
+	cart = frappe.get_doc("Quotation", name)
+	if not upstream.is_storefront_cart(cart) or not (was_given_here or cart.coupon_code == coupon):
+		return
+	# Another discount is not the cart's: typed by a colleague, or without the gift card, which that shop books as a payment. A
+	# percentage is compared as one: an app may have counted it on the total before this, and its amount is then another.
+	share = "additional_discount_percentage"
+	compared = share if flt(order.get(share)) else "discount_amount"
+	if flt(order.get(compared)) == flt(cart.get(compared)):
+		order.apply_discount_on = cart.apply_discount_on
+
+
+def give_the_coupon_back(doc) -> None:
+	"""A cart of the former shop saved while its code was one of this shop, which has given it back since (way_back.py)."""
+	if doc.docstatus != 0 or doc.get(MARKET_FIELD) or not upstream.is_storefront_cart(doc):
+		return
+	codes = get_discount_codes(doc)
+	given_back = {
+		code: held.name for code in codes if not get_code_discount(code) and (held := get_coupon(code))
+	}
+	if not given_back:
+		return
+	doc.custom_discount_codes = "\n".join(code for code in codes if code not in given_back)
+	# That shop's own field, empty once its buyer has taken the code off. A gift card added since is there in its place.
+	if doc.get("coupon_code") or not (kept := doc.get("temp_coupon_code")):
+		return
+	coupon = next(iter(given_back.values()))
+	try:
+		validate_coupon_code(coupon)
+		doc.coupon_code = coupon
+	except frappe.ValidationError:
+		frappe.clear_last_message()  # spent or run out since: the cart goes on without it, and so does its order
+		if kept == coupon:
+			doc.temp_coupon_code = None
 
 
 # The code left the ERP's field, so what it did is said; one that gave nothing is not kept.
