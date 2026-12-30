@@ -26,4 +26,5 @@ class StripeGatewaySettings(PaidInNeoffice, Document, StripeGateway):
 		webhook_secret: DF.Password | None
 	# end: auto-generated types
 
+	# //// Neoffice — the card form, the keys and list_refunds moved to PaidInNeoffice (neoffice_stripe.py); upstream defined them here.
 	pass
