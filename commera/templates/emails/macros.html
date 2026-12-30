@@ -75,9 +75,8 @@
 {%- endif -%}
 {%- endmacro %}
 
-{#- //// Neoffice — greeting: « Hello Mrs Example, » on its own line, before the sentence. -#}
-{% macro intro(text_value, lookbook=False, greeting=None) -%}
-<p style="{{ para }};margin-top:{{ 14 if lookbook else 10 }}px{{ ';font-size:15px' if lookbook }}">{% if greeting %}{{ greeting | e }}<br>{% endif %}{{ text_value | e }}</p>
+{% macro intro(text_value, lookbook=False) -%}
+<p style="{{ para }};margin-top:{{ 14 if lookbook else 10 }}px{{ ';font-size:15px' if lookbook }}">{{ text_value | e }}</p>
 {%- endmacro %}
 
 {% macro paragraph(text_value, margin_top=16) -%}
@@ -88,9 +87,8 @@
 <p style="{{ muted }};margin-top:20px;line-height:1.5">{{ text_value | e }}</p>
 {%- endmacro %}
 
-{#- //// Neoffice — wide: as wide as the card, for the one thing an e-mail asks to do. -#}
-{% macro button(url, label_value, margin_top=24, lookbook=False, wide=False) -%}
-<a href="{{ url | e }}" target="_blank" style="line-height:100%;text-decoration:none;display:{{ 'block;text-align:center' if wide else 'inline-block' }};max-width:100%;margin-top:{{ margin_top }}px;background-color:#0f0f0f;color:#ffffff;font-family:{{ font }};font-size:14px;font-weight:500;border-radius:8px;padding:{{ '12px 20px' if lookbook else '11px 18px' }}"><span style="display:inline-block;line-height:120%">{{ label_value | e }}</span></a>
+{% macro button(url, label_value, margin_top=24, lookbook=False) -%}
+<a href="{{ url | e }}" target="_blank" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;margin-top:{{ margin_top }}px;background-color:#0f0f0f;color:#ffffff;font-family:{{ font }};font-size:14px;font-weight:500;border-radius:8px;padding:{{ '12px 20px' if lookbook else '11px 18px' }}"><span style="display:inline-block;line-height:120%">{{ label_value | e }}</span></a>
 {%- endmacro %}
 
 {% macro progress_steps(status, done, total) -%}

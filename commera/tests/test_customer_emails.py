@@ -14,7 +14,7 @@ from commera.core import send_otp
 from commera.notifications import (
 	get_back_in_stock_context,
 	get_customer_email_setting,
-	get_order_context,
+	get_order_context,  # //// Neoffice — the first name of the contact
 	seed_customer_emails,
 	send,
 	send_customer_email,

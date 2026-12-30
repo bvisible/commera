@@ -1,0 +1,12 @@
+{#- //// Neoffice — added file (no upstream equivalent): what the e-mails of a return say in their own way, beside macros.html -#}
+{%- import "commera/templates/emails/macros.html" as email -%}
+
+{#- « Hello Mrs Example, » on its own line, then the sentence. -#}
+{% macro greeted(greeting, text_value) -%}
+<p style="{{ email.para }};margin-top:10px">{% if greeting %}{{ greeting | e }}<br>{% endif %}{{ text_value | e }}</p>
+{%- endmacro %}
+
+{#- The one thing the e-mail asks to do: a button as wide as the card. -#}
+{% macro wide_button(url, label_value) -%}
+<a href="{{ url | e }}" target="_blank" style="display:block;margin-top:24px;padding:11px 18px;border-radius:8px;background-color:#0f0f0f;color:#ffffff;font-family:{{ email.font }};font-size:14px;font-weight:500;line-height:120%;text-align:center;text-decoration:none">{{ label_value | e }}</a>
+{%- endmacro %}

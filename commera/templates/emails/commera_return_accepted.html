@@ -1,6 +1,7 @@
 {#- //// Neoffice — added file (no upstream equivalent): the store accepts a return or an exchange, paid by the store with a
   label or by the buyer with a slip (orders/return_papers.py, describe_answer) -#}
 {%- import "commera/templates/emails/macros.html" as email -%}
+{%- import "commera/templates/emails/neo_macros.html" as neo_email -%}
 {%- set asked = asked or {} -%}
 {%- set paper = asked.paper or {} -%}
 {%- if asked.is_exchange -%}
@@ -25,7 +26,7 @@
 {{ email.header(brand, _("Order {0}").format(order.name)) }}
 {%- call email.card(first=True) %}
 {{ email.heading(title) }}
-{{ email.intro(intro, greeting=asked.greeting) }}
+{{ neo_email.greeted(asked.greeting, intro) }}
 {%- if asked.answer %}
 {{ email.paragraph(asked.answer) }}
 {%- endif %}
@@ -51,7 +52,7 @@
 </table>
 {%- endif %}
 {%- if paper.url %}
-{{ email.button(paper.url, paper.button, wide=True) }}
+{{ neo_email.wide_button(paper.url, paper.button) }}
 {%- endif %}
 {%- if paper.steps %}
 <table {{ email.table }} style="margin-top:22px">
