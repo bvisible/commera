@@ -5,7 +5,7 @@
 {%- set paper = asked.paper or {} -%}
 {%- if asked.is_exchange -%}
 {%- set preview = _("Your exchange for order {0} is accepted.").format(order.name) -%}
-{%- set title = _("{0}, your exchange is accepted.").format(first_name) if first_name else _("Your exchange is accepted.") -%}
+{%- set title = _("Your exchange is accepted.") -%}
 {%- if asked.at_once -%}
 {%- set intro = _("The new item leaves now, without waiting for the other one.") if asked.is_one else _("The new items leave now, without waiting for the others.") -%}
 {%- elif asked.size -%}
@@ -15,7 +15,7 @@
 {%- endif -%}
 {%- else -%}
 {%- set preview = _("Your return for order {0} is accepted.").format(order.name) -%}
-{%- set title = _("{0}, your return is accepted.").format(first_name) if first_name else _("Your return is accepted.") -%}
+{%- set title = _("Your return is accepted.") -%}
 {%- set intro = _("We refund you {0} as soon as we have received your return.").format(email_money(asked.amount, order.currency)) if asked.amount else _("We refund you as soon as we have received your return.") -%}
 {%- endif -%}
 {%- if asked.is_free -%}
@@ -25,7 +25,7 @@
 {{ email.header(brand, _("Order {0}").format(order.name)) }}
 {%- call email.card(first=True) %}
 {{ email.heading(title) }}
-{{ email.intro(intro) }}
+{{ email.intro(intro, greeting=asked.greeting) }}
 {%- if asked.answer %}
 {{ email.paragraph(asked.answer) }}
 {%- endif %}
@@ -51,7 +51,7 @@
 </table>
 {%- endif %}
 {%- if paper.url %}
-{{ email.button(paper.url, paper.button) }}
+{{ email.button(paper.url, paper.button, wide=True) }}
 {%- endif %}
 {%- if paper.steps %}
 <table {{ email.table }} style="margin-top:22px">
@@ -65,9 +65,6 @@
 {%- endif %}
 {%- if asked.in_store %}
 {{ email.paragraph(_("Or bring it back to the shop: {0}.").format(asked.in_store), margin_top=6) }}
-{%- endif %}
-{%- if order.link %}
-{{ email.text_link(order.link, _("Follow my exchange") if asked.is_exchange else _("Follow my return")) }}
 {%- endif %}
 {%- endcall %}
 {{ email.footer(brand, _("You're receiving this because you asked {0} to return an item.").format(brand.name), _("A question about your return? Reply to this email and we'll help."), order.links) }}

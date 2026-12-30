@@ -155,8 +155,8 @@ class TestAdminCustomerEmails(IntegrationTestCase):
 			),
 			"order_returned": neo_email_samples.SAMPLE_RETURN,
 			# //// Neoffice — the answers to a return, and a payment that failed, are shown too.
-			"return_accepted": "your return is accepted",
-			"return_refused": "we cannot accept this return",
+			"return_accepted": "Your return is accepted.",
+			"return_refused": "We cannot accept this return.",
 			"payment_failed": "/cart",
 		}
 		for email, words in says.items():

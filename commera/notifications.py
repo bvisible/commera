@@ -13,7 +13,10 @@ from frappe.utils.jinja import get_email_from_template
 from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.branding import get_configured_brand_assets
 from commera.cart_charges import get_charge_amount
-from commera.checkout.recipients import read_name  # //// Neoffice — not « Shop Shipping Address - … »
+from commera.checkout.recipients import (  # //// Neoffice — not « Shop Shipping Address - … », nor a family name for a first
+	read_first_name,
+	read_name,
+)
 from commera.commera_b2b.offline import (  # //// Neoffice
 	TRANSFER,
 	get_method_name,  # //// Neoffice — it knows our methods itself
@@ -606,7 +609,7 @@ def get_payment_failed_context(quotation, payment_request) -> dict:
 			quotation.company, origin=shop.get_origin(quotation.get(shop.STAMP_FIELD))
 		),
 		"store_name": get_store_name(),
-		"first_name": (quotation.customer_name or "").split(" ")[0],
+		"first_name": read_first_name(quotation.contact_person, quotation.customer_name),  # //// Neoffice
 		# //// Neoffice — several shops: back to the cart of its shop.
 		"cart_url": shop.get_url(f"/{language.code.lower()}/cart", quotation.get(shop.STAMP_FIELD)),
 		"payment": {"amount": flt(payment_request.amount), "method": payment_request.gateway},
@@ -718,7 +721,7 @@ def get_order_context(sales_order) -> dict:
 		"brand": get_brand_context(sales_order.company, origin=origin),
 		"order_number": sales_order.name,
 		"store_name": get_store_name(),
-		"first_name": (sales_order.customer_name or "").split(" ")[0],
+		"first_name": read_first_name(sales_order.contact_person, sales_order.customer_name),  # //// Neoffice
 		"order": {
 			"name": sales_order.name,
 			"transaction_date": formatdate(sales_order.transaction_date),

@@ -37833,14 +37833,6 @@ msgstr "{0} chiede il reso di un articolo dell'ordine {1}"
 msgid "{0} deducted from what you owe"
 msgstr "{0} dedotto da quanto dovuto"
 
-#: commera/templates/emails/commera_return_refused.html
-msgid "{0}, we cannot accept this return."
-msgstr "{0}, non possiamo accettare questo reso."
-
-#: commera/templates/emails/commera_return_accepted.html
-msgid "{0}, your return is accepted."
-msgstr "{0}, il suo reso è stato accettato."
-
 #: dashboard/src/components/neo/CartReport.vue:70
 msgid "A cart counts once, on the day it was created, even if the shopper comes back."
 msgstr "Un carrello conta una sola volta, il giorno in cui è stato creato, anche se il visitatore ritorna."
@@ -46176,14 +46168,6 @@ msgstr "Cambiato con lo stesso articolo, nuovo"
 msgid "Exchanged for {0}, same price"
 msgstr "Cambiato con {0}, stesso prezzo"
 
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my exchange"
-msgstr "Segua il mio cambio"
-
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my return"
-msgstr "Segua il mio reso"
-
 #: commera/templates/returns/slip.html:58
 msgid "For a refund"
 msgstr "Per un rimborso"
@@ -46943,11 +46927,6 @@ msgstr "{0} riceve la Sua etichetta."
 msgid "{0} refused the exchange"
 msgstr "{0} ha rifiutato il cambio"
 
-#: commera/templates/emails/commera_return_accepted.html:8
-#, python-brace-format
-msgid "{0}, your exchange is accepted."
-msgstr "{0}, il Suo cambio è accettato."
-
 #: commera/themes/commera_standard/components/macros/order_return.html:113
 #, python-brace-format
 msgid "{0}: in stock, at the same price."
@@ -46970,3 +46949,11 @@ msgstr "Facoltativo. Incolli la pagina di tracciamento del corriere."
 #, python-brace-format
 msgid "Invoice {0} is for the new item of an exchange, and the credit note of the first one will pay it: cancel this invoice instead of crediting it."
 msgstr "La fattura {0} riguarda il nuovo articolo di un cambio, e la nota di credito del primo articolo, quello che torna, la pagherà: annulli questa fattura invece di accreditarla."
+
+#: commera/checkout/recipients.py
+msgid "Hello {0},"
+msgstr "Buongiorno {0},"
+
+#: commera/checkout/recipients.py
+msgid "Hello,"
+msgstr "Buongiorno,"

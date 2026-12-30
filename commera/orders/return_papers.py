@@ -10,13 +10,14 @@ from frappe.contacts.doctype.address.address import get_default_address
 from frappe.translate import print_language
 from frappe.utils import cint, cstr, flt, getdate
 
-from commera.checkout.recipients import name_contact
+from commera.checkout.recipients import greet, name_contact
 from commera.core import system_user_session
 from commera.localization import Language
 from commera.localization.formatter import Formatter
 from commera.localization.street import get_address_lines
 from commera.order_access import FULL_ACCESS, LIMITED_ACCESS, OWNER_ACCESS, get_order_access
 from commera.orders.exchanges import AT_ONCE, EXCHANGE
+from commera.orders.neo_lifecycle import name_as_sold
 from commera.orders.return_requests import ACCEPTED, DOCTYPE, RECEIVED, REFUSED, read_requests
 from commera.shipping import swiss_post
 from commera.store_config import get_store_company
@@ -259,19 +260,26 @@ def tell_answer(name: str, sales_order, context: dict, get_parcel_items) -> dict
 	"""For the two e-mails of the store's answer: the goods as the order's e-mails show them, and what an accepted one says."""
 	asked = next(request for request in read_requests([sales_order.name]) if request.name == name)
 	lines = [{"item_code": line.item_code, "qty": line.qty} for line in asked.lines]
-	items = get_parcel_items(sales_order, context["order"]["line_items"], lines)
-	told = {"name": asked.name, "answer": asked.answer, "items": items}
+	items = rename(get_parcel_items(sales_order, context["order"]["line_items"], lines))
+	greeting = greet(sales_order.contact_person)
+	told = {"name": asked.name, "answer": asked.answer, "items": items, "greeting": greeting}
 	if asked.status == REFUSED:
 		return told
 	key, origin = sales_order.get("custom_order_access_key"), context["brand"]["url"]
 	return told | describe_answer(asked, items, key=key, origin=origin)
 
 
+def rename(items: list[dict]) -> list[dict]:
+	"""The goods of an order's e-mail, each under the name it is sold under."""
+	names = name_as_sold([item["item_code"] for item in items])
+	return [{**item, "item_name": names.get(item["item_code"]) or item["item_name"]} for item in items]
+
+
 def describe_answer(request, items: list[dict], key: str | None = None, origin: str | None = None) -> dict:
 	"""What the e-mail of an accepted request says: `items` are its goods as the order's e-mails show them."""
 	exchange = request.get("exchange") if request.get("wish") == EXCHANGE else None
 	swaps = {cstr(item["item_code"]): item for item in exchange["items"]} if exchange else {}
-	reasons = {cstr(line.item_code): line.reason for line in read_lines(request)}
+	reasons = {cstr(line.item_code): _(line.reason) for line in read_lines(request) if line.reason}
 	paper = describe(request, key)
 	alone = next(iter(swaps.values())) if len(swaps) == 1 else {}
 	return {
@@ -290,8 +298,9 @@ def describe_answer(request, items: list[dict], key: str | None = None, origin: 
 def describe_goods(item: dict, swap: dict | None, reasons: dict) -> dict:
 	"""« Linen apron, size M », then what it is exchanged for, or why it comes back."""
 	choice, note = item.get("variant"), reasons.get(cstr(item["item_code"]))
-	if swap and swap.get("is_size") and swap["from_label"] and choice in (None, "", swap["from_label"]):
-		choice = _("size {0}").format(swap["from_label"])
+	if swap and swap.get("is_size") and swap["from_label"]:
+		others = [value for value in cstr(choice).split(", ") if value not in ("", swap["from_label"])]
+		choice = ", ".join([*others, _("size {0}").format(swap["from_label"])])
 	if swap and swap["is_same"]:
 		note = _("Exchanged for the same item, new")
 	elif swap and swap.get("is_size"):
@@ -373,15 +382,22 @@ def read_slip(request) -> dict:
 def read_slip_items(request) -> list[dict]:
 	from commera.notifications import get_variant_labels
 
-	variants = get_variant_labels([line.item_code for line in request.items])
+	codes = [line.item_code for line in request.items]
+	variants, names = get_variant_labels(codes), name_as_sold(codes)
 	return [
 		{
 			"title": ", ".join(
-				filter(None, (line.item_name or line.item_code, variants.get(line.item_code)))
+				filter(
+					None,
+					(
+						names.get(line.item_code) or line.item_name or line.item_code,
+						variants.get(line.item_code),
+					),
+				)
 			),
 			"code": line.item_code,
 			"qty": f"{flt(line.qty):g}",
-			"reason": cstr(line.reason),
+			"reason": _(line.reason) if line.reason else "",
 		}
 		for line in request.items
 	]

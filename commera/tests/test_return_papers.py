@@ -15,6 +15,7 @@ from commera import notifications
 from commera.order_access import set_order_access_key
 from commera.orders import return_papers
 from commera.orders.return_requests import ACCEPTED, DOCTYPE, REFUSED
+from commera.orders.store_returns import describe_requests
 from commera.shipping import swiss_post
 from commera.store_config import get_store_company
 from commera.storefront_access import get_store_name
@@ -343,11 +344,10 @@ class TestTheEmail(PaperCase):
 	def test_a_refund_with_a_label(self):
 		html = self.write(self.accept_with_a_label())
 		for expected in (
-			"your return is accepted",
+			"Your return is accepted.",
 			"Sending it back is free.",
 			"Download my label",
 			"Stick the label on the parcel.",
-			"Follow my return",
 			f"Or bring it back to the shop: {STORE_STREET}, {STORE_PLACE}.",
 		):
 			with self.subTest(expected):
@@ -372,9 +372,8 @@ class TestTheEmail(PaperCase):
 		return_papers.prepare(request)
 		html = self.write(request, self.make_swap())
 		for expected in (
-			"your exchange is accepted",
+			"Your exchange is accepted.",
 			"Exchanged for the same item, new",
-			"Follow my exchange",
 		):
 			with self.subTest(expected):
 				self.assertIn(expected, html)
@@ -395,6 +394,75 @@ class TestTheEmail(PaperCase):
 		request.db_set("exchange_leaves", "At once")
 		self.assertIn("The new item leaves now", self.write(request, swap))
 
+	def test_it_greets_by_the_name_of_the_contact_and_never_by_a_word_of_the_customer_s(self):
+		request = self.accept()
+		contact = frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": "Simone",
+				"last_name": "Vuille",
+				"salutation": self.make_title(),
+			}
+		).insert(ignore_permissions=True)
+		self.order.db_set({"customer_name": "Vuille Simone", "contact_person": contact.name})
+		self.assertIn("Hello Mrs Example Vuille,<br>", self.write(request))
+		contact.db_set("salutation", None)
+		self.assertIn("Hello Simone Vuille,<br>", self.write(request))
+		contact.db_set("last_name", None)
+		self.assertIn("Hello,<br>", self.write(request))
+		self.order.db_set("contact_person", None)
+		html = self.write(request)
+		self.assertIn("Hello,<br>", html)
+		self.assertNotIn("Vuille,", html)
+
+	def test_the_e_mail_and_the_slip_say_the_reason_in_the_language_of_the_buyer(self):
+		request = self.accept()
+		reason = request.items[0].reason
+		with patch.object(
+			return_papers, "_", lambda text, **_context: "Trop petit" if text == reason else text
+		):
+			self.assertIn(">Trop petit</p>", self.write(request))
+			self.assertEqual(return_papers.read_slip_items(request)[0]["reason"], "Trop petit")
+
+	def make_title(self):
+		title = "Mrs Example"
+		if not frappe.db.exists("Salutation", title):
+			frappe.get_doc({"doctype": "Salutation", "salutation": title}).insert(ignore_permissions=True)
+		return title
+
+	def test_an_item_bears_the_name_it_is_sold_under(self):
+		"""The ERP names a size « Linen apron-M-SAG »: that is no word for a buyer, nor for the merchant who answers."""
+		request = self.accept(paid_by="Customer", wish="Exchange")
+		frappe.db.set_value("Item", self.item_code, "variant_of", self.make_model("Linen apron"))
+		labels = {self.item_code: "M, Sage"}
+		swap = self.make_swap(wanted="Another", from_label="M", to_label="L", is_same=False, is_size=True)
+		with patch.object(notifications, "get_variant_labels", return_value=labels):
+			self.assertIn(">Linen apron, Sage, size M</p>", self.write(request, swap))
+			[line] = return_papers.read_slip_items(request)
+		self.assertEqual(line["title"], "Linen apron, M, Sage")
+		[told] = describe_requests(self.order.name)["open"]
+		self.assertEqual(told["lines"][0]["title"], "Linen apron")
+
+	def make_model(self, name):
+		model = frappe.copy_doc(frappe.get_doc("Item", self.item_code))
+		model.update({"item_code": f"{self.item_code}-model", "item_name": name})
+		return model.insert(ignore_permissions=True).name
+
+	def test_the_button_is_as_wide_as_the_goods(self):
+		button = self.write(self.accept()).split("Download the return slip")[0].rsplit("<a ", 1)[1]
+		self.assertIn("display:block", button)
+
+	def test_a_refusal_says_why_after_the_same_greeting(self):
+		request = self.accept(answer="The seal is broken.")
+		request.db_set("status", REFUSED)
+		order = frappe.get_doc("Sales Order", self.order.name)
+		order.contact_person = None
+		context = notifications.get_order_context(order)
+		notifications.add_answered_return_context(context, order, {"return_request": request.name})
+		html = notifications.render_customer_email("return_refused", {**context, "language": "en"})["html"]
+		self.assertIn("We cannot accept this return.", html)
+		self.assertIn("Hello,<br>The seal is broken.", html)
+
 	def test_the_words_of_the_store_are_text(self):
 		request = self.accept(answer="Sorry for the <b>cup</b>.")
 		self.assertIn("Sorry for the &lt;b&gt;cup&lt;/b&gt;.", self.write(request))
@@ -413,5 +481,5 @@ class TestTheEmail(PaperCase):
 		order = frappe.get_doc("Sales Order", self.order.name)
 		context = notifications.get_order_context(order)
 		notifications.add_answered_return_context(context, order, {"return_request": request.name})
-		self.assertEqual(set(context["asked"]), {"name", "answer", "items"})
+		self.assertEqual(set(context["asked"]), {"name", "answer", "items", "greeting"})
 		self.assertEqual(len(context["asked"]["items"]), 1)

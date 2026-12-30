@@ -37791,14 +37791,6 @@ msgstr "{0} bittet um die Rücksendung eines Artikels aus Bestellung {1}"
 msgid "{0} deducted from what you owe"
 msgstr "{0} von Ihrem Restbetrag abgezogen"
 
-#: commera/templates/emails/commera_return_refused.html
-msgid "{0}, we cannot accept this return."
-msgstr "{0}, wir können diese Rücksendung nicht annehmen."
-
-#: commera/templates/emails/commera_return_accepted.html
-msgid "{0}, your return is accepted."
-msgstr "{0}, Ihre Rücksendung wurde akzeptiert."
-
 #: dashboard/src/components/neo/CartReport.vue:70
 msgid "A cart counts once, on the day it was created, even if the shopper comes back."
 msgstr "Ein Warenkorb zählt einmal, am Tag seiner Erstellung, auch wenn die Kundschaft später wieder vorbeischaut."
@@ -46130,14 +46122,6 @@ msgstr "Gegen denselben Artikel, neu"
 msgid "Exchanged for {0}, same price"
 msgstr "Gegen {0}, gleicher Preis"
 
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my exchange"
-msgstr "Meinen Umtausch verfolgen"
-
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my return"
-msgstr "Meine Rücksendung verfolgen"
-
 #: commera/templates/returns/slip.html:58
 msgid "For a refund"
 msgstr "Für eine Rückerstattung"
@@ -46897,11 +46881,6 @@ msgstr "{0} erhält Ihr Etikett."
 msgid "{0} refused the exchange"
 msgstr "{0} hat den Umtausch abgelehnt"
 
-#: commera/templates/emails/commera_return_accepted.html:8
-#, python-brace-format
-msgid "{0}, your exchange is accepted."
-msgstr "{0}, Ihr Umtausch ist angenommen."
-
 #: commera/themes/commera_standard/components/macros/order_return.html:113
 #, python-brace-format
 msgid "{0}: in stock, at the same price."
@@ -46924,3 +46903,11 @@ msgstr "Optional. Fügen Sie die Sendungsverfolgungsseite des Versanddienstleist
 #, python-brace-format
 msgid "Invoice {0} is for the new item of an exchange, and the credit note of the first one will pay it: cancel this invoice instead of crediting it."
 msgstr "Die Rechnung {0} betrifft den neuen Artikel eines Umtauschs, und die Gutschrift des ersten Artikels, der zurückkommt, wird sie bezahlen: Stornieren Sie diese Rechnung, statt sie gutzuschreiben."
+
+#: commera/checkout/recipients.py
+msgid "Hello {0},"
+msgstr "Guten Tag {0},"
+
+#: commera/checkout/recipients.py
+msgid "Hello,"
+msgstr "Guten Tag,"

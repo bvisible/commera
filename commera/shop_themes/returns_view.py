@@ -85,7 +85,7 @@ def say_why(request, exchange: dict | None) -> str:
 	items = exchange["items"] if exchange else []
 	if swaps := dict.fromkeys(say_swap(item) for item in items if not item["is_same"]):
 		return ", ".join(swaps)
-	reasons = ", ".join(dict.fromkeys(line.reason for line in request.lines if line.reason))
+	reasons = ", ".join(dict.fromkeys(_(line.reason) for line in request.lines if line.reason))
 	return " \u00b7 ".join(filter(None, (reasons, items and _("the same item, new"))))
 
 

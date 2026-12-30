@@ -160,10 +160,10 @@ function copyFullAddress() {
         </template>
       </dl>
 
-      <p v-if="paidInOne" class="mt-3 flex items-center gap-1.5 text-sm">
-        <span class="lucide-circle-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
-        <span class="font-medium text-ink-green-7">{{ __('Paid in full') }}</span>
-        <span class="min-w-0 truncate text-ink-gray-6">· {{ paymentLine(payments[0]) }}</span>
+      <!-- //// Neoffice — one sentence that wraps: in French upstream's two boxes broke the first in two and cut the second. -->
+      <p v-if="paidInOne" class="mt-3 flex items-start gap-1.5 text-p-sm">
+        <span class="lucide-circle-check mt-0.5 size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
+        <span class="min-w-0 text-ink-gray-6"><span class="font-medium text-ink-green-7">{{ __('Paid in full') }}</span> · {{ paymentLine(payments[0]) }}</span>
       </p>
 
       <template v-else-if="!isCancelled || payments.length || refunds.length">

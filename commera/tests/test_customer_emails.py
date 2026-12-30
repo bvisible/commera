@@ -14,6 +14,7 @@ from commera.core import send_otp
 from commera.notifications import (
 	get_back_in_stock_context,
 	get_customer_email_setting,
+	get_order_context,
 	seed_customer_emails,
 	send,
 	send_customer_email,
@@ -39,6 +40,18 @@ class TestCustomerEmails(IntegrationTestCase):
 
 	def clear_settings_cache(self):
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+	# //// Neoffice — added test: « Merci, Vuille. », the first word of a customer written family name first.
+	def test_a_buyer_is_called_by_the_first_name_of_the_contact(self):
+		order = self.make_order()
+		contact = frappe.get_doc({"doctype": "Contact", "first_name": "Simone", "last_name": "Vuille"})
+		contact.insert(ignore_permissions=True)
+		order.update({"customer_name": "Vuille Simone", "contact_person": contact.name})
+		self.assertEqual(get_order_context(order)["first_name"], "Simone")
+		contact.db_set("last_name", None)  # the contact of a company, named as it is
+		self.assertEqual(get_order_context(order)["first_name"], "Vuille")
+		order.contact_person = None
+		self.assertEqual(get_order_context(order)["first_name"], "Vuille")
 
 	def make_order(self, contact_email=SHOPPER, language=None):
 		sales_order = make_webshop_order(make_customer(), make_item())

@@ -4,6 +4,7 @@ lost it, and the parcel left in the buyer's name. The name stays on the address,
 puts one its holder chose. Neither the account nor the customer changes: not the name, not the phone."""
 
 import frappe
+from frappe import _
 from frappe.utils.data import cstr
 
 from commera.core import get_checkout_address_title, get_recipient_name
@@ -49,6 +50,28 @@ def name_contact(address, customer_name: str | None) -> dict:
 		return {"contact_name": name, "company_name": None}
 	both = name if customer_name.casefold() in name.casefold() else f"{customer_name}, {name}"
 	return {"contact_name": both, "company_name": customer_name}
+
+
+def greet(contact: str | None) -> str:
+	"""« Hello Mrs Example, », by the title and the name of the contact. The customer's name is of no help: many shops write the
+	family name first, so its first word greets nobody."""
+	who = read_person(contact)
+	if not who:
+		return _("Hello,")
+	title = _(who.salutation) if who.salutation else who.first_name
+	return _("Hello {0},").format(" ".join(filter(None, (title, who.last_name))))
+
+
+def read_person(contact: str | None):
+	"""The contact, when it is written as a person is: a first name and a family name."""
+	fields = ["salutation", "first_name", "last_name"]
+	who = contact and frappe.db.get_value("Contact", contact, fields, as_dict=True)
+	return who if who and who.first_name and who.last_name else None
+
+
+def read_first_name(contact: str | None, customer_name: str | None) -> str:
+	who = read_person(contact)
+	return who.first_name if who else cstr(customer_name).split(" ")[0]
 
 
 def find_customer(address, customer_name: str):

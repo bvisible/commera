@@ -18,6 +18,18 @@ def say_size(size: str | None) -> str | None:
 	return None if size == DEFAULT_SIZE_VALUE else size
 
 
+def name_as_sold(item_codes) -> dict[str, str]:
+	"""« Linen apron » by item code, where the ERP names the size a buyer took « Linen apron-M-SAG ». An item that is no size of
+	another keeps its own name, and is left out."""
+	item, model = frappe.qb.DocType("Item"), frappe.qb.DocType("Item").as_("model")
+	codes = [code for code in set(item_codes) if code]
+	if not codes:
+		return {}
+	query = frappe.qb.from_(item).join(model).on(model.name == item.variant_of)
+	rows = query.select(item.name, model.item_name).where(item.name.isin(codes)).run()
+	return {code: name for code, name in rows if name}
+
+
 def get_kept_size(line) -> str:
 	return line.size or DEFAULT_SIZE_VALUE
 

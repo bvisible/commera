@@ -12,6 +12,7 @@ from frappe.utils.data import cstr, flt
 from commera.orders import exchanges, return_requests
 from commera.orders.delivery_dates import read_delivery_dates
 from commera.orders.exchanges import AT_ONCE, EXCHANGE
+from commera.orders.neo_lifecycle import name_as_sold
 from commera.orders.packages import format_amount
 from commera.orders.return_requests import (
 	ACCEPTED,
@@ -145,6 +146,7 @@ def describe_request(request, order, delivered_at, may_answer: bool) -> dict:
 
 	exchange = request.exchange
 	asked = {(row["item_code"], row["wanted"]): row for row in exchange["items"]} if exchange else {}
+	names = name_as_sold([line.item_code for line in request.lines])
 	return {
 		"name": request.name,
 		"status": request.status.lower(),
@@ -156,7 +158,7 @@ def describe_request(request, order, delivered_at, may_answer: bool) -> dict:
 			{
 				"so_detail": line.so_detail,
 				"item_code": line.item_code,
-				"title": line.item_name,
+				"title": names.get(line.item_code) or line.item_name,
 				"qty": flt(line.qty),
 				"reason": line.reason and _(line.reason),
 				"exchange": describe_line(

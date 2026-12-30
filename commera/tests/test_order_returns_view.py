@@ -135,6 +135,11 @@ class TestARefund(ViewCase):
 		self.assertEqual(card["title"], "Return: Stoneware mug and 2 more")
 		self.assertEqual(card["subtitle"], "Damaged on arrival, Changed my mind")
 
+	def test_a_reason_is_said_in_the_language_of_the_buyer(self):
+		french = {"Damaged on arrival": "Abîmé à l'arrivée"}
+		with patch("commera.shop_themes.returns_view._", lambda text, **_context: french.get(text, text)):
+			self.assertEqual(self.describe(make_request())["subtitle"], french["Damaged on arrival"])
+
 	def test_an_item_returned_without_a_reason_has_no_second_line(self):
 		self.assertEqual(self.describe(make_request(lines=[make_line(reason=None)]))["subtitle"], "")
 

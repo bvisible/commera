@@ -7,8 +7,10 @@ and the merchant read an error instead of the e-mail."""
 import frappe
 from frappe.utils.data import add_days, cint, flt, formatdate, getdate
 
+from commera.checkout.recipients import greet
 from commera.localization import StorefrontLanguages
 from commera.notifications import EMAIL_CONTEXT
+from commera.orders.return_papers import rename
 from commera.shop import STAMP_FIELD, get_url
 
 SAMPLE_PARCEL = {
@@ -38,7 +40,9 @@ def add_event_sample(email: str, args: dict, sales_order):
 		return
 	if email in RETURN_ANSWERS:
 		# No request is read: a shop that never had one previews what it will answer.
-		args["asked"] = {"name": SAMPLE_RETURN, "answer": None, "items": args["order"]["line_items"][:1]}
+		items = rename(args["order"]["line_items"][:1])
+		greeting = greet(sales_order.contact_person)
+		args["asked"] = {"name": SAMPLE_RETURN, "answer": None, "items": items, "greeting": greeting}
 		if email == "return_accepted":
 			add_accepted_sample(args, sales_order)
 		return

@@ -35481,14 +35481,6 @@ msgstr "{0} demande le retour d'un article de la commande {1}"
 msgid "{0} deducted from what you owe"
 msgstr "{0} déduit de ce que vous devez"
 
-#: commera/templates/emails/commera_return_refused.html
-msgid "{0}, we cannot accept this return."
-msgstr "{0}, nous ne pouvons pas accepter ce retour."
-
-#: commera/templates/emails/commera_return_accepted.html
-msgid "{0}, your return is accepted."
-msgstr "{0}, votre retour est accepté."
-
 #: dashboard/src/components/neo/CartReport.vue:70
 msgid "A cart counts once, on the day it was created, even if the shopper comes back."
 msgstr "Un panier ne compte qu'une fois, le jour de sa création, même si l'acheteur revient."
@@ -36073,7 +36065,7 @@ msgstr "Relier La Poste"
 
 #: commera/shipping/swiss_post.py:254
 msgid "Link your Swiss Post account first, in Settings → Shipping."
-msgstr "Reliez d'abord votre compte La Poste, dans Réglages → Expédition."
+msgstr "Reliez d'abord votre compte La Poste, dans Réglages → Livraison."
 
 #: dashboard/src/components/settings/SwissPostCard.vue:71
 msgctxt "A carrier"
@@ -45628,14 +45620,6 @@ msgstr "Contre le même article, neuf"
 msgid "Exchanged for {0}, same price"
 msgstr "Contre {0}, même prix"
 
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my exchange"
-msgstr "Suivre mon échange"
-
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my return"
-msgstr "Suivre mon retour"
-
 #: commera/templates/returns/slip.html:58
 msgid "For a refund"
 msgstr "Pour un remboursement"
@@ -46395,11 +46379,6 @@ msgstr "{0} reçoit votre étiquette."
 msgid "{0} refused the exchange"
 msgstr "{0} a refusé l'échange"
 
-#: commera/templates/emails/commera_return_accepted.html:8
-#, python-brace-format
-msgid "{0}, your exchange is accepted."
-msgstr "{0}, votre échange est accepté."
-
 #: commera/themes/commera_standard/components/macros/order_return.html:113
 #, python-brace-format
 msgid "{0}: in stock, at the same price."
@@ -46422,3 +46401,11 @@ msgstr "Facultatif. Collez la page de suivi du transporteur."
 #, python-brace-format
 msgid "Invoice {0} is for the new item of an exchange, and the credit note of the first one will pay it: cancel this invoice instead of crediting it."
 msgstr "La facture {0} concerne le nouvel article d'un échange, et l'avoir du premier article, celui qui revient, la paiera : annulez cette facture plutôt que d'établir un avoir."
+
+#: commera/checkout/recipients.py
+msgid "Hello {0},"
+msgstr "Bonjour {0},"
+
+#: commera/checkout/recipients.py
+msgid "Hello,"
+msgstr "Bonjour,"

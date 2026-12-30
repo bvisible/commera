@@ -40105,14 +40105,6 @@ msgstr ""
 msgid "{0} deducted from what you owe"
 msgstr ""
 
-#: commera/templates/emails/commera_return_refused.html
-msgid "{0}, we cannot accept this return."
-msgstr ""
-
-#: commera/templates/emails/commera_return_accepted.html
-msgid "{0}, your return is accepted."
-msgstr ""
-
 #: dashboard/src/components/neo/CartReport.vue:70
 msgid ""
 "A cart counts once, on the day it was created, even if the shopper comes "
@@ -50293,14 +50285,6 @@ msgstr ""
 msgid "Exchanged for {0}, same price"
 msgstr ""
 
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my exchange"
-msgstr ""
-
-#: commera/templates/emails/commera_return_accepted.html:70
-msgid "Follow my return"
-msgstr ""
-
 #: commera/templates/returns/slip.html:58
 msgid "For a refund"
 msgstr ""
@@ -51060,11 +51044,6 @@ msgstr ""
 msgid "{0} refused the exchange"
 msgstr ""
 
-#: commera/templates/emails/commera_return_accepted.html:8
-#, python-brace-format
-msgid "{0}, your exchange is accepted."
-msgstr ""
-
 #: commera/themes/commera_standard/components/macros/order_return.html:113
 #, python-brace-format
 msgid "{0}: in stock, at the same price."
@@ -51086,4 +51065,8 @@ msgstr ""
 #: commera/orders/exchanges.py:560
 #, python-brace-format
 msgid "Invoice {0} is for the new item of an exchange, and the credit note of the first one will pay it: cancel this invoice instead of crediting it."
+msgstr ""
+
+#: commera/checkout/recipients.py
+msgid "Hello,"
 msgstr ""
