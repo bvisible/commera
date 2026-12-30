@@ -11,8 +11,10 @@ from frappe.utils.password import remove_encrypted_password
 from commera.api.admin.integrations import save_profile
 from commera.api.admin.payments import get_payment_integration
 from commera.commera_b2b import method_rules
+from commera.commera_payment_gateways import neoffice_stripe
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE, clear_available_payment_modes
 from commera.tests import webshop_stand_ins
+from commera.tests.neoffice_account import forget_neoffice_account
 from commera.tests.test_offline_payments import TERMS, make_customer_group, make_payment_terms, make_terms
 from commera.tests.test_swiss_payments import SwissGatewayCase, ensure_bank_account
 from commera.webshop_catalog import migration, payment_methods
@@ -64,6 +66,7 @@ class PaymentMigrationCase(IntegrationTestCase):
 		self.addCleanup(clear_available_payment_modes)
 		self.journal = {}
 		self.group = make_customer_group("ZZ Association")
+		forget_neoffice_account()
 		self.start_commera_clean()
 		self.start_old_shop_empty()
 
@@ -181,6 +184,12 @@ class PaymentMigrationCase(IntegrationTestCase):
 	def is_on(self, slug) -> bool:
 		return bool(frappe.db.get_value(PROFILE_DOCTYPE, METHODS[slug][1], "enabled"))
 
+	def assert_reads(self, public, secret):
+		"""The shop is paid with the keys of Neoffice's account, and keeps none of its own."""
+		settings = frappe.get_single(METHODS["stripe"][0])
+		self.assertTrue(neoffice_stripe.get_keys(settings) == (public, secret), "another pair of keys")
+		self.assertFalse(settings.public_key or self.secret_of("stripe"), "a copy was kept")
+
 	def secret_of(self, slug):
 		return frappe.get_single(METHODS[slug][0]).get_password("private_key", raise_exception=False)
 
@@ -192,11 +201,8 @@ class TestKeys(PaymentMigrationCase):
 		report = self.run_step()
 
 		self.assertTrue(self.is_on("stripe"))
-		settings = frappe.get_single(METHODS["stripe"][0])
-		self.assertTrue(settings.public_key == PUBLIC)
-		self.assertTrue(self.secret_of("stripe") == SECRET)
-		self.assertEqual(settings.mode, "Test")
-		self.assertEqual(report["carried"]["stripe"], {"on": True, "rules": [], "keys": True})
+		self.assert_reads(PUBLIC, SECRET)
+		self.assertEqual(report["carried"]["stripe"], {"on": True, "rules": []})
 		self.assertEqual(report["to_enter"]["stripe"], ["webhook_secret"])
 		for shown in (report, self.journal):
 			self.assertNotIn(SECRET, json.dumps(shown, default=str))
@@ -206,7 +212,8 @@ class TestKeys(PaymentMigrationCase):
 
 		self.run_step()
 
-		self.assertEqual(frappe.get_single(METHODS["stripe"][0]).mode, "Live")
+		self.assert_reads(LIVE_PUBLIC, LIVE_SECRET)
+		self.assertFalse(neoffice_stripe.is_test_mode(frappe.get_single(METHODS["stripe"][0])))
 
 	def test_a_public_key_of_one_mode_and_a_secret_key_of_the_other_are_not_copied(self):
 		self.old_stripe(public=LIVE_PUBLIC, secret=SECRET)
@@ -236,30 +243,18 @@ class TestKeys(PaymentMigrationCase):
 		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
 		self.assertEqual(report["carried"]["stripe"]["on"], False)
 
-	def test_other_keys_already_typed_in_commera_are_not_replaced_and_stripe_stays_off(self):
-		self.old_stripe(public=LIVE_PUBLIC, secret=LIVE_SECRET)
+	def test_keys_typed_in_commera_before_serve_no_more_once_the_former_shops_account_does(self):
 		self.type_keys_in_commera("pk_test_ZZ_own", "sk_test_ZZ_own")
+		self.old_stripe(public=LIVE_PUBLIC, secret=LIVE_SECRET)
 
-		report = self.run_step()
-
-		self.assertEqual(frappe.get_single(METHODS["stripe"][0]).public_key, "pk_test_ZZ_own")
-		self.assertTrue(self.secret_of("stripe") == "sk_test_ZZ_own")
-		self.assertFalse(self.is_on("stripe"))
-		self.assertEqual(report["not_carried"]["stripe:old_keys"], ["commera_keys_differ"])
-		self.assertNotIn("stripe", report["to_enter"])
-
-	def test_the_same_keys_already_typed_in_commera_put_stripe_on(self):
-		self.old_stripe()
-		self.type_keys_in_commera(PUBLIC, SECRET)
-
-		report = self.run_step()
+		self.run_step()
 
 		self.assertTrue(self.is_on("stripe"))
-		self.assertEqual(report["carried"]["stripe"], {"on": True, "rules": [], "keys": False})
+		self.assert_reads(LIVE_PUBLIC, LIVE_SECRET)
 
 	def test_keys_in_commera_and_none_in_the_old_shop_are_not_taken_for_its_keys(self):
-		self.old_stripe(secret="")
 		self.type_keys_in_commera(PUBLIC, SECRET)
+		self.old_stripe(secret="")
 
 		report = self.run_step()
 
@@ -296,7 +291,7 @@ class TestKeys(PaymentMigrationCase):
 		self.run_step()
 
 		self.assertTrue(self.is_on("stripe"))
-		self.assertTrue(frappe.get_single(METHODS["stripe"][0]).public_key == PUBLIC)
+		self.assert_reads(PUBLIC, SECRET)
 
 	def test_a_method_that_fails_never_says_a_key_and_is_put_back(self):
 		self.old_stripe()
@@ -668,29 +663,6 @@ class TestRerunAndRollback(PaymentMigrationCase):
 			method_rules.read_method_rules(METHODS["paypal"][0])["customer_groups"], [self.group]
 		)
 
-	def test_stripe_put_on_with_bare_keys_by_an_earlier_run_is_turned_off_by_the_next(self):
-		self.make_stripe_account("ZZ Bare", "pk_live_", "sk_live_")
-		self.old_way("Stripe ZZ", "Stripe Settings", "ZZ Bare")
-		with patch.object(payment_methods, "is_whole", return_value=True):
-			self.run_step()
-		self.assertTrue(self.is_on("stripe"))
-
-		report = self.run_step()
-
-		self.assertFalse(self.is_on("stripe"))
-		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
-
-	def test_a_bare_secret_beside_a_whole_public_key_turns_stripe_off_too(self):
-		self.old_stripe(secret="sk_test_", name="ZZ Bare")
-		with patch.object(payment_methods, "is_whole", return_value=True):
-			self.run_step()
-		self.assertTrue(self.is_on("stripe"))
-
-		report = self.run_step()
-
-		self.assertFalse(self.is_on("stripe"))
-		self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
-
 	def test_stripe_turned_off_for_its_bare_keys_stays_off_at_the_next_runs(self):
 		self.old_stripe("pk_live_", "sk_live_", name="ZZ Bare")
 
@@ -698,21 +670,6 @@ class TestRerunAndRollback(PaymentMigrationCase):
 			report = self.run_step()
 			self.assertFalse(self.is_on("stripe"))
 			self.assertEqual(report["to_enter"]["stripe"], ["api_keys"])
-
-	def test_keys_the_merchant_typed_over_bare_ones_are_never_turned_off(self):
-		self.old_stripe("pk_live_", "sk_live_", name="ZZ Bare")
-		with patch.object(payment_methods, "is_whole", return_value=True):
-			self.run_step()
-		self.type_keys_in_commera(PUBLIC, SECRET)
-
-		self.run_step()
-		self.assertTrue(self.is_on("stripe"))
-
-		undone = payment_methods.undo_payments(self.journal)
-
-		self.assertTrue(self.is_on("stripe"))
-		self.assertNotIn("stripe", undone["undone"])
-		self.assertTrue(self.secret_of("stripe") == SECRET)
 
 	def test_the_rollback_leaves_a_rule_the_merchant_rewrote_after_the_run(self):
 		self.old_invoice(countries=["Switzerland"])

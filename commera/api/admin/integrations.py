@@ -13,7 +13,7 @@ from frappe.utils.data import cint, cstr
 from commera import telemetry
 from commera.api.admin.docfields import get_linked_doctypes, search_link_options
 from commera.api.admin.settings import coerce_field_value
-from commera.commera_payment_gateways.accounts import describe_missing_account  # //// Neoffice
+from commera.commera_payment_gateways import accounts  # //// Neoffice
 from commera.core import system_user_session  # //// Neoffice
 from commera.plugins.providers import get_doctype_app
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
@@ -167,8 +167,9 @@ def describe_integration(integration):
 		frappe.has_permission(settings_doctype, ptype="read", throw=True)
 
 	settings = frappe.get_cached_doc(settings_doctype)
-	missing = get_missing_fields(settings_doctype, settings)
-	missing += describe_missing_account(settings, description)  # //// Neoffice
+	# //// Neoffice — an account missing in the payments app; Stripe's keys, typed in Neoffice (accounts.py)
+	missing = accounts.read_missing(settings, get_missing_fields(settings_doctype, settings))
+	missing += accounts.describe_missing_account(settings, description)
 	description.update(
 		{
 			"enabled": is_profile_enabled(integration),
@@ -184,6 +185,7 @@ def describe_integration(integration):
 			"can_test_connection": False if read_only else can_test_connection(integration),
 		}
 	)
+	description.update(accounts.describe_connection(settings, read_only))  # //// Neoffice — see above
 	if get_activity := integration.get("activity"):
 		description.update(get_activity())
 	if get_readiness := integration.get("readiness"):
@@ -268,7 +270,7 @@ def verify_settings(integration, settings, turning_on: bool) -> str | None:
 def check_before_enable(integration, settings, values, was_enabled) -> str | None:
 	"""Refuse to leave a provider on with blank required fields or rejected keys. Returns a warning."""
 	settings_doctype = integration["settings_doctype"]
-	missing = get_missing_fields(settings_doctype, settings)
+	missing = accounts.read_missing(settings, get_missing_fields(settings_doctype, settings))  # //// Neoffice
 	if missing:
 		frappe.throw(
 			_("Fill in {0} before enabling {1}").format(

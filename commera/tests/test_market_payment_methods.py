@@ -36,6 +36,10 @@ class TestMarketPaymentMethods(MarketCartTestCase):
 		}
 		for gateway in currencies:
 			make_gateway(gateway, "Stripe Gateway Settings")
+		# //// Neoffice — the shop has its keys of Stripe: without them the checkout offers none of these (accounts.is_ready)
+		self.enterContext(
+			patch("commera.commera_payment_gateways.neoffice_stripe.has_keys", return_value=True)
+		)
 		for target, kwargs in (
 			("get_available_payment_modes", {"return_value": list(currencies)}),
 			("get_supported_currencies", {"side_effect": currencies.get}),

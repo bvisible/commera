@@ -159,7 +159,14 @@ neoffice_points_given_back_elsewhere = ["commera.commera_loyalty.returns.gives_t
 # needs its share of its order's discount by then, not the whole of it.
 neoffice_share_copied_discount = ["commera.discounts.document_shares.share_copied_discount"]
 
+# The payments app's page of Stripe leads to the shop's own switch, and says how it stands.
+payments_shop_screen = "commera.commera_payment_gateways.neoffice_stripe.get_shop_screen"
+
 doc_events = {
+	# Stripe says a payment came: the shop's own is read at once (payments app, neoffice_stripe).
+	"Webhook Event Log": {
+		"after_insert": "commera.commera_payment_gateways.neoffice_stripe.on_stripe_event",
+	},
 	# A method's surcharge needs a percentage that makes sense and an account (method_rules).
 	(
 		"Stripe Gateway Settings",

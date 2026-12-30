@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). The "payments" step of the webshop migration.
 """The old shop's ways to pay become Commera's, each switched on with what the old shop set on it.
-Stripe's keys are copied on the server, never shown nor journaled; what cannot come over is named."""
+Stripe's keys stay in Neoffice, where the shop reads them; what cannot come over is named."""
 
 import frappe
 from frappe.utils.data import cint, cstr
@@ -131,6 +131,11 @@ def is_whole(key: str) -> bool:
 	return len(key.split("_", 2)[-1]) >= SHORTEST_KEY
 
 
+def is_bare(key: str) -> bool:
+	"""Blank, or nothing after the first letters every key has."""
+	return key in ("", *PUBLIC_KEY_MODES, *SECRET_KEY_MODES)
+
+
 def get_key_mode(public: str, secret: str) -> str | None:
 	"""Live or Test, when both keys say the same; None for keys of two modes or of no known kind."""
 	public_mode = next((mode for start, mode in PUBLIC_KEY_MODES.items() if public.startswith(start)), None)
@@ -158,11 +163,21 @@ def read_old_stripe(rows: list[dict]) -> tuple[tuple[str, str] | None, str | Non
 		name = only[0]
 	else:
 		return None, None
-	public = cstr(frappe.db.get_value(OLD_STRIPE, name, "publishable_key")).strip()
-	secret = cstr(get_decrypted_password(OLD_STRIPE, name, "secret_key", raise_exception=False)).strip()
+	public, secret = read_stripe_account(name)
 	if not (is_whole(public) and is_whole(secret)):
 		return None, None
 	return ((public, secret), None) if get_key_mode(public, secret) else (None, "keys_mismatch")
+
+
+def read_stripe_account(name: str) -> tuple[str, str]:
+	public = cstr(frappe.db.get_value(OLD_STRIPE, name, "publishable_key")).strip()
+	return public, cstr(get_decrypted_password(OLD_STRIPE, name, "secret_key", raise_exception=False)).strip()
+
+
+def read_pair(name: str) -> tuple[str, str] | None:
+	"""The keys of a Stripe account of the ERP; None when one is missing, or they do not go together."""
+	keys = read_stripe_account(name)
+	return keys if all(map(is_whole, keys)) and get_key_mode(*keys) else None
 
 
 def get_old_stripe_keys(rows: list[dict]) -> tuple[str, str] | None:
@@ -328,8 +343,6 @@ def run_payments(journal: dict) -> dict:
 			report["kept"].append(method)
 		elif method in carried:
 			# Done by an earlier run: what it said of the method is said again, the method is not touched.
-			if method == "stripe":
-				take_back_bare_keys(carried[method])
 			add_outcome(report, method, carried[method].get("named", {}))
 		else:
 			outcome = carry(method, method_rows, carried)
@@ -338,25 +351,6 @@ def run_payments(journal: dict) -> dict:
 			add_outcome(report, method, outcome)
 	state["named"] = {key: report[key] for key in ("to_enter", "not_carried")}
 	return report
-
-
-def take_back_bare_keys(undo: dict) -> None:
-	"""An earlier run turned Stripe on with keys left at their first letters, which take no payment: off, to be typed."""
-	from commera.api.admin.integrations import save_profile
-
-	if not (undo.get("on") and undo["keys"]) or has_other_keys(undo):
-		return
-	secret = get_decrypted_password(undo["doctype"], undo["doctype"], "private_key", raise_exception=False)
-	if is_whole(cstr(undo.get("public_key"))) and is_whole(cstr(secret)):
-		return
-	save_profile(get_undo_profile(undo), 0)
-	undo["on"] = False
-	undo["named"] = {**undo.get("named", {}), "to_enter": ["api_keys"]}
-
-
-def has_other_keys(undo: dict) -> bool:
-	"""The merchant typed keys of his own over those the run copied."""
-	return frappe.db.get_single_value(undo["doctype"], "public_key") != undo.get("public_key")
 
 
 def get_undo_profile(undo: dict) -> dict:
@@ -388,7 +382,6 @@ def carry(method: str, rows: list[dict], carried: dict) -> dict:
 			"on": False,
 			"fields": {},
 			"written": {},
-			"keys": False,
 			"rules": [],
 			"rule_values": {},
 			"named": {},
@@ -399,7 +392,7 @@ def carry(method: str, rows: list[dict], carried: dict) -> dict:
 			turn_on(integration)
 		undo["named"] = named
 		carried[method] = undo
-		return {**named, "carried": {"on": on, "rules": undo["rules"], "keys": undo["keys"]}}
+		return {**named, "carried": {"on": on, "rules": undo["rules"]}}
 	except Exception as error:
 		frappe.db.rollback(save_point=f"payments_{method}")
 		frappe.clear_document_cache(doctype, doctype)
@@ -414,34 +407,29 @@ def describe_error(method: str, error: Exception) -> str:
 	return f"{type(error).__name__}: {cstr(error)[:160]}"
 
 
-def decide_keys(method: str, rows: list[dict], settings) -> tuple[tuple[str, str] | None, bool, dict]:
-	"""The keys to copy, whether the method goes on, and what is said of its keys.
+def decide_keys(method: str, rows: list[dict], settings) -> tuple[bool, dict]:
+	"""Whether the method goes on, and what is said of its keys.
 
-	Stripe goes on only with the keys of the old account, whether copied or already typed in Commera.
+	Stripe goes on only when the account of the former shop is the one connected in Neoffice, whose keys are read at each
+	payment (neoffice_stripe.py): none is copied, and the shop never changes account without a word.
 	"""
-	if method == "paypal":
-		return None, False, {}
 	if method != "stripe":
-		return None, True, {}
+		return method != "paypal", {}
+	from commera.commera_payment_gateways.neoffice_stripe import find_connected_keys
+
 	keys, problem = read_old_stripe(rows)
-	mine = (
-		cstr(settings.get("public_key")).strip(),
-		cstr(settings.get_password("private_key", raise_exception=False)).strip(),
-	)
 	if problem:
-		return None, False, {"old_keys": problem}
+		return False, {"old_keys": problem}
 	if not keys:
-		return None, False, ({"old_keys": "commera_keys_unchecked"} if any(mine) else {})
-	if not any(mine):
-		return keys, True, {}
-	if mine == keys:
-		return None, True, {}
-	return None, False, {"old_keys": "commera_keys_differ"}
+		return False, ({"old_keys": "commera_keys_unchecked"} if have_keys(settings) else {})
+	connected_keys = find_connected_keys()
+	if connected_keys != keys:
+		return False, ({"old_keys": "several_accounts"} if connected_keys else {})
+	return True, {}
 
 
-def decide(method: str, rows: list[dict], settings) -> tuple[dict, dict, tuple | None, bool, dict]:
-	"""What the rows ask of the method, read only: its rules, its fields, the keys to copy, whether it goes on, and what
-	is said of it."""
+def decide(method: str, rows: list[dict], settings) -> tuple[dict, dict, bool, dict]:
+	"""What the rows ask of the method, read only: its rules, its fields, whether it goes on, and what is said of it."""
 	rules, fields = get_row_rules(rows)
 	named = {}
 	if method == "on_account":
@@ -456,24 +444,24 @@ def decide(method: str, rows: list[dict], settings) -> tuple[dict, dict, tuple |
 	for fieldname in [name for name in fields if not settings.meta.has_field(name)]:
 		named[fieldname] = "no_equivalent"
 		fields.pop(fieldname)
-	keys, on, key_words = decide_keys(method, rows, settings)
+	on, key_words = decide_keys(method, rows, settings)
 	named.update(key_words)
 	missing = find_missing(method, rows)
 	on = on and not missing
 	if missing:
 		named["to_enter"] = [missing]
-	elif method == "paypal" or (not on and not (keys or have_keys(settings))):
+	elif method == "paypal" or (not on and not have_keys(settings)):
 		named["to_enter"] = ["api_keys"]
-	elif on and method == "stripe" and not settings.get("webhook_secret"):
+	elif on and method == "stripe" and not hears_of_payments(settings):
 		named["to_enter"] = ["webhook_secret"]
-	return rules, fields, keys, on, named
+	return rules, fields, on, named
 
 
 def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> tuple[dict, bool]:
 	"""Write what the rows say on the method's settings, where those are still empty; say whether it can go on."""
 	settings = frappe.get_doc(doctype)
 	settings.flags.ignore_permissions = True
-	rules, fields, keys, on, named = decide(method, rows, settings)
+	rules, fields, on, named = decide(method, rows, settings)
 	settings.flags.ignore_mandatory = not on
 	old_mode = settings.get("mode_of_payment")
 	for fieldname, value in fields.items():
@@ -481,13 +469,6 @@ def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> t
 			undo["fields"][fieldname] = settings.get(fieldname)
 			undo["written"][fieldname] = value
 			settings.set(fieldname, value)
-	if keys:
-		mode = get_key_mode(*keys)
-		undo["fields"]["mode"], undo["written"]["mode"] = settings.get("mode"), mode
-		settings.set("public_key", keys[0])
-		settings.set("private_key", keys[1])
-		settings.set("mode", mode)
-		undo["keys"], undo["public_key"] = True, keys[0]
 	if on and settings.meta.has_field("enabled"):
 		settings.set("enabled", 1)
 	if undo["fields"] or on:
@@ -501,12 +482,17 @@ def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> t
 	return named, on
 
 
+def hears_of_payments(settings) -> bool:
+	"""Stripe tells the shop of each payment: by the account connected in Neoffice, or at an address of the shop's own."""
+	from commera.commera_payment_gateways.neoffice_stripe import find_account
+
+	return bool(settings.get("webhook_secret") or (find_account() or {}).get("tells"))
+
+
 def have_keys(settings) -> bool:
 	"""The merchant has already typed both keys of the method in Commera."""
-	return bool(
-		cstr(settings.get("public_key")).strip()
-		and settings.get_password("private_key", raise_exception=False)
-	)
+	own_keys = (settings.get("public_key"), settings.get_password("private_key", raise_exception=False))
+	return not any(is_bare(cstr(key).strip()) for key in own_keys)
 
 
 def keep_qr_mode(fields: dict, named: dict) -> dict:
@@ -559,8 +545,7 @@ def undo_payments(journal: dict) -> dict:
 	undone = []
 	for method, undo in reversed(list(journal.get(STEP, {}).get("carried", {}).items())):
 		doctype = undo["doctype"]
-		is_the_merchants = not undo.get("on", True) or (undo["keys"] and has_other_keys(undo))
-		if is_the_merchants and cint(frappe.db.get_value(PROFILE_DOCTYPE, undo["label"], "enabled")):
+		if not undo.get("on", True) and cint(frappe.db.get_value(PROFILE_DOCTYPE, undo["label"], "enabled")):
 			# Completed and turned on by the merchant: without the rules it came with, it would open to everyone.
 			continue
 		if undo.get("on", True):
@@ -570,9 +555,6 @@ def undo_payments(journal: dict) -> dict:
 			if key in undo.get("rule_values", {}) and now.get(key) != undo["rule_values"][key]:
 				continue
 			write_method_rules(doctype, {key: NO_RULE[key]})
-		if undo["keys"] and frappe.db.get_single_value(doctype, "public_key") == undo.get("public_key"):
-			remove_encrypted_password(doctype, doctype, "private_key")
-			frappe.db.set_single_value(doctype, "public_key", None)
 		for fieldname, old in undo["fields"].items():
 			written = undo.get("written", {})
 			if fieldname in written and frappe.db.get_single_value(doctype, fieldname) != written[fieldname]:

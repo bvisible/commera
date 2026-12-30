@@ -24,7 +24,6 @@ STAYS_OFF = frozenset(
 		"old_keys:several_accounts",
 		"old_keys:keys_mismatch",
 		"old_keys:commera_keys_unchecked",
-		"old_keys:commera_keys_differ",
 		"failed",
 	}
 )
@@ -53,12 +52,13 @@ def get_sentences() -> dict[str, str]:
 		"to_enter:mode_of_payment": _(
 			"{0} stays off until you choose the bank account that receives the money."
 		),
-		WEBHOOK: _("{0} also needs its webhook secret, so that the shop hears of every payment."),
+		WEBHOOK: _(
+			"{0} does not tell the shop of each payment yet: open its settings to finish the connection."
+		),
 		"old_keys:controller_missing": refused_keys,
 		"old_keys:several_accounts": refused_keys,
 		"old_keys:keys_mismatch": refused_keys,
 		"old_keys:commera_keys_unchecked": other_keys,
-		"old_keys:commera_keys_differ": other_keys,
 		"failed": _("{0} could not be brought over and stays off."),
 		AUDIENCE: _(
 			"{0}: no customer can pay this way, except a reseller, until you choose in its settings who may."
@@ -348,9 +348,9 @@ def is_on(method: str) -> bool:
 
 
 def has_webhook_secret(method: str) -> bool:
-	"""Whether one is typed: a password reads as stars here, and is never opened."""
+	"""Whether one is typed, or none is needed: a password reads as stars here, and is never opened."""
 	settings = payment_methods.read_method(method)
-	return bool(settings and settings.get("webhook_secret"))
+	return bool(settings and payment_methods.hears_of_payments(settings))
 
 
 def has_customers(method: str) -> bool:

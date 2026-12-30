@@ -49716,7 +49716,7 @@ msgstr ""
 
 #: commera/webshop_catalog/left_behind.py:55
 #, python-brace-format
-msgid "{0} also needs its webhook secret, so that the shop hears of every payment."
+msgid "{0} does not tell the shop of each payment yet: open its settings to finish the connection."
 msgstr ""
 
 #: commera/webshop_catalog/left_behind.py:61
@@ -51631,4 +51631,32 @@ msgstr ""
 
 #: dashboard/src/components/order/parcelPapers.js
 msgid "Receive the rest"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Test mode: no real payment"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "{0} account"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Connected in Neoffice"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Not connected in Neoffice yet"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "The keys are typed once, in Neoffice. The shop uses the same account."
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Manage the connection"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Connect {0}"
 msgstr ""

@@ -706,6 +706,12 @@ button.neo-pick:focus-visible {
   font-weight: 400;
 }
 
+/* A key that is kept: its dots are drawn as a filled field, not as an empty one's hint. */
+.neo-stored input::placeholder {
+  color: var(--ink-gray-9);
+  opacity: 1;
+}
+
 /* ---- Fields of the shop's windows ---- */
 .neo-field-grid {
   display: grid;

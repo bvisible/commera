@@ -15057,7 +15057,7 @@ msgstr "Shop-Personal? Hier anmelden"
 
 #: dashboard/src/components/settings/SettingsFieldRows.vue:53
 msgid "Stored. Leave blank to keep it."
-msgstr "Gespeichert. Leer lassen, um es beizubehalten."
+msgstr "✓ Gespeichert. Leer lassen, um ihn zu behalten."
 
 #. Label of a Sidebar Item
 #: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:272
@@ -45574,8 +45574,8 @@ msgstr "Solange Sie das Bankkonto nicht wählen, auf das das Geld fliesst, bleib
 
 #: commera/webshop_catalog/left_behind.py:55
 #, python-brace-format
-msgid "{0} also needs its webhook secret, so that the shop hears of every payment."
-msgstr "{0} braucht zusätzlich das Webhook-Geheimnis, damit der Shop jede Zahlung erfährt."
+msgid "{0} does not tell the shop of each payment yet: open its settings to finish the connection."
+msgstr "{0} informiert den Shop noch nicht über jede Zahlung: Öffnen Sie die Einstellungen, um die Verbindung abzuschliessen."
 
 #: commera/webshop_catalog/left_behind.py:61
 #, python-brace-format
@@ -47473,3 +47473,31 @@ msgstr "Dieses Paket wurde bereits empfangen."
 #: dashboard/src/components/order/parcelPapers.js
 msgid "Receive the rest"
 msgstr "Rest entgegennehmen"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Test mode: no real payment"
+msgstr "Testmodus: keine echte Zahlung"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "{0} account"
+msgstr "{0}-Konto"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Connected in Neoffice"
+msgstr "In Neoffice verbunden"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Not connected in Neoffice yet"
+msgstr "Noch nicht in Neoffice verbunden"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "The keys are typed once, in Neoffice. The shop uses the same account."
+msgstr "Die Schlüssel werden einmal in Neoffice eingegeben. Der Shop verwendet dasselbe Konto."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Manage the connection"
+msgstr "Verbindung verwalten"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Connect {0}"
+msgstr "{0} verbinden"

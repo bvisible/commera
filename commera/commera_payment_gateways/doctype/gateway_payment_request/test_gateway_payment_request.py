@@ -24,6 +24,7 @@ from commera.jobs import sync_pending_gateway_payments
 from commera.roles import COMMERA_ADMIN
 from commera.shop_notices import NOTICES_FIELD  # //// Neoffice
 from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
+from commera.tests.neoffice_account import forget_neoffice_account  # //// Neoffice
 from commera.tests.test_admin_orders import make_test_sales_order
 
 GATEWAY = "Stripe Test Gateway"
@@ -32,6 +33,8 @@ IGNORE_TEST_RECORD_DEPENDENCIES = ["Address", "Company", "Customer", "Payment En
 
 
 def configure_stripe_gateway():
+	# //// Neoffice — the shop is paid on Neoffice's account where there is one, never with the keys typed here
+	forget_neoffice_account()
 	settings = frappe.get_single("Stripe Gateway Settings")
 	settings.update(
 		{

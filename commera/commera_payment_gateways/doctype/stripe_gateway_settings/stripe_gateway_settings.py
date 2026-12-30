@@ -2,15 +2,13 @@
 # For license information, please see license.txt
 
 from bwh_payments_core.connectors.stripe.gateway import StripeGateway
-from bwh_payments_core.currency import from_minor_units  # //// Neoffice — see list_refunds
-from bwh_payments_core.models import RefundResult  # //// Neoffice — see list_refunds
 from frappe.model.document import Document
 
-# //// Neoffice — the card is typed on the checkout page.
-from commera.commera_payment_gateways.stripe_embedded import EmbeddedStripeClient
+from commera.commera_payment_gateways.neoffice_stripe import PaidInNeoffice  # //// Neoffice
 
 
-class StripeGatewaySettings(Document, StripeGateway):
+# //// Neoffice — on the account connected in Neoffice, by a form drawn in the checkout, with refunds that can be listed.
+class StripeGatewaySettings(PaidInNeoffice, Document, StripeGateway):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 
@@ -28,26 +26,4 @@ class StripeGatewaySettings(Document, StripeGateway):
 		webhook_secret: DF.Password | None
 	# end: auto-generated types
 
-	# //// Neoffice — Stripe's form inside the checkout (stripe_embedded.py).
-	def get_client(self):
-		return EmbeddedStripeClient(super().get_client())
-
-	def get_embedded_form(self, session_id: str) -> dict | None:
-		secret = self.get_client().get_client_secret(session_id)
-		return secret and {"provider": "stripe", "publishable_key": self.public_key, "client_secret": secret}
-
-	# //// Neoffice — upstream's connector cannot list them: a refund whose answer was lost is found again here.
-	def list_refunds(self, session_id: str) -> list[RefundResult] | None:
-		client = self.get_client()
-		session = client.retrieve_checkout_session(session_id)
-		refunds = client.list_refunds(session.payment_intent) if session.payment_intent else []
-		if refunds is None:
-			return None
-		return [
-			RefundResult(
-				refund_id=refund.id,
-				status=refund.status,
-				amount=from_minor_units(refund.amount, session.currency),
-			)
-			for refund in refunds
-		]
+	pass

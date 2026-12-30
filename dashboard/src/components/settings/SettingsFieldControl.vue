@@ -189,12 +189,14 @@ async function uploadFile(event) {
     @change="commit($event.target.value)"
   />
 
+  <!-- //// Neoffice — `neo-stored`: grey dots read as an empty field, and people typed again a key that was kept. -->
   <TextInput
     v-else
     v-model="text"
     class="w-full sm:w-72"
+    :class="{ 'neo-stored': field.is_secret && field.is_set }"
     :type="inputType(field)"
-    :placeholder="field.is_secret && field.is_set ? '••••••••' : (field.placeholder ?? '')"
+    :placeholder="field.is_secret && field.is_set ? '••••••••••••••••' : (field.placeholder ?? '')"
     :disabled="disabled"
     @change="commitText($event.target.value)"
   />

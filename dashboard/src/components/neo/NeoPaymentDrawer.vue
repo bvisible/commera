@@ -15,7 +15,7 @@ import { fullMoney } from '../../data/format'
 import { methodRules, saveRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
 import { settings } from '../../ia/settings'
-import { isOffered } from '../../utils/neoPaymentState'
+import { hasKeys, isOffered, listOwnFields } from '../../utils/neoPaymentState'
 
 const ACCOUNT = 'on_account'
 
@@ -39,7 +39,7 @@ watch(
   () => [open.value, props.card?.slug],
   () => {
     state.value = ''
-    isKeysView.value = open.value && props.turningOn
+    isKeysView.value = open.value && props.turningOn && !props.card?.connection
   },
   { immediate: true },
 )
@@ -50,14 +50,8 @@ async function save(changes) {
   state.value = data ? 'saved' : ''
 }
 
-// The fields of the modes that hold no secret (instructions, payment terms, ledger account) are the card's own.
-const offlineFields = computed(() => {
-  if (!props.card || props.card.read_only) return []
-  return props.card.groups
-    .flatMap((group) => group.fields)
-    .filter((field) => !field.is_secret && !['custom_only_customer_group', 'only_customer_group'].includes(field.fieldname))
-})
-const hasKeys = computed(() => Boolean(props.card?.groups.some((group) => group.fields.some((field) => field.is_secret))))
+const offlineFields = computed(() => (props.card ? listOwnFields(props.card) : []))
+const withKeys = computed(() => Boolean(props.card && hasKeys(props.card)))
 
 async function saveField(field, value) {
   state.value = 'saving'
@@ -107,6 +101,9 @@ function openWholesale() {
   settings.tab = 'b2b'
 }
 
+// In this tab: a page left open behind would still say the account is not connected.
+const openConnection = () => window.location.assign(props.card.connection.url)
+
 // Back from the keys, the focus returns to the button that led there.
 const keysButton = ref(null)
 async function leaveKeys() {
@@ -145,6 +142,24 @@ async function leaveKeys() {
         </span>
         <span class="neo-help">{{ __('Read only. Your administrator changes these.') }}</span>
       </p>
+
+      <!-- An account connected in Neoffice: its keys are typed there, once, and never asked here. -->
+      <div v-if="card.connection" class="mb-5">
+        <p class="neo-eyebrow neo-section">{{ __('{0} account', [card.label]) }}</p>
+        <p class="m-0 flex flex-wrap items-center gap-2">
+          <span class="neo-pill" :class="card.connection.is_connected ? 'neo-pill--success' : 'neo-pill--muted'">
+            {{ card.connection.is_connected ? __('Connected in Neoffice') : __('Not connected in Neoffice yet') }}
+          </span>
+          <span v-if="card.connection.is_connected && card.test_mode" class="neo-pill neo-pill--warn">{{ __('Test mode: no real payment') }}</span>
+        </p>
+        <p class="neo-help mb-3 mt-2">{{ __('The keys are typed once, in Neoffice. The shop uses the same account.') }}</p>
+        <Button
+          :variant="card.connection.is_connected ? 'outline' : 'solid'"
+          theme="gray"
+          :label="card.connection.is_connected ? __('Manage the connection') : __('Connect {0}', [card.label])"
+          @click="openConnection"
+        />
+      </div>
 
       <template v-if="rules">
         <NeoRulesFields :options="rules.options" :shops="rules.shops" :groups="rules.customer_groups" @change="save" />
@@ -241,7 +256,7 @@ async function leaveKeys() {
         </div>
       </template>
 
-      <p v-if="hasKeys && canEdit" class="neo-section">
+      <p v-if="withKeys && canEdit" class="neo-section">
         <Button ref="keysButton" variant="subtle" theme="gray" :label="__('Keys and connection')" @click="isKeysView = true" />
       </p>
     </template>

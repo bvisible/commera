@@ -217,7 +217,7 @@ class TestHomeSaysItUntilItIsSettled(LeftBehindCase):
 		self.run_and_keep()
 
 		[line] = self.ask_home()
-		self.assertIn("webhook secret", line["text"])
+		self.assertIn("does not tell the shop", line["text"])
 		self.assertTrue(line["to_do"])
 
 		settings = frappe.get_single(doctype)
@@ -357,7 +357,6 @@ class TestEveryCodeHasItsSentence(LeftBehindCase):
 				("old_keys", "several_accounts"),
 				("old_keys", "keys_mismatch"),
 				("old_keys", "commera_keys_unchecked"),
-				("old_keys", "commera_keys_differ"),
 				("not_offered", "no_equivalent"),
 				("audience", "resellers_only"),
 				("mode_of_payment", "not_a_qr_mode"),

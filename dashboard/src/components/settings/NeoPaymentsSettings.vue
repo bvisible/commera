@@ -116,6 +116,7 @@ function where(card) {
           <p class="neo-line__name m-0 flex flex-wrap items-center gap-2">
             {{ card.label }}
             <span v-if="card.slug === ACCOUNT" class="neo-pill neo-pill--ink">{{ __('B2B only') }}</span>
+            <span v-if="card.test_mode && isConnected(card)" class="neo-pill neo-pill--warn">{{ __('Test mode: no real payment') }}</span>
           </p>
           <p class="neo-line__meta m-0">{{ meta(card) }}</p>
           <p v-if="isConnected(card) && methodRules[card.slug]" class="neo-set__where">{{ where(card) }}</p>

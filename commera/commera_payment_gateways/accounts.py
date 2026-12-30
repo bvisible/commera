@@ -5,6 +5,8 @@
 import frappe
 from frappe import _
 
+STRIPE_SETTINGS = "Stripe Gateway Settings"
+
 
 def get_filters(connectors: list[str]) -> dict:
 	"""A profile left switched on whose connector is not registered can charge nothing: not offered. No connector at all
@@ -22,7 +24,33 @@ def list_ready(gateways: list[str]) -> list[str]:
 
 	if connectors.registry.get_provider_overrides(connectors.KIND) is not None:
 		return gateways
-	return [gateway for gateway in gateways if not find_missing(get_settings(gateway))]
+	return [gateway for gateway in gateways if is_ready(get_settings(gateway))]
+
+
+def is_ready(settings) -> bool:
+	"""With its account, or its keys: Stripe left on at the first letters of a key refused every buyer who chose it."""
+	from commera.commera_payment_gateways import neoffice_stripe
+
+	if settings.doctype == STRIPE_SETTINGS:
+		return neoffice_stripe.has_keys(settings)
+	return not find_missing(settings)
+
+
+def read_missing(settings, missing: list[str]) -> list[str]:
+	"""The fields still to be filled in, of those `missing`: Stripe's keys are typed in Neoffice."""
+	from commera.commera_payment_gateways import neoffice_stripe
+
+	return neoffice_stripe.read_missing(settings, missing) if settings.doctype == STRIPE_SETTINGS else missing
+
+
+def describe_connection(settings, read_only: bool) -> dict:
+	"""What the card of Stripe says instead of its keys: whether they are test keys, and where they are typed."""
+	from commera.commera_payment_gateways import neoffice_stripe
+
+	if settings.doctype != STRIPE_SETTINGS:
+		return {}
+	connection = {} if read_only else neoffice_stripe.describe_connection(settings)
+	return {"test_mode": neoffice_stripe.is_test_mode(settings), **connection}
 
 
 def get_settings(gateway: str):

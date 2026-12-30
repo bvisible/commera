@@ -9203,7 +9203,6 @@ Book {0},احجز {0},"A class, a room, a tent"
 {0} has no equivalent here and does not come over.,لا يوجد ما يقابله هنا، ولن يُنقل {0}.,
 {0} stays off until its account is connected.,طالما لم يُربط الحساب، يبقى {0} متوقفًا.,
 {0} stays off until you choose the bank account that receives the money.,طالما لم تختر الحساب البنكي الذي يستلم المال، يبقى {0} متوقفًا.,
-"{0} also needs its webhook secret, so that the shop hears of every payment.",يحتاج {0} أيضًا إلى السر الخاص بالويب هوك، ليعلم المتجر بكل دفعة.,
 {0} could not be brought over and stays off.,تعذّر نقل {0}، وبقي متوقفًا.,
 {0}: the former shop's customer groups could not be kept. Choose them again.,{0}: تعذّر الاحتفاظ بمجموعات العملاء من المتجر القديم. اختَرها من جديد.,
 {0}: the former shop's terms could not be kept. Choose them again.,{0}: تعذّر الاحتفاظ بشروط المتجر القديم. اختَرها من جديد.,
@@ -9628,3 +9627,15 @@ Your licence for paid returns. Swiss Post gives it to your company.,رخصتك �
 "{0} less than the usual price, thanks to this label.",أقل بـ {0} من السعر المعتاد، بفضل هذا الملصق.
 {0} receives a Swiss Post label to pay at the counter.,يتلقى {0} ملصق البريد السويسري ليدفع عند الكاونتر.
 "{0} receives a slip, pays the postage and keeps the receipt: pay it back with the item.",يتلقى {0} ورقة، ويدفع رسوم الشحن ويحتفظ بالإيصال: تعيد له المبلغ مع المنتج.
+Connect {0},ربط {0}
+Connected in Neoffice,متصل في Neoffice
+Manage the connection,إدارة الاتصال
+Not connected in Neoffice yet,غير متصل في Neoffice بعد
+Test mode: no real payment,وضع الاختبار: لا يُجرى أي دفع حقيقي
+"The keys are typed once, in Neoffice. The shop uses the same account.",تُدخل المفاتيح مرة واحدة، في Neoffice. ويستخدم المتجر الحساب نفسه.
+{0} account,حساب {0}
+{0} does not tell the shop of each payment yet: open its settings to finish the connection.,لا يُبلغ {0} المتجرَ بكل دفعة بعد: افتح إعداداته لإكمال الربط.
+You have one day from the day it arrived.,لديك يوم واحد ابتداءً من يوم وصوله.
+Receive the rest,استلام الباقي
+This parcel has already been received.,تم استلام هذا الطرد من قبل.
+"You pay the postage for every reason: the sheet bears your address, without a label to pay.",تتحمّل أنت رسوم البريد في كل الحالات: تحمل الورقة عنوانك، ولا يوجد ملصق يُدفع ثمنه.

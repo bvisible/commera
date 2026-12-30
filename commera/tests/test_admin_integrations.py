@@ -18,6 +18,7 @@ from commera.api.admin.payments import get_payment_integrations, save_payment_in
 from commera.api.admin.shipping import get_shipping_integrations  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_available_payment_modes, get_connector_doctypes
 from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
+from commera.tests.neoffice_account import forget_neoffice_account  # //// Neoffice
 from commera.tests.test_admin_markets import make_user  # //// Neoffice
 from commera.tests.test_payment_hooks import patch_app_hooks
 
@@ -129,6 +130,8 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 		self.addCleanup(frappe.clear_document_cache, SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
 		self.addCleanup(frappe.db.rollback)
 		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
+		# //// Neoffice — these tests type the keys in the shop, which is paid on Neoffice's account where there is one
+		forget_neoffice_account()
 
 	def get_card(self, slug=SLUG):
 		return next(card for card in get_payment_integrations() if card["slug"] == slug)
@@ -417,6 +420,10 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 			# //// Neoffice — the Swiss and offline methods have no webhook of their own
 			if card["slug"] in (*swiss, *offline):
 				self.assertIsNone(card["webhook_url"])
+				continue
+			# //// Neoffice — Stripe is connected on Neoffice's own page: its card holds no key and no address to copy
+			if card.get("connection"):
+				self.assertEqual((card["slug"], card["groups"], card["webhook_url"]), ("stripe", [], None))
 				continue
 			fields = [field for group in card["groups"] for field in group["fields"]]
 			field_map = {field["fieldname"]: field for field in fields}
