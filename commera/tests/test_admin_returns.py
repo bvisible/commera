@@ -16,14 +16,17 @@ from commera.api.admin.return_requests import (
 	save_return_settings,
 )
 from commera.api.admin.settings import get_advanced_settings
-from commera.orders import return_requests, store_returns
+from commera.api.admin.swiss_post import save_return_licence
+from commera.orders import return_papers, return_requests, return_sheet, store_returns
 from commera.orders.packages import format_amount
 from commera.orders.return_requests import ACCEPTED, DEFAULT_REASONS, DOCTYPE, REFUSED, REQUESTED
 from commera.patches import give_the_reasons_their_rules, offer_first_reasons
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.sdk import account
+from commera.shipping.swiss_post import use_swiss_post
 from commera.tests.test_account_papers import bill, pay
 from commera.tests.test_order_access import make_staff_user
+from commera.tests.test_return_papers import FakeReturns
 from commera.tests.test_return_requests import REASONS, ReturnCase, keep_in_stock, make_photo
 
 
@@ -349,6 +352,56 @@ class TestTheSettings(StoreCase):
 		saved = self.as_the_store(save_return_settings, label_kind="own", label_file={"name": label.name})
 		self.assertEqual(saved["label"]["kind"], "own")
 		self.assertEqual(saved["label"]["file"]["url"], label.file_url)
+
+	def test_the_label_the_buyers_pay_takes_the_licence_of_the_store(self):
+		self.link_swiss_post()
+		with self.assertRaisesRegex(frappe.ValidationError, "licence for paid returns"):
+			self.as_the_store(save_return_settings, buyer_label_kind="swiss_post")
+		self.assertEqual(self.as_the_store(save_return_licence, "99.01.000567"), {"licence": "99.01.000567"})
+		saved = self.as_the_store(save_return_settings, buyer_label_kind="swiss_post")
+		self.assertEqual(saved["buyer_label"], {"kind": "swiss_post", "licence": "99.01.000567"})
+		self.assertEqual(saved["label"]["kind"], "none", "the two sides are two choices")
+		frappe.set_user(self.shopper)
+		self.assertRaises(frappe.PermissionError, save_return_licence, "99.01.000999")
+
+	def test_the_sheet_bears_only_a_label_the_store_gives(self):
+		self.link_swiss_post("01000567")
+		first = self.as_the_store(get_return_settings)["sheet"]
+		self.assertEqual((first["on"], first["label"], first["paper"]), (False, "none", "plain"))
+		self.assertEqual(first["tips"][0]["title"], "Try it at home")
+		with self.assertRaisesRegex(frappe.ValidationError, "Choose this return label first"):
+			self.as_the_store(save_return_settings, sheet={"on": 1, "label": "customer"})
+		chosen = {"on": 1, "label": "customer", "paper": "peel_off"}
+		saved = self.as_the_store(save_return_settings, buyer_label_kind="swiss_post", sheet=chosen)["sheet"]
+		self.assertEqual((saved["on"], saved["label"], saved["paper"]), (True, "customer", "peel_off"))
+		self.assertEqual(saved["labels"], ["customer"])
+		saved = self.as_the_store(save_return_settings, buyer_label_kind="none")["sheet"]
+		self.assertEqual((saved["on"], saved["label"], saved["labels"]), (True, "none", []))
+
+	def test_the_tips_are_kept_as_typed_and_one_left_alone_stays_translated(self):
+		tips = self.as_the_store(get_return_settings)["sheet"]["tips"]
+		tips[1] = {"title": "  Keep the <b>seal</b> ", "text": "It proves the item is new."}
+		saved = self.as_the_store(save_return_settings, sheet=frappe.as_json({"tips": tips}))["sheet"]["tips"]
+		self.assertEqual(saved[1], {"title": "Keep the seal", "text": "It proves the item is new."})
+		with patch.object(return_sheet, "_", side_effect=lambda text, *_: f"fr:{text}"):
+			self.assertEqual(
+				[tip["title"] for tip in return_sheet.read_tips()],
+				["fr:Try it at home", "Keep the seal", "fr:Keep the box"],
+			)
+		tips[1] = {"title": "", "text": ""}
+		saved = self.as_the_store(save_return_settings, sheet={"tips": tips})["sheet"]["tips"]
+		self.assertEqual(saved[1]["title"], "Leave the tags on", "an empty one is the one given")
+		for wrong in ([], "a tip", tips[:2]):
+			with self.subTest(wrong), self.assertRaises(frappe.ValidationError):
+				self.as_the_store(save_return_settings, sheet={"tips": wrong})
+
+	def link_swiss_post(self, licence=None):
+		"""A store in Switzerland, with an account whose labels it pays."""
+		post = FakeReturns()
+		post.accounts["parcel"][0]["return_licence"] = licence
+		self.enterContext(use_swiss_post(post))
+		self.enterContext(patch.object(return_papers, "is_swiss_post_offered", return_value=True))
+		return post
 
 	def test_a_label_is_a_private_pdf_of_who_sends_it(self):
 		theirs = self.upload(make_pdf())

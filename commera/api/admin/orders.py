@@ -25,7 +25,7 @@ from commera.list_query import get_list_order_by  # //// Neoffice — two import
 from commera.neo_order_access import is_no_exchange, is_waiting_exchange, read_exchange_dues  # //// Neoffice
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
-from commera.orders import after_return, exchanges, pickup, store_returns  # //// Neoffice — pickup, returns
+from commera.orders import after_return, exchanges, pickup, return_sheet, store_returns  # //// Neoffice
 from commera.orders.early_discount import describe_payments  # //// Neoffice
 from commera.orders.invoicing import build_order_invoices_query
 from commera.orders.lifecycle import (
@@ -478,6 +478,7 @@ def get_order(sales_order: str):
 		"returns": order_return_options(order.name, state["key"]),
 		"return_requests": return_requests["open"],  # //// Neoffice — waiting for the store
 		"exchange_of": exchanges.read_exchanged_order(order.name),  # //// Neoffice — and its request
+		**return_sheet.describe_order(order, packages),  # //// Neoffice — the papers of each parcel
 		**describe_payments(order, due, payments, allocated_by_order.get(order_key)),  # //// Neoffice
 		"refunded_amount": flt(payment.refunded),
 		"refunded_on": refunds[-1]["date"] if refunds else None,

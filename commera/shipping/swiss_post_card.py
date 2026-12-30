@@ -104,6 +104,14 @@ def check_account(kind: str) -> dict:
 	return read_card()
 
 
+def save_return_licence(licence: str) -> dict:
+	"""« 99.01.000567 », beside the account's own licence. It is printed on every label: no secret, unlike the rest."""
+	account = swiss_post.require_account(swiss_post.PARCEL)
+	with system_user_session():
+		kept = swiss_post.get_swiss_post().save_return_licence(account.name, cstr(licence).strip())
+	return {"licence": swiss_post.format_return_licence(kept)}
+
+
 def save_prices(prices: dict) -> dict:
 	return save_settings(own_prices=frappe.as_json(prices or {}))
 

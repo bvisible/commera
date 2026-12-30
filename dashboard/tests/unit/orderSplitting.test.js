@@ -160,6 +160,7 @@ function mountToShip(lines, extra = {}) {
 function mountPackage(pkg, extra = {}) {
   const events = []
   const Card = loadComponent('components/order/PackageCard', {
+    PackagePrint: 'i', PackageReturnLabel: 'i', //// Neoffice — ours: parcelPapers.test.js
     Vue: testVue,
     usePageQuery: () => Vue.ref(false),
     useClipboard: () => ({ copy: async () => {} }),
@@ -420,6 +421,7 @@ test('PackageCard preserves in-progress split selection across an unchanged orde
     ],
   })
   const Card = loadComponent('components/order/PackageCard', {
+    PackagePrint: 'i', PackageReturnLabel: 'i', //// Neoffice — ours: parcelPapers.test.js
     Vue: testVue,
     usePageQuery: () => Vue.ref(false),
     useClipboard: () => ({ copy: async () => {} }),

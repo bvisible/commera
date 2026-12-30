@@ -32,7 +32,8 @@ REQUESTED, ACCEPTED, REFUSED, CANCELLED, RECEIVED = (
 )
 OPEN = (REQUESTED, ACCEPTED)
 SWITCH = "custom_online_returns_off"
-LABEL_FIELD = "custom_return_label"
+LABEL_FIELD = "custom_return_label"  # the store pays
+BUYER_LABEL_FIELD = "custom_buyer_return_label"  # the buyer pays, at the counter
 LEAVES_FIELD = "custom_exchange_leaves"
 NOT_IN_STORE = "custom_no_return_in_store"
 
@@ -101,6 +102,7 @@ def get_rules(reason: str) -> dict:
 def describe_options(order_name: str, item_codes: list[str]) -> dict:
 	"""What the buyer reads beside the reasons: what each item can be exchanged for and gives back, and the way back."""
 	from commera.orders.return_papers import get_in_store_address
+	from commera.orders.return_sheet import find_prepaid_items
 
 	order = frappe.get_doc("Sales Order", order_name)
 	worth, refunds = get_unit_refunds(order), {}
@@ -109,12 +111,16 @@ def describe_options(order_name: str, item_codes: list[str]) -> dict:
 		refunds.setdefault(cstr(row.item_code), flt(worth[row.name], 6))
 	is_offered = any("exchange" in reason["offers"] for reason in get_reasons())
 	may_exchange = is_offered and item_codes and exchanges.may_exchange(order)
+	prepaid = find_prepaid_items(order_name, item_codes)
 	return {
 		"refund_method": get_refund_method(order),
 		"exchange": exchanges.read_choices(item_codes) if may_exchange else {},
 		"refunds": refunds,
 		"coin": exchanges.read_coin(order),
-		"return_label": LABEL_KEYS[get_label_kind(SHOP)],
+		"reasons": get_reasons(),
+		"prepaid": prepaid,
+		"return_label": LABEL_KEYS[SWISS_POST if prepaid else get_label_kind(SHOP)],
+		"buyer_label": LABEL_KEYS[get_label_kind(CUSTOMER)],
 		"in_store": get_in_store_address(),
 	}
 
@@ -169,6 +175,7 @@ def create_requests(
 	"""One request per parcel, as the ERP takes goods back parcel by parcel, and per answer: an exchange and a refund end
 	differently, and one label is paid by one side. The caller has checked whose order it is."""
 	from commera.orders.neo_returns import allocate_return
+	from commera.orders.return_sheet import find_prepaid_parcels
 
 	if not takes_requests():
 		frappe.throw(_("This store takes no online returns. Contact the store."))
@@ -177,14 +184,17 @@ def create_requests(
 	word = word or "\n".join(
 		dict.fromkeys(filter(None, (cstr(item.get("comment")).strip() for item in frappe.parse_json(items))))
 	)
-	reasons = get_reasons()
+	reasons, prepaid = get_reasons(), find_prepaid_parcels(order_name)
 	pictures = read_photos(photos)
 	order = frappe.get_doc("Sales Order", order_name)
 	groups = {}
 	for delivery_note in sorted(allocations):
 		for dn_detail, line in allocations[delivery_note].items():
 			reason = find_reason(line, reasons)
-			key = delivery_note, get_wish(line, reason), SHOP if reason["paid_by"] == "shop" else CUSTOMER
+			is_free = (
+				reason["paid_by"] == "shop" or cstr(delivery_note) in prepaid
+			)  # its label is in the parcel
+			key = delivery_note, get_wish(line, reason), SHOP if is_free else CUSTOMER
 			row = get_request_line(delivery_note, dn_detail, line, reason["label"])
 			if key[1] == EXCHANGE:
 				row["exchange_item"] = cstr(line.get("exchange_item")) or cstr(line["item_code"])
@@ -421,7 +431,7 @@ def accept(request, order, wish: str | None, paid_by: str | None, label_kind: st
 	settings = frappe.get_cached_doc("Commera Settings")
 	request.wish = wish or request.wish or REFUND
 	request.paid_by = paid_by or request.paid_by or CUSTOMER
-	request.label_kind = get_label_kind(request.paid_by, label_kind)
+	request.label_kind = choose_label_kind(request, request.paid_by, label_kind)
 	request.send_back_by = get_last_day_to_send(request)
 	if request.wish != EXCHANGE:
 		for row in request.items:
@@ -433,19 +443,32 @@ def accept(request, order, wish: str | None, paid_by: str | None, label_kind: st
 	request.exchange_order = exchanges.open_order(request, order, count_refund(order, request.items)).name
 
 
+def choose_label_kind(request, paid_by: str, wanted: str | None = None) -> str:
+	"""The label that left with the parcel goes first, whatever the settings became since: its buyer holds it."""
+	from commera.orders.return_sheet import find_packed
+
+	packed = find_packed(request, paid_by)
+	if packed and wanted in (None, "", packed[0]):
+		return packed[0]
+	return get_label_kind(paid_by, wanted)
+
+
 def get_label_kind(paid_by: str, wanted: str | None = None) -> str:
-	"""A label is what the store pays with: a buyer who pays goes to the counter with the slip."""
+	"""The label of a way back, by who pays it. A buyer who pays gets the one to pay at the counter, else the slip."""
 	from commera.orders.return_papers import get_label_choices
 
-	if paid_by != SHOP:
-		return NO_LABEL
-	kind = wanted or frappe.get_cached_doc("Commera Settings").get(LABEL_FIELD) or NO_LABEL
-	return kind if kind in get_label_choices() else NO_LABEL
+	field = LABEL_FIELD if paid_by == SHOP else BUYER_LABEL_FIELD
+	kind = wanted or frappe.get_cached_doc("Commera Settings").get(field) or NO_LABEL
+	return kind if kind in get_label_choices(paid_by) else NO_LABEL
 
 
 def get_last_day_to_send(request):
 	"""The last day of the return, or two weeks after a late answer."""
-	delivered = read_delivery_dates(request.sales_order, [request.delivery_note])
+	from commera.orders.neo_returns import add_arrivals
+
+	names = {request.delivery_note}
+	# As the page told its buyer: a parcel nobody says delivered has a day too.
+	delivered = add_arrivals(request.sales_order, names, read_delivery_dates(request.sales_order, [*names]))
 	last = get_last_return_date(delivered.get(cstr(request.delivery_note)), get_return_period())
 	return max(filter(None, (last, getdate(add_days(request.answered_on, DAYS_TO_SEND)))))
 

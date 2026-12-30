@@ -12,7 +12,7 @@ from commera.api.admin import neo_carts
 from commera.api.admin import orders as upstream
 from commera.compat import make_delivery_note
 from commera.list_query import parse_list_conditions
-from commera.orders import labels, store_returns
+from commera.orders import labels, return_sheet, store_returns
 from commera.orders.neo_lifecycle import is_pickup, is_ready_for_pickup
 from commera.orders.packages import read_order_packages
 from commera.orders.picking import build_delivery_note_for_picks, compute_order_pick_ratio
@@ -51,6 +51,8 @@ def narrow_orders(search=None, conditions=None, website_profile=None) -> tuple[l
 	filters.extend(upstream.WEB_ORDER_FILTERS)
 	filters.extend(shop.get_order_filters(website_profile))  # the orders of one shop
 	or_filters = anywhere("Sales Order", search, ("name", "customer_name")) if search else None
+	if found := return_sheet.find_orders(search):  # a return label, scanned or typed
+		or_filters = [["name", "in", found]]
 	return filters, or_filters
 
 
@@ -106,7 +108,7 @@ def count_orders_with_returns(filters: list, or_filters: list | None) -> int:
 def get_tab_condition(tab: str):
 	"""The orders of one tab, as a condition."""
 	if tab == upstream.RETURNS_TAB:
-		return frappe.qb.DocType("Sales Order").name.isin(store_returns.build_open_orders_query())
+		return store_returns.waits_for_the_store(frappe.qb.DocType("Sales Order"))
 	return upstream.build_order_tab() == tab
 
 

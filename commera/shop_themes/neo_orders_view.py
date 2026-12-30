@@ -1,6 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
 """How an order says it is paid and handed over, on the buyer's pages."""
 
+from urllib.parse import urlencode
+
 import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt, getdate
@@ -37,6 +39,7 @@ from commera.orders.payments import (
 from commera.orders.return_requests import takes_requests
 from commera.orders.returns import read_return_windows
 from commera.orders.till import was_taken_at_the_counter
+from commera.sdk.format import url
 from commera.shop_contact import get_contact, get_contact_link
 from commera.shop_themes import orders_view as upstream
 from commera.shop_themes import pickup_view
@@ -51,6 +54,18 @@ from commera.webshop_catalog.quantities import describe_unit
 
 # What the words of an order read of it, beside what upstream reads.
 ORDER_FIELDS = ("order_type", "skip_delivery_note")
+
+
+def get_return_sign_in_url(so_doc, is_owner: bool, is_cancelled: bool) -> str | None:
+	"""For a visitor who holds the order's link, as the code of the return sheet gives it (orders/return_sheet.py): only its buyer
+	asks for a return. Signed in, they come back to this order with the request open."""
+	if is_owner or is_cancelled or frappe.session.user != "Guest" or not takes_requests():
+		return None
+	if not any(window["is_open"] for window in read_return_windows(so_doc.name)):
+		return None
+	query = {"order_id": so_doc.name, "key": so_doc.get("custom_order_access_key") or "", "return": 1}
+	page = f"{url('/account/orders/detail')}?{urlencode(query)}"
+	return f"{url('/account/login')}?{urlencode({'redirect-to': page})}"
 
 
 def has_only_cards(order: dict, cards: set[str] | None = None) -> bool:
@@ -285,6 +300,7 @@ class OrderPage:
 			documents=documents,
 			returns=self.returns,
 			return_label=get_window_label(view["return_info"]["windows"]) if view["can_return"] else "",
+			return_sign_in_url=get_return_sign_in_url(so_doc, view["is_owner"], order["is_cancelled"]),
 			return_waits=bool(self.requested)
 			and takes_requests()
 			and waits_for_a_request(cstr(order["name"])),

@@ -53,13 +53,14 @@ const STATES = {
   exchange_to_send: __('Exchange to send'),
   exchange_accepted: __('Exchange accepted'),
   return_accepted: __('Return accepted'),
+  parcel_back: __('Parcel back'),
 }
 const stateOf = (request) =>
   isBack(request) ? 'exchange_to_send' : `${isExchange(request) ? 'exchange' : 'return'}_${request.status}`
 
-/** The badge of the order's head: the list says the same (store_returns.describe_state). */
-export function badgeOf(requests) {
-  const states = (requests ?? []).map(stateOf)
+/** The badge of the order's head: the list says the same (store_returns.describe_state). `parcels`: come back without a word. */
+export function badgeOf(requests, parcels) {
+  const states = [...(requests ?? []).map(stateOf), ...(parcels?.length ? ['parcel_back'] : [])]
   const key = Object.keys(STATES).find((state) => states.includes(state))
   return key ? { label: STATES[key], theme: statusTheme(key) } : null
 }
@@ -106,14 +107,19 @@ export function reserveText(request) {
 // ---- The way back: which paper, and who pays ----
 
 const PAPERS = {
-  swiss_post: (person) => __('{0} receives the Swiss Post label.', [person]),
-  own: (person) => __('{0} receives your label.', [person]),
-  none: (person) => __('{0} receives the address and a slip to put in the parcel.', [person]),
+  shop: {
+    swiss_post: (person) => __('{0} receives the Swiss Post label.', [person]),
+    own: (person) => __('{0} receives your label.', [person]),
+    none: (person) => __('{0} receives a slip, pays the postage and keeps the receipt: pay it back with the item.', [person]),
+  },
+  customer: {
+    swiss_post: (person) => __('{0} receives a Swiss Post label to pay at the counter.', [person]),
+    none: (person) => __('{0} receives the address and a slip to put in the parcel.', [person]),
+  },
 }
-const paperKind = ({ paid_by: payer, label_kind: kind }) => (payer === 'shop' ? kind : 'none')
 
 export const paperOf = (request) => ({
-  text: PAPERS[paperKind(request)](request.person),
+  text: (PAPERS[request.paid_by][request.label_kind] ?? PAPERS[request.paid_by].none)(request.person),
   payer: request.paid_by === 'shop' ? __('Return paid by you.') : __('Return paid by the customer.'),
 })
 
@@ -148,7 +154,9 @@ function sayWhere(request) {
           request.send_back_by && __('To be sent back by {0}.', [shortDate(request.send_back_by)]),
         ]
       : [
-          request.delivered_on && __('Delivered on {0}.', [shortDate(request.delivered_on)]),
+          request.delivered_on
+            ? __('Delivered on {0}.', [shortDate(request.delivered_on)])
+            : request.status === 'requested' && __('This parcel is not marked as delivered yet.'),
           request.last_return_date && __('Return possible until {0}.', [shortDate(request.last_return_date)]),
         ]
   return parts.filter(Boolean).join(' ')
@@ -185,7 +193,10 @@ export function draftAnswer(request, chosen = {}) {
   }
 }
 
-export const answerOf = (chosen) => ({ accepted: 1, ...chosen, label_kind: paperKind(chosen), word: chosen.word.trim() })
+/** The label is chosen when the shop pays. A customer who pays gets the one of the settings: none is named. */
+export function answerOf({ label_kind: kind, word, ...chosen }) {
+  return { accepted: 1, ...chosen, ...(chosen.paid_by === 'shop' ? { label_kind: kind } : {}), word: word.trim() }
+}
 
 // The ERP's own window receives the goods and gives the money back; it comes back to `back` when it closes.
 export function receiveUrl(request, back) {

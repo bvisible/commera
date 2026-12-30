@@ -11,18 +11,18 @@ import OrderStateBadge from '../components/order/OrderStateBadge.vue' //// Neoff
 import OrderExportDialog from '../components/order/OrderExportDialog.vue' //// Neoffice
 import OrderPaymentStatus from '../components/order/OrderPaymentStatus.vue'
 import { narrowOrders, useOrderExport } from '../components/order/orderExport' //// Neoffice
+import { foundOrderRoute } from '../components/order/parcelPapers' //// Neoffice — a return label scanned in the search
+import { usePapersPrinter } from '../components/order/returnSheet' //// Neoffice — the slip, and the return sheet with it
 import NeoCartList from '../components/neo/NeoCartList.vue' //// Neoffice — the carts nobody ordered
 import { SORT_CHOICES } from '../components/order/orderView'
 import { useAdminAction } from '../data/api'
 import { canPublish } from '../data/boot' //// Neoffice
 import { useResourceList } from '../data/useResourceList'
-import { printUrl } from '../data/erpnext'
 import { count, moneyIn, shortDate } from '../data/format' //// Neoffice — count
 import { __ } from '../data/translation'
 import { useBulkAction } from '../utils/useBulkAction'
 import { ia } from '../ia/store'
 import { declareSelection } from '../data/nora' //// Neoffice — the ticked orders are told to Nora (see `watch` below)
-import { orderRoute } from '../ia/routes'
 
 // Each tab is a server-side rule (orders.build_order_tab): every order is in All and in exactly one other.
 const TABS = [
@@ -210,8 +210,9 @@ function printDeliveryNotes() {
   }
   if (!deliveryNotes.length) return
 
-  window.open(printUrl('Delivery Note', deliveryNotes, 'Commera Packing Slip'), '_blank', 'noopener')
+  printPapers(deliveryNotes) //// Neoffice
 }
+const { print: printPapers } = usePapersPrinter() //// Neoffice
 </script>
 
 <template>
@@ -232,7 +233,7 @@ function printDeliveryNotes() {
       v-else
       :list="list"
       :columns="columns"
-      :row-route="(item) => orderRoute(item.name)"
+      :row-route="(item) => foundOrderRoute(item.name, list.search.value)"
       :row-height="isStacked ? null : isWide ? COMPACT_ROW_HEIGHT : ia.density"
       row-class="max-lg:py-3"
       list-class="lg:min-w-[45rem] xl:min-w-[55rem]"

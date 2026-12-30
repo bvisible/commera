@@ -95,6 +95,10 @@ class TestNoraClasses(unittest.TestCase):
 				"questions.make_ticket",
 				"questions.release_question",
 				"return_requests.answer_return_request",  # //// Neoffice
+				# //// Neoffice — the label of a parcel, and one that came back
+				"return_sheets.forget_parcel_back",
+				"return_sheets.note_parcel_back",
+				"return_sheets.prepare_sheets",
 				"returns.return_items",
 				"settings.save_pay_at_pickup",  # //// Neoffice — an order collected in store may be paid there
 				"swiss_post.cancel_label",  # //// Neoffice — La Poste charges a label

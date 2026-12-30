@@ -14,7 +14,7 @@ from pypdf import PdfReader
 from commera import notifications
 from commera.order_access import get_order_link, set_order_access_key
 from commera.orders import return_papers
-from commera.orders.return_requests import ACCEPTED, DOCTYPE, REFUSED
+from commera.orders.return_requests import ACCEPTED, DOCTYPE, REFUSED, get_label_kind
 from commera.orders.store_returns import describe_requests
 from commera.shipping import swiss_post
 from commera.store_config import get_store_company
@@ -34,15 +34,18 @@ class FakeReturns(FakeSwissPost):
 		super().__init__()
 		self.returns = []
 
-	def make_return_label(self, account, reference, buyer, store, size):
+	def save_return_licence(self, account, licence):
+		self.accounts[swiss_post.PARCEL][0]["return_licence"] = "".join(filter(str.isdigit, licence))[-8:]
+		return self.accounts[swiss_post.PARCEL][0]["return_licence"]
+
+	def make_return_label(self, account, reference, buyer, store, size, *, buyer_pays=False):
 		if self.refusal:
 			return self.refusal
-		self.returns.append(
-			{"account": account, "reference": reference, "buyer": buyer, "store": store, "size": size}
-		)
+		sides = {"buyer": buyer, "store": store, "buyer_pays": buyer_pays}
+		self.returns.append({"account": account, "reference": reference, "size": size, **sides})
 		return {
 			"success": True,
-			"tracking_number": IDENT_CODE,
+			"tracking_number": str(int(IDENT_CODE) + len(self.returns) - 1),
 			"pdf": make_pdf(reference),
 			"message": "",
 			"reason": "",
@@ -122,6 +125,7 @@ class TestTheLabel(PaperCase):
 
 		[asked] = self.post.returns
 		self.assertEqual((asked["account"], asked["reference"], asked["size"]), ("Shop", request.name, "A6"))
+		self.assertFalse(asked["buyer_pays"])
 		for side, street, place in (("buyer", STREET, PLACE), ("store", STORE_STREET, STORE_PLACE)):
 			address = asked[side]
 			line = f"{address['address_line1']} {address['custom_house_number']}".strip()
@@ -155,13 +159,32 @@ class TestTheLabel(PaperCase):
 		self.assertFalse(frappe.db.get_value(DOCTYPE, request.name, "label_url"))
 		paper = return_papers.describe(request)
 		self.assertEqual(paper["kind"], "slip")
-		self.assertNotIn("postage", " ".join(paper["steps"]))
+		self.assertEqual(
+			paper["steps"][-1],
+			"Pay the postage and keep the receipt: we pay it back to you.",
+			"the store pays",
+		)
+		self.assertNotIn("yours to pay", " ".join(paper["steps"]))
 
-	def test_no_label_is_asked_for_a_buyer_who_pays(self):
-		for values in ({"paid_by": "Customer", "label_kind": "Swiss Post"}, {"paid_by": "Shop"}):
-			with self.subTest(values):
-				return_papers.prepare(frappe._dict({"name": "RET", "label_kind": "None", **values}))
+	def test_no_label_is_asked_when_the_store_gives_none(self):
+		for paid_by in ("Customer", "Shop"):
+			with self.subTest(paid_by):
+				return_papers.prepare(frappe._dict({"name": "RET", "label_kind": "None", "paid_by": paid_by}))
 		self.assertEqual(self.post.returns, [])
+
+	def test_a_buyer_who_pays_gets_a_label_to_pay_at_the_counter(self):
+		self.post.save_return_licence("Shop", "99.01.000567")
+		request = self.accept(paid_by="Customer", label_kind="Swiss Post")
+		return_papers.prepare(request)
+
+		[asked] = self.post.returns
+		self.assertTrue(asked["buyer_pays"])
+		paper = return_papers.describe(request)
+		self.assertEqual((paper["kind"], paper["detail"]), ("label", "Swiss Post, to pay at the counter"))
+		self.assertEqual(
+			paper["steps"][-1], "Pay at the counter: CHF 1.50 less than the usual price with this label."
+		)
+		self.assertTrue(self.open(request).filecontent)
 
 	def test_a_parcel_that_comes_from_abroad_gets_no_swiss_label(self):
 		abroad = self.make_address(BUYER, "Rue du Modèle 3", "74000 Exempleville", "France")
@@ -189,6 +212,22 @@ class TestTheLabel(PaperCase):
 
 
 class TestTheChoicesOfTheStore(PaperCase):
+	def test_a_label_the_buyer_pays_takes_a_licence_of_its_own(self):
+		self.assertEqual(return_papers.get_label_choices("Customer"), ["None"])
+		self.post.save_return_licence("Shop", "99.01.000567")
+		self.assertEqual(return_papers.get_label_choices("Customer"), ["Swiss Post", "None"])
+		self.attach_own_label(make_pdf("Our own label"))
+		self.assertEqual(
+			return_papers.get_label_choices("Customer"), ["Swiss Post", "None"], "the store's own is prepaid"
+		)
+
+	def test_each_side_has_the_label_the_store_chose_for_it(self):
+		self.post.save_return_licence("Shop", "99.01.000567")
+		self.set_store(custom_return_label="None", custom_buyer_return_label="Swiss Post")
+		self.assertEqual([get_label_kind(side) for side in ("Shop", "Customer")], ["None", "Swiss Post"])
+		self.set_store(custom_return_label="Swiss Post", custom_buyer_return_label="None")
+		self.assertEqual([get_label_kind(side) for side in ("Shop", "Customer")], ["Swiss Post", "None"])
+
 	def test_a_store_offers_what_it_can_really_give(self):
 		self.assertEqual(return_papers.get_label_choices(), ["Swiss Post", "None"])
 		self.attach_own_label(make_pdf("Our own label"))
@@ -353,6 +392,16 @@ class TestTheEmail(PaperCase):
 			with self.subTest(expected):
 				self.assertIn(expected, html)
 		self.assertNotIn("postage", html)
+
+	def test_a_refund_with_a_label_the_buyer_pays(self):
+		self.post.save_return_licence("Shop", "99.01.000567")
+		request = self.accept(paid_by="Customer", label_kind="Swiss Post")
+		return_papers.prepare(request)
+		html = self.write(request)
+		for expected in ("Download my label", "Pay at the counter: CHF 1.50 less than the usual price"):
+			with self.subTest(expected):
+				self.assertIn(expected, html)
+		self.assertNotIn("Sending it back is free.", html)
 
 	def test_a_refund_the_buyer_sends_at_their_own_cost(self):
 		self.set_store(custom_no_return_in_store=1)

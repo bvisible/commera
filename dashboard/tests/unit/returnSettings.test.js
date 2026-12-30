@@ -43,6 +43,8 @@ test('the page says what a save changed', () => {
   assert.equal(saveAnswerFor({ days: 30 }), 'Time to return saved')
   assert.equal(saveAnswerFor({ reasons: '[]' }), 'Reasons saved')
   assert.equal(saveAnswerFor({ label_kind: 'none' }), 'Return label saved')
+  assert.equal(saveAnswerFor({ buyer_label_kind: 'none' }), 'Return label saved')
+  assert.equal(saveAnswerFor({ sheet: '{}' }), 'Return sheet saved')
   assert.equal(saveAnswerFor({ in_store: 1 }), 'Saved')
 })
 
@@ -60,6 +62,11 @@ const SAVED = {
   days: 30,
   reasons: [reason('Damaged on arrival', 'both', 'shop'), reason('Wrong size')],
   label: { kind: 'none', file: null, swiss_post_linked: true, swiss_post_offered: true },
+  buyer_label: { kind: 'none', licence: null },
+  sheet: {
+    on: true, label: 'none', labels: [], paper: 'plain',
+    tips: [{ title: 'Try it at home', text: 'On a clean floor.' }, { title: 'Keep the tags', text: '' }, { title: 'Keep the box', text: '' }],
+  },
   exchange_leaves: 'after',
   in_store: { on: true, address: '1 Model Street, 1000 Sampletown' },
 }
@@ -67,7 +74,7 @@ const select = {
   props: ['modelValue', 'options', 'disabled'],
   emits: ['update:modelValue'],
   render() {
-    return h('select', { ...this.$attrs, value: this.modelValue, pick: (value) => this.$emit('update:modelValue', value) })
+    return h('select', { ...this.$attrs, options: this.options, value: this.modelValue, pick: (value) => this.$emit('update:modelValue', value) })
   },
 }
 const field = {
@@ -85,22 +92,34 @@ const box = {
   },
 }
 
-async function openPage(saved = SAVED, refusal = null) {
+async function openPage(saved = SAVED, refusal = null, licenceRefusal = null) {
   const calls = []
   const settings = { tab: 'returns' }
   const read = reactive({ data: saved, error: null, reload: () => {} })
   const save = reactive({ data: null, error: null, loading: false })
-  const ReturnSettings = loadComponent('components/settings/ReturnSettings', {
-    ...helpers, Button: shell, EmptyState: box, Select: select, SettingsBody: box, SettingsPanelHeader: box, SettingsRow: box, SettingsSkeleton: box,
-    Switch: select, TextInput: field, errorMessage, settings, toast: { success: (text) => calls.push(text) },
+  const licence = reactive({ data: null, error: null, loading: false })
+  const parts = {
+    ...helpers, Button: shell, Select: select, SettingsRow: box, Switch: select, TextInput: field, errorMessage, settings,
     __: (text, values = []) => text.replace(/\{(\d)\}/g, (_, place) => values?.[place]),
-    trySubmit: async (_action, patch) => {
+    window: { open: (url) => calls.push(url) },
+    trySubmit: async (action, patch) => {
       calls.push(patch)
-      Object.assign(save, refusal ? { error: new Error(refusal) } : { data: { ...saved, ...patch, reasons: saved.reasons, label: saved.label, in_store: saved.in_store } })
+      if (action === licence) {
+        Object.assign(licence, licenceRefusal ? { error: new Error(licenceRefusal) } : { data: { licence: '99.01.000567' } })
+        return !licenceRefusal
+      }
+      const kept = { ...saved, ...patch, reasons: saved.reasons, label: saved.label, sheet: saved.sheet, in_store: saved.in_store }
+      Object.assign(save, refusal ? { error: new Error(refusal) } : { data: kept })
       return !refusal
     },
-    useAdminAction: () => save, useAdminRead: () => read,
+    useAdminAction: (path) => (path === 'swiss_post.save_return_licence' ? licence : save),
     useFileUpload: () => ({ upload: async (file, options) => (calls.push(options), { name: 'FILE-7', file_name: file.name }) }),
+  }
+  const ReturnSettings = loadComponent('components/settings/ReturnSettings', {
+    ...parts, EmptyState: box, SettingsBody: box, SettingsPanelHeader: box, SettingsSkeleton: box,
+    ReturnLabels: loadComponent('components/settings/ReturnLabels', parts),
+    ReturnSheet: loadComponent('components/settings/ReturnSheet', parts),
+    toast: { success: (text) => calls.push(text) }, useAdminRead: () => read,
   })
   const { root } = mount({ render: () => h(ReturnSettings, { active: true }) })
   await settle()
@@ -108,7 +127,8 @@ async function openPage(saved = SAVED, refusal = null) {
   const find = (type, match = () => true) => findNode(root, (node) => node.type === type && match(node))
   return { calls, find, settings, says: (text) => words(root).includes(text), labelled: (type, text) => find(type, (node) => node.props['aria-label']?.includes(text)) }
 }
-const radio = (page, value) => page.find('input', (node) => node.props.type === 'radio' && node.props.value === value)
+const radio = (page, value, name = 'return-label') =>
+  page.find('input', (node) => node.props.type === 'radio' && node.props.value === value && node.props.name === name)
 
 test('each reason says what it opens and who pays, and one change sends the whole list', async () => {
   const page = await openPage()
@@ -178,4 +198,53 @@ test('a shop without an address cannot take items back, and learns where to writ
   assert.ok(page.says('once the shop has an address'))
   page.find('button', (node) => node.text.includes('Settings → General')).props.onClick()
   assert.equal(page.settings.tab, 'general')
+})
+
+test('the label a customer pays waits for its licence, and nothing is kept before it', async () => {
+  const page = await openPage()
+  radio(page, 'swiss_post', 'buyer-label').props.onChange()
+  await settle()
+  assert.deepEqual(page.calls, [])
+
+  const kept = await openPage({ ...SAVED, buyer_label: { kind: 'swiss_post', licence: '99.01.000567' } })
+  const licence = kept.labelled('field', 'Your licence for paid returns')
+  assert.equal(licence.props.value, '99.01.000567')
+  licence.props.onChange({ target: { value: ' 99.01.000567 ' } })
+  licence.props.onChange({ target: { value: '99.01.000999' } })
+  await settle()
+  assert.deepEqual(kept.calls, [{ licence: '99.01.000999' }, { buyer_label_kind: 'swiss_post' }, 'Return label saved'])
+
+  const refused = await openPage({ ...SAVED, buyer_label: { kind: 'swiss_post', licence: null } }, null, 'ValidationError: This is not a licence.')
+  refused.labelled('field', 'Your licence for paid returns').props.onChange({ target: { value: '60' } })
+  await settle()
+  assert.ok(refused.says('This is not a licence.'))
+  assert.deepEqual(refused.calls, [{ licence: '60' }])
+})
+
+test('the sheet offers the labels chosen above it, and says what a damaged item costs', async () => {
+  const labels = (page) => page.labelled('select', 'The label printed on it').props.options.map(({ value }) => value)
+  const bare = await openPage()
+  assert.deepEqual(labels(bare), ['none'])
+  assert.ok(bare.says('Choose a return label above to print it here.'))
+
+  const sheet = { ...SAVED.sheet, label: 'customer', labels: ['customer', 'shop'] }
+  const free = await openPage({ ...SAVED, sheet, label: { ...SAVED.label, kind: 'swiss_post' } })
+  assert.deepEqual(labels(free), ['customer', 'shop', 'none'])
+  assert.ok(free.says('A damaged item stays free: the customer receives the other label online.'))
+  assert.ok((await openPage({ ...SAVED, sheet })).says('the customer pays the postage and you pay it back'))
+
+  free.labelled('select', 'The paper').props.pick('peel_off')
+  await settle()
+  assert.deepEqual(free.calls, [{ sheet: '{"paper":"peel_off"}' }, 'Return sheet saved'])
+  assert.ok(!(await openPage({ ...SAVED, sheet: { ...sheet, on: false } })).says('The label printed on it'))
+})
+
+test('an advice is written where it is read, the three leave together, and the sheet is shown or tried', async () => {
+  const page = await openPage()
+  page.labelled('input', 'Advice 2').props.onChange({ target: { value: 'Keep every tag' } })
+  await settle()
+  const [title, text] = [SAVED.sheet.tips[0], SAVED.sheet.tips[2]]
+  assert.deepEqual(JSON.parse(page.calls[0].sheet), { tips: [title, { title: 'Keep every tag', text: '' }, text] })
+  for (const label of ['See the sheet', 'Print a trial']) page.find('button', (node) => node.children.some((child) => child.text === label) || node.text === label).props.onClick()
+  assert.deepEqual(page.calls.slice(-2).map((url) => url.slice(-7)), ['trial=0', 'trial=1'])
 })

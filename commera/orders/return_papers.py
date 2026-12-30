@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The paper goods come back with: a label when the store pays (Swiss Post's, or a PDF of its own), else a slip to put in the
-parcel. The page, the e-mail and the download all read it here."""
+"""The paper goods come back with: a label, paid by the store (Swiss Post's, or a PDF of its own) or by the buyer at the counter,
+else a slip to put in the parcel. The page, the e-mail and the download all read it here."""
 
 from urllib.parse import urlencode, urljoin
 
@@ -26,9 +26,14 @@ from commera.orders.exchanges import AT_ONCE, EXCHANGE
 from commera.orders.neo_lifecycle import name_as_sold
 from commera.orders.return_requests import (
 	ACCEPTED,
+	CUSTOMER,
 	DOCTYPE,
+	NO_LABEL,
+	OWN_LABEL,
 	RECEIVED,
 	REFUSED,
+	SHOP,
+	SWISS_POST,
 	read_requests,
 	takes_items_in_store,
 	was_closed,
@@ -37,8 +42,6 @@ from commera.shipping import swiss_post
 from commera.store_config import get_store_company
 from commera.storefront_access import get_store_name
 
-# As the fields of a Commera Return Request write them.
-SHOP, SWISS_POST, OWN_LABEL, NO_LABEL = "Shop", "Swiss Post", "Own label", "None"
 LABEL, SLIP = "label", "slip"
 LABEL_FIELD = "label_url"
 DOWNLOAD_METHOD = "commera.api.storefront.papers.download_return_paper"
@@ -53,8 +56,10 @@ class LabelRefused(frappe.ValidationError):
 # ---- the labels a store can give ----
 
 
-def get_label_choices() -> list[str]:
-	"""The values of `label_kind` this store can really use, « None » always, last."""
+def get_label_choices(paid_by: str = SHOP) -> list[str]:
+	"""The values of `label_kind` this store can really use, by who pays the way back; « None » always, last."""
+	if paid_by != SHOP:
+		return [*([SWISS_POST] if is_swiss_post_payable() else []), NO_LABEL]
 	choices = [SWISS_POST] if is_swiss_post_linked() else []
 	return [*choices, *([OWN_LABEL] if find_own_label() else []), NO_LABEL]
 
@@ -70,6 +75,11 @@ def is_swiss_post_linked() -> bool:
 	return is_swiss_post_offered() and bool(swiss_post.get_account(swiss_post.PARCEL))
 
 
+def is_swiss_post_payable() -> bool:
+	"""Whether a buyer can pay a label at the counter: it takes a licence of its own, which Swiss Post gives the store."""
+	return is_swiss_post_linked() and bool(swiss_post.get_account(swiss_post.PARCEL).return_licence)
+
+
 def find_own_label() -> str | None:
 	url = frappe.get_cached_doc("Commera Settings").get("custom_return_label_file")
 	return (url and frappe.db.get_value("File", {"file_url": url}, "name")) or None
@@ -79,10 +89,12 @@ def find_own_label() -> str | None:
 
 
 def prepare(request) -> None:
-	"""Makes the label of a request the store pays the way back of, or copies its own. Once: a second call keeps the first one.
-	Nothing is written of a refusal."""
+	"""Makes the label of an accepted request, or copies the store's own. Once: a second call keeps the first one, and the label
+	that left with the parcel is that one too. Nothing is written of a refusal."""
+	from commera.orders.return_sheet import find_packed_label
+
 	kind = request.get("label_kind")
-	if request.get("paid_by") != SHOP or kind not in (SWISS_POST, OWN_LABEL):
+	if kind not in (SWISS_POST, OWN_LABEL):
 		return
 	kept = frappe.db.get_value(
 		DOCTYPE, request.name, ["label_url", "label_number"], as_dict=True, for_update=True
@@ -90,26 +102,37 @@ def prepare(request) -> None:
 	if kept and kept.label_url:
 		request.update(kept)
 		return
-	content, number = order_label(request) if kind == SWISS_POST else (read_own_label(), None)
+	if packed := find_packed_label(request, kind):
+		content, number = packed
+	elif kind == OWN_LABEL:
+		content, number = read_own_label(), None
+	else:
+		content, number = order_label(request.name, read_parcel(request), request.get("paid_by"))
+	url = attach_label(DOCTYPE, request.name, LABEL_FIELD, content)
+	request.db_set({"label_number": number, "label_url": url})
+
+
+def attach_label(doctype: str, name: str, field: str, content: bytes) -> str:
+	"""Private: opened by the methods that check who asks."""
 	file = frappe.get_doc(
 		{
 			"doctype": "File",
-			"file_name": f"{request.name}-label.pdf",
-			"attached_to_doctype": DOCTYPE,
-			"attached_to_name": request.name,
-			"attached_to_field": LABEL_FIELD,
+			"file_name": f"{name}-label.pdf",
+			"attached_to_doctype": doctype,
+			"attached_to_name": name,
+			"attached_to_field": field,
 			"is_private": 1,
 			"content": content,
 		}
 	).insert(ignore_permissions=True)
-	request.db_set({"label_number": number, "label_url": file.file_url})
+	return file.file_url
 
 
-def order_label(request) -> tuple[bytes, str]:
+def order_label(reference: str, parcel: frappe._dict, paid_by: str | None) -> tuple[bytes, str]:
+	"""Swiss Post charges nothing for a label nobody posts."""
 	if not is_swiss_post_linked():
 		raise LabelRefused(_("Link your Swiss Post account first, in Settings → Shipping."))
 	account = swiss_post.get_account(swiss_post.PARCEL)
-	parcel = read_parcel(request)
 	home = read_address(parcel.address)
 	if not home or home.country != swiss_post.HOME_COUNTRY:
 		raise LabelRefused(_("Swiss Post makes return labels for parcels sent from Switzerland only."))
@@ -119,10 +142,11 @@ def order_label(request) -> tuple[bytes, str]:
 	with system_user_session():
 		answer = swiss_post.get_swiss_post().make_return_label(
 			account.name,
-			request.name,
+			reference,
 			get_label_address(home, name_buyer(home, parcel.customer_name)),
 			get_label_address(store, name_store(parcel.company)),
 			swiss_post.DEFAULT_LABEL_SIZE,
+			buyer_pays=paid_by == CUSTOMER,
 		)
 	if not answer.get("success"):
 		raise LabelRefused(swiss_post.describe_refusal(answer))
@@ -206,7 +230,11 @@ def get_in_store_address(company: str | None = None) -> str | None:
 
 
 def has_label(request) -> bool:
-	return request.get("paid_by") == SHOP and bool(request.get(LABEL_FIELD))
+	return bool(request.get(LABEL_FIELD))
+
+
+def is_paid_at_the_counter(request) -> bool:
+	return has_label(request) and request.get("paid_by") == CUSTOMER
 
 
 def describe(request, key: str | None = None) -> dict:
@@ -215,7 +243,9 @@ def describe(request, key: str | None = None) -> dict:
 	parcel = read_parcel(request)
 	home = read_address(parcel.address)
 	address = get_store_lines(parcel.company, home and home.country)
-	if is_label:
+	if is_paid_at_the_counter(request):
+		detail = _("Swiss Post, to pay at the counter")
+	elif is_label:
 		detail = _("Swiss Post, paid by the shop") if by_post else _("Paid by the shop")
 	else:
 		detail = _("To put in the parcel")
@@ -240,17 +270,22 @@ def get_label_steps(request, by_post: bool) -> list[str]:
 	if day := say_last_day(request):
 		text = _("Drop it off at Swiss Post by {0}.") if by_post else _("Drop it off by {0}.")
 		steps.append(text.format(day))
+	if is_paid_at_the_counter(request):
+		text = _("Pay at the counter: {0} less than the usual price with this label.")
+		steps.append(text.format(swiss_post.COUNTER_DISCOUNT))
 	return steps
 
 
 def get_slip_steps(request, address: list[str]) -> list[str]:
 	send = _("Send it to: {0}.").format(", ".join(address))
-	# A store that pays but has no label settles it with the buyer: the slip claims nothing.
-	if request.get("paid_by") != SHOP:
+	is_free = request.get("paid_by") == SHOP
+	if not is_free:
 		send = f"{send} {_('The postage is yours to pay.')}"
 	steps = [_("Put the slip in the parcel."), send]
 	if day := say_last_day(request):
 		steps.append(_("Drop it off by {0}.").format(day))
+	if is_free:  # a store that pays and has no label
+		steps.append(_("Pay the postage and keep the receipt: we pay it back to you."))
 	return steps
 
 
@@ -313,7 +348,7 @@ def describe_answer(request, items: list[dict], key: str | None = None, origin: 
 		"amount": flt(request.get("amount")),
 		"items": [describe_goods(item, swaps.get(cstr(item["item_code"])), reasons) for item in items],
 		"paper": {**paper, "url": urljoin(origin, paper["url"]) if origin else paper["url"]},
-		"is_free": paper["kind"] == LABEL,
+		"is_free": paper["kind"] == LABEL and not is_paid_at_the_counter(request),
 		"in_store": get_in_store_address(read_parcel(request).company),
 	}
 

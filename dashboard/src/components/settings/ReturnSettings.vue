@@ -1,16 +1,19 @@
-<!-- //// Neoffice — added file (no upstream equivalent). Settings → Returns (design boards 11/m1 and m2): what customers may
-     send back, for how long, who pays, and with which label. Nothing is offered before the delay is chosen. -->
+<!-- //// Neoffice — added file (no upstream equivalent). Settings → Returns (design boards 11/m1, 11/m2, 12/m1 and 12/m2): what
+     customers may send back, for how long, who pays, with which label, and the sheet slipped into each parcel. Nothing is
+     offered before the delay is chosen. -->
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { Button, Select, SettingsBody, SettingsRow, Switch, TextInput, toast, useFileUpload } from 'frappe-ui'
+import { Button, Select, SettingsBody, SettingsRow, Switch, TextInput, toast } from 'frappe-ui'
 import EmptyState from '../EmptyState.vue'
+import ReturnLabels from './ReturnLabels.vue'
+import ReturnSheet from './ReturnSheet.vue'
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
 import { trySubmit, useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { __ } from '../../data/translation'
 import { settings } from '../../ia/settings'
-import { addReason, changeReason, isKnown, isPdf, LEAVES, OFFERS, PAYERS, removeReason, saveAnswerFor } from './returnSettings'
+import { addReason, changeReason, isKnown, LEAVES, OFFERS, PAYERS, removeReason, saveAnswerFor } from './returnSettings'
 
 const props = defineProps({
   active: { type: Boolean, default: false },
@@ -24,6 +27,7 @@ const refusal = reactive({ field: '', text: '' })
 // The switch is on, and the delay it needs is not there yet.
 const waitsForDays = ref(false)
 const daysField = ref(null)
+const isUploading = ref(false)
 
 // Read again on each visit: the parcel account and the shop's address are set on other pages.
 watch(() => props.active, (isActive) => isActive && read.reload(), { immediate: true })
@@ -42,8 +46,6 @@ async function store(field, patch) {
     waitsForDays.value = false
     toast.success(saveAnswerFor(patch))
   } else refuse(field, errorMessage(save.error))
-  // A refused choice leaves the screen: what the server keeps is shown again.
-  kind.value = page.value.label.kind
   return isSaved
 }
 
@@ -89,40 +91,6 @@ async function add() {
   if (list) return (await storeReasons(list)) && endReason()
   if (typed.value.trim() && isKnown(reasons.value, typed.value)) refuse('reasons', __('This reason is already in the list.'))
   else endReason()
-}
-
-// ---- The label ----
-
-const kind = ref('')
-watch(page, (saved) => saved && (kind.value = saved.label.kind), { immediate: true })
-const file = computed(() => page.value.label.file)
-const canLink = computed(() => page.value.label.swiss_post_linked)
-
-const { upload } = useFileUpload()
-const fileInput = ref(null)
-const isUploading = ref(false)
-
-// « My label » is nothing without its file: choosing it asks for one first.
-function chooseOwn(event) {
-  if (file.value) return
-  event.preventDefault()
-  fileInput.value.click()
-}
-
-async function sendFile(event) {
-  const chosen = event.target.files?.[0]
-  event.target.value = ''
-  if (!chosen) return
-  if (!isPdf(chosen)) return refuse('label', __('This file is not a PDF.'))
-  isUploading.value = true
-  try {
-    const { name } = await upload(chosen, { private: true })
-    await store('label', { label_kind: 'own', label_file: { name } })
-  } catch (error) {
-    refuse('label', errorMessage(error))
-  } finally {
-    isUploading.value = false
-  }
 }
 </script>
 
@@ -233,47 +201,8 @@ async function sendFile(event) {
           <p v-if="saidOf('reasons')" class="neo-error" role="alert">{{ saidOf('reasons') }}</p>
         </section>
 
-        <section class="py-3.5" aria-labelledby="return-label">
-          <p id="return-label" class="text-base-medium text-ink-gray-8">{{ __('Return label') }}</p>
-          <p class="mt-1 text-base leading-5 text-ink-gray-6">{{ __('When you pay for the return, the customer receives it with your answer.') }}</p>
-          <div class="mt-3 grid gap-2" role="radiogroup" aria-labelledby="return-label">
-            <label v-if="page.label.swiss_post_offered" class="neo-choice">
-              <input v-model="kind" type="radio" name="return-label" value="swiss_post" :disabled="isBusy || !canLink" @change="store('label', { label_kind: 'swiss_post' })" />
-              <span class="min-w-0 flex-1">
-                <span class="neo-line__name block">{{ __('Swiss Post') }}</span>
-                <span class="neo-line__meta block">{{ __('Made when you accept. Swiss Post only charges you for the parcels that come back.') }}</span>
-                <span v-if="canLink" class="mt-2 flex items-center gap-1.5 text-sm text-ink-green-7">
-                  <span class="lucide-circle-check size-[15px] shrink-0" aria-hidden="true" />{{ __('Linked with your parcel account') }}
-                </span>
-                <button v-else type="button" class="neo-textlink mt-2 block" @click.prevent="settings.tab = 'shipping'">
-                  {{ __('Link your Swiss Post account first, in Settings → Shipping.') }}
-                </button>
-              </span>
-            </label>
-            <label class="neo-choice">
-              <input v-model="kind" type="radio" name="return-label" value="own" :disabled="isBusy" @click="chooseOwn" @change="store('label', { label_kind: 'own' })" />
-              <span class="min-w-0 flex-1">
-                <span class="neo-line__name block">{{ __('My label', null, 'Return label') }}</span>
-                <span class="neo-line__meta block">{{ __('A PDF you already have, sent to each customer.') }}</span>
-                <span v-if="file" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <a :href="file.url" target="_blank" rel="noopener" class="inline-flex min-w-0 items-center gap-1.5 text-ink-gray-8 underline underline-offset-2">
-                    <span class="lucide-file-text size-[15px] shrink-0" aria-hidden="true" /><span class="min-w-0 break-all">{{ file.name }}</span>
-                  </a>
-                  <button type="button" class="neo-textlink" :disabled="isBusy" @click.prevent="fileInput.click()">{{ __('Replace the file') }}</button>
-                </span>
-              </span>
-            </label>
-            <label class="neo-choice">
-              <input v-model="kind" type="radio" name="return-label" value="none" :disabled="isBusy" @change="store('label', { label_kind: 'none' })" />
-              <span class="min-w-0 flex-1">
-                <span class="neo-line__name block">{{ __('None', null, 'Return label') }}</span>
-                <span class="neo-line__meta block">{{ __('The customer receives the address and a slip to put in the parcel.') }}</span>
-              </span>
-            </label>
-          </div>
-          <input ref="fileInput" type="file" accept="application/pdf,.pdf" class="hidden" @change="sendFile" />
-          <p v-if="saidOf('label')" class="neo-error" role="alert">{{ saidOf('label') }}</p>
-        </section>
+        <ReturnLabels :page="page" :busy="isBusy" :said="saidOf('label')" :store="store" :refuse="refuse" @uploading="isUploading = $event" />
+        <ReturnSheet :page="page" :busy="isBusy" :said="saidOf('sheet')" :store="store" />
 
         <SettingsRow :title="__('The exchanged item leaves')" :description="__('It is reserved as soon as you accept.')">
           <div class="w-full sm:w-60">

@@ -59,18 +59,19 @@ def add_event_sample(email: str, args: dict, sales_order):
 
 
 def add_accepted_sample(args: dict, sales_order):
-	"""A refund, with the paper this shop gives: its label when it has one, else the slip."""
-	from commera.orders.return_papers import NO_LABEL, SHOP, describe_answer, get_label_choices
+	"""A refund, with the paper this shop gives: the label it pays when it has one, else the one its buyers pay, else the slip."""
+	from commera.orders.return_papers import describe_answer
+	from commera.orders.return_requests import CUSTOMER, NO_LABEL, SHOP, get_label_kind
 
 	settings = frappe.get_cached_doc("Commera Settings")
-	kind = settings.get("custom_return_label") or NO_LABEL
-	has_label = kind != NO_LABEL and kind in get_label_choices()
+	paid_by = SHOP if get_label_kind(SHOP) != NO_LABEL else CUSTOMER
+	kind = get_label_kind(paid_by)
 	asked = args["asked"]
 	request = frappe._dict(
 		name=SAMPLE_RETURN,
-		paid_by=SHOP if has_label else "Customer",
+		paid_by=paid_by,
 		label_kind=kind,
-		label_url=SAMPLE_RETURN if has_label else None,
+		label_url=SAMPLE_RETURN if kind != NO_LABEL else None,
 		send_back_by=add_days(getdate(), cint(settings.return_period) or SAMPLE_DAYS),
 		amount=sum(flt(item["amount"]) for item in asked["items"]),
 		lines=[frappe._dict(item_code=item["item_code"], qty=1, reason=None) for item in asked["items"]],

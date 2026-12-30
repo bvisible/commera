@@ -38,6 +38,7 @@
 		"items": v.returnable_items if v.can_return else [],
 		"reasons": v.return_info.reasons,
 		"refund_method": v.return_info.refund_method | default(None),
+		"prepaid": v.return_info.prepaid | default([]),
 		"exchange": v.return_info.exchange | default({}),
 		"refunds": v.return_info.refunds | default({}),
 		"coin": v.return_info.coin | default(0),

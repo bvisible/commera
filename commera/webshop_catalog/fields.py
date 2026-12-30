@@ -14,6 +14,8 @@ from commera import (
 from commera.webshop_catalog import carriers, filter_layout  # //// Neoffice — see their fields below
 from commera.webshop_catalog.item_fields import create_custom_fields
 
+# What the shop writes on a delivery note by itself, before it is validated or after.
+KEPT_BY_THE_SHOP = {"read_only": 1, "no_copy": 1, "print_hide": 1, "allow_on_submit": 1}
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
 # some) is read as it is: never relabelled, never removed.
 MODULE = "Commera Ecommerce"
@@ -388,12 +390,21 @@ FIELDS = {
 				"depends_on": "eval:doc.custom_return_label == 'Own label'",
 			},
 			{
+				"fieldname": "custom_buyer_return_label",
+				"fieldtype": "Select",
+				"options": "None\nSwiss Post",
+				"default": "None",
+				"label": "Return Label When The Buyer Pays",
+				"insert_after": "custom_return_label_file",
+				"description": "Swiss Post: the label is ready, and the buyer pays at the counter.",
+			},
+			{
 				"fieldname": "custom_exchange_leaves",
 				"fieldtype": "Select",
 				"options": "When the first is back\nAt once",
 				"default": "When the first is back",
 				"label": "An Exchanged Item Leaves",
-				"insert_after": "custom_return_label_file",
+				"insert_after": "custom_buyer_return_label",
 			},
 			{
 				"fieldname": "custom_no_return_in_store",
@@ -402,10 +413,43 @@ FIELDS = {
 				"insert_after": "custom_exchange_leaves",
 			},
 			{
+				"fieldname": "custom_return_sheet",
+				"fieldtype": "Check",
+				"label": "A Return Sheet In Each Parcel",
+				"insert_after": "custom_no_return_in_store",
+				"description": "Printed with the packing slip: how to try, how to send back, and the return label.",
+			},
+			{
+				"fieldname": "custom_return_sheet_label",
+				"fieldtype": "Select",
+				"options": "None\nCustomer\nShop",
+				"default": "None",
+				"label": "Label On The Sheet Paid By",
+				"insert_after": "custom_return_sheet",
+				"depends_on": "custom_return_sheet",
+			},
+			{
+				"fieldname": "custom_return_sheet_paper",
+				"fieldtype": "Select",
+				"options": "Plain paper\nPeel-off label",
+				"default": "Plain paper",
+				"label": "Paper Of The Sheet",
+				"insert_after": "custom_return_sheet_label",
+				"depends_on": "custom_return_sheet",
+			},
+			{
+				"fieldname": "custom_return_sheet_tips",
+				"fieldtype": "Small Text",
+				"label": "Tips On The Sheet",
+				"insert_after": "custom_return_sheet_paper",
+				"hidden": 1,
+				"description": "Written in the return settings of the shop: a list of three, empty for one left as it was given.",
+			},
+			{
 				"fieldname": "custom_promise_note",
 				"fieldtype": "Small Text",
 				"label": "Promise Note",
-				"insert_after": "custom_no_return_in_store",
+				"insert_after": "custom_return_sheet_tips",
 			},
 			{
 				"fieldname": "custom_trust_items",
@@ -450,6 +494,40 @@ FIELDS = {
 				"print_hide": 1,
 				"search_index": 1,
 			}
+		],
+		# The return label printed on the sheet of a parcel (orders/return_sheet.py).
+		"Delivery Note": [
+			{
+				"fieldname": "custom_return_label_number",
+				"fieldtype": "Data",
+				"label": "Return Label Number",
+				"insert_after": "custom_label_printed_at",
+				"search_index": 1,
+				**KEPT_BY_THE_SHOP,
+			},
+			{
+				"fieldname": "custom_return_label_paid_by",
+				"fieldtype": "Select",
+				"options": "\nShop\nCustomer",
+				"label": "Return Label Paid By",
+				"insert_after": "custom_return_label_number",
+				**KEPT_BY_THE_SHOP,
+			},
+			{
+				"fieldname": "custom_return_label_made_at",
+				"fieldtype": "Datetime",
+				"label": "Return Label Made At",
+				"insert_after": "custom_return_label_paid_by",
+				**KEPT_BY_THE_SHOP,
+			},
+			{
+				"fieldname": "custom_return_back_at",
+				"fieldtype": "Datetime",
+				"label": "Parcel Back At",
+				"insert_after": "custom_return_label_made_at",
+				"description": "The parcel came back by its return label, before anybody received it.",
+				**KEPT_BY_THE_SHOP,
+			},
 		],
 	},
 	"listing": {

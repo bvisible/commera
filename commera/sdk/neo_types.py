@@ -222,12 +222,16 @@ class NeoReturnReason(TypedDict):
 
 class NeoReturnOptions(TypedDict):
 	# how the money goes back, what each item can be exchanged for and gives back, the label the shop pays
-	# //// with ("swiss_post", "own" or "none"), and where the goods may be brought back by hand.
+	# //// with ("swiss_post", "own" or "none") and the one the buyer pays, and where the goods may be brought back by hand.
 	refund_method: str | None
 	exchange: dict[str, ExchangeChoices]
 	refunds: dict[str, float]
 	coin: float  # what the total of the order is rounded to, 0 when it is not
 	return_label: str
+	buyer_label: str
+	prepaid: list[
+		str
+	]  # the items that came with a label the shop pays: free to send back, whatever the reason
 	in_store: str | None
 
 

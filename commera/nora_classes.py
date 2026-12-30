@@ -41,6 +41,7 @@ READ_NAMES = frozenset(
 		"draw_gift_card_models",
 		"draw_gift_card_preview",
 		"print_label",  # //// Neoffice — the file of a label already made
+		"print_papers",  # //// Neoffice — the slip and the return sheet of a parcel, already prepared
 		"check_theme",  # //// Neoffice — it draws each page of a theme and names its errors, nothing is kept
 	}
 )
@@ -287,6 +288,10 @@ CLASSES = {
 	"questions.make_ticket": "C",
 	"questions.release_question": "C",
 	"return_requests.answer_return_request": "C",  # //// Neoffice — it writes to the buyer
+	# //// Neoffice — the sheet of a parcel: its label is asked of La Poste, and a parcel that came back is held in hand
+	"return_sheets.forget_parcel_back": "C",
+	"return_sheets.note_parcel_back": "C",
+	"return_sheets.prepare_sheets": "C",
 	# //// Neoffice — a business account asked for: a refusal writes to a person
 	"account_requests.correct_account_request": "C",
 	"account_requests.refuse_account_request": "C",
@@ -324,6 +329,7 @@ CLASSES = {
 	"swiss_post.check_account": "X",
 	"swiss_post.get_card": "X",
 	"swiss_post.save_account": "X",
+	"swiss_post.save_return_licence": "X",
 	"webhooks.reveal_secret": "X",
 	"webhooks.rotate_secret": "X",
 }

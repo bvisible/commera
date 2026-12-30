@@ -7,6 +7,8 @@ import { erpnextLink } from '../../data/erpnext'
 import { fullMoney } from '../../data/format' //// Neoffice
 import { __ } from '../../data/translation'
 import FulfilmentItemRow from './FulfilmentItemRow.vue'
+import PackagePrint from './PackagePrint.vue' //// Neoffice
+import PackageReturnLabel from './PackageReturnLabel.vue' //// Neoffice
 import PackageActionFooter from './PackageActionFooter.vue'
 import SplitFooter from './SplitFooter.vue'
 import SplitSelectCheckbox from './SplitSelectCheckbox.vue'
@@ -209,6 +211,7 @@ async function copyTracking() {
         </Badge>
         <span class="min-w-0 truncate text-sm tabular-nums text-ink-gray-5">{{ detail }}</span>
       </div>
+      <PackagePrint :pkg="pkg" /><!-- //// Neoffice — the slip and the return sheet -->
       <Dropdown :options="menu" align="end">
         <Button
           variant="ghost"
@@ -293,6 +296,7 @@ async function copyTracking() {
         @step="step(line, $event)"
       />
     </ul>
+    <PackageReturnLabel :pkg="pkg" /><!-- //// Neoffice -->
 
     <footer
       v-if="pkg.status !== 'delivered' || pkg.held"

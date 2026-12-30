@@ -71,6 +71,15 @@ test('an amount and a price keep their centimes in the rows, and an order carrie
   assert.equal(collectionRow({ name: 'c', title: 'C', count: 3 }, () => {}).sub, '3 products')
 })
 
+test('a return label scanned in the search opens the order on the parcel that bears it', () => {
+  const opened = []
+  const open = (searched) => orderRow({ name: 'SO 1', customer: 'Anna', total: 5 }, (path) => opened.push(path), searched).run()
+  open('99.01.000567.00000199')
+  open(' 990100056700000199 ')
+  open('9901')
+  assert.deepEqual(opened, ['/orders/SO%201?parcel=990100056700000199', '/orders/SO%201?parcel=990100056700000199', '/orders/SO%201'])
+})
+
 test('a read that was refused leaves the others: a person who cannot read orders still finds the products', async () => {
   const provider = build({
     reads: { products: async () => ({ products: [{ name: 'p', title: 'P', price_from: 1, price_to: 1 }] }), orders: nothing, customers: nothing, collections: nothing },

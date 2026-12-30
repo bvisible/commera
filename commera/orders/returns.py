@@ -64,6 +64,8 @@ def return_rows(order_name, *, return_period: int | None = None, for_update=Fals
 	if not outbound:
 		return rows
 	delivery_dates = read_delivery_dates(order_name, list(outbound), for_update=for_update)
+	# //// Neoffice — upstream waits for « delivered »: who scans the return sheet of a parcel has it in hand already
+	delivery_dates = neo_returns.add_arrivals(order_name, outbound, delivery_dates)
 	for row in rows:
 		row.last_return_date = get_last_return_date(delivery_dates.get(cstr(row.parent)), return_period)
 	# //// Neoffice — the units a buyer asked to send back wait like those of a draft return note

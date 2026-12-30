@@ -18,6 +18,8 @@ import ReturnAnswerDialog from '../components/order/ReturnAnswerDialog.vue' ////
 import ExchangeOf from '../components/order/ExchangeOf.vue' //// Neoffice
 import { addressedTo } from '../components/order/deliveryRecipient' //// Neoffice
 import MoneyToGiveBack from '../components/order/MoneyToGiveBack.vue' //// Neoffice
+import ReturnedParcelCard from '../components/order/ReturnedParcelCard.vue' //// Neoffice
+import { useReturnSheet } from '../components/order/returnSheet' //// Neoffice
 import { badgeOf, receiveUrl } from '../components/order/returnRequest' //// Neoffice
 import { useReturnAnswers } from '../components/order/returnAnswers' //// Neoffice
 import FulfilmentItemRow from '../components/order/FulfilmentItemRow.vue'
@@ -124,7 +126,7 @@ const due = computed(() => orderDueAmount(order.value))
 
 const statusMeta = computed(() => deriveOrderFulfilmentStatus(order.value))
 const paymentBadge = computed(() => deriveOrderPaymentBadge(order.value))
-const returnBadge = computed(() => badgeOf(order.value?.return_requests)) //// Neoffice
+const returnBadge = computed(() => badgeOf(order.value?.return_requests, order.value?.returned_parcels)) //// Neoffice
 
 const canActOnPool = computed(
   () => !isConfirmationPending.value && !isCancelledOrReturned.value && unfulfilledLines.value.length > 0,
@@ -704,6 +706,10 @@ const { refusals: returnRefusals, asked: askedReturn, ask: askReturn, answer: an
   warn: (text) => toast.error(text),
 })
 
+const { forgetParcel } = useReturnSheet({ order, route, router, reload: () => orderRequest.reload() }) //// Neoffice
+const receiveParcel = (parcel) => (parcel.in_desk ? receiveReturn({ name: 'new', ...parcel }) : (returnOpen.value = true)) //// Neoffice
+const canReceiveParcel = (parcel) => parcel.in_desk || parcel.item_codes.some((code) => order.value.returns?.eligible?.[code]) //// Neoffice
+
 function reloadAfterRefund() {
   orderRequest.reload()
   refundStatusRequest.reload()
@@ -839,7 +845,8 @@ const loadFailure = computed(() =>
               leave-active-class="transition duration-200 ease-in"
               leave-to-class="opacity-0"
             >
-              <!-- //// Neoffice — what a buyer asks to send back waits for the store: first on the page. -->
+              <!-- //// Neoffice — a parcel that came back, then what a buyer asks to send back: first on the page. -->
+              <ReturnedParcelCard v-for="parcel in order.returned_parcels" :key="parcel.delivery_note" :parcel="parcel" :person="order.customer" :can-write="Boolean(order.email)" :can-receive="canReceiveParcel(parcel)" @receive="receiveParcel(parcel)" @write="emailCustomer('Sales Order', order.name, order.email)" @forget="forgetParcel(parcel.delivery_note)" />
               <ReturnRequestCard
                 v-for="request in order.return_requests"
                 :key="request.name"

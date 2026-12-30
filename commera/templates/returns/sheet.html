@@ -1,0 +1,120 @@
+{#- //// Neoffice — added file (no upstream equivalent): the sheet a store slips into a parcel (orders/return_sheet.py). One A4 page;
+  its bottom right quarter is the label, laid on it afterwards, or the address drawn here. -#}
+{%- set rtl = (language or "").split("-")[0].lower() in ("ar", "he", "fa", "ur") -%}
+{%- set icons = {
+	"house": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+	"tag": '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1" fill="#0f0f0f" stroke="none"/>',
+	"package": '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
+	"scissors": '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+} -%}
+{%- macro icon(name, size) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="#0f0f0f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">{{ icons[name] | safe }}</svg>
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="{{ language | e }}" dir="{{ 'rtl' if rtl else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<title>{{ _("Return or exchange") | e }} {{ order | e }}</title>
+<style>
+{%- for weight, file in fonts.items() %}
+@font-face { font-family: "Sheet"; font-weight: {{ weight }}; src: url("{{ file }}"); }
+{%- endfor %}
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 794px; height: 1122px; color: #0f0f0f; font: 400 13px/1.5 "Sheet", sans-serif; }
+p, b { overflow-wrap: anywhere; }
+.page { position: relative; width: 794px; height: 1122px; overflow: hidden; }
+.top { position: absolute; left: 53px; top: 45px; width: 688px; }
+.mast { display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px; }
+.word { font-size: 15px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; }
+.kind { text-align: end; font-size: 12px; color: #6f6f6f; }
+.kind b { display: block; color: #0f0f0f; font-size: 13px; font-weight: 500; }
+.hero { display: flex; justify-content: space-between; align-items: center; background: #f3f3f3; border-radius: 12px; padding: 32px; }
+.hero .say { width: 450px; }
+h1 { font-size: 27px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.14; }
+.hero p { margin-top: 10px; font-size: 14px; color: #383838; }
+.qr { width: 132px; height: 132px; padding: 12px; background: #fff; border-radius: 10px; }
+.qr img { display: block; width: 108px; height: 108px; image-rendering: pixelated; }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+.before { margin-top: 42px; }
+.try { display: flex; justify-content: space-between; margin-top: 14px; }
+.try div { width: 214px; border-top: 1px solid #e2e2e2; padding-top: 12px; }
+.try svg { display: block; }
+.try b { display: block; font-weight: 500; font-size: 13.5px; margin-top: 9px; }
+.try p { color: #6f6f6f; margin-top: 3px; font-size: 12.5px; }
+.steps { position: absolute; left: 53px; top: 598px; width: 308px; }
+.step { position: relative; margin-top: 15px; padding-inline-start: 36px; }
+.step:first-of-type { margin-top: 16px; }
+.step i { position: absolute; inset-inline-start: 0; top: 0; width: 24px; height: 24px; border-radius: 12px; background: #0f0f0f; color: #fff; font: 600 12px/24px "Sheet"; text-align: center; }
+.step b { display: block; font-weight: 500; font-size: 13.5px; line-height: 24px; }
+.step p { color: #6f6f6f; font-size: 12.5px; }
+.pay { margin-top: 22px; border: 1px solid #e2e2e2; border-radius: 12px; padding: 14px 16px; }
+.pay b { display: block; font-weight: 600; font-size: 13.5px; }
+.pay p { color: #383838; font-size: 12.5px; margin-top: 3px; }
+.pay p + p { margin-top: 9px; }
+.pay p span { color: #0f0f0f; font-weight: 500; }
+.zone { position: absolute; left: 397px; top: 561px; width: 397px; height: 561px; }
+.cut { border-left: 1.5px dashed #c7c7c7; border-top: 1.5px dashed #c7c7c7; }
+.scissors { position: absolute; left: -10px; top: 26px; background: #fff; padding: 3px 0; }
+.scissors svg { display: block; }
+/* Read with the page turned: it is posted lying down. */
+.lab { position: absolute; left: 397px; top: 0; width: 561px; height: 397px; padding: 26px 28px; transform-origin: 0 0; transform: rotate(90deg); }
+.lab .in { height: 345px; border: 1.5px solid #0f0f0f; border-radius: 4px; padding: 16px 20px; }
+.lab small { display: block; font-size: 11px; color: #6f6f6f; margin-bottom: 2px; }
+.lab .from { font-size: 11.5px; line-height: 1.45; }
+.lab .to { margin: 56px 0 0 176px; font-size: 19px; line-height: 1.38; font-weight: 500; }
+.lab .to small { font-weight: 400; }
+.lab .stand { height: 100%; padding: 118px 40px 0; text-align: center; color: #6f6f6f; font-size: 15px; }
+.frame { position: absolute; left: 0; top: 0; width: 397px; height: 561px; border: 1px solid #0f0f0f; }
+</style>
+</head>
+<body><div class="page">
+<div class="top">
+<div class="mast"><span class="word">{{ store | e }}</span><span class="kind"><b>{{ _("Return or exchange") | e }}</b>{{ _("Order {0}").format(order) | e }}</span></div>
+<div class="hero">
+<div class="say"><h1>{{ _("Is an item not right?") | e }}</h1><p>{{ intro | e }}</p></div>
+{%- if code %}
+<div class="qr"><img src="{{ code | e }}" alt=""></div>
+{%- endif %}
+</div>
+<h2 class="before">{{ _("Before you decide") | e }}</h2>
+<div class="try">
+{%- for tip in tips %}
+<div>{{ icon(tip.icon, 19) }}<b>{{ tip.title | e }}</b><p>{{ tip.text | e }}</p></div>
+{%- endfor %}
+</div>
+</div>
+<div class="steps">
+<h2>{{ _("To send it back") | e }}</h2>
+{%- for step in steps %}
+<div class="step"><i>{{ loop.index }}</i><b>{{ step.title | e }}</b><p>{{ step.text | e }}</p></div>
+{%- endfor %}
+<div class="pay"><b>{{ postage.title | e }}</b><p>{{ postage.text | e }}</p>
+{%- if postage.asks %}<p><span>{{ postage.asks | e }}</span> {{ postage.answer | e }}</p>{% endif %}</div>
+</div>
+<div class="zone{{ '' if is_peeled else ' cut' }}">
+{%- if not is_peeled %}
+<span class="scissors">{{ icon("scissors", 18) }}</span>
+{%- endif %}
+{%- if sample == "trial" and is_peeled %}
+<div class="frame"></div>
+{%- endif %}
+{%- if address %}
+<div class="lab"><div class="in">
+<div class="from"><small>{{ _("Sender", context="A parcel") | e }}</small>
+{%- for line in address.sender %}<p>{{ line | e }}</p>{% endfor %}</div>
+<div class="to"><small>{{ _("Recipient", context="A parcel") | e }}</small>
+{%- for line in address.store %}<p>{{ line | e }}</p>{% endfor %}</div>
+</div></div>
+{%- elif sample %}
+<div class="lab"><div class="in"><p class="stand">
+{%- if sample == "trial" and is_peeled -%}
+{{ _("This frame falls on the label of your paper. If it does not, turn off « Fit to page » in the print window.") | e }}
+{%- else -%}
+{{ _("The label of each parcel is printed here.") | e }}
+{%- endif -%}
+</p></div></div>
+{%- endif %}
+</div>
+</div></body>
+</html>

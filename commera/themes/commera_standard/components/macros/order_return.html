@@ -26,7 +26,7 @@
 </div>
 {%- endmacro %}
 
-{% macro return_drawer(order_name, delivered_on="", return_label="none", in_store=None) %}
+{% macro return_drawer(order_name, delivered_on="", return_label="none", in_store=None, buyer_label="none") %}
 <div x-cloak x-show="show_return" {{ overlay() }} @keydown.escape.window="close_return()" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="return-title" data-return-drawer>
 	<div x-show="show_return" {{ scrim() }} @click="close_return()" class="absolute inset-0 cursor-pointer bg-surface-alpha-gray-6"></div>
 	<form x-show="show_return" x-trap.noscroll="show_return" {{ drawer("end") }} @submit.prevent="request_return()" novalidate class="absolute inset-y-0 end-0 flex w-full flex-col bg-surface-elevation-1 shadow-xl sm:max-w-[480px]">
@@ -160,10 +160,10 @@
 
 			<div class="mt-4 flex flex-col gap-2.5" aria-live="polite">
 				{% call way_back("tag", "back.ways.shop.length", _("Free return"), "back.ways.shop") %}
-				{{ _("The address and the return slip come with our answer.") if return_label == "none" else _("The label comes with our answer. You stick it on, and that is all.") }}
+				{{ _("Keep the receipt of the post office: we pay the postage back to you.") if return_label == "none" else _("The label comes with our answer. You stick it on, and that is all.") }}
 				{% endcall %}
 				{% call way_back("package", "back.ways.customer.length", _("You send the parcel at your own cost"), "back.ways.customer") %}
-				<span class="sm:hidden">{{ _("The address comes with our answer.") }}</span><span class="max-sm:hidden">{{ _("The address and the return slip come with our answer.") }}</span>
+				{% if buyer_label == "swiss_post" %}{{ _("The label comes with our answer. You pay at the counter, {0} less than the usual price.").format("CHF 1.50") }}{% else %}<span class="sm:hidden">{{ _("The address comes with our answer.") }}</span><span class="max-sm:hidden">{{ _("The address and the return slip come with our answer.") }}</span>{% endif %}
 				{% endcall %}
 				{% if in_store %}
 				{% call way_back("store", "back.ways.shop.length || back.ways.customer.length", _("Or bring it back to the shop")) %}<bdi>{{ in_store | e }}</bdi>{% endcall %}

@@ -18,6 +18,11 @@ def require_label_right(delivery_note: str) -> None:
 		frappe.has_permission("Shipment", ptype="create", throw=True)
 
 
+def may_order_labels(delivery_note: str) -> bool:
+	may_write = frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write")
+	return bool(may_write and (has_app_permission() or frappe.has_permission("Shipment", ptype="create")))
+
+
 @frappe.whitelist()
 def get_label_choices(sales_order: str, delivery_note: str) -> dict:
 	require_label_right(delivery_note)
@@ -97,6 +102,13 @@ def get_card() -> dict | None:
 def save_account(kind: str, values: str | dict) -> dict:
 	frappe.only_for(SHOP_OWNER_ROLES)
 	return swiss_post_card.save_account(kind, frappe.parse_json(values) or {})
+
+
+@frappe.whitelist(methods=["POST"])
+def save_return_licence(licence: str) -> dict:
+	"""The licence of the return labels the buyers pay at the counter (orders/return_papers.py)."""
+	frappe.only_for(SHOP_OWNER_ROLES)
+	return swiss_post_card.save_return_licence(licence)
 
 
 @frappe.whitelist(methods=["POST"])

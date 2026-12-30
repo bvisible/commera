@@ -117,7 +117,8 @@ export function make_return_form({ items = [], currency, ...options } = {}) {
 			for (const { item_code, title } of items) {
 				if (!this.selected.includes(item_code)) continue;
 				const reason = this.get_reason(item_code);
-				if (reason) ways[reason.paid_by].push(title);
+				const is_free = options.prepaid?.includes(item_code);
+				if (reason) ways[is_free ? 'shop' : reason.paid_by].push(title);
 			}
 			return ways;
 		},
@@ -128,7 +129,7 @@ export function make_return_form({ items = [], currency, ...options } = {}) {
 
 		// The shop pays when something is wrong with the goods: a picture then helps it answer.
 		get wants_photos() {
-			return this.ways.shop.length > 0;
+			return this.selected.some((code) => this.get_reason(code)?.paid_by === 'shop');
 		},
 
 		get_reason(item_code) {

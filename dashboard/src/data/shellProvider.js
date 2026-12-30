@@ -3,6 +3,7 @@
 //// commands and the router. The bar draws it first (the shop's rows), then its own groups (« In Neoffice »).
 import { exactMoney, priceRange, statusTheme } from './format.js'
 import { __ } from './translation.js'
+import { foundOrderRoute } from '../components/order/parcelPapers.js'
 import { customerRoute, orderRoute, productRoute } from '../ia/routes.js'
 
 const RECORDS_PER_KIND = 3
@@ -49,7 +50,7 @@ export function productRow(product, push) {
   }
 }
 
-export function orderRow(order, push) {
+export function orderRow(order, push, searched = '') {
   const customer = order.customer ?? ''
   const total = order.total == null ? '' : exactMoney(order.total)
   return {
@@ -60,7 +61,7 @@ export function orderRow(order, push) {
     title: order.name,
     sub: [customer, total].filter(Boolean).join(' · '),
     pill: order.state?.label ? { text: order.state.label, tone: toneOf(order.state.key) } : undefined,
-    run: () => push(orderRoute(order.name)),
+    run: () => push(foundOrderRoute(order.name, searched)),
   }
 }
 
@@ -130,7 +131,7 @@ export function commeraProvider({ push, reads, commands, starters }) {
       ])
       return interleave([
         (products?.products ?? []).map((product) => productRow(product, push)),
-        (orders?.orders ?? []).map((order) => orderRow(order, push)),
+        (orders?.orders ?? []).map((order) => orderRow(order, push, search)),
         (customers?.customers ?? []).map((customer) => customerRow(customer, push)),
         (collections?.collections ?? []).slice(0, 2).map((collection) => collectionRow(collection, push)),
         commands(search).slice(0, COMMANDS_SHOWN).map(commandRow),

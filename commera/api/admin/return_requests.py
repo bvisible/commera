@@ -6,21 +6,24 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
-from commera.orders import return_papers, store_returns
+from commera.orders import return_papers, return_sheet, store_returns
 from commera.orders.exchanges import AT_ONCE, EXCHANGE, WHEN_BACK
 from commera.orders.return_requests import (
 	BOTH,
+	BUYER_LABEL_FIELD,
 	CUSTOMER,
 	DOCTYPE,
 	LABEL_FIELD,
 	LABEL_KEYS,
 	LEAVES_FIELD,
+	NO_LABEL,
 	NOT_IN_STORE,
 	OFFERS_FIELD,
 	OWN_LABEL,
 	PAID_BY_FIELD,
 	REFUND,
 	SHOP,
+	SWISS_POST,
 	SWITCH,
 	add_first_reasons,
 	clean_reason,
@@ -30,6 +33,7 @@ from commera.orders.return_requests import (
 )
 from commera.orders.return_window import get_return_period
 from commera.orders.store_returns import WISHES
+from commera.shipping import swiss_post
 
 SETTINGS = "Commera Settings"
 FILE_FIELD = "custom_return_label_file"
@@ -40,6 +44,9 @@ OFFERS = {"both": BOTH, "exchange": EXCHANGE, "refund": REFUND}
 PAYERS = {"shop": SHOP, "customer": CUSTOMER}
 KINDS = {key: value for value, key in LABEL_KEYS.items()}
 LEAVES = {"after": WHEN_BACK, "at_once": AT_ONCE}
+BUYER_KINDS = {"swiss_post": SWISS_POST, "none": NO_LABEL}
+SHEET_PAYERS = {**PAYERS, "none": NO_LABEL}
+PAPERS = {"peel_off": return_sheet.PEEL_OFF, "plain": return_sheet.PLAIN}
 
 
 @frappe.whitelist()
@@ -58,12 +65,38 @@ def get_return_settings() -> dict:
 			"swiss_post_linked": return_papers.is_swiss_post_linked(),
 			"swiss_post_offered": return_papers.is_swiss_post_offered(),
 		},
+		"buyer_label": read_buyer_label(settings),
+		"sheet": read_sheet(settings),
 		"exchange_leaves": "at_once" if settings.get(LEAVES_FIELD) == AT_ONCE else "after",
 		"in_store": {
 			"on": not cint(settings.get(NOT_IN_STORE)),
 			"address": return_papers.read_store_address(),
 		},
 	}
+
+
+def read_buyer_label(settings) -> dict:
+	"""The label a buyer pays at the counter, and the licence Swiss Post gives the store for it."""
+	account = return_papers.is_swiss_post_linked() and swiss_post.get_account(swiss_post.PARCEL)
+	kind = settings.get(BUYER_LABEL_FIELD)
+	return {
+		"kind": get_key(BUYER_KINDS, kind) or "none",
+		"licence": swiss_post.format_return_licence(account.return_licence) if account else None,
+	}
+
+
+def read_sheet(settings) -> dict:
+	return {
+		"on": bool(cint(settings.get(return_sheet.SHEET_FIELD))),
+		"label": get_key(SHEET_PAYERS, settings.get(return_sheet.PAYER_FIELD)) or "none",
+		"labels": [key for key, payer in PAYERS.items() if return_sheet.is_label_chosen(settings, payer)],
+		"paper": get_key(PAPERS, settings.get(return_sheet.PAPER_FIELD)) or "plain",
+		"tips": return_sheet.read_tips(),
+	}
+
+
+def get_key(choices: dict, value) -> str | None:
+	return next((key for key, kept in choices.items() if kept == value), None)
 
 
 def read_label_file(url: str | None) -> dict | None:
@@ -82,6 +115,8 @@ def save_return_settings(
 	label_file: dict | str | None = None,
 	exchange_leaves: str | None = None,
 	in_store: bool | int | None = None,
+	buyer_label_kind: str | None = None,
+	sheet: dict | str | None = None,
 ) -> dict:
 	"""Writes what it is given. `days` comes with the first `accepts`: nothing is asked online before the store chose it."""
 	frappe.has_permission(SETTINGS, ptype="write", throw=True)
@@ -106,10 +141,41 @@ def save_return_settings(
 		settings.set(LEAVES_FIELD, pick(LEAVES, exchange_leaves))
 	if in_store is not None:
 		settings.set(NOT_IN_STORE, 0 if cint(in_store) else 1)
+	if buyer_label_kind is not None:
+		settings.set(BUYER_LABEL_FIELD, pick(BUYER_KINDS, buyer_label_kind))
+		if settings.get(BUYER_LABEL_FIELD) == SWISS_POST and not return_papers.is_swiss_post_payable():
+			frappe.throw(_("Write your licence for paid returns first."))
+	if sheet is not None:
+		write_sheet(settings, frappe.parse_json(sheet))
 	if settings.get(LABEL_FIELD) == OWN_LABEL and not settings.get(FILE_FIELD):
 		frappe.throw(_("Add the PDF of your return label."))
+	leave_out_a_missing_label(settings)
 	settings.save()
 	return get_return_settings()
+
+
+def write_sheet(settings, sheet: dict) -> None:
+	"""Any of {on, label, paper, tips}."""
+	if not isinstance(sheet, dict):
+		frappe.throw(_("{0} is not a choice.").format(cstr(sheet)))
+	if "on" in sheet:
+		settings.set(return_sheet.SHEET_FIELD, 1 if cint(sheet["on"]) else 0)
+	if "paper" in sheet:
+		settings.set(return_sheet.PAPER_FIELD, pick(PAPERS, sheet["paper"]))
+	if "tips" in sheet:
+		return_sheet.write_tips(settings, sheet["tips"])
+	if "label" in sheet:
+		payer = pick(SHEET_PAYERS, sheet["label"])
+		if payer != NO_LABEL and not return_sheet.is_label_chosen(settings, payer):
+			frappe.throw(_("Choose this return label first."))
+		settings.set(return_sheet.PAYER_FIELD, payer)
+
+
+def leave_out_a_missing_label(settings) -> None:
+	"""The sheet no longer names a label the store gave up."""
+	payer = settings.get(return_sheet.PAYER_FIELD)
+	if payer in PAYERS.values() and not return_sheet.is_label_chosen(settings, payer):
+		settings.set(return_sheet.PAYER_FIELD, NO_LABEL)
 
 
 def pick(choices: dict, key):

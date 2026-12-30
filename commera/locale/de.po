@@ -46986,3 +46986,474 @@ msgstr "Dafür wird nichts erstattet."
 #: commera/shop_themes/returns_view.py
 msgid "You send the item back"
 msgstr "Sie senden den Artikel zurück"
+
+#: dashboard/src/components/order/ReturnedParcelCard.vue:34
+#, python-brace-format
+msgid ", printed on {0} with delivery note {1}."
+msgstr ", gedruckt am {0} mit Lieferschein {1}."
+
+#: commera/webshop_catalog/fields.py:418
+msgid "A Return Sheet In Each Parcel"
+msgstr "Ein Rücksendeblatt in jedem Paket"
+
+#: dashboard/src/components/settings/returnSettings.js:50
+msgid "A damaged item stays free: the customer receives the other label online."
+msgstr "Ein beschädigter Artikel bleibt gratis: Die Kundschaft erhält das andere Etikett online."
+
+#: dashboard/src/components/order/ReturnedParcelCard.vue:22 dashboard/src/components/order/ReturnedParcelCard.vue:27
+msgid "A parcel of this order came back"
+msgstr "Ein Paket dieser Bestellung ist zurückgekommen"
+
+#: dashboard/src/components/settings/ReturnSheet.vue:73
+#, python-brace-format
+msgctxt "Return sheet"
+msgid "Advice {0}"
+msgstr "Hinweis {0}"
+
+#: dashboard/src/components/settings/ReturnSheet.vue:82
+#, python-brace-format
+msgctxt "Return sheet"
+msgid "Advice {0}: the details"
+msgstr "Hinweis {0}: die Einzelheiten"
+
+#: commera/orders/return_sheet.py:599
+msgid "At the counter, when you drop the parcel off."
+msgstr "Am Postschalter, wenn Sie das Paket aufgeben."
+
+#: commera/templates/returns/sheet.html:80
+msgid "Before you decide"
+msgstr "Bevor Sie entscheiden"
+
+#: dashboard/src/components/settings/returnSettings.js:54
+msgid "Choose a return label above to print it here."
+msgstr "Wählen Sie oben ein Rücksendeetikett, um es hier zu drucken."
+
+#: commera/api/admin/return_sheets.py:77 dashboard/src/components/order/returnSheet.js:21
+#, python-brace-format
+msgid "Choose between 1 and {0} parcels."
+msgstr "Wählen Sie zwischen 1 und {0} Paketen."
+
+#: commera/api/admin/return_requests.py:170
+msgid "Choose this return label first."
+msgstr "Wählen Sie zuerst dieses Rücksendeetikett."
+
+#: commera/orders/return_sheet.py:565
+msgid "Cut out the label"
+msgstr "Schneiden Sie das Etikett aus"
+
+#: commera/orders/return_sheet.py:591
+msgid "Damaged item, or our mistake?"
+msgstr "Beschädigter Artikel oder unser Fehler?"
+
+#: commera/orders/return_sheet.py:555
+msgid "Drop the parcel off"
+msgstr "Geben Sie das Paket ab"
+
+#: commera/orders/return_sheet.py:557
+msgid "Drop the parcel off at Swiss Post"
+msgstr "Geben Sie das Paket bei der Post auf"
+
+#: dashboard/src/components/settings/returnSettings.js:46
+msgid "Every return is free for the customer, whatever the reason."
+msgstr "Jede Rücksendung ist für die Kundschaft gratis, unabhängig vom Grund."
+
+#: dashboard/src/components/settings/returnSettings.js:49
+msgid "For a damaged item, the customer pays the postage and you pay it back."
+msgstr "Bei einem beschädigten Artikel zahlt die Kundschaft das Porto, und Sie erstatten es zurück."
+
+#: commera/templates/returns/sheet.html:75
+msgid "Is an item not right?"
+msgstr "Passt ein Artikel nicht?"
+
+#: dashboard/src/components/order/ReturnedParcelCard.vue:45
+msgid "It is not back"
+msgstr "Noch nicht zurück"
+
+#: dashboard/src/components/settings/ReturnSheet.vue:29
+msgid "It prints with the packing slip: how to try, how to send back."
+msgstr "Es wird mit dem Packzettel gedruckt: wie man anprobiert, wie man zurücksendet."
+
+#: commera/orders/return_sheet.py:70
+msgid "Keep the box"
+msgstr "Bewahren Sie den Karton auf"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:163
+msgid "Keep the receipt of the post office: we pay the postage back to you."
+msgstr "Bewahren Sie den Beleg der Post auf: Wir erstatten Ihnen das Porto."
+
+#: commera/orders/return_sheet.py:568
+msgid "Keep the receipt until our email."
+msgstr "Bewahren Sie den Beleg bis zu unserer E-Mail auf."
+
+#: commera/webshop_catalog/fields.py:427
+msgid "Label On The Sheet Paid By"
+msgstr "Etikett auf dem Blatt bezahlt von"
+
+#: commera/orders/return_sheet.py:69
+msgid "Leave the tags on"
+msgstr "Lassen Sie die Etiketten am Artikel"
+
+#: dashboard/src/components/order/returnSheet.js:32
+#, python-brace-format
+msgid "No label on the return sheet, your address instead. {0}"
+msgstr "Kein Etikett auf dem Rücksendeblatt, stattdessen Ihre Adresse. {0}"
+
+#: commera/orders/return_sheet.py:562
+msgid "No phone? Circle it on the packing slip and put the slip in the box."
+msgstr "Kein Telefon zur Hand? Kreisen Sie es auf dem Packzettel ein und legen Sie diesen in den Karton."
+
+#: commera/orders/return_sheet.py:437
+msgid "No return sheet goes with these parcels."
+msgstr "Diesen Paketen liegt kein Rücksendeblatt bei."
+
+#: dashboard/src/components/settings/ReturnLabels.vue:157
+msgid "Not in use yet: write the licence first."
+msgstr "Noch nicht in Betrieb: Zuerst die Lizenz eingeben."
+
+#: commera/orders/return_sheet.py:582
+msgid "Our answer says who pays the postage."
+msgstr "Unsere Antwort sagt, wer das Porto zahlt."
+
+#: dashboard/src/components/order/parcelPapers.js:10
+msgid "Packing slip alone"
+msgstr "Nur Packzettel"
+
+#: dashboard/src/components/order/parcelPapers.js:9
+msgid "Packing slip and return sheet"
+msgstr "Packzettel und Rücksendeblatt"
+
+#: dashboard/src/components/settings/returnSettings.js:38
+msgctxt "Return label"
+msgid "Paid by the customer"
+msgstr "Von der Kundschaft bezahlt"
+
+#: dashboard/src/components/settings/returnSettings.js:39
+msgctxt "Return label"
+msgid "Paid by you"
+msgstr "Von Ihnen bezahlt"
+
+#: commera/webshop_catalog/fields.py:436
+msgid "Paper Of The Sheet"
+msgstr "Papier des Blatts"
+
+#: commera/webshop_catalog/fields.py:526
+msgid "Parcel Back At"
+msgstr "Paket zurück am"
+
+#: commera/orders/store_returns.py:105 dashboard/src/components/order/returnRequest.js:56
+msgid "Parcel back"
+msgstr "Paket zurück"
+
+#: dashboard/src/components/order/returnSheet.js:73
+msgid "Parcel back: it waits to be received."
+msgstr "Paket zurück: Es wartet auf den Empfang."
+
+#: commera/orders/return_papers.py:274
+#, python-brace-format
+msgid "Pay at the counter: {0} less than the usual price with this label."
+msgstr "Am Postschalter zahlen: {0} weniger als der übliche Preis mit diesem Etikett."
+
+#: commera/orders/return_sheet.py:593
+msgid "Pay nothing: scan the code, we send you a free label."
+msgstr "Zahlen Sie nichts: Scannen Sie den Code, wir senden Ihnen ein kostenloses Etikett."
+
+#: commera/orders/return_papers.py:288
+msgid "Pay the postage and keep the receipt: we pay it back to you."
+msgstr "Zahlen Sie das Porto und bewahren Sie den Beleg auf: Wir erstatten es Ihnen."
+
+#: commera/orders/return_sheet.py:565
+msgid "Peel off the label"
+msgstr "Lösen Sie das Etikett ab"
+
+#: dashboard/src/components/settings/returnSettings.js:34
+msgctxt "The paper of the return sheet"
+msgid "Peel-off label"
+msgstr "Ablösbares Etikett"
+
+#: dashboard/src/components/settings/returnSettings.js:35
+msgid "Plain paper"
+msgstr "Normales Papier"
+
+#: dashboard/src/components/settings/ReturnSheet.vue:90
+msgid "Print a trial"
+msgstr "Probe drucken"
+
+#: commera/webshop_catalog/fields.py:420
+msgid "Printed with the packing slip: how to try, how to send back, and the return label."
+msgstr "Gedruckt mit dem Packzettel: Anprobieren, Zurücksenden und das Rücksendeetikett."
+
+#: commera/orders/return_sheet.py:561
+msgid "Put the item back in its box"
+msgstr "Legen Sie den Artikel zurück in seinen Karton"
+
+#: commera/templates/returns/sheet.html:106
+msgctxt "A parcel"
+msgid "Recipient"
+msgstr "Empfänger"
+
+#: commera/webshop_catalog/fields.py:519
+msgid "Return Label Made At"
+msgstr "Rücksendeetikett erstellt am"
+
+#: commera/webshop_catalog/fields.py:503
+msgid "Return Label Number"
+msgstr "Nummer des Rücksendeetiketts"
+
+#: commera/webshop_catalog/fields.py:512
+msgid "Return Label Paid By"
+msgstr "Rücksendeetikett bezahlt von"
+
+#: commera/webshop_catalog/fields.py:397
+msgid "Return Label When The Buyer Pays"
+msgstr "Rücksendeetikett, wenn die Kundschaft zahlt"
+
+#: dashboard/src/components/order/parcelPapers.js:24
+msgid "Return label paid by the customer"
+msgstr "Rücksendeetikett von der Kundschaft bezahlt"
+
+#: dashboard/src/components/order/parcelPapers.js:24
+msgid "Return label paid by you"
+msgstr "Rücksendeetikett von Ihnen übernommen"
+
+#: dashboard/src/components/order/parcelPapers.js:11
+msgid "Return sheet alone"
+msgstr "Nur Rücksendeblatt"
+
+#: dashboard/src/components/settings/returnSettings.js:68
+msgid "Return sheet saved"
+msgstr "Rücksendeblatt gespeichert"
+
+#: commera/orders/return_sheet.py:559
+msgid "Scan the code above"
+msgstr "Scannen Sie den Code oben"
+
+#: commera/orders/return_sheet.py:581
+msgid "Scan the code before you post it"
+msgstr "Scannen Sie den Code, bevor Sie es aufgeben"
+
+#: commera/orders/return_sheet.py:595
+msgid "Scan the code first: we pay the postage back to you."
+msgstr "Scannen Sie zuerst den Code: Wir erstatten Ihnen das Porto."
+
+#: commera/orders/return_sheet.py:549
+msgid "Scan this code and choose: an exchange or a refund."
+msgstr "Scannen Sie diesen Code und wählen Sie: Umtausch oder Rückerstattung."
+
+#: commera/orders/return_sheet.py:550
+msgid "Scan this code and tell us what comes back."
+msgstr "Scannen Sie diesen Code und sagen Sie uns, was zurückkommt."
+
+#: dashboard/src/components/settings/ReturnSheet.vue:89
+msgid "See the sheet"
+msgstr "Blatt ansehen"
+
+#: commera/orders/return_sheet.py:579
+msgid "Sending it back is free"
+msgstr "Die Rücksendung ist gratis"
+
+#: commera/themes/commera_standard/components/neo/order_returns.html:37
+msgid "Sign in with the email of your order: we send you a code."
+msgstr "Melden Sie sich mit der E-Mail-Adresse Ihrer Bestellung an: Wir senden Ihnen einen Code."
+
+#: dashboard/src/components/settings/ReturnSheet.vue:29 dashboard/src/components/settings/ReturnSheet.vue:32
+msgid "Slip a return sheet into each parcel"
+msgstr "Ein Rücksendeblatt in jedes Paket legen"
+
+#: commera/orders/return_sheet.py:566
+msgid "Stick it over the old one."
+msgstr "Kleben Sie es über das alte."
+
+#: dashboard/src/components/settings/ReturnLabels.vue:103
+msgid "Swiss Post only charges you for the parcels that come back."
+msgstr "Die Post verrechnet Ihnen nur die Pakete, die zurückkommen."
+
+#: dashboard/src/components/settings/ReturnLabels.vue:102
+msgid "Swiss Post, free for the customer"
+msgstr "Die Post, gratis für die Kundschaft"
+
+#: commera/orders/return_papers.py:247 dashboard/src/components/settings/ReturnLabels.vue:142
+msgid "Swiss Post, to pay at the counter"
+msgstr "Die Post, am Postschalter zu bezahlen"
+
+#: commera/webshop_catalog/fields.py:399
+msgid "Swiss Post: the label is ready, and the buyer pays at the counter."
+msgstr "Die Post: Das Etikett ist bereit, und die Kundschaft zahlt am Postschalter."
+
+#: commera/orders/return_sheet.py:557
+msgid "Take the parcel to the post office"
+msgstr "Bringen Sie das Paket zur Post"
+
+#: commera/orders/return_sheet.py:68
+msgid "Take your time, on a clean floor."
+msgstr "Nehmen Sie sich Zeit, auf einem sauberen Boden."
+
+#: commera/orders/return_sheet.py:559
+msgid "Tell us which item comes back, and why."
+msgstr "Sagen Sie uns, welcher Artikel zurückkommt und warum."
+
+#: commera/orders/return_sheet.py:620
+msgid "The PDF of this label cannot be read."
+msgstr "Die PDF-Datei dieses Etiketts kann nicht gelesen werden."
+
+#: dashboard/src/components/settings/returnSettings.js:53
+msgid "The customer cuts out your address and sticks it on the parcel."
+msgstr "Die Kundschaft schneidet Ihre Adresse aus und klebt sie aufs Paket."
+
+#: dashboard/src/components/settings/ReturnLabels.vue:129
+msgid "The customer pays the postage and keeps the receipt. You pay it back with the item."
+msgstr "Die Kundschaft zahlt das Porto und bewahrt den Beleg auf. Sie erstatten es mit dem Artikel zurück."
+
+#: dashboard/src/components/settings/ReturnLabels.vue:95
+msgid "The customer receives it with your answer."
+msgstr "Die Kundschaft erhält es mit Ihrer Antwort."
+
+#: dashboard/src/components/settings/ReturnLabels.vue:168
+msgid "The customer stamps the parcel, with the return slip."
+msgstr "Die Kundschaft frankiert das Paket selbst mit dem Rücksendeschein."
+
+#: commera/orders/return_sheet.py:69
+msgid "The item has to come back as new."
+msgstr "Der Artikel muss wie neu zurückkommen."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:166
+#, python-brace-format
+msgid "The label comes with our answer. You pay at the counter, {0} less than the usual price."
+msgstr "Das Etikett liegt unserer Antwort bei. Sie zahlen am Postschalter, {0} weniger als der übliche Preis."
+
+#: dashboard/src/components/settings/ReturnLabels.vue:143
+#, python-brace-format
+msgid "The label is ready. The customer pays when dropping the parcel off, {0} less than the usual price."
+msgstr "Das Etikett ist bereit. Die Kundschaft zahlt beim Aufgeben des Pakets, {0} weniger als der übliche Preis."
+
+#: commera/templates/returns/sheet.html:114
+msgid "The label of each parcel is printed here."
+msgstr "Das Etikett jedes Pakets wird hier gedruckt."
+
+#: dashboard/src/components/settings/ReturnSheet.vue:40 dashboard/src/components/settings/ReturnSheet.vue:44
+msgid "The label printed on it"
+msgstr "Das darauf gedruckte Etikett"
+
+#: dashboard/src/components/settings/ReturnSheet.vue:52 dashboard/src/components/settings/ReturnSheet.vue:56
+msgctxt "Return sheet"
+msgid "The paper"
+msgstr "Das Papier"
+
+#: commera/webshop_catalog/fields.py:528
+msgid "The parcel came back by its return label, before anybody received it."
+msgstr "Das Paket kam mit seinem Rücksendeetikett zurück, bevor es jemand erhalten hatte."
+
+#: commera/orders/return_sheet.py:113
+#, python-brace-format
+msgid "There are {0} tips."
+msgstr "Es gibt {0} Tipps."
+
+#: commera/templates/returns/sheet.html:112
+msgid "This frame falls on the label of your paper. If it does not, turn off « Fit to page » in the print window."
+msgstr "Dieser Rahmen liegt auf dem Etikett Ihres Papiers. Falls nicht, deaktivieren Sie «An Seite anpassen» im Druckfenster."
+
+#: dashboard/src/components/order/returnRequest.js:159
+msgid "This parcel is not marked as delivered yet."
+msgstr "Dieses Paket ist noch nicht als zugestellt markiert."
+
+#: commera/webshop_catalog/fields.py:443
+msgid "Tips On The Sheet"
+msgstr "Tipps auf dem Blatt"
+
+#: commera/templates/returns/sheet.html:88
+msgid "To send it back"
+msgstr "Zum Zurücksenden"
+
+#: commera/orders/return_sheet.py:68
+msgid "Try it at home"
+msgstr "Probieren Sie es zu Hause an"
+
+#: dashboard/src/components/settings/ReturnLabels.vue:136
+msgid "When the customer pays for the return"
+msgstr "Wenn die Kundschaft die Rücksendung bezahlt"
+
+#: dashboard/src/components/settings/ReturnLabels.vue:97
+msgid "When you pay for the return"
+msgstr "Wenn Sie die Rücksendung bezahlen"
+
+#: dashboard/src/components/settings/ReturnSheet.vue:52
+msgid "With a peel-off label: A4, a sticky quarter of the page at the bottom right."
+msgstr "Mit ablösbarem Etikett: A4, ein klebendes Viertel der Seite unten rechts."
+
+#: dashboard/src/components/order/ReturnedParcelCard.vue:48
+#, python-brace-format
+msgid "Write to {0}"
+msgstr "Schreiben an {0}"
+
+#: commera/api/admin/return_requests.py:147
+msgid "Write your licence for paid returns first."
+msgstr "Tragen Sie zuerst Ihre Lizenz für kostenpflichtige Rücksendungen ein."
+
+#: commera/webshop_catalog/fields.py:446
+msgid "Written in the return settings of the shop: a list of three, empty for one left as it was given."
+msgstr "In den Rücksende-Einstellungen des Shops: Liste aus drei Einträgen, leer bei einem, der unverändert bleibt."
+
+#: commera/orders/return_sheet.py:547
+#, python-brace-format
+msgid "You have {0} days from the day it arrived."
+msgstr "Sie haben {0} Tage ab dem Eingang."
+
+#: commera/orders/return_sheet.py:154
+msgid "You may not make the label of this parcel."
+msgstr "Sie dürfen das Etikett für dieses Paket nicht erstellen."
+
+#: commera/orders/return_sheet.py:578
+msgid "You pay nothing at Swiss Post."
+msgstr "Bei der Post zahlen Sie nichts."
+
+#: commera/orders/return_sheet.py:578
+msgid "You pay nothing."
+msgstr "Sie bezahlen nichts."
+
+#: commera/orders/return_sheet.py:599
+msgid "You pay the postage"
+msgstr "Sie zahlen das Porto"
+
+#: commera/orders/return_sheet.py:586
+msgid "You pay the postage at the counter"
+msgstr "Sie zahlen das Porto am Postschalter"
+
+#: commera/orders/return_sheet.py:70
+msgid "You will need it to send the item back."
+msgstr "Sie benötigen es für die Rücksendung des Artikels."
+
+#: dashboard/src/components/settings/returnSettings.js:40
+msgctxt "Return label"
+msgid "Your address alone"
+msgstr "Nur Ihre Adresse"
+
+#: dashboard/src/components/settings/ReturnSheet.vue:66
+msgid "Your advice before they decide"
+msgstr "Ihre Tipps, bevor sich die Kundschaft entscheidet"
+
+#: dashboard/src/components/settings/ReturnLabels.vue:152
+msgid "Your licence for paid returns"
+msgstr "Ihre Lizenz für kostenpflichtige Rücksendungen"
+
+#: dashboard/src/components/settings/ReturnLabels.vue:156
+msgid "Your licence for paid returns. Swiss Post gives it to your company."
+msgstr "Ihre Lizenz für kostenpflichtige Rücksendungen. Die Post erteilt sie Ihrer Firma."
+
+#: dashboard/src/components/order/ReturnedParcelCard.vue:39
+#, python-brace-format
+msgid "{0} asked for nothing online: you choose the reason when you receive it."
+msgstr "{0} hat online keinen Grund angegeben: Sie wählen ihn beim Empfang."
+
+#: commera/orders/return_sheet.py:585
+#, python-brace-format
+msgid "{0} less than the usual price, thanks to this label."
+msgstr "{0} weniger als der übliche Preis dank diesem Etikett."
+
+#: dashboard/src/components/order/returnRequest.js:116
+#, python-brace-format
+msgid "{0} receives a Swiss Post label to pay at the counter."
+msgstr "{0} erhält ein Etikett der Post, das am Postschalter bezahlt wird."
+
+#: dashboard/src/components/order/returnRequest.js:113
+#, python-brace-format
+msgid "{0} receives a slip, pays the postage and keeps the receipt: pay it back with the item."
+msgstr "{0} erhält einen Schein, zahlt das Porto und bewahrt den Beleg auf: Sie erstatten es mit dem Artikel zurück."

@@ -59,7 +59,8 @@ test('a request says who asks, when the parcel came and until when the item may 
   assert.equal(headlineOf(request), 'Camille Vuille asks for a return')
   assert.equal(headlineOf(exchange), 'Camille Vuille asks for an exchange')
   assert.equal(deliveryLine(request), 'Delivered on Mar 18. Return possible until Apr 17.')
-  assert.equal(deliveryLine({ ...request, delivered_on: null, last_return_date: null }), '')
+  assert.equal(deliveryLine({ ...request, delivered_on: null, last_return_date: null }), 'This parcel is not marked as delivered yet.')
+  assert.equal(deliveryLine({ delivered_on: null, last_return_date: null }), '', 'a parcel that is back was delivered')
 })
 
 test('an accepted request says who accepted it, that the goods are awaited and until when', () => {
@@ -93,6 +94,9 @@ test('the badge of the order says the answer still due, then the parcel to send,
   assert.deepEqual(badgeOf([{ status: 'accepted' }, back]), { label: 'Exchange to send', theme: 'blue' })
   assert.deepEqual(badgeOf([accepted]), { label: 'Exchange accepted', theme: 'amber' })
   assert.deepEqual(badgeOf([{ ...accepted, exchange_leaves: 'at_once' }]), { label: 'Exchange accepted', theme: 'amber' })
+  // A parcel that came back without a word is said when no request is.
+  assert.deepEqual(badgeOf([], [{ delivery_note: 'DN-1' }]), { label: 'Parcel back', theme: 'orange' })
+  assert.deepEqual(badgeOf([request], [{ delivery_note: 'DN-1' }]), { label: 'Return requested', theme: 'blue' })
 })
 
 test('the new item is to send once the first is back, or at once when the store chose so, and never twice', () => {
@@ -144,11 +148,12 @@ test('the line of an exchange says why and how many are left, then the order tha
   assert.equal(exchangeNote(back, exchange.lines[0]), 'Order CMD-2026-0461, nothing to pay · reserved')
 })
 
-test('the store reads which paper leaves and who pays: a label only goes with a return it pays', () => {
+test('the store reads which paper leaves and who pays, and what a missing label costs it', () => {
   assert.deepEqual(paperOf(exchange), { text: 'Camille Vuille receives the Swiss Post label.', payer: 'Return paid by you.' })
   assert.match(paperOf({ ...exchange, label_kind: 'own' }).text, /receives your label/)
-  assert.match(paperOf({ ...exchange, label_kind: 'none' }).text, /the address and a slip/)
-  assert.match(paperOf({ ...exchange, paid_by: 'customer' }).text, /the address and a slip/)
+  assert.match(paperOf({ ...exchange, label_kind: 'none' }).text, /pays the postage and keeps the receipt: pay it back with the item/)
+  assert.match(paperOf({ ...exchange, paid_by: 'customer' }).text, /a Swiss Post label to pay at the counter/)
+  assert.match(paperOf({ ...exchange, paid_by: 'customer', label_kind: 'none' }).text, /the address and a slip/)
   assert.equal(paperOf(request).payer, 'Return paid by the customer.')
 })
 
@@ -197,10 +202,10 @@ test('what was chosen stays while the request is read again, except what is no l
   })
 })
 
-test('an answer sends a label only when the shop pays', () => {
+test('an answer names a label only when the shop pays: a customer who pays gets the one of the settings', () => {
   const chosen = { wish: 'exchange', paid_by: 'shop', label_kind: 'own', word: '  Sorry about this.  ' }
   assert.deepEqual(answerOf(chosen), { accepted: 1, wish: 'exchange', paid_by: 'shop', label_kind: 'own', word: 'Sorry about this.' })
-  assert.equal(answerOf({ ...chosen, paid_by: 'customer' }).label_kind, 'none')
+  assert.deepEqual(answerOf({ ...chosen, paid_by: 'customer' }), { accepted: 1, wish: 'exchange', paid_by: 'customer', word: 'Sorry about this.' })
 })
 
 test('the window names the buyer, the item and what its button does', () => {

@@ -141,7 +141,7 @@ test('the window offers what the store can do, and the label only while the shop
   assert.equal(view.window.props.action, 'Accept the return')
   view.find('textarea').props.write(' Sorry. ')
   view.window.props.send()
-  assert.deepEqual(view.answers, [{ accepted: 1, wish: 'refund', paid_by: 'customer', label_kind: 'none', word: 'Sorry.' }])
+  assert.deepEqual(view.answers, [{ accepted: 1, wish: 'refund', paid_by: 'customer', word: 'Sorry.' }])
 })
 
 test('a choice the store does not have is not shown', () => {

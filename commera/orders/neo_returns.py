@@ -4,7 +4,7 @@ the order's discount its return note takes."""
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import cstr, flt
 
 from commera.core import latest_committed_reads
 from commera.orders import returns as upstream
@@ -54,6 +54,15 @@ def allocate_return(sales_order_id: str, items: list | str) -> dict:
 			if remaining <= 0:
 				break
 	return allocations  # upstream goes on to write the notes here: see return_items
+
+
+def add_arrivals(order_name: str, names: set, delivery_dates: dict) -> dict:
+	from commera.orders.return_sheet import read_arrivals
+
+	return (
+		read_arrivals(order_name, [name for name in names if cstr(name) not in delivery_dates])
+		| delivery_dates
+	)
 
 
 def waits_for_a_request(order_name: str) -> bool:

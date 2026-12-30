@@ -368,6 +368,13 @@ class TestTheMoney(DeskCase):
 		invoice = bill(self.order)
 		# A site names its cash in its own language.
 		cash = frappe.db.get_value("Mode of Payment", {"type": "Cash", "name": ["!=", COD_PAYMENT_MODE]})
+		mode = frappe.get_doc("Mode of Payment", cash)
+		if not any(row.company == invoice.company for row in mode.accounts):
+			mode.append(
+				"accounts",
+				{"company": invoice.company, "default_account": test_order_refunds.CASH_ACCOUNT},
+			)
+			mode.save(ignore_permissions=True)
 		test_order_refunds.create_payment_entry(invoice, cash, flt(invoice.grand_total), "ZZ-TRANSFER")
 		frappe.set_user(self.admin)
 		self.assertIsNone(self.open_shop().read_online_refund())

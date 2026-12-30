@@ -9,7 +9,7 @@ from frappe import _
 from frappe.utils import get_fullname
 from frappe.utils.data import cstr, flt
 
-from commera.orders import after_return, exchanges, return_requests
+from commera.orders import after_return, exchanges, return_requests, return_sheet
 from commera.orders.delivery_dates import read_delivery_dates
 from commera.orders.exchanges import AT_ONCE, EXCHANGE
 from commera.orders.neo_lifecycle import name_as_sold
@@ -17,6 +17,7 @@ from commera.orders.packages import format_amount
 from commera.orders.return_requests import (
 	ACCEPTED,
 	CANCELLED,
+	CUSTOMER,
 	DOCTYPE,
 	LABEL_KEYS,
 	LEAVES_FIELD,
@@ -71,6 +72,13 @@ def build_open_orders_query():
 	)
 
 
+def waits_for_the_store(order):
+	"""The orders of the « Returns » tab, as a condition: a request to answer or to receive, or a parcel that came back
+	without a word."""
+	asked = order.name.isin(build_open_orders_query())
+	return asked | order.name.isin(return_sheet.build_orders_query())
+
+
 def is_to_send(request, order):
 	return (
 		(request.status == RECEIVED)
@@ -94,7 +102,8 @@ def read_row_states(order_names: list[str]) -> dict[str, dict]:
 		.where(request.sales_order.isin(order_names))
 		.where(request.status.isin(OPEN) | is_to_send(request, order))
 	).run(as_dict=True)
-	states = {}
+	back = {"key": "parcel_back", "label": _("Parcel back")}
+	states = {cstr(row.order): back for row in return_sheet.read_returned_parcels(order_names)}
 	for status in (ACCEPTED, RECEIVED, REQUESTED):
 		states.update({cstr(row.sales_order): describe_state(row) for row in rows if row.status == status})
 	return states
@@ -144,7 +153,9 @@ def waits_to_be_sent(request) -> bool:
 
 def describe_request(request, order, delivered_at, may_answer: bool) -> dict:
 	from commera.orders.return_papers import get_label_choices
+	from commera.orders.return_sheet import find_packed
 
+	packed = [kind for kind, _number in filter(None, [find_packed(request, SHOP)])]
 	exchange = request.exchange
 	asked = {(row["item_code"], row["wanted"]): row for row in exchange["items"]} if exchange else {}
 	names = name_as_sold([line.item_code for line in request.lines])
@@ -171,7 +182,8 @@ def describe_request(request, order, delivered_at, may_answer: bool) -> dict:
 		"wish": WISHES.get(request.wish, "refund"),
 		"paid_by": "shop" if request.paid_by == SHOP else "customer",
 		"label_kind": LABEL_KEYS.get(get_shown_label(request), "none"),
-		"label_choices": [LABEL_KEYS[kind] for kind in get_label_choices()],
+		"label_choices": [LABEL_KEYS[kind] for kind in dict.fromkeys([*packed, *get_label_choices()])],
+		"buyer_label_kind": LABEL_KEYS[return_requests.choose_label_kind(request, CUSTOMER)],
 		"label_error": request.label_error or None,
 		"send_back_by": request.send_back_by,
 		"can_exchange": request.wish == EXCHANGE or exchanges.is_offered_by_the_store(request, order),
@@ -210,7 +222,7 @@ def get_shown_label(request) -> str:
 	"""Before the answer, the label the store gives when it says yes and nothing else."""
 	if request.status != REQUESTED:
 		return request.label_kind or NO_LABEL
-	return return_requests.get_label_kind(request.paid_by)
+	return return_requests.choose_label_kind(request, request.paid_by)
 
 
 def get_shown_leaves(request) -> str | None:

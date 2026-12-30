@@ -234,6 +234,18 @@ test('the way back is said for who pays it, with the items when both do', () => 
 	assert.deepEqual(form.ways.customer, []);
 });
 
+test('an item that came with a prepaid label goes back free, whatever the reason, and no photo is asked for a change of mind', () => {
+	const form = open_form({ prepaid: ['MUG'] });
+	form.selected = ['APRON-M', 'MUG'];
+	form.choose_reason('APRON-M', 'r3');
+	form.choose_reason('MUG', 'r3');
+	assert.deepEqual(form.ways, {
+		shop: ['Stoneware mug'],
+		customer: ['Linen apron'],
+	});
+	assert.equal(form.wants_photos, false);
+});
+
 test('photos are asked when something is wrong with the goods, and only then sent', () => {
 	const form = open_form();
 	form.selected = ['MUG'];

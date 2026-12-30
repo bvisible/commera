@@ -185,6 +185,7 @@ const THEMES = {
   exchange_requested: 'blue',
   exchange_accepted: 'amber',
   exchange_to_send: 'blue',
+  parcel_back: 'orange', //// Neoffice
   wholesale_approved: 'blue',
   wholesale_pending: 'amber',
   wholesale_rejected: 'gray',

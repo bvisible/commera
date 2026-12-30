@@ -51,6 +51,8 @@ SERVICES = (ECONOMY, PRIORITY, BULKY_ECONOMY, BULKY_PRIORITY, MOON)
 MAIN_SERVICES = (ECONOMY, PRIORITY)
 # The big letters of the printed label.
 MARKS = {ECONOMY: "ECO", PRIORITY: "PRI"}
+# What a return label paid at the counter takes off the usual price.
+COUNTER_DISCOUNT = "CHF 1.50"
 LABEL_SIZES = ("A5", "A6", "A7")
 DEFAULT_LABEL_SIZE = "A6"
 STAMP_SERVICE = "WebStamp:"
@@ -76,7 +78,13 @@ class SwissPostApp:
 
 	def get_accounts(self, kind: str) -> list[dict]:
 		fields = {
-			PARCEL: ["name", "frankinglicense as licence", "client_identifier", "api_interface as interface"],
+			PARCEL: [
+				"name",
+				"frankinglicense as licence",
+				"return_frankinglicense as return_licence",
+				"client_identifier",
+				"api_interface as interface",
+			],
 			STAMP: ["name", "userid as user", "environment"],
 		}
 		return frappe.get_all(ACCOUNT_DOCTYPES[kind], fields=fields[kind], order_by="creation asc")
@@ -153,12 +161,21 @@ class SwissPostApp:
 		}
 		return generate_swisspost_barcode(config, shipment)
 
-	def make_return_label(self, account: str, reference: str, buyer: dict, store: dict, size: str) -> dict:
-		"""{success, tracking_number, pdf, message, reason}: the parcel goes from the buyer to the store, which Swiss Post
-		invoices once it is posted. No Shipment is written: a return has none."""
-		from swisspost_barcode.return_label import order_return_label
+	def save_return_licence(self, account: str, licence: str) -> str:
+		"""The licence of the labels the buyers pay at the counter, as it is typed; what Swiss Post never writes is refused."""
+		from swisspost_barcode.return_label import save_return_licence
 
-		return order_return_label(account, reference, buyer, store, size=size)
+		return save_return_licence(account, licence)
+
+	def make_return_label(
+		self, account: str, reference: str, buyer: dict, store: dict, size: str, *, buyer_pays: bool = False
+	) -> dict:
+		"""{success, tracking_number, pdf, message, reason}: the parcel goes from the buyer to the store. Swiss Post invoices
+		the store once it is posted, or the buyer pays at the counter. No Shipment is written: a return has none."""
+		from swisspost_barcode.return_label import SENDER, SHOP, order_return_label
+
+		paid_by = SENDER if buyer_pays else SHOP
+		return order_return_label(account, reference, buyer, store, size=size, paid_by=paid_by)
 
 	def get_stamps(self, account: str, *, fresh: bool = False) -> list[dict]:
 		"""The catalogue, which the ERP's app keeps for an hour unless it is asked `fresh`."""
@@ -546,6 +563,18 @@ def describe_refusal(answer: dict) -> str:
 
 def get_tracking_url(number: str | None) -> str | None:
 	return TRACKING_PAGE.format(re.sub(r"\W", "", number)) if number else None
+
+
+def format_return_licence(licence: str | None) -> str | None:
+	"""99.01.000567, as Swiss Post writes it: the ERP keeps its last eight digits."""
+	digits = cstr(licence)
+	return f"99.{digits[:2]}.{digits[2:]}" if digits else None
+
+
+def read_ident_code(typed: str | None) -> str | None:
+	"""The number of a parcel, scanned or typed with its dots; None for anything else."""
+	digits = re.sub(r"[.\s]", "", cstr(typed))
+	return digits if IDENT_CODE.fullmatch(digits) else None
 
 
 def format_ident_code(number: str | None) -> str | None:
