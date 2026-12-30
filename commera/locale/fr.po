@@ -21898,7 +21898,7 @@ msgstr "Le prestataire de paiement a refusé le remboursement : rien n'a été 
 
 # //// Neoffice
 msgid "Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it."
-msgstr "Créez d'abord la note de crédit sur la facture {0}, avec les lignes et la TVA à rembourser : « Rembourser » la paie ensuite."
+msgstr "Créez d'abord l'avoir sur la facture {0}, avec les lignes et la TVA à rembourser : « Rembourser » la paie ensuite."
 
 # //// Neoffice
 msgid "{0} was already sent back at the provider and is not booked: refund exactly that amount to book it."
@@ -37350,7 +37350,7 @@ msgstr "« {0} »"
 
 #: desk_returns.py
 msgid "{0} has no money left to give back."
-msgstr "Il ne reste plus rien à rembourser sur la note de crédit {0}."
+msgstr "Il ne reste plus rien à rembourser sur l'avoir {0}."
 
 #: desk_returns.py
 msgid "{0} was already given back by {1} and is not in the books: settle that one first."
@@ -44971,7 +44971,7 @@ msgstr "Cet article a déjà été retiré."
 #. //// Neoffice
 #, python-brace-format
 msgid "The credit note: {0}"
-msgstr "La note de crédit : {0}"
+msgstr "L'avoir : {0}"
 
 #. //// Neoffice
 msgid "The price of what came back, or the discount you gave."
@@ -44999,7 +44999,7 @@ msgstr "{0} peut encore être remboursé."
 #. //// Neoffice
 #, python-brace-format
 msgid "{0} gives a payment back only once: pay the rest back by hand, from its credit note."
-msgstr "{0} ne rembourse un paiement qu'une seule fois : remboursez le reste à la main, à partir de la note de crédit."
+msgstr "{0} ne rembourse un paiement qu'une seule fois : remboursez le reste à la main, à partir de l'avoir."
 
 #. //// Neoffice
 msgid "Quote follow-up"
