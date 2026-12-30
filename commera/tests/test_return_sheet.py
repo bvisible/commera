@@ -294,6 +294,27 @@ class TestThePage(SheetCase):
 		self.assertNotIn("Scanthecodeabove", "".join(slip[-1].extract_text().split()))
 		self.assertEqual(frappe.local.response.display_content_as, "inline")
 
+	def test_a_paper_of_the_shop_keeps_its_margins_whatever_the_print_style_of_the_site(self):
+		from bs4 import BeautifulSoup
+		from frappe.utils.pdf import get_print_format_styles
+
+		bare = {
+			"doctype": "Print Style",
+			"print_style_name": "ZZ Bare",
+			"css": ".print-format { margin-left: 0 !important; }",
+		}
+		style = frappe.get_doc(bare).insert(ignore_permissions=True).name
+		for doctype, name, paper in (
+			("Delivery Note", self.note.name, "Commera Packing Slip"),
+			("Sales Order", self.order.name, "Commera Order Confirmation"),
+		):
+			with self.subTest(paper):
+				page = BeautifulSoup(frappe.get_print(doctype, name, paper, style=style), "html5lib")
+				margins = {rule.name: rule.value for rule in get_print_format_styles(page)}
+				self.assertEqual(
+					[margins.get(f"margin-{side}") for side in ("left", "right")], ["14mm", "14mm"]
+				)
+
 	def test_the_store_looks_at_it_before_any_order(self):
 		self.enterContext(patch.object(frappe.local, "response", frappe._dict()))
 		for trial, expected in ((0, "printed here"), (1, "This frame falls on the label")):

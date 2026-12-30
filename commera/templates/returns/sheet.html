@@ -54,8 +54,9 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
 .pay p + p { margin-top: 9px; }
 .pay p span { color: #0f0f0f; font-weight: 500; }
 .zone { position: absolute; left: 397px; top: 561px; width: 397px; height: 561px; }
-.cut { border-left: 1.5px dashed #c7c7c7; border-top: 1.5px dashed #c7c7c7; }
-.scissors { position: absolute; left: -10px; top: 26px; background: #fff; padding: 3px 0; }
+/* Around the label, which hides what is under it: Swiss Post's fills the whole quarter. */
+.cut { position: absolute; left: 395px; top: 559px; width: 399px; height: 563px; border-left: 1.5px dashed #c7c7c7; border-top: 1.5px dashed #c7c7c7; }
+.scissors { position: absolute; left: 373px; top: 551px; }
 .scissors svg { display: block; }
 /* Read with the page turned: it is posted lying down. */
 .lab { position: absolute; left: 397px; top: 0; width: 561px; height: 397px; padding: 26px 28px; transform-origin: 0 0; transform: rotate(90deg); }
@@ -92,10 +93,10 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
 <div class="pay"><b>{{ postage.title | e }}</b><p>{{ postage.text | e }}</p>
 {%- if postage.asks %}<p><span>{{ postage.asks | e }}</span> {{ postage.answer | e }}</p>{% endif %}</div>
 </div>
-<div class="zone{{ '' if is_peeled else ' cut' }}">
 {%- if not is_peeled %}
-<span class="scissors">{{ icon("scissors", 18) }}</span>
+<div class="cut"></div><span class="scissors">{{ icon("scissors", 18) }}</span>
 {%- endif %}
+<div class="zone">
 {%- if sample == "trial" and is_peeled %}
 <div class="frame"></div>
 {%- endif %}

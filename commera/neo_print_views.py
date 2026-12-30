@@ -11,6 +11,13 @@ from commera.checkout.recipients import describe_recipient, is_same
 from commera.orders.neo_payments import read_credited_whole, read_note_journals
 
 
+# A PDF takes its margins from the last `.print-format` rule of the page, and a site's print style may set them to 0 (ours does:
+# the ERP's own formats bring theirs). Upstream's papers only say theirs to a browser (`@page`): their PDFs came out cut at both
+# sides. This page says them again, after the site's style, then draws the paper.
+def keep_margins(template: str) -> dict:
+	return {"template": "commera/templates/print/neo_margins.html", "paper": template}
+
+
 # One address for both carries the name typed for the delivery, and the invoice is the customer's.
 def bill_the_customer(addresses: dict, doc) -> dict:
 	customer, address = doc.get("customer_name"), addresses["billing"] or addresses["shipping"]

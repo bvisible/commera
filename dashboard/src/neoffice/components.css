@@ -1340,7 +1340,7 @@ label.neo-help,
   border-color: var(--ink-gray-9);
 }
 
-.neo-choice:has(input:focus-visible) {
+.neo-choice:has(input[type='radio']:focus-visible) {
   outline: 2px solid var(--ink-gray-9);
   outline-offset: 2px;
 }
@@ -1350,7 +1350,8 @@ label.neo-help,
   line-height: 1.4;
 }
 
-.neo-choice input {
+/* The round button alone: a choice may hold a field of its own (the licence, Settings → Returns). */
+.neo-choice input[type='radio'] {
   width: 17px;
   height: 17px;
   flex: none;
@@ -1358,7 +1359,7 @@ label.neo-help,
   color: var(--ink-gray-9);
 }
 
-.neo-choice input:not(:checked) {
+.neo-choice input[type='radio']:not(:checked) {
   border-color: var(--outline-gray-4);
   background-color: transparent;
 }
@@ -1366,7 +1367,7 @@ label.neo-help,
 /* The three advices of the return sheet, written where they are read (Settings → Returns). */
 .neo-tips {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.25rem, 1fr));
   gap: 8px;
 }
 

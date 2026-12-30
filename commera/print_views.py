@@ -39,6 +39,7 @@ def get_commera_print_view(doc) -> dict:
 		view, template = get_packing_slip_view(doc), "packing_slip"
 	else:
 		view, template = get_order_confirmation_view(doc), "order_confirmation"
+	view |= neo_print_views.keep_margins(f"{PRINT_TEMPLATES}/{template}.html")  # //// Neoffice — see there
 	return {
 		"template": f"{PRINT_TEMPLATES}/{template}.html",
 		"tokens": get_print_tokens(),
