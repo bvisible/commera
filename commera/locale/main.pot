@@ -50892,6 +50892,7 @@ msgid "We send you the new items as soon as the others are back."
 msgstr ""
 
 #: commera/themes/commera_standard/components/macros/order_return.html:82
+msgctxt "After a return"
 msgid "What would you like?"
 msgstr ""
 

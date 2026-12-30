@@ -52,7 +52,7 @@
 							<span class="grid h-16 w-[52px] shrink-0 place-items-center overflow-hidden rounded-lg border border-outline-gray-2 bg-surface-gray-2"><template x-if="item.image"><img :src="item.image" alt="" loading="lazy" class="size-full object-cover"></template></span>
 							<span class="min-w-0 flex-1">
 								<span class="block text-base font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi x-text="item.title"></bdi></span>
-								<span class="tabular mt-0.5 block text-sm text-ink-gray-6"><template x-if="item.size"><span><bdi x-text="item.size"></bdi> · </span></template><bdi x-html="format_money(item.rate)"></bdi></span>
+								<span class="tabular mt-0.5 block text-sm text-ink-gray-6"><template x-if="item.size"><span><bdi x-text="back.get_size_text(item)"></bdi> · </span></template><bdi x-html="format_money(item.rate)"></bdi></span>
 							</span>
 						</label>
 						<div x-cloak x-show="back.selected.includes(item.item_code)" class="mt-3.5 flex flex-col gap-4">
@@ -79,7 +79,7 @@
 							</fieldset>
 
 							<fieldset x-cloak x-show="back.get_offer(item.item_code)?.exchange" :data-return-missing="back.lacks(item.item_code, 'wish')" :aria-describedby="'return-no-wish-' + index">
-								<legend class="text-base font-medium text-ink-gray-9">{{ _("What would you like?") }}<span class="sr-only" x-text="' ' + item.title"></span></legend>
+								<legend class="text-base font-medium text-ink-gray-9">{{ _("What would you like?", context="After a return") }}<span class="sr-only" x-text="' ' + item.title"></span></legend>
 								<div class="mt-2 flex flex-col gap-2">
 									<div class="rounded-xl border border-outline-gray-3 {{ chosen }}" data-return-exchange>
 										<label class="flex cursor-pointer items-start gap-3 px-3.5 py-3">

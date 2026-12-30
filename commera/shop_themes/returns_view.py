@@ -19,6 +19,8 @@ WINDOW_LABELS = {
 CENT = 0.005
 # As the fields of a Commera Return Request write them.
 EXCHANGE, SWISS_POST = "Exchange", "Swiss Post"
+# The goods are back: what the state of a card says from there on (get_state).
+RETURN_ENDS = ("received", "refunded", "exchanged")
 
 
 def get_window_label(windows: list[dict]) -> str:

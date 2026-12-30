@@ -17,7 +17,8 @@ defineProps({
       <RouterLink :to="orderRoute(order)" class="font-medium text-ink-gray-9 underline decoration-outline-gray-3 underline-offset-2 hover:decoration-ink-gray-8">
         {{ __('Exchange of order {0}', [order]) }}
       </RouterLink>
-      <template v-if="!due">· {{ __('nothing to pay') }}</template>
+      <!-- The space is written: Vue drops one that a line break ends. -->
+      <template v-if="!due">{{ ' · ' + __('nothing to pay') }}</template>
     </span>
   </p>
 </template>

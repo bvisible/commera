@@ -265,6 +265,24 @@ test('the refund says its amount and its way, for the units sent back', () => {
 	);
 });
 
+test('the refund is rounded to the coin of the order, once', () => {
+	const plain = (form) => form.get_refund_text('MUG', '{0} par {1}').replace(/[\u00a0\u202f]/g, ' ');
+	const form = open_form({ refund_method: null, refunds: { MUG: 64.86 }, coin: 0.05 });
+	form.qtys.MUG = 1;
+	assert.equal(plain(form), 'CHF 64.85');
+	form.qtys.MUG = 3; // 194.58, not three times 64.85
+	assert.equal(plain(form), 'CHF 194.60');
+	const exact = open_form({ refund_method: null, refunds: { MUG: 10.026667 }, coin: 0 });
+	assert.equal(plain(exact), 'CHF 30.08');
+});
+
+test('the size of an item is said with its name, where the page has others', () => {
+	const form = open_form();
+	const [option] = [OPTIONS.exchange['APRON-M'].option];
+	assert.equal(form.get_size_text({ item_code: 'APRON-M', size: 'M' }), `${option} M`);
+	assert.equal(form.get_size_text({ item_code: 'MUG', size: 'Sage' }), 'Sage');
+});
+
 test('the stock is said for the size chosen, then for those sold out', () => {
 	const form = open_form();
 	const words = {

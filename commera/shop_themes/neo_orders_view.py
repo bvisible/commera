@@ -44,7 +44,7 @@ from commera.shop_themes.papers_view import (
 	get_parcel_state,
 	get_parcel_steps,
 )
-from commera.shop_themes.returns_view import build_return_cards, get_window_label
+from commera.shop_themes.returns_view import RETURN_ENDS, build_return_cards, get_window_label
 from commera.webshop_catalog.quantities import describe_unit
 
 # What the words of an order read of it, beside what upstream reads.
@@ -355,4 +355,8 @@ class OrderPage:
 			and len(view["packages"]) == 1
 			and not (view["unfulfilled_items"] or view["hold_alert"])
 			and badge["key"] not in ("cancelled", "returned"),
+			# The card of a request says that its goods came back, and what became of them.
+			return_tells=badge["key"] == "returned"
+			and not (payment["cod_due_amount"] or payment["due_in_store"])
+			and any(card["state"]["key"] in RETURN_ENDS for card in self.returns),
 		)

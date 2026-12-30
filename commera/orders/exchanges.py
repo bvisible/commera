@@ -645,6 +645,13 @@ def tell_the_window(note) -> list[dict]:
 	]
 
 
+def read_coin(doc) -> float:
+	"""What ERPNext rounds the total of this document to: 0 when it does not, the unit where its currency names no coin."""
+	if doc.is_rounded_total_disabled():
+		return 0.0
+	return flt(frappe.get_cached_value("Currency", doc.currency, "smallest_currency_fraction_value")) or 1.0
+
+
 def round_to_the_coin(worth: float, doc) -> float:
 	"""As ERPNext rounds the total of this document."""
 	amount = flt(worth, doc.precision("grand_total"))

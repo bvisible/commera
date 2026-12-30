@@ -101,13 +101,15 @@ def describe_options(order_name: str, item_codes: list[str]) -> dict:
 	order = frappe.get_doc("Sales Order", order_name)
 	worth, refunds = get_unit_refunds(order), {}
 	for row in order.items:
-		refunds.setdefault(cstr(row.item_code), flt(worth[row.name], order.precision("grand_total")))
+		# Whole: the page multiplies it, then rounds it once, as estimate_refund does.
+		refunds.setdefault(cstr(row.item_code), flt(worth[row.name], 6))
 	is_offered = any("exchange" in reason["offers"] for reason in get_reasons())
 	may_exchange = is_offered and item_codes and exchanges.may_exchange(order)
 	return {
 		"refund_method": get_refund_method(order),
 		"exchange": exchanges.read_choices(item_codes) if may_exchange else {},
 		"refunds": refunds,
+		"coin": exchanges.read_coin(order),
 		"return_label": LABEL_KEYS[get_label_kind(SHOP)],
 		"in_store": get_in_store_address(),
 	}

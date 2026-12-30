@@ -35,7 +35,7 @@ from commera.refunds import require_credit, require_whole_credit
 from commera.roles import COMMERA_ADMIN
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_account_papers import bill, pay
-from commera.tests.test_admin_orders import ITEM_RATE
+from commera.tests.test_admin_orders import ITEM_RATE, acting_as
 from commera.tests.test_desk_return_window import WindowCase
 from commera.tests.test_desk_returns import DeskCase
 from commera.tests.test_invoice_currency import MULTI_CURRENCY_FIELD
@@ -104,7 +104,7 @@ class Exchanges:
 
 	def make_twin(self, **values) -> str:
 		"""Another size of the article: kept as the first one is."""
-		item = frappe.copy_doc(frappe.get_doc("Item", self.item_code))
+		item = frappe.copy_doc(frappe.get_doc("Item", self.item_code), ignore_no_copy=False)
 		item.item_code = f"ZZ-TWIN-{frappe.generate_hash(length=8)}"
 		item.update(values)
 		return item.insert(ignore_permissions=True).name
@@ -121,9 +121,10 @@ class Exchanges:
 		return frappe.get_doc("Sales Invoice", names[0]) if names else None
 
 	def send(self, order_name):
-		note = make_delivery_note(order_name)
-		note.insert(ignore_permissions=True)
-		note.submit()
+		with acting_as("warehouse"):
+			note = make_delivery_note(order_name)
+			note.insert()
+			note.submit()
 		return note
 
 
@@ -156,6 +157,17 @@ class TestWhatIsOffered(ExchangeCase):
 		self.assertEqual(options["refunds"], {self.item_code: ITEM_RATE})
 		self.assertEqual(options["reasons"][0]["offers"], ["exchange", "refund"])
 		self.assertEqual(options["reasons"][0]["paid_by"], "shop")
+
+	def test_the_page_is_told_what_the_erp_rounds_the_order_to(self):
+		for off, written, coin in ((0, 0.05, 0.05), (0, 0, 1), (1, 0.05, 0)):
+			with self.subTest(disable_rounded_total=off, written=written):
+				frappe.set_user("Administrator")
+				frappe.db.set_value(
+					"Currency", self.order.currency, "smallest_currency_fraction_value", written
+				)
+				self.order.db_set("disable_rounded_total", off)
+				frappe.set_user(self.shopper)
+				self.assertEqual(shop_orders.get_return_options(self.order.name)["coin"], coin)
 
 	def test_a_shop_that_only_refunds_offers_nothing_else(self):
 		self.set_rules("Refund", "Customer")
@@ -269,11 +281,13 @@ class TestTheParcelOfTheNewItem(ExchangeCase):
 	def test_an_invoice_that_moves_the_stock_waits_as_well(self):
 		bill(self.order)
 		self.ask_for_another()
-		invoice = make_sales_invoice(self.accept().exchange_order)
-		invoice.update_stock = 1
-		invoice.insert(ignore_permissions=True)
-		with self.assertRaisesRegex(frappe.ValidationError, "not back yet"):
-			invoice.submit()
+		order_name = self.accept().exchange_order
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(order_name)
+			invoice.update_stock = 1
+			invoice.insert()
+			with self.assertRaisesRegex(frappe.ValidationError, "not back yet"):
+				invoice.submit()
 
 	def test_the_store_does_not_see_it_to_ship_before_its_time(self):
 		bill(self.order)
@@ -386,14 +400,15 @@ class TestWhatCannotEndWell(ExchangeCase):
 		self.ask_for_another()
 		request = self.accept()
 		invoice = bill(frappe.get_doc("Sales Order", request.exchange_order))
-		by_hand = make_sales_return(invoice.name)
-		by_hand.insert(ignore_permissions=True)
-		with self.assertRaisesRegex(frappe.ValidationError, "cancel this invoice instead"):
-			by_hand.submit()
-		by_hand.reload()
-		by_hand.items[0].sales_order = None  # a line that names no order is no way round
-		with self.assertRaisesRegex(frappe.ValidationError, "cancel this invoice instead"):
-			by_hand.submit()
+		with acting_as("accountant"):
+			by_hand = make_sales_return(invoice.name)
+			by_hand.insert()
+			with self.assertRaisesRegex(frappe.ValidationError, "cancel this invoice instead"):
+				by_hand.submit()
+			by_hand.reload()
+			by_hand.items[0].sales_order = None  # a line that names no order is no way round
+			with self.assertRaisesRegex(frappe.ValidationError, "cancel this invoice instead"):
+				by_hand.submit()
 		by_hand.reload().delete()
 		self.bring_back()
 		invoice.reload()
@@ -406,9 +421,10 @@ class TestWhatCannotEndWell(ExchangeCase):
 		request = self.accept()
 		request.db_set("status", RECEIVED)
 		invoice = pay_and_reload(bill(frappe.get_doc("Sales Order", request.exchange_order)))
-		by_hand = make_sales_return(invoice.name)
-		by_hand.insert(ignore_permissions=True)
-		by_hand.submit()
+		with acting_as("accountant"):
+			by_hand = make_sales_return(invoice.name)
+			by_hand.insert()
+			by_hand.submit()
 		self.assertEqual(by_hand.docstatus, 1)
 
 	def test_the_invoice_it_pays_is_not_cancelled_alone(self):
@@ -506,7 +522,8 @@ class TestTheMoney(ExchangeCase):
 	def assert_settled(self, request, order=None):
 		[note] = self.notes(order)
 		invoice = self.invoice_of_the_new_item(request)
-		self.assertEqual(flt(invoice.grand_total), -flt(note.grand_total))
+		asked, given = [flt(doc.rounded_total or doc.grand_total) for doc in (invoice, note)]
+		self.assertEqual(asked, -given)
 		self.assertEqual((flt(invoice.outstanding_amount), flt(note.outstanding_amount)), (0, 0))
 		return invoice, note
 
@@ -519,11 +536,23 @@ class TestTheMoney(ExchangeCase):
 		self.assert_settled(request)
 		first.reload()
 		self.assertEqual(flt(first.outstanding_amount), 0)
+		frappe.set_user(self.admin)
 		page = get_order(self.order.name)
 		self.assertEqual((page["payment_state"]["key"], page["refunded_amount"]), ("paid", 0))
 		[told] = page["return_requests"]
 		self.assertEqual((told["exchange"]["is_settled"], told["exchange"]["is_reserved"]), (True, True))
 		self.assertEqual([step["key"] for step in told["steps"]], ["asked", "accepted", "back", "sent"])
+
+	def test_the_card_of_the_exchange_says_alone_that_all_of_it_came_back(self):
+		pay(bill(self.order))
+		self.ask_for_another(qty=2)
+		self.accept()
+		self.bring_back(qty=2)
+		frappe.set_user(self.shopper)
+		view = build_order_detail_view(self.order.name)
+		self.assertEqual((view["badge"]["key"], view["return_tells"]), ("returned", True))
+		self.read_the_request().db_set("status", REFUSED)
+		self.assertFalse(build_order_detail_view(self.order.name)["return_tells"])
 
 	def test_an_invoice_not_paid_yet_stays_due(self):
 		"""An order on account: the buyer owes for the first item what the new one is worth."""
@@ -555,7 +584,12 @@ class TestTheMoney(ExchangeCase):
 				back.insert(ignore_permissions=True)
 				back.submit()
 				invoice, credit = self.assert_settled(request, order)
-				self.assertEqual(flt(invoice.total_taxes_and_charges), -flt(credit.total_taxes_and_charges))
+				# Where the site rounds its totals to a coin, the taxes differ by a part of it at most.
+				self.assertAlmostEqual(
+					flt(invoice.total_taxes_and_charges),
+					-flt(credit.total_taxes_and_charges),
+					delta=abs(flt(invoice.grand_total) + flt(credit.grand_total)) + exchanges.CENT,
+				)
 
 	def test_what_comes_back_with_it_is_still_refunded(self):
 		bill(self.order)
@@ -751,13 +785,14 @@ class TestTheMoney(ExchangeCase):
 		pay(bill(self.order))
 		self.ask_for_another(qty=2)
 		request = self.accept()
-		dearer = make_sales_invoice(request.exchange_order)
-		dearer.items[0].qty = 1
-		more = frappe.copy_doc(dearer.items[0])
-		more.update({"rate": ITEM_RATE, "sales_order": None, "so_detail": None})
-		dearer.append("items", more)
-		dearer.insert(ignore_permissions=True)
-		dearer.submit()
+		with acting_as("accountant"):
+			dearer = make_sales_invoice(request.exchange_order)
+			dearer.items[0].qty = 1
+			more = frappe.copy_doc(dearer.items[0])
+			more.update({"rate": ITEM_RATE, "sales_order": None, "so_detail": None})
+			dearer.append("items", more)
+			dearer.insert()
+			dearer.submit()
 		self.bring_back(qty=2)
 		names = exchanges.read_order_invoices(request.exchange_order)
 		billed = frappe.get_all(
@@ -827,7 +862,9 @@ class TestTheMoney(ExchangeCase):
 		request = self.accept()
 		order = frappe.get_doc("Sales Order", request.exchange_order)
 		invoice = bill(order)
-		for credit_note in (None, self.cancelled_invoice()):
+		cancelled = self.cancelled_invoice()
+		frappe.set_user(self.admin)
+		for credit_note in (None, cancelled):
 			request.db_set({"status": RECEIVED, "credit_note": credit_note})
 			self.assertEqual(get_order_due(order), 0)
 			self.assertEqual(get_order(order.name)["amount_due"], 0)
@@ -863,12 +900,13 @@ class TestTheMoney(ExchangeCase):
 		names = frappe.get_all("Commera Return Request", filters, pluck="name", order_by="creation asc")
 		frappe.set_user("Administrator")
 		first, second = [answer_request(name, True) for name in names]
-		dearer = make_sales_invoice(first.exchange_order)
-		more = frappe.copy_doc(dearer.items[0])
-		more.update({"rate": 10, "sales_order": None, "so_detail": None})
-		dearer.append("items", more)
-		dearer.insert(ignore_permissions=True)
-		dearer.submit()
+		with acting_as("accountant"):
+			dearer = make_sales_invoice(first.exchange_order)
+			more = frappe.copy_doc(dearer.items[0])
+			more.update({"rate": 10, "sales_order": None, "so_detail": None})
+			dearer.append("items", more)
+			dearer.insert()
+			dearer.submit()
 		back = make_delivery_note_return(note.name)
 		back.insert(ignore_permissions=True)
 		back.submit()

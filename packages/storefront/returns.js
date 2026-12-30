@@ -136,12 +136,21 @@ export function make_return_form({ items = [], currency, ...options } = {}) {
 			return this.reasons.find(({ name }) => name === reason);
 		},
 
+		// "Size M": the name of the choice is known where the page has other sizes.
+		get_size_text({ item_code, size }) {
+			const option = options.exchange?.[item_code]?.option;
+			return option ? `${option} ${size}` : size;
+		},
+
 		// `words`: "{0} by {1}", the amount and how it goes back.
 		get_refund_text(item_code, words) {
 			const item = items.find((one) => one.item_code === item_code);
 			const unit =
 				options.refunds?.[item_code] ?? item.refund_per_unit ?? item.rate;
-			const amount = money_text(Number(unit) * this.qtys[item_code], currency);
+			const amount = money_text(
+				round_to_coin(Number(unit) * this.qtys[item_code], options.coin),
+				currency,
+			);
 			return options.refund_method
 				? fill(words, amount, options.refund_method)
 				: amount;
@@ -215,6 +224,12 @@ export function make_return_form({ items = [], currency, ...options } = {}) {
 
 function by_item(items, read) {
 	return Object.fromEntries(items.map((item) => [item.item_code, read(item)]));
+}
+
+// As the ERP rounds a total (orders/exchanges.py, round_to_the_coin): to the cent, then to the coin, a half going down.
+function round_to_coin(amount, coin) {
+	const cents = Math.round(amount * 100) / 100;
+	return coin ? Math.ceil(cents / coin - 0.5 - 1e-6) * coin : cents;
 }
 
 // A function: "$" in an amount means something to String.replace.

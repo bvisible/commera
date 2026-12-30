@@ -226,6 +226,7 @@ class NeoReturnOptions(TypedDict):
 	refund_method: str | None
 	exchange: dict[str, ExchangeChoices]
 	refunds: dict[str, float]
+	coin: float  # what the total of the order is rounded to, 0 when it is not
 	return_label: str
 	in_store: str | None
 
