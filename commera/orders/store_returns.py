@@ -9,7 +9,7 @@ from frappe import _
 from frappe.utils import get_fullname
 from frappe.utils.data import cstr, flt
 
-from commera.orders import exchanges, return_requests
+from commera.orders import after_return, exchanges, return_requests
 from commera.orders.delivery_dates import read_delivery_dates
 from commera.orders.exchanges import AT_ONCE, EXCHANGE
 from commera.orders.neo_lifecycle import name_as_sold
@@ -114,12 +114,13 @@ def describe_state(request) -> dict:
 
 
 def describe_requests(order_name: str) -> dict:
-	"""The open requests of one order, newest first, and what the timeline says of all of them."""
+	"""The open requests of one order, newest first, and what the timeline says of all of them, then of the supplier."""
+	after = after_return.describe_events(order_name)
 	if not may_read():
-		return {"open": [], "events": []}
+		return {"open": [], "events": after}
 	requests = return_requests.read_requests([order_name])
 	if not requests:
-		return {"open": [], "events": []}
+		return {"open": [], "events": after}
 	delivered = read_delivery_dates(order_name, list({request.delivery_note for request in requests}))
 	may_answer = bool(frappe.has_permission(DOCTYPE, "write"))
 	shown = [request for request in requests if request.status in OPEN or waits_to_be_sent(request)]
@@ -129,7 +130,7 @@ def describe_requests(order_name: str) -> dict:
 			describe_request(request, order, delivered.get(cstr(request.delivery_note)), may_answer)
 			for request in shown
 		],
-		"events": [event for request in requests for event in describe_events(request)],
+		"events": [event for request in requests for event in describe_events(request)] + after,
 	}
 
 

@@ -104,8 +104,10 @@ class TestTheOrderOfTheStore(StoreCase):
 		self.ask(photos=[make_photo()])
 		[url] = self.open_request()["photos"]
 		photo = frappe.get_doc("File", {"file_url": url})
+		# The rule that serves a private file: a site may have settled its own rights on the File records.
 		for user, may in ((self.admin, True), (self.shopper, True), (self.other, False)):
-			self.assertEqual(bool(photo.has_permission("read", user=user)), may, user)
+			frappe.set_user(user)
+			self.assertEqual(bool(photo.is_downloadable()), may, user)
 
 	def test_the_timeline_tells_the_whole_story(self):
 		self.ask()

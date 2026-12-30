@@ -25,7 +25,7 @@ from commera.list_query import get_list_order_by  # //// Neoffice — two import
 from commera.neo_order_access import is_no_exchange, is_waiting_exchange, read_exchange_dues  # //// Neoffice
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
-from commera.orders import exchanges, pickup, store_returns  # //// Neoffice — the pickup, the returns
+from commera.orders import after_return, exchanges, pickup, store_returns  # //// Neoffice — pickup, returns
 from commera.orders.early_discount import describe_payments  # //// Neoffice
 from commera.orders.invoicing import build_order_invoices_query
 from commera.orders.lifecycle import (
@@ -354,7 +354,7 @@ def order_return_options(name, state):
 		else []
 	)
 	eligible = eligible_quantities(rows) if frappe.has_permission("Delivery Note", "create") else {}
-	return {"eligible": eligible, "notes": visible}
+	return {"eligible": eligible, "notes": after_return.name_records(visible)}  # //// Neoffice — its record
 
 
 @frappe.whitelist()

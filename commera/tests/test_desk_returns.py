@@ -18,6 +18,7 @@ from commera.commera_b2b.offline import TRANSFER
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE, get_gateway_class
 from commera.compat import make_delivery_note, make_sales_invoice
+from commera.core import COD_PAYMENT_MODE
 from commera.orders import neo_returns
 from commera.orders.desk_returns import DEFAULT_REASONS, WINDOW_REASONS, get_shop_return
 from commera.orders.return_requests import DOCTYPE
@@ -32,7 +33,7 @@ from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_discount_codes import DiscountCodeTestCase
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_return_credit_notes import COD_CHARGE, SHIPPING, bill_parcel, make_order
-from commera.tests.test_return_requests import REASONS, ReturnCase, keep_in_stock
+from commera.tests.test_return_requests import REASONS, ReturnCase, keep_in_stock, make_photo
 from commera.tests.test_sent_refunds_on_the_order import gave_back_at
 
 
@@ -289,6 +290,21 @@ class TestTheBuyersRequest(DeskCase):
 		line = {"row": self.note.items[0].name, "qty": 1, "reason": "Damaged", "reason_detail": None}
 		self.assertEqual(asked, {"lines": [line], "word": "The handle is broken"})
 
+	def test_what_the_buyer_showed_is_read_from_the_note_of_the_goods_by_who_may(self):
+		self.ask(photos=[make_photo(), make_photo()])
+		frappe.set_user("Administrator")
+		request = self.get_request()
+		self.assertIsNone(self.open_shop().read_told("DN-NOT-BACK"))
+		request.db_set({"return_delivery_note": self.note.name, "word": "The handle is broken"})
+		frappe.set_user(self.admin)
+		told = self.open_shop().read_told(self.note.name)
+		self.assertEqual((told["word"], len(told["photos"])), ("The handle is broken", 2))
+		photo = frappe.get_doc("File", {"file_url": told["photos"][0]})
+		self.assertEqual(photo.attached_to_name, request.name)
+		self.assertTrue(photo.is_downloadable(), "the rule that serves a private file")
+		frappe.set_user(self.other)
+		self.assertIsNone(self.open_shop().read_told(self.note.name))
+
 	def test_a_reason_is_recognised_in_the_buyers_language_and_the_stores_own_is_kept_in_words(self):
 		self.ask()
 		frappe.set_user(self.admin)
@@ -350,7 +366,9 @@ class TestTheMoney(DeskCase):
 
 	def test_no_provider_is_offered_for_money_that_came_by_hand(self):
 		invoice = bill(self.order)
-		test_order_refunds.create_payment_entry(invoice, "Cash", flt(invoice.grand_total), "ZZ-TRANSFER")
+		# A site names its cash in its own language.
+		cash = frappe.db.get_value("Mode of Payment", {"type": "Cash", "name": ["!=", COD_PAYMENT_MODE]})
+		test_order_refunds.create_payment_entry(invoice, cash, flt(invoice.grand_total), "ZZ-TRANSFER")
 		frappe.set_user(self.admin)
 		self.assertIsNone(self.open_shop().read_online_refund())
 

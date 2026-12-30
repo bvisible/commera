@@ -566,17 +566,7 @@ def read_requests(order_names: list[str]) -> list[dict]:
 			order_by="idx asc",
 		):
 			lines.setdefault(row.parent, []).append(row)
-		for row in frappe.get_all(
-			"File",
-			filters={
-				"attached_to_doctype": DOCTYPE,
-				"attached_to_name": ["in", names],
-				"file_name": ["like", "%.jpg"],  # the return label is a file of the request too
-			},
-			fields=["attached_to_name", "file_url"],
-			order_by="file_name asc",
-		):
-			photos.setdefault(row.attached_to_name, []).append(row.file_url)
+		photos = read_photo_urls(names)
 	for request in requests:
 		request["lines"] = lines.get(request.name, [])
 		request["photos"] = photos.get(request.name, [])
@@ -585,6 +575,23 @@ def read_requests(order_names: list[str]) -> list[dict]:
 	for request in requests:
 		request["exchange"] = told.get(request.name)
 	return requests
+
+
+def read_photo_urls(names: list[str]) -> dict[str, list[str]]:
+	"""{request: the photos its buyer sent, in their order}."""
+	photos = {}
+	for row in frappe.get_all(
+		"File",
+		filters={
+			"attached_to_doctype": DOCTYPE,
+			"attached_to_name": ["in", names],
+			"file_name": ["like", "%.jpg"],  # the return label is a file of the request too
+		},
+		fields=["attached_to_name", "file_url"],
+		order_by="file_name asc",
+	):
+		photos.setdefault(row.attached_to_name, []).append(row.file_url)
+	return photos
 
 
 def read_money(request) -> dict:

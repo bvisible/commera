@@ -116,6 +116,14 @@ class TestAWebOrderInTheWindow(WindowCase):
 		request.reload()
 		self.assertEqual((request.status, request.credit_note), (RECEIVED, done["credit_note"]))
 
+	def test_the_orders_page_opens_the_record_of_the_return(self):
+		if not frappe.get_hooks("neo_after_a_return"):
+			self.skipTest("this neoffice_theme does not say what follows a return")
+		done = self.record()
+		frappe.set_user(self.accountant)  # who reads the ERP's returns too
+		[note] = get_order(self.order.name)["returns"]["notes"]
+		self.assertEqual((note.docstatus, note.record), (1, done["record"]))
+
 	def test_a_provider_that_refuses_leaves_the_return_written_and_the_money_owed(self):
 		self.pay_online()
 		frappe.set_user(self.admin)

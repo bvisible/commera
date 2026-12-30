@@ -106,6 +106,8 @@ export const SHARED_WORDS = {
 const EARLY_DISCOUNT = `
 import EarlyDiscountChoice from './EarlyDiscountChoice.vue'
 import { collectionHint } from './earlyDiscount'`
+const ASKED_PAYMENT = `
+import { startingMethod } from './askedPayment'`
 
 export const UPSTREAM_WORDS = {
   // The lists still edited in the desk: the server sends their names as the doctype writes them.
@@ -124,7 +126,9 @@ export const UPSTREAM_WORDS = {
   ],
   // While a discount for an early payment runs, the window shows the two amounts, and what it settles leaves nothing due.
   '/dashboard/src/components/order/PaymentDialog.vue': [
-    ["orderDueAmount } from './fulfilmentView'", `orderDueAmount } from './fulfilmentView'${EARLY_DISCOUNT}`],
+    ["orderDueAmount } from './fulfilmentView'", `orderDueAmount } from './fulfilmentView'${EARLY_DISCOUNT}${ASKED_PAYMENT}`],
+    // and it starts on the way the buyer said they would pay
+    ["amount: String(due.value), method: 'Cash' }", 'amount: String(due.value), method: startingMethod(props.order) }'],
     [
       '<TextInput v-model="form.amount"',
       '<EarlyDiscountChoice v-model="form.amount" :order="order" :disabled="loading" />\n      <TextInput v-model="form.amount"',
@@ -133,6 +137,14 @@ export const UPSTREAM_WORDS = {
       "__('Collect {0} now · {1} left', [money(Number(form.amount)), money(due - Number(form.amount))])",
       'collectionHint(order, form.amount, money)',
     ],
+  ],
+  // « Returned » opens the record of the return, where the journey of the piece is, rather than its stock document.
+  '/dashboard/src/pages/OrderDetail.vue': [
+    [
+      `:key="note.name" :href="erpnextLink('Delivery Note', note.name)"`,
+      `:key="note.name" :href="note.record ? erpnextLink('Customer Return', note.record) : erpnextLink('Delivery Note', note.name)"`,
+    ],
+    ["__('Returned · {0}', [note.name])", "__('Returned · {0}', [note.record || note.name])"],
   ],
   '/dashboard/src/components/order/DeliverDialog.vue': [
     ["orderDueAmount } from './fulfilmentView'", `orderDueAmount } from './fulfilmentView'${EARLY_DISCOUNT}`],

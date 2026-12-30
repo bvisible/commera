@@ -25,7 +25,7 @@ from commera.orders.payments import (
 	require_payment_permission,
 )
 from commera.orders.refunds import get_refund_status, make_refund_payment_entry
-from commera.orders.return_requests import DEFAULT_REASONS, DOCTYPE, OPEN
+from commera.orders.return_requests import DEFAULT_REASONS, DOCTYPE, OPEN, read_photo_urls
 from commera.orders.returned_delivery import read_delivery_left, restore_delivery_rows, take_delivery_rows
 from commera.orders.sent_refunds import already_given_back, book_sent_refund, get_sent_refund, is_given_back
 from commera.sdk import STORE_ORDER_TYPE
@@ -97,6 +97,15 @@ class ShopReturn:
 				{"row": row.dn_detail, "qty": flt(row.qty), "reason": reason, "reason_detail": detail}
 			)
 		return {"lines": lines, "word": request.word}
+
+	def read_told(self, return_note: str) -> dict | None:
+		"""{"word", "photos"}: what the buyer wrote and showed of the goods this note took back, for who may read their
+		request."""
+		for request in frappe.get_all(DOCTYPE, {"return_delivery_note": return_note}, ["name", "word"]):
+			if frappe.has_permission(DOCTYPE, "read", request.name):
+				photos = read_photo_urls([request.name]).get(request.name, [])
+				return {"word": request.word, "photos": photos}
+		return None
 
 	def read_reasons(self) -> dict[str, str]:
 		"""{a reason as the buyer read it: the window's}. A request keeps it in the language of the page."""
