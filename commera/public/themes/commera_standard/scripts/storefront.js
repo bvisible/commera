@@ -2357,39 +2357,22 @@ document.addEventListener('alpine:init', () => {
 		({
 			name,
 			currency = '',
-			returnable_items = [],
-			reasons = [],
-			pending_items = [],
-			returned_items = [],
+			returns = {}, // //// Neoffice — get_return_options, in place of upstream's lists of items
 			buy_again = null, // //// Neoffice — { lines, left_out }: buy_again.py
 		}) => ({
 			...form_state(),
-			returnable_items,
-			reasons_list: reasons,
-			pending_items,
-			returned_items,
+			//// Neoffice — what each item sent back becomes, one word and photos: packages/storefront/returns.js
+			back: commera.orders.make_return_form({ currency, ...returns }),
 			confirm_cancel: false,
 			show_return: false,
-			selected: [],
-			reasons: {},
-			return_qtys: {},
-			//// Neoffice — one word and photos for the whole request, in place of upstream's comment per item.
-			word: '',
-			photos: [],
-			missing_reasons: false,
-			left_out: '',
+			left_out: '', // //// Neoffice — of « Buy again »
 			copied_key: null,
 			live_announcement: '',
 			_copy_timer: null,
 
 			init() {
-				for (const item of this.returnable_items) {
-					this.return_qtys[item.item_code] = item.max_qty;
-				}
-				//// Neoffice — a single item to return is the one meant.
-				if (this.returnable_items.length === 1) {
-					this.selected = [this.returnable_items[0].item_code];
-				}
+				//// Neoffice — `?return=1&item=SKU` opens the drawer on arrival, once
+				this.show_return = this.back.open_from(location, history);
 			},
 
 			announce(message) {
@@ -2420,12 +2403,7 @@ document.addEventListener('alpine:init', () => {
 				this.$nextTick(() => this.$refs.cancelTrigger?.focus());
 			},
 
-			step_return_qty(code, delta, max_qty) {
-				const current = Number(this.return_qtys[code] || max_qty);
-				const next = Math.min(Math.max(current + delta, 1), max_qty);
-				this.return_qtys[code] = next;
-			},
-
+			// //// Neoffice — upstream's step_return_qty is gone: the form of the return counts its pieces
 			format_money(amount) {
 				return commera.format?.money
 					? commera.format.money(amount, currency)
@@ -2435,12 +2413,13 @@ document.addEventListener('alpine:init', () => {
 			//// Neoffice — a photo is drawn again in the browser: it leaves as a JPEG of at most 1600 px, so a phone's
 			//// Neoffice — picture goes through on a slow line, and without the place it was taken at.
 			async add_photos(event) {
-				const files = [...event.target.files].slice(0, 4 - this.photos.length);
+				const { photos } = this.back; // //// Neoffice
+				const files = [...event.target.files].slice(0, 4 - photos.length);
 				event.target.value = '';
 				this.error = '';
 				for (const file of files) {
 					try {
-						this.photos.push(await shrink_photo(file));
+						photos.push(await shrink_photo(file)); // //// Neoffice
 					} catch {
 						this.error = event.target.dataset.unreadable;
 					}
@@ -2503,23 +2482,12 @@ document.addEventListener('alpine:init', () => {
 				});
 			},
 
-			//// Neoffice — the page is read again: it shows the request and its steps (returns_view.py).
+			//// Neoffice — every item has its answers first; the page is then read again, with the request (returns_view.py).
 			async request_return() {
-				this.missing_reasons =
-					this.reasons_list.length > 0 &&
-					this.selected.some((item_code) => !this.reasons[item_code]);
-				if (this.missing_reasons || !this.selected.length) return;
+				if (!this.back.check(this)) return; // //// Neoffice
+				const { items, more } = this.back.get_request();
 				await save_change_and_leave(this, async () => {
-					//// Neoffice — one word and the photos go with the items
-					await commera.orders.request_return(
-						name,
-						this.selected.map((item_code) => ({
-							item_code,
-							qty: this.return_qtys[item_code],
-							reason: this.reasons[item_code],
-						})),
-						{ word: this.word.trim(), photos: [...this.photos] }, //// Neoffice
-					);
+					await commera.orders.request_return(name, items, more); // //// Neoffice
 					location.reload();
 				});
 			},

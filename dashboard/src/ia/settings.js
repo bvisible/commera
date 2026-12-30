@@ -5,6 +5,7 @@ import { isCloudBillingAvailable } from '../data/cloudBilling'
 import { isCloudDomainsAvailable } from '../data/cloudDomains'
 import { __ } from '../data/translation'
 import { pluginSettingsTabs } from './plugins'
+import { GIFT_CARDS, LOYALTY, RETURNS, STOCK } from './neoSettingsTabs' // //// Neoffice
 import { hasShops } from './shopsTab' // //// Neoffice — see SETTINGS_TABS
 
 export { openSettings, settings } from './settingsRoute'
@@ -96,20 +97,14 @@ export const SETTINGS_TABS = [
     // //// Neoffice — paid on the spot, its hours, its preparation time
     keywords: ['pickup', 'warehouse', 'collect', 'store pickup', 'branch', 'address', 'pay at pickup', 'opening hours', 'preparation time'],
   },
-  // //// Neoffice — the store and supplier stocks.
-  {
-    value: 'stock',
-    group: 'selling', // //// Neoffice — upstream's sidebar lists a tab by its group
-    label: __('Stock and sources'),
-    icon: 'lucide-warehouse',
-    keywords: ['stock', 'supplier', 'warehouse', 'source', 'delivery delay', 'inventory', 'dropshipping'],
-  },
+  RETURNS, // //// Neoffice — upstream has one field of it, in the checkout
+  STOCK, // //// Neoffice
   {
     value: 'checkout',
     group: 'selling',
     label: __('Checkout flow'), // //// Neoffice — not "Paiement", which reads like « Paiements » next to it.
     icon: 'lucide-shopping-cart',
-    keywords: ['checkout', 'guest', 'guest checkout', 'order link', 'track order', 'without account', 'abandoned checkout', 'recovery email', 'return', 'returns', 'return window', 'return period', 'quote', 'quotes', 'quotation', 'validity'], // //// Neoffice — the quotes are set there
+    keywords: ['checkout', 'guest', 'guest checkout', 'order link', 'track order', 'without account', 'abandoned checkout', 'recovery email', 'quote', 'quotes', 'quotation', 'validity'], // //// Neoffice — the quotes are set there, the returns no longer
   },
   {
     value: 'taxes',
@@ -125,21 +120,8 @@ export const SETTINGS_TABS = [
     icon: 'lucide-building-2',
     keywords: ['b2b', 'wholesale', 'business', 'trade', 'po number', 'purchase order', 'price list', 'approval'],
   },
-  // //// Neoffice — the points and the gift card: two parts of ours (NeoLoyaltySettings, NeoGiftCardSettings).
-  {
-    value: 'loyalty',
-    group: 'selling',
-    label: __('Loyalty', null, 'Settings part'),
-    icon: 'lucide-award',
-    keywords: ['loyalty', 'points', 'rewards', 'levels', 'tiers', 'gauge'],
-  },
-  {
-    value: 'gift-cards',
-    group: 'selling',
-    label: __('Gift cards'),
-    icon: 'lucide-gift',
-    keywords: ['gift card', 'voucher', 'balance', 'model', 'drawing'],
-  },
+  LOYALTY, // //// Neoffice
+  GIFT_CARDS, // //// Neoffice
   {
     value: 'analytics',
     group: 'connections',

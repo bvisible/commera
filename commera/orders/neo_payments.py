@@ -11,8 +11,14 @@ from frappe.utils import create_batch
 from frappe.utils.data import cstr, flt
 
 from commera.commera_loyalty.returns import GIVES_BACK
+from commera.neo_order_access import read_exchange_dues
 from commera.orders import early_discount
 from commera.orders.unpaid_returns import less_billed_again
+
+
+def read_exchanged(order_names) -> set[str]:
+	"""The orders of a new item with nothing to pay: nobody pays them, the credit note of the first one does (exchanges.py)."""
+	return {name for name, due in read_exchange_dues(order_names).items() if not due}
 
 
 def add_hours(refunds: list[dict]) -> list[dict]:

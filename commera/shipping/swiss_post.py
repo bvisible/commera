@@ -153,6 +153,13 @@ class SwissPostApp:
 		}
 		return generate_swisspost_barcode(config, shipment)
 
+	def make_return_label(self, account: str, reference: str, buyer: dict, store: dict, size: str) -> dict:
+		"""{success, tracking_number, pdf, message, reason}: the parcel goes from the buyer to the store, which Swiss Post
+		invoices once it is posted. No Shipment is written: a return has none."""
+		from swisspost_barcode.return_label import order_return_label
+
+		return order_return_label(account, reference, buyer, store, size=size)
+
 	def get_stamps(self, account: str, *, fresh: bool = False) -> list[dict]:
 		"""The catalogue, which the ERP's app keeps for an hour unless it is asked `fresh`."""
 		from swisspost_barcode.swisspost_barcode.doctype.swisspost_webstamp_settings.swisspost_webstamp_settings import (
@@ -528,8 +535,13 @@ def keep_charged_stamp(shipment: str, booking: dict):
 
 
 def refuse(answer: dict):
+	frappe.throw(describe_refusal(answer), LabelRefusedError)
+
+
+def describe_refusal(answer: dict) -> str:
+	"""In Swiss Post's own words when it gave some."""
 	message = cstr(answer.get("reason") or answer.get("message")).strip()
-	frappe.throw(_("Swiss Post refuses this label: {0}").format(message), LabelRefusedError)
+	return _("Swiss Post refuses this label: {0}").format(message)
 
 
 def get_tracking_url(number: str | None) -> str | None:

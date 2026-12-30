@@ -40,7 +40,7 @@ from commera.commera_b2b.bought_this_year import get_bought_this_year  # //// Ne
 from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
-from commera.neo_order_access import is_not_a_placeholder  # //// Neoffice
+from commera.neo_order_access import is_no_exchange, is_not_a_placeholder  # //// Neoffice
 from commera.orders.packages import payable_total
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
 from commera.search.spellings import anywhere  # //// Neoffice — names in every spelling
@@ -568,6 +568,7 @@ def read_customer_webshop_orders(customer: str) -> list:
 		.where(sales_order.order_type == "Shopping Cart")
 		.where(sales_order.customer == customer)
 		.where(is_not_a_placeholder(sales_order))  # //// Neoffice
+		.where(is_no_exchange(sales_order))  # //// Neoffice — no second order of the buyer
 		.orderby(sales_order.transaction_date)
 		.orderby(sales_order.creation)
 	).run(as_dict=True)

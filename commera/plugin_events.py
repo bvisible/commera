@@ -974,7 +974,8 @@ def sweep_missed_cod_payments():
 
 
 def on_sales_order_cancel(doc, method=None):
-	if doc.get("order_type") == STORE_ORDER_TYPE:
+	# //// Neoffice — the order of an exchanged item (orders/exchanges.py): its buyer never placed it, and is told nothing.
+	if doc.get("order_type") == STORE_ORDER_TYPE and not doc.get("commera_exchange_of"):
 		fire_event("order_cancelled", "Sales Order", doc.name)
 
 

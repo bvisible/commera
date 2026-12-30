@@ -18,6 +18,8 @@ dependencies = [
     "pydantic>=2,<3",
     # //// Neoffice — draws the gift card of an e-mail and reads a shop's SVG logo (commera_loyalty/card_image.py).
     "pypdfium2>=4.30,<6",
+    # //// Neoffice — draws the bars of the slip a buyer puts in a returned parcel (orders/return_papers.py).
+    "reportlab>=4,<6",
 ]
 
 [tool.bench.frappe-dependencies]

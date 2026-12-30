@@ -402,13 +402,14 @@ def zero_due_orders_query():
 
 
 def read_zero_due_orders(order_names, orders):
+	exchanged = neo_payments.read_exchanged(order_names)  # //// Neoffice — paid by a credit note
 	if orders:
 		rows = orders.values() if isinstance(orders, dict) else orders
 		if all(row.get("grand_total") is not None and payable_total(row) != 0 for row in rows):
-			return set()
+			return exchanged  # //// Neoffice
 	order = frappe.qb.DocType("Sales Order")
 	names = zero_due_orders_query().where(order.name.isin(order_names)).run(pluck=True)
-	return {cstr(name) for name in names}
+	return {cstr(name) for name in names} | exchanged  # //// Neoffice
 
 
 def read_paid_orders(

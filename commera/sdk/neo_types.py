@@ -68,6 +68,21 @@ class Slide(TypedDict):
 	url: str | None
 
 
+# what may be taken instead of an item: the same one, new, or another size of its page.
+class ExchangeChoice(TypedDict):
+	item_code: str
+	label: str
+	# "in_stock", "sold_out" or "current".
+	state: str
+
+
+class ExchangeChoices(TypedDict):
+	same: bool
+	# The name of the choice, in the shopper's language.
+	option: str | None
+	choices: list[ExchangeChoice]
+
+
 class NeoAddress(TypedDict):
 	# the house number, where the site keeps it apart from the street (erpnextswiss), and the street and
 	# number joined (localization/street.py).
@@ -106,6 +121,8 @@ class NeoShopperOrderDetail(TypedDict):
 	gift_cards_due: bool
 	# {"left", "until", "paid"} of the gift card that paid it (commera_loyalty/account.py).
 	gift_card_left: dict | None
+	# {"name", "url"} of the order whose item this one replaces (orders/exchanges.py). Nothing is due for it.
+	exchange_of: dict | None
 
 
 class NeoPricedCartLine(TypedDict):
@@ -195,6 +212,22 @@ class NeoCollection(TypedDict):
 	# only when the category has them: the picture at the top of its page, its text with its formatting (safe).
 	banner: NotRequired[str]
 	description_html: NotRequired[str]
+
+
+class NeoReturnReason(TypedDict):
+	# "exchange", "refund", and "shop" or "customer" for the way back.
+	offers: list[str]
+	paid_by: str
+
+
+class NeoReturnOptions(TypedDict):
+	# how the money goes back, what each item can be exchanged for and gives back, the label the shop pays
+	# //// with ("swiss_post", "own" or "none"), and where the goods may be brought back by hand.
+	refund_method: str | None
+	exchange: dict[str, ExchangeChoices]
+	refunds: dict[str, float]
+	return_label: str
+	in_store: str | None
 
 
 class NeoPickupLocation(TypedDict):

@@ -182,6 +182,9 @@ const THEMES = {
   //// Neoffice — what a buyer's return waits for: the store's answer, then the goods.
   return_requested: 'blue',
   return_accepted: 'amber',
+  exchange_requested: 'blue',
+  exchange_accepted: 'amber',
+  exchange_to_send: 'blue',
   wholesale_approved: 'blue',
   wholesale_pending: 'amber',
   wholesale_rejected: 'gray',

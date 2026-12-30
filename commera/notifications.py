@@ -539,18 +539,11 @@ def add_returned_context(context: dict, sales_order, event_data: dict):
 	}
 
 
-# //// Neoffice — what the buyer asked to send back, and the words the store answered.
+# //// Neoffice — what the buyer asked to send back, and what the store answered.
 def add_answered_return_context(context: dict, sales_order, event_data: dict):
-	asked = frappe.get_doc("Commera Return Request", event_data["return_request"])
-	context["asked"] = {
-		"name": asked.name,
-		"answer": asked.answer,
-		"items": get_parcel_items(
-			sales_order,
-			context["order"]["line_items"],
-			[{"item_code": line.item_code, "qty": line.qty} for line in asked.items],
-		),
-	}
+	from commera.orders.return_papers import tell_answer
+
+	context["asked"] = tell_answer(event_data["return_request"], sales_order, context, get_parcel_items)
 
 
 EMAIL_CONTEXT = {

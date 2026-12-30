@@ -21,7 +21,7 @@ from commera.commera_loyalty.orders import get_amount_paid_by_card
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import street
 from commera.localization.formatter import Formatter
-from commera.neo_order_access import get_customer_order_condition
+from commera.neo_order_access import get_customer_order_condition, read_exchange_dues
 from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS
 from commera.order_documents import get_order_documents
 from commera.orders.early_discount import tell_buyer
@@ -144,6 +144,8 @@ def describe_stage(stage: dict) -> dict | None:
 def get_left_to_pay(order: dict, paid: float = 0.0) -> float:
 	"""What came back before it was paid is not asked any more, whoever collects the rest: see get_order_due."""
 	name, total = cstr(order["name"]), flt(order.get("rounded_total") or order.get("grand_total"))
+	if name in (dues := read_exchange_dues([name])):
+		return dues[name]
 	precision = frappe.get_precision("Sales Order", "grand_total", order.get("currency"))
 	return max(flt(total - read_credited_off([name]).get(name, 0.0) - paid, precision), 0.0)
 

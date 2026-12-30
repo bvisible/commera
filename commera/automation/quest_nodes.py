@@ -13,6 +13,7 @@ from commera.automation import actions, follow_up_steps, follow_ups
 from commera.automation.engine import IN_QUEST
 from commera.automation.follow_ups import CHOOSE_ORDERS, FOLLOW_UP
 from commera.discounts.records import SHOP
+from commera.neo_order_access import EXCHANGE_FIELD
 
 RECOVERY = "commera_recovery_email"
 STORE_EMAIL = "commera_store_email"
@@ -413,6 +414,7 @@ def ordered_since(order) -> bool:
 				"docstatus": 1,
 				"name": ("!=", order.name),
 				"creation": (">", order.creation),
+				EXCHANGE_FIELD: ("is", "not set"),
 			},
 		)
 	)

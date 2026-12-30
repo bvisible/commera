@@ -10,6 +10,7 @@ from pypika.terms import Criterion
 
 from commera import shop
 from commera.analytics.queries import STAGES_REACHED_BY
+from commera.neo_order_access import is_no_exchange
 from commera.webshop_catalog.stock import get_shop_bins, get_store_warehouses
 
 
@@ -49,7 +50,7 @@ def build_sale_queries() -> list[tuple]:
 			order,
 			order_line,
 			order.transaction_date,
-			is_webshop_order(order) | (order.docstatus == 1),
+			is_webshop_order(order) | ((order.docstatus == 1) & is_no_exchange(order)),
 		),
 		lines_of(
 			note,

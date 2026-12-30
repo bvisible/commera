@@ -8,7 +8,7 @@ from frappe.utils import cint, flt
 from commera.discounts import document_shares
 from commera.discounts.neo_pricing import get_code_part
 from commera.doc_events import delivery_note as upstream
-from commera.orders import picking, return_requests
+from commera.orders import exchanges, picking, return_requests
 from commera.orders.serials import take_only_serials
 from commera.refunds import get_account_total, settle
 
@@ -106,10 +106,15 @@ def complete_the_amounts(credit_note, invoice, return_note: str | None):
 	take_off_the_invoice(credit_note, invoice)
 	if return_note:
 		credit_note.remarks = f"{RETURN_REMARK_PREFIX}{return_note}"  # see before_cancel
+		credit_note.flags.returned_parcel = frappe.db.get_value(
+			"Delivery Note", return_note, "return_against"
+		)
+		exchanges.keep_the_note_open(credit_note)
 
 
 def settle_with_the_invoice(credit_note):
-	"""The part a partly paid invoice still asks is taken off by the note."""
+	"""The part a partly paid invoice still asks is taken off by the note, once the new item of an exchange is paid."""
+	exchanges.settle(credit_note)
 	settle(credit_note.return_against, credit_note.name)
 	return credit_note
 

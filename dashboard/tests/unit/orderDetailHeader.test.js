@@ -81,6 +81,7 @@ function baseState() {
     refundStatus: {},
     refundStatusRequest: { reload: () => {} },
     refundOpen: false,
+    askedReturn: { open: false, request: null }, //// Neoffice — the answer to a buyer's return (returnAnswers.js)
     route: { params: { id: 'ORD-01354' } },
     listRoute: (path) => path,
     orderRoute: (id) => `/orders/${id}`,

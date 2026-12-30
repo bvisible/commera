@@ -1,85 +1,185 @@
-{#- //// Neoffice — added file (no upstream equivalent): the return of an order's page. The drawer where it is asked, and the card that follows it step by step (shop_themes/returns_view.py). The state lives in `order_detail` (scripts/storefront.js). #}
+{#- //// Neoffice — added file (no upstream equivalent): a return or an exchange on an order's page. The drawer where it is asked (its rules: packages/storefront/returns.js, its state: `back` of `order_detail`), and the card that follows it step by step (shop_themes/returns_view.py). #}
 {% from "components/macros/transitions.html" import overlay, scrim, drawer %}
 {% from "components/macros/icons.html" import icon, spinner %}
-{% from "components/macros/image.html" import image with context %}
 
-{% macro return_drawer(order_name, delivered_on="") %}
+{% set focus_ring = "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2" %}
+{% set chosen = "has-[:checked]:border-outline-gray-9 has-[:checked]:ring-1 has-[:checked]:ring-outline-gray-9" %}
+
+{# A radio whose border thickens around the dot once chosen. #}
+{% macro wish_radio(wish) %}
+<input type="radio" :name="'return-wish-' + index" value="{{ wish }}" :checked="back.get_wish(item.item_code) === '{{ wish }}'" @change="back.choose_wish(item.item_code, '{{ wish }}')" class="mt-px size-[18px] shrink-0 appearance-none rounded-full border-[1.5px] border-outline-gray-3 bg-surface-base checked:border-[5.5px] checked:border-outline-gray-9">
+{%- endmacro %}
+
+{% macro missing(answer, id, words) %}
+<p x-cloak x-show="back.lacks(item.item_code, '{{ answer }}')" :id="'{{ id }}-' + index" class="mt-2 text-sm text-ink-red-8" role="alert">{{ words }}</p>
+{%- endmacro %}
+
+{# How the parcel goes back. `names`: whose parcel it is, once there are two. #}
+{% macro way_back(icon_name, shown, title, names="") %}
+<div {% if shown %}x-cloak x-show="{{ shown }}" {% endif %}class="flex items-start gap-3 rounded-xl bg-surface-gray-2 px-[15px] py-[13px]" data-return-way="{{ icon_name }}">
+	<span class="mt-px shrink-0 text-ink-gray-9">{{ icon(icon_name, "size-[19px]") }}</span>
+	<div class="min-w-0">
+		<p class="text-base font-medium text-ink-gray-9">{{ title }}</p>
+		{% if names %}<p x-cloak x-show="back.has_two_ways" class="mt-0.5 text-sm font-medium text-ink-gray-7 [overflow-wrap:anywhere]"><bdi x-text="{{ names }}.join(', ')"></bdi></p>{% endif %}
+		<p class="mt-0.5 text-sm text-ink-gray-6 [overflow-wrap:anywhere]">{{ caller() }}</p>
+	</div>
+</div>
+{%- endmacro %}
+
+{% macro return_drawer(order_name, delivered_on="", return_label="none", in_store=None) %}
 <div x-cloak x-show="show_return" {{ overlay() }} @keydown.escape.window="close_return()" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="return-title" data-return-drawer>
 	<div x-show="show_return" {{ scrim() }} @click="close_return()" class="absolute inset-0 cursor-pointer bg-surface-alpha-gray-6"></div>
-	<form x-show="show_return" x-trap.noscroll="show_return" {{ drawer("end") }} @submit.prevent="request_return()" class="absolute inset-y-0 end-0 flex w-full flex-col bg-surface-elevation-1 shadow-xl sm:max-w-[470px]">
-		<div class="flex items-start justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
+	<form x-show="show_return" x-trap.noscroll="show_return" {{ drawer("end") }} @submit.prevent="request_return()" novalidate class="absolute inset-y-0 end-0 flex w-full flex-col bg-surface-elevation-1 shadow-xl sm:max-w-[480px]">
+		<div class="flex items-start justify-between gap-3 px-4 pt-[22px] sm:px-7 sm:pt-[26px]">
 			<div class="min-w-0">
-				<h2 id="return-title" class="text-[24px] font-medium leading-normal tracking-[-.02em] text-ink-gray-9">{{ _("Request a return") }}</h2>
-				<p class="mt-0.5 text-md text-ink-gray-6"><bdi class="tabular">{{ order_name | e }}</bdi>{% if delivered_on %} · {{ delivered_on | e }}{% endif %}</p>
+				<h2 id="return-title" class="text-[23px] font-medium leading-snug tracking-[-.02em] text-ink-gray-9">{{ _("Return or exchange") }}</h2>
+				{# « Delivered on 18 December » goes on with the sentence. #}
+				<p class="mt-1 text-base text-ink-gray-6"><bdi class="tabular">{{ order_name | e }}</bdi>{% if delivered_on %}, {{ (delivered_on[0] | lower ~ delivered_on[1:]) | e }}{% endif %}</p>
 			</div>
-			<button type="button" @click="close_return()" class="icon-button -me-2.5 -mt-1 shrink-0" aria-label="{{ _('Close') }}">{{ icon("close", "size-[21px]") }}</button>
+			<button type="button" @click="close_return()" class="icon-button -me-2.5 -mt-2 shrink-0" aria-label="{{ _('Close') }}">{{ icon("close", "size-[21px]") }}</button>
 		</div>
 
-		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 sm:px-6">
-			<ul class="flex flex-col divide-y divide-outline-gray-2">
-				<template x-for="item in returnable_items" :key="item.item_code">
-					<li class="py-5 first:pt-0">
-						<label class="flex cursor-pointer items-center gap-4">
-							<input type="checkbox" :value="item.item_code" x-model="selected" class="size-[22px] shrink-0 rounded">
+		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 sm:px-7">
+			<ul :data-return-missing="back.lacks_items">
+				<template x-for="(item, index) in back.items" :key="item.item_code">
+					<li :class="index && 'mt-4 border-t border-outline-gray-2 pt-4'">
+						<label class="flex cursor-pointer items-center gap-3.5">
+							<span class="relative size-5 shrink-0">
+								<input type="checkbox" :value="item.item_code" x-model="back.selected" class="peer block size-5 appearance-none rounded-md border-[1.5px] border-outline-gray-3 bg-surface-base checked:border-outline-gray-9 checked:bg-surface-gray-10">
+								<span class="pointer-events-none absolute inset-0 hidden place-items-center text-ink-base peer-checked:grid">{{ icon("check", "size-3.5") }}</span>
+							</span>
 							{# A picture the store wrote on the item: `src` alone, the browser scales it. #}
-							<span class="grid h-16 w-[52px] shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-gray-2"><template x-if="item.image"><img :src="item.image" alt="" loading="lazy" class="size-full object-cover"></template></span>
+							<span class="grid h-16 w-[52px] shrink-0 place-items-center overflow-hidden rounded-lg border border-outline-gray-2 bg-surface-gray-2"><template x-if="item.image"><img :src="item.image" alt="" loading="lazy" class="size-full object-cover"></template></span>
 							<span class="min-w-0 flex-1">
-								<bdi class="block text-md font-medium text-ink-gray-9 [overflow-wrap:anywhere]" x-text="item.title"></bdi>
-								<span class="tabular mt-0.5 block text-sm text-ink-gray-6"><bdi x-show="item.size" x-text="item.size + ' · '"></bdi><bdi x-html="format_money(item.rate)"></bdi></span>
+								<span class="block text-base font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi x-text="item.title"></bdi></span>
+								<span class="tabular mt-0.5 block text-sm text-ink-gray-6"><template x-if="item.size"><span><bdi x-text="item.size"></bdi> · </span></template><bdi x-html="format_money(item.rate)"></bdi></span>
 							</span>
 						</label>
-						<div x-show="selected.includes(item.item_code)" class="mt-4 flex flex-col gap-4">
+						<div x-cloak x-show="back.selected.includes(item.item_code)" class="mt-3.5 flex flex-col gap-4">
 							<div x-show="item.max_qty > 1" class="flex items-center justify-between gap-4">
-								<span class="text-md font-medium text-ink-gray-9">{{ _("How many?") }}</span>
+								<span class="text-base font-medium text-ink-gray-9">{{ _("How many?") }}</span>
 								<span class="inline-flex items-center rounded-lg border border-outline-gray-3">
-									<button type="button" @click="step_return_qty(item.item_code, -1, item.max_qty)" :disabled="return_qtys[item.item_code] <= 1" class="icon-button" aria-label="{{ _('One less') }}">{{ icon("minus", "size-4") }}</button>
-									<span class="tabular min-w-8 text-center text-md" x-text="return_qtys[item.item_code]" aria-live="polite"></span>
-									<button type="button" @click="step_return_qty(item.item_code, 1, item.max_qty)" :disabled="return_qtys[item.item_code] >= item.max_qty" class="icon-button" aria-label="{{ _('One more') }}">{{ icon("plus", "size-4") }}</button>
+									<button type="button" @click="back.step_qty(item.item_code, -1)" :disabled="back.qtys[item.item_code] <= 1" class="icon-button" aria-label="{{ _('One less') }}">{{ icon("minus", "size-4") }}</button>
+									<span class="tabular min-w-8 text-center text-md" x-text="back.qtys[item.item_code]" aria-live="polite"></span>
+									<button type="button" @click="back.step_qty(item.item_code, 1)" :disabled="back.qtys[item.item_code] >= item.max_qty" class="icon-button" aria-label="{{ _('One more') }}">{{ icon("plus", "size-4") }}</button>
 								</span>
 							</div>
-							<fieldset x-show="reasons_list.length">
-								<legend class="text-md font-medium text-ink-gray-9">{{ _("Why?") }}</legend>
-								<div class="mt-2.5 flex flex-wrap gap-2">
-									<template x-for="reason in reasons_list" :key="reason.name">
-										<label class="relative inline-flex min-h-11 cursor-pointer items-center rounded-full border border-outline-gray-3 px-4 text-base font-medium text-ink-gray-9 hover:border-outline-gray-5 has-[:checked]:border-outline-gray-9 has-[:checked]:ring-1 has-[:checked]:ring-outline-gray-9 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 sm:min-h-10">
-											<input type="radio" :name="'reason-' + item.item_code" :value="reason.name" x-model="reasons[item.item_code]" class="sr-only">
+
+							<fieldset x-show="back.reasons.length" :data-return-missing="back.lacks(item.item_code, 'reason')" :aria-describedby="'return-no-reason-' + index">
+								<legend class="text-base font-medium text-ink-gray-9">{{ _("Why?") }}<span class="sr-only" x-text="' ' + item.title"></span></legend>
+								<div class="mt-2 flex flex-wrap gap-2">
+									<template x-for="reason in back.reasons" :key="reason.name">
+										<label class="relative inline-flex min-h-[38px] cursor-pointer items-center rounded-full border border-outline-gray-3 px-[15px] text-base font-medium text-ink-gray-9 hover:border-outline-gray-5 {{ chosen }} {{ focus_ring }}">
+											<input type="radio" :name="'return-reason-' + index" :value="reason.name" :checked="back.answers[item.item_code].reason === reason.name" @change="back.choose_reason(item.item_code, reason.name)" class="sr-only">
 											<span x-text="reason.label"></span>
 										</label>
 									</template>
 								</div>
-								<p x-cloak x-show="missing_reasons && !reasons[item.item_code]" class="mt-2 text-sm text-ink-red-8" role="alert">{{ _("Choose a reason") }}</p>
+								{{ missing("reason", "return-no-reason", _("Choose a reason")) }}
 							</fieldset>
+
+							<fieldset x-cloak x-show="back.get_offer(item.item_code)?.exchange" :data-return-missing="back.lacks(item.item_code, 'wish')" :aria-describedby="'return-no-wish-' + index">
+								<legend class="text-base font-medium text-ink-gray-9">{{ _("What would you like?") }}<span class="sr-only" x-text="' ' + item.title"></span></legend>
+								<div class="mt-2 flex flex-col gap-2">
+									<div class="rounded-xl border border-outline-gray-3 {{ chosen }}" data-return-exchange>
+										<label class="flex cursor-pointer items-start gap-3 px-3.5 py-3">
+											{{ wish_radio("exchange") }}
+											<template x-if="back.get_offer(item.item_code)?.exchange === 'choices'">
+												<span class="min-w-0 flex-1">
+													<span class="block text-base font-medium text-ink-gray-9">{{ _("An exchange") }}</span>
+													{# The size still to choose is asked by the same words, in red. #}
+													<span :id="'return-sizes-' + index" class="mt-0.5 block text-sm" :class="back.lacks(item.item_code, 'choice') ? 'text-ink-red-8' : 'text-ink-gray-6'" data-words="{{ _('Choose your {0}') | e }}" x-text="back.get_choice_text(item.item_code, $el.dataset.words, document.documentElement.lang)"></span>
+												</span>
+											</template>
+											<template x-if="back.get_offer(item.item_code)?.exchange === 'same'">
+												<span class="min-w-0 flex-1">
+													<span class="block text-base font-medium text-ink-gray-9">{{ _("The same item, new") }}</span>
+													<span class="mt-0.5 block text-sm text-ink-gray-6">{{ _("In stock") }}</span>
+												</span>
+											</template>
+										</label>
+										<template x-if="back.get_offer(item.item_code)?.exchange === 'choices'">
+											<div class="px-3.5 pb-3 ps-11" role="radiogroup" :aria-labelledby="'return-sizes-' + index" :aria-invalid="back.lacks(item.item_code, 'choice')" :data-return-missing="back.lacks(item.item_code, 'choice')">
+												<div class="flex flex-wrap gap-2">
+													<template x-for="choice in back.get_offer(item.item_code).choices" :key="choice.item_code">
+														<label class="relative inline-flex h-11 min-w-[62px] items-center justify-center rounded-lg border border-outline-gray-3 bg-surface-base px-3 text-md font-medium text-ink-gray-9 has-[:enabled]:hover:border-outline-gray-5 has-[:disabled]:border-outline-gray-2 has-[:disabled]:bg-surface-gray-1 has-[:disabled]:text-ink-gray-5 {{ chosen }} {{ focus_ring }}" :data-state="choice.state">
+															<input type="radio" :name="'return-choice-' + index" :value="choice.item_code" :disabled="choice.state !== 'in_stock'" :checked="back.answers[item.item_code].choice === choice.item_code" @change="back.choose_item(item.item_code, choice.item_code)" class="sr-only">
+															<bdi x-text="choice.label" :class="choice.state === 'sold_out' && 'line-through'"></bdi>
+															<span x-show="choice.state === 'sold_out'" class="sr-only">{{ _("sold out") }}</span>
+															<span x-show="choice.state === 'current'" class="sr-only">{{ _("your current choice") }}</span>
+														</label>
+													</template>
+												</div>
+												<p x-show="back.get_stock_text(item.item_code, $el.dataset)" class="mt-2 text-sm text-ink-gray-6" role="status" data-in-stock="{{ _('{0}: in stock, at the same price.') | e }}" data-sold-out="{{ _('{0}: sold out.') | e }}" x-text="back.get_stock_text(item.item_code, $el.dataset)"></p>
+											</div>
+										</template>
+									</div>
+									<label x-show="back.get_offer(item.item_code)?.refund" class="flex cursor-pointer items-start gap-3 rounded-xl border border-outline-gray-3 px-3.5 py-3 {{ chosen }}" data-return-refund>
+										{{ wish_radio("refund") }}
+										<span class="min-w-0 flex-1">
+											<span class="block text-base font-medium text-ink-gray-9">{{ _("A refund") }}</span>
+											<span class="tabular mt-0.5 block text-sm text-ink-gray-6"><bdi data-words="{{ _('{0} by {1}', context='An amount and how it is paid back') | e }}" x-text="back.get_refund_text(item.item_code, $el.dataset.words)"></bdi></span>
+										</span>
+									</label>
+								</div>
+								{{ missing("wish", "return-no-wish", _("Choose what you would like")) }}
+							</fieldset>
+
+							<div x-cloak x-show="back.get_offer(item.item_code) && !back.get_offer(item.item_code).exchange" data-return-refund-alone>
+								<p class="text-base font-medium text-ink-gray-9">{{ _("Refund") }}</p>
+								<div class="mt-2 flex items-center gap-[13px] rounded-xl border border-outline-gray-2 px-3.5 py-3">
+									<svg class="size-[19px] shrink-0 text-ink-gray-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+									<div class="min-w-0 flex-1">
+										<p class="tabular text-base font-medium text-ink-gray-9"><bdi data-words="{{ _('{0} by {1}', context='An amount and how it is paid back') | e }}" x-text="back.get_refund_text(item.item_code, $el.dataset.words)"></bdi></p>
+										<p class="mt-0.5 text-sm text-ink-gray-6">{{ _("Once the item is back") }}</p>
+									</div>
+								</div>
+							</div>
 						</div>
 					</li>
 				</template>
 			</ul>
+			<p x-cloak x-show="back.lacks_items" class="mt-4 text-sm text-ink-red-8" role="alert">{{ _("Choose the item to send back") }}</p>
 
-			<div class="mt-4">
-				<label for="return-word" class="flex items-baseline justify-between gap-3"><span class="text-md font-medium text-ink-gray-9">{{ _("A word for us") }}</span><span class="text-sm text-ink-gray-6">{{ _("Optional", context="A field") }}</span></label>
-				<textarea id="return-word" x-model="word" rows="3" maxlength="1000" class="field mt-2 h-auto min-h-[84px] py-3"></textarea>
-			</div>
-
-			<div class="mt-5">
-				<p class="flex items-baseline justify-between gap-3"><span class="text-md font-medium text-ink-gray-9">{{ _("A photo") }}</span><span class="text-sm text-ink-gray-6">{{ _("Optional", context="A field") }}</span></p>
-				<div class="mt-2 flex flex-wrap gap-3">
-					<template x-for="(photo, index) in photos" :key="index">
-						<span class="relative size-[78px]">
-							<img :src="photo" alt="" class="size-full rounded-xl border border-outline-gray-2 object-cover">
-							<button type="button" @click="photos.splice(index, 1)" class="absolute -end-2 -top-2 grid size-7 place-items-center rounded-full border border-outline-gray-2 bg-surface-base text-ink-gray-8 hover:text-ink-gray-9" aria-label="{{ _('Remove the photo') }}">{{ icon("close", "size-3.5") }}</button>
+			{# Asked when something is wrong with the goods, that is when the shop pays the way back. #}
+			<div x-cloak x-show="back.wants_photos" class="mt-4" data-return-photos>
+				<p class="flex items-baseline justify-between gap-3"><span class="text-base font-medium text-ink-gray-9">{{ _("A photo") }}</span><span class="text-sm text-ink-gray-6">{{ _("Helps us answer quickly") }}</span></p>
+				<div class="mt-2 flex flex-wrap gap-2.5">
+					<template x-for="(photo, index) in back.photos" :key="index">
+						<span class="relative size-16">
+							<img :src="photo" alt="" class="size-full rounded-[10px] border border-outline-gray-2 object-cover">
+							<button type="button" @click="back.photos.splice(index, 1)" class="absolute -end-2 -top-2 grid size-7 place-items-center rounded-full border border-outline-gray-2 bg-surface-base text-ink-gray-8 hover:text-ink-gray-9" aria-label="{{ _('Remove the photo') }}">{{ icon("close", "size-3.5") }}</button>
 						</span>
 					</template>
-					<label x-show="photos.length < 4" class="grid size-[78px] cursor-pointer place-items-center rounded-xl border border-dashed border-outline-gray-4 text-ink-gray-7 hover:border-outline-gray-5 hover:text-ink-gray-9 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
-						<span class="sr-only">{{ _("Add a photo") }}</span>{{ icon("plus", "size-5") }}
-						<input type="file" accept="image/*" multiple class="sr-only" data-unreadable="{{ _('This picture cannot be read. Choose a JPEG, a PNG or a WebP.') }}" @change="add_photos($event)">
+					<label x-show="back.photos.length < 4" class="relative grid size-16 cursor-pointer place-items-center rounded-[10px] border-[1.5px] border-dashed border-outline-gray-3 text-ink-gray-6 hover:border-outline-gray-5 hover:text-ink-gray-9 {{ focus_ring }}">
+						<span class="sr-only">{{ _("Add a photo") }}</span>{{ icon("plus", "size-[19px]") }}
+						<input type="file" accept="image/*" multiple class="sr-only" data-unreadable="{{ _('This picture cannot be read. Choose a JPEG, a PNG or a WebP.') | e }}" @change="add_photos($event)">
 					</label>
 				</div>
 			</div>
+
+			<div class="mt-4 flex flex-col gap-2.5" aria-live="polite">
+				{% call way_back("tag", "back.ways.shop.length", _("Free return"), "back.ways.shop") %}
+				{{ _("The address and the return slip come with our answer.") if return_label == "none" else _("The label comes with our answer. You stick it on, and that is all.") }}
+				{% endcall %}
+				{% call way_back("package", "back.ways.customer.length", _("You send the parcel at your own cost"), "back.ways.customer") %}
+				<span class="sm:hidden">{{ _("The address comes with our answer.") }}</span><span class="max-sm:hidden">{{ _("The address and the return slip come with our answer.") }}</span>
+				{% endcall %}
+				{% if in_store %}
+				{% call way_back("store", "back.ways.shop.length || back.ways.customer.length", _("Or bring it back to the shop")) %}<bdi>{{ in_store | e }}</bdi>{% endcall %}
+				{% endif %}
+			</div>
+
+			<div x-cloak x-show="back.selected.length" class="mt-4">
+				<label for="return-word" class="flex items-baseline justify-between gap-3"><span class="text-base font-medium text-ink-gray-9">{{ _("A word for us") }}</span><span class="text-sm text-ink-gray-6">{{ _("Optional", context="A field") }}</span></label>
+				<textarea id="return-word" x-model="back.word" rows="2" maxlength="1000" class="field mt-2 h-auto min-h-[68px] py-2.5"></textarea>
+			</div>
 		</div>
 
-		<div class="border-t border-outline-gray-2 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-6 sm:pt-[18px]">
+		<div class="px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 max-sm:border-t max-sm:border-outline-gray-2 sm:px-7 sm:pb-[26px]">
 			<p x-cloak x-show="error" x-text="error" class="mb-3 text-base text-ink-red-8" role="alert"></p>
-			<button type="submit" :disabled="busy || !selected.length" :aria-busy="busy" class="button-primary relative w-full">{{ _("Send my request") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
-			<p class="mt-3 text-center text-sm text-ink-gray-6">{{ _("We answer by email. Nothing to send back before that.") }}</p>
+			<button type="submit" :disabled="busy" :aria-busy="busy" class="button-primary relative w-full">{{ _("Send my request") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
+			<p class="mt-3 text-center text-sm text-ink-gray-6 max-sm:hidden">{{ _("We answer by email. Nothing to send back before that.") }}</p>
 		</div>
 	</form>
 </div>
@@ -87,40 +187,69 @@
 
 {% set state_classes = {
 	"requested": "bg-surface-amber-2 text-ink-amber-9",
-	"accepted": "bg-surface-blue-2 text-ink-blue-8",
+	"accepted": "bg-surface-amber-2 text-ink-amber-9",
 	"received": "bg-surface-blue-2 text-ink-blue-8",
+	"exchanged": "bg-surface-green-2 text-ink-green-8",
 	"refunded": "bg-surface-green-2 text-ink-green-8",
 	"refused": "bg-surface-gray-2 text-ink-gray-7",
 } %}
 
-{% macro return_card(request) %}
-<section class="rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-5 sm:px-6 sm:py-6 max-lg:order-2" data-return-card="{{ request.name | e }}">
-	<div class="flex items-start justify-between gap-3">
-		<h2 class="min-w-0 text-lg font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi>{{ request.title | e }}</bdi></h2>
-		<span class="{{ state_classes[request.state.key] }} inline-flex min-h-7 shrink-0 items-center rounded-full px-3 text-sm font-medium" data-return-state="{{ request.state.key | e }}">{{ request.state.label | e }}</span>
+{# The label or the slip of the parcel to send back: commera/orders/return_papers.py. #}
+{% macro return_paper(paper) %}
+<div class="mt-3.5 flex items-center gap-3 rounded-xl bg-surface-gray-2 px-[15px] py-[13px]" data-return-paper="{{ paper.kind | e }}">
+	<span class="shrink-0 text-ink-gray-9">{{ icon("tag" if paper.kind == "label" else "package", "size-5") }}</span>
+	<div class="min-w-0 flex-1">
+		<p class="text-base font-medium text-ink-gray-9 [overflow-wrap:anywhere]">{{ paper.title | e }}</p>
+		{% if paper.detail %}<p class="mt-0.5 text-sm text-ink-gray-6 [overflow-wrap:anywhere]">{{ paper.detail | e }}</p>{% endif %}
+		{% if paper.address and paper.kind != "label" %}<address class="mt-1 not-italic text-sm text-ink-gray-7">{% for line in paper.address %}<span class="block"><bdi>{{ line | e }}</bdi></span>{% endfor %}</address>{% endif %}
 	</div>
+	{% if paper.url %}
+	<a href="{{ paper.url | e }}" class="button-primary button-small shrink-0 max-md:hidden">{{ icon("download", "size-4") }}{{ _("Download") }}</a>
+	<a href="{{ paper.url | e }}" class="icon-button -my-2 -me-2 shrink-0 text-ink-gray-9 md:hidden" aria-label="{{ _('Download') }}: {{ paper.title | e }}">{{ icon("download", "size-[19px]") }}</a>
+	{% endif %}
+</div>
+{%- endmacro %}
+
+{# What the walk ends with: the order of an exchange, or the credit note of a refund. #}
+{% macro return_end(url, title, detail, icons, class="") %}
+<a href="{{ url | e }}" class="mt-5 flex items-center gap-[13px] rounded-xl border border-outline-gray-2 px-3.5 py-[11px] hover:border-outline-gray-4" {{ caller() }}>
+	<span class="shrink-0 text-ink-gray-9">{{ icon(icons[0], "size-[19px]") }}</span>
+	<span class="min-w-0 flex-1"><span class="tabular block text-base font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi>{{ title | e }}</bdi></span><span class="tabular mt-0.5 block text-sm text-ink-gray-6"><bdi>{{ detail | e }}</bdi></span></span>
+	<span class="shrink-0 text-ink-gray-9 {{ class }}">{{ icon(icons[1], "size-[17px]") }}</span>
+</a>
+{%- endmacro %}
+
+{% macro return_card(request) %}
+<section class="rounded-2xl border border-outline-gray-2 bg-surface-base p-5 sm:px-[22px]" data-return-card="{{ request.name | e }}">
+	<div class="flex items-start justify-between gap-3">
+		<div class="min-w-0">
+			<h2 class="text-xl font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]"><bdi>{{ request.title | e }}</bdi></h2>
+			{% if request.subtitle %}<p class="mt-0.5 text-base text-ink-gray-6 [overflow-wrap:anywhere]"><bdi>{{ request.subtitle | e }}</bdi></p>{% endif %}
+		</div>
+		<span class="{{ state_classes[request.state.key] }} inline-flex min-h-[26px] shrink-0 items-center rounded-full px-[11px] text-[12.5px] font-medium" data-return-state="{{ request.state.key | e }}">{{ request.state.label | e }}</span>
+	</div>
+	{% if request.paper %}{{ return_paper(request.paper) }}{% endif %}
 	<ol class="mt-4">
 		{% for step in request.steps %}
-		<li class="relative flex gap-4 {{ '' if loop.last else 'pb-5' }}"{% if step.state == "current" %} aria-current="step"{% endif %}>
-			{% if not loop.last %}<span class="absolute start-[7px] top-6 bottom-[-4px] w-px bg-surface-gray-4" aria-hidden="true"></span>{% endif %}
-			<span class="mt-1.5 grid size-[15px] shrink-0 place-items-center" aria-hidden="true">{% if step.state == "current" %}<span class="size-[15px] rounded-full border-2 border-ink-gray-9"></span>{% else %}<span class="size-[11px] rounded-full {{ 'bg-ink-gray-9' if step.state == 'done' else 'bg-surface-gray-4' }}"></span>{% endif %}</span>
+		<li class="relative flex gap-[18px] {{ '' if loop.last else 'pb-4' }}"{% if step.state == "current" %} aria-current="step"{% endif %}>
+			{% if not loop.last %}<span class="absolute start-[5.5px] top-5 -bottom-1 w-px bg-outline-gray-3" aria-hidden="true"></span>{% endif %}
+			<span class="mt-[5px] grid size-3 shrink-0 place-items-center" aria-hidden="true"><span class="{{ 'size-3.5 shrink-0 rounded-full border-2 border-outline-gray-9 bg-surface-base' if step.state == 'current' else 'size-2.5 rounded-full bg-surface-gray-10' if step.state == 'done' else 'size-2.5 rounded-full bg-outline-gray-3' }}"></span></span>
 			<span class="min-w-0">
-				<span class="block text-md font-medium text-ink-gray-9">{{ step.label | e }}</span>
-				{% if step.detail %}<span class="mt-0.5 block text-sm text-ink-gray-6"><bdi>{{ step.detail | e }}</bdi></span>{% endif %}
+				<span class="block text-base font-medium text-ink-gray-9">{{ step.label | e }}</span>
+				{% if step.detail %}<span class="tabular mt-0.5 block text-sm text-ink-gray-6"><bdi>{{ step.detail | e }}</bdi></span>{% endif %}
 			</span>
 		</li>
 		{% endfor %}
 	</ol>
 	{% if request.answer %}<p class="mt-4 rounded-xl bg-surface-gray-2 px-4 py-3 text-base text-ink-gray-8 [overflow-wrap:anywhere]"><bdi class="whitespace-pre-line">{{ request.answer | e }}</bdi></p>{% endif %}
+	{% if request.exchange_order %}
+	{% call return_end(request.exchange_order.url, request.exchange_order.name, _("The order of your exchange, nothing to pay"), ("package", "right"), "rtl:rotate-180") %}data-return-exchange-order{% endcall %}
+	{% endif %}
 	{% if request.credit_note %}
-	<a href="{{ request.credit_note.url | e }}" class="mt-5 flex items-center gap-4 rounded-xl border border-outline-gray-2 px-4 py-3.5 hover:border-outline-gray-4" data-return-credit-note>
-		<span class="shrink-0 text-ink-gray-9">{{ icon("file", "size-5") }}</span>
-		<span class="min-w-0 flex-1"><span class="block text-md font-medium text-ink-gray-9 [overflow-wrap:anywhere]">{{ _("Credit note {0}").format(request.credit_note.name) | e }}</span><span class="tabular mt-0.5 block text-sm text-ink-gray-6"><bdi>{{ request.credit_note.amount | e }}</bdi></span></span>
-		<span class="shrink-0 text-ink-gray-9">{{ icon("download", "size-5") }}</span>
-	</a>
+	{% call return_end(request.credit_note.url, _("Credit note {0}").format(request.credit_note.name), request.credit_note.amount, ("file", "download")) %}data-return-credit-note{% endcall %}
 	{% endif %}
 	{% if request.can_cancel %}
-	<button type="button" data-request="{{ request.name | e }}" @click="cancel_return($el.dataset.request)" :disabled="busy" :aria-busy="busy === $el.dataset.request" class="mt-4 min-h-9 text-base text-ink-gray-6 link hover:text-ink-gray-9">{{ _("Cancel my request") }}</button>
+	<button type="button" data-request="{{ request.name | e }}" @click="cancel_return($el.dataset.request)" :disabled="busy" :aria-busy="busy === $el.dataset.request" class="mt-3 min-h-9 text-base text-ink-gray-6 link hover:text-ink-gray-9">{{ _("Cancel my request") }}</button>
 	{% endif %}
 </section>
 {%- endmacro %}

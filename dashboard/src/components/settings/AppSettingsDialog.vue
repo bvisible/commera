@@ -34,6 +34,7 @@ import NeoLoyaltySettings from './NeoLoyaltySettings.vue'
 import NeoPaymentsSettings from './NeoPaymentsSettings.vue'
 import NeoShopsSettings from './NeoShopsSettings.vue'
 import NeoWholesaleSettings from './NeoWholesaleSettings.vue'
+import ReturnSettings from './ReturnSettings.vue' //// Neoffice
 import TaxSettings from './TaxSettings.vue'
 import WebhooksSettings from './webhooks/WebhooksSettings.vue'
 import { isCloudBillingAvailable, refreshBilling } from '../../data/cloudBilling'
@@ -194,6 +195,8 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
         <SettingsPanel value="pickup" class="min-w-0">
           <LocationsSettings :active="settings.open && settings.tab === 'pickup'" />
         </SettingsPanel>
+
+        <!-- //// Neoffice --> <SettingsPanel value="returns" class="min-w-0"><ReturnSettings v-if="seen.returns" :active="isShown('returns')" /></SettingsPanel>
 
         <!-- //// Neoffice — the store and supplier stocks. -->
         <SettingsPanel value="stock" class="min-w-0">

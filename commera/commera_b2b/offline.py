@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _, _lt
-from frappe.utils.data import cint, flt, getdate
+from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.core import system_user_session
@@ -145,6 +145,7 @@ def get_payment_help(sales_order: str, method: str | None) -> dict:
 def count_still_owed(order) -> float:
 	"""What the money received leaves to pay, read without the order's lock: a page only shows it.
 	Money sent back is not asked again."""
+	from commera.neo_order_access import read_exchange_dues
 	from commera.orders.neo_payments import read_credited_off
 	from commera.orders.packages import payable_total
 	from commera.orders.payments import read_order_payments_detail
@@ -152,6 +153,8 @@ def count_still_owed(order) -> float:
 
 	if is_cancelled(order):
 		return 0.0
+	if cstr(order.name) in (dues := read_exchange_dues([order.name])):
+		return dues[cstr(order.name)]
 	precision = frappe.get_precision("Sales Order", "grand_total", order.currency)
 	received = sum(flt(row["amount"]) for row in read_order_payments_detail(order.name))
 	credited = read_credited_off([order.name]).get(order.name, 0)

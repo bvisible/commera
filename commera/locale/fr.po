@@ -45408,3 +45408,1016 @@ msgstr "Ces codes de remise cessent de fonctionner : {0}. Recréez ces remises d
 #, python-brace-format
 msgid "Reviews not brought over, because their stars, their product, or their author is missing: {0}."
 msgstr "Avis non repris, car il manque des étoiles, un produit ou un auteur : {0}."
+
+#: dashboard/src/components/settings/ReturnSettings.vue:257
+msgid "A PDF you already have, sent to each customer."
+msgstr "Un PDF que vous avez déjà, envoyé à chaque client."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:120
+msgid "A refund"
+msgstr "Un remboursement"
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:101
+#, python-brace-format
+msgid "A word for {0}"
+msgstr "Un mot pour {0}"
+
+#: dashboard/src/components/order/returnRequest.js:162
+msgid "Accept the exchange"
+msgstr "Accepter l'échange"
+
+#: commera/shop_themes/returns_view.py:158
+msgctxt "Step of a return"
+msgid "Accepted"
+msgstr "Acceptée"
+
+#: commera/api/admin/return_requests.py:106
+msgid "Add the PDF of your return label."
+msgstr "Ajoutez le PDF de votre étiquette de retour."
+
+#: commera/webshop_catalog/fields.py:395
+msgid "An Exchanged Item Leaves"
+msgstr "L'article échangé part"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:89
+msgid "An exchange"
+msgstr "Un échange"
+
+#: commera/orders/exchanges.py:424
+#, python-brace-format
+msgid "An item of this order is being exchanged, with order {0}: receive it, or give the exchange up, before you refund the whole order."
+msgstr "Un article de cette commande est en cours d'échange, avec la commande {0} : recevez-le, ou renoncez à l'échange, avant de rembourser la commande entière."
+
+#: commera/orders/exchanges.py:159 commera/orders/return_requests.py:412
+msgid "An order paid with points or a gift card is refunded, not exchanged."
+msgstr "Une commande payée avec des points ou une carte cadeau est remboursée, pas échangée."
+
+#. Option for the 'The New Item Leaves' (Select) field in DocType 'Commera
+#. Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:238
+msgid "At once"
+msgstr "Tout de suite"
+
+#: dashboard/src/components/settings/returnSettings.js:15
+msgctxt "When an exchanged item leaves"
+msgid "At once"
+msgstr "Tout de suite"
+
+#: dashboard/src/components/order/returnRequest.js:125
+msgctxt "Return"
+msgid "Back"
+msgstr "Revenu"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:293 dashboard/src/components/settings/ReturnSettings.vue:303
+msgid "Bring back to the shop"
+msgstr "Rapporter en boutique"
+
+#: commera/orders/exchanges.py:166
+msgid "Choose another size of the same item."
+msgstr "Choisissez une autre taille du même article."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:142
+msgid "Choose the item to send back"
+msgstr "Choisissez l'article à renvoyer"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:125
+msgid "Choose what you would like"
+msgstr "Choisissez ce que vous souhaitez"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:91
+#, python-brace-format
+msgid "Choose your {0}"
+msgstr "Choisissez votre {0}"
+
+#: dashboard/src/components/order/returnRequest.js:167
+msgid "Close the exchange"
+msgstr "Clore l'échange"
+
+#: dashboard/src/components/order/returnRequest.js:139
+msgid "Credit note and new invoice made, one settled by the other."
+msgstr "Avoir et nouvelle facture faits, soldés l'un par l'autre."
+
+#: commera/templates/returns/slip.html:53
+msgid "Cut here"
+msgstr "À découper ici"
+
+#: commera/orders/return_papers.py:213
+msgid "Download my label"
+msgstr "Télécharger mon étiquette"
+
+#: commera/theme_overlay/commera_standard/pages/account/orders/detail.html:582
+msgid "Download the label"
+msgstr "Télécharger l'étiquette"
+
+#: commera/orders/return_papers.py:213 commera/theme_overlay/commera_standard/pages/account/orders/detail.html:582
+msgid "Download the return slip"
+msgstr "Télécharger le bulletin de retour"
+
+#: commera/orders/return_papers.py:228
+#, python-brace-format
+msgid "Drop it off at Swiss Post by {0}."
+msgstr "Déposez-le à La Poste jusqu'au {0}."
+
+#: commera/orders/return_papers.py:228 commera/orders/return_papers.py:240
+#, python-brace-format
+msgid "Drop it off by {0}."
+msgstr "Déposez-le jusqu'au {0}."
+
+#: commera/shop_themes/returns_view.py:165
+msgid "Drop the parcel at Swiss Post"
+msgstr "Déposez le colis à La Poste"
+
+#. Option for the 'Wanted' (Select) field in DocType 'Commera Return Request'
+#. Label of the exchange_section (Section Break) field in DocType 'Commera
+#. Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:101 commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:220
+msgid "Exchange"
+msgstr "Échange"
+
+#: dashboard/src/components/settings/returnSettings.js:6
+msgctxt "Return"
+msgid "Exchange"
+msgstr "Échange"
+
+#: commera/webshop_catalog/fields.py:446
+msgid "Exchange For Return"
+msgstr "Retour auquel répond cette commande"
+
+#: commera/orders/store_returns.py:108 dashboard/src/components/order/returnRequest.js:54
+msgid "Exchange accepted"
+msgstr "Échange accepté"
+
+#: dashboard/src/components/order/returnAnswers.js:15
+#, python-brace-format
+msgid "Exchange accepted. {0} is told by e-mail."
+msgstr "Échange accepté. {0} en est informé par e-mail."
+
+#: dashboard/src/components/order/returnAnswers.js:13
+#, python-brace-format
+msgid "Exchange closed. {0} is told by e-mail."
+msgstr "Échange clos. {0} en est informé par e-mail."
+
+#: commera/theme_overlay/commera_standard/pages/account/orders/detail.html:105
+#, python-brace-format
+msgid "Exchange for order {0}"
+msgstr "Échange de la commande {0}"
+
+#: dashboard/src/components/order/ExchangeOf.vue:18
+#, python-brace-format
+msgid "Exchange of order {0}"
+msgstr "Échange de la commande {0}"
+
+#: dashboard/src/components/order/returnRequest.js:15
+#, python-brace-format
+msgid "Exchange of {0}: accepted"
+msgstr "Échange de {0} : accepté"
+
+#: dashboard/src/components/settings/returnSettings.js:5
+msgid "Exchange or refund"
+msgstr "Échange ou remboursement"
+
+#: dashboard/src/components/order/returnAnswers.js:15
+#, python-brace-format
+msgid "Exchange refused. {0} is told by e-mail."
+msgstr "Échange refusé. {0} en est informé par e-mail."
+
+#: commera/orders/store_returns.py:111 dashboard/src/components/order/returnRequest.js:51
+msgid "Exchange requested"
+msgstr "Échange demandé"
+
+#: commera/orders/store_returns.py:105 dashboard/src/components/order/returnRequest.js:53
+msgid "Exchange to send"
+msgstr "Échange à envoyer"
+
+#: commera/orders/exchanges.py:589
+#, python-brace-format
+msgid "Exchange, order {0}"
+msgstr "Échange, commande {0}"
+
+#: dashboard/src/components/order/returnRequest.js:14
+msgid "Exchange: the item is back"
+msgstr "Échange : l'article est revenu"
+
+#: commera/shop_themes/returns_view.py:44
+#, python-brace-format
+msgid "Exchange: {0}"
+msgstr "Échange : {0}"
+
+#: commera/shop_themes/returns_view.py:99
+msgctxt "Return"
+msgid "Exchanged"
+msgstr "Échangé"
+
+#. Label of the exchange_item (Link) field in DocType 'Commera Return Request
+#. Item'
+#: commera/commera_ecommerce/doctype/commera_return_request_item/commera_return_request_item.json:51
+msgid "Exchanged For"
+msgstr "Échangé contre"
+
+#: commera/orders/return_papers.py:298
+#, python-brace-format
+msgid "Exchanged for size {0}, same price"
+msgstr "Contre la taille {0}, même prix"
+
+#: commera/orders/return_papers.py:296
+msgid "Exchanged for the same item, new"
+msgstr "Contre le même article, neuf"
+
+#: commera/orders/return_papers.py:300
+#, python-brace-format
+msgid "Exchanged for {0}, same price"
+msgstr "Contre {0}, même prix"
+
+#: commera/templates/emails/commera_return_accepted.html:70
+msgid "Follow my exchange"
+msgstr "Suivre mon échange"
+
+#: commera/templates/emails/commera_return_accepted.html:70
+msgid "Follow my return"
+msgstr "Suivre mon retour"
+
+#: commera/templates/returns/slip.html:58
+msgid "For a refund"
+msgstr "Pour un remboursement"
+
+#: commera/templates/returns/slip.html:58
+msgid "For an exchange"
+msgstr "Pour un échange"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:179
+msgid "For each one, what the customer may ask for and who pays for the parcel back."
+msgstr "Pour chacun, ce que le client peut demander et qui paie le colis du retour."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:162
+msgid "Free return"
+msgstr "Retour offert"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:146
+msgid "Helps us answer quickly"
+msgstr "Aide à répondre vite"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:278
+msgid "It is reserved as soon as you accept."
+msgstr "Il est réservé dès que vous acceptez."
+
+#: dashboard/src/components/order/ReturnRequestCard.vue:48
+msgid "It never came back"
+msgstr "Il n'est pas revenu"
+
+#. Label of the label_url (Data) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:206
+msgid "Label File"
+msgstr "Fichier de l'étiquette"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:246
+msgid "Linked with your parcel account"
+msgstr "Relié avec votre compte colis"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:244
+msgid "Made when you accept. Swiss Post only charges you for the parcels that come back."
+msgstr "Créée quand vous acceptez. La Poste vous facture seulement les colis qui reviennent."
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:39
+msgctxt "Return label"
+msgid "My PDF"
+msgstr "Mon PDF"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:256
+msgctxt "Return label"
+msgid "My label"
+msgstr "Mon étiquette"
+
+#: commera/shop_themes/returns_view.py:139
+msgid "New item sent"
+msgstr "Nouvel article envoyé"
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:40 dashboard/src/components/settings/ReturnSettings.vue:269
+msgctxt "Return label"
+msgid "None"
+msgstr "Aucune"
+
+#: commera/webshop_catalog/fields.py:401
+msgid "Nothing Is Brought Back To The Shop"
+msgstr "Rien à rapporter en boutique"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:297
+msgid "Offered to the customer, free of charge, once the shop has an address."
+msgstr "Proposé au client, sans frais, dès que la boutique a une adresse."
+
+#: dashboard/src/components/settings/ReturnSettings.vue:295
+#, python-brace-format
+msgid "Offered to the customer, free of charge: {0}."
+msgstr "Proposé au client, sans frais : {0}."
+
+#: dashboard/src/components/settings/returnSettings.js:14
+msgid "Once the first one is back"
+msgstr "Quand le premier est revenu"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:134
+msgid "Once the item is back"
+msgstr "Dès que l'article est revenu"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:169
+msgid "Or bring it back to the shop"
+msgstr "Ou rapportez-le à la boutique"
+
+#: commera/templates/emails/commera_return_accepted.html:67
+#, python-brace-format
+msgid "Or bring it back to the shop: {0}."
+msgstr "Ou rapportez-le à la boutique : {0}."
+
+#. Label of the exchange_order (Link) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:225
+msgid "Order of the New Item"
+msgstr "Commande du nouvel article"
+
+#: dashboard/src/components/order/returnRequest.js:82
+#, python-brace-format
+msgid "Order {0}, nothing to pay"
+msgstr "Commande {0}, rien à payer"
+
+#: commera/orders/exchanges.py:406
+#, python-brace-format
+msgid "Order {0}, of the new item, is closed or on hold: open it again first."
+msgstr "La commande {0}, du nouvel article, est clôturée ou en attente : rouvrez-la d'abord."
+
+#: commera/webshop_catalog/fields.py:386
+msgid "Own Return Label"
+msgstr "Étiquette de retour de la boutique"
+
+#. Option for the 'Label' (Select) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:190
+msgid "Own label"
+msgstr "Étiquette de la boutique"
+
+#: commera/orders/return_papers.py:226
+msgid "Pack the item."
+msgstr "Emballez l'article."
+
+#: commera/orders/return_papers.py:226
+msgid "Pack the items."
+msgstr "Emballez les articles."
+
+#: commera/orders/return_papers.py:206
+msgid "Paid by the shop"
+msgstr "Offerte par la boutique"
+
+#: dashboard/src/components/order/ReturnRequestCard.vue:154
+msgid "Prepare the shipment"
+msgstr "Préparer l'envoi"
+
+#: commera/orders/return_papers.py:238
+msgid "Put the slip in the parcel."
+msgstr "Glissez le bulletin dans le colis."
+
+#: dashboard/src/components/settings/ReturnSettings.vue:182
+msgctxt "Return"
+msgid "Reason"
+msgstr "Motif"
+
+#: commera/templates/returns/slip.html:68
+msgctxt "Why an item comes back"
+msgid "Reason"
+msgstr "Motif"
+
+#: dashboard/src/components/settings/returnSettings.js:7
+msgctxt "Return"
+msgid "Refund"
+msgstr "Remboursement"
+
+#: dashboard/src/components/order/returnRequest.js:168
+msgid "Refund instead"
+msgstr "Rembourser plutôt"
+
+#: dashboard/src/components/order/ReturnRequestCard.vue:48
+msgctxt "Return"
+msgid "Refuse"
+msgstr "Refuser"
+
+#: dashboard/src/components/order/returnRequest.js:163
+msgid "Refuse the exchange"
+msgstr "Refuser l'échange"
+
+#: commera/shop_themes/returns_view.py:154
+msgctxt "Step of a return"
+msgid "Refused"
+msgstr "Refusée"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:262
+msgid "Replace the file"
+msgstr "Remplacer le fichier"
+
+#. Label of the label_section (Section Break) field in DocType 'Commera Return
+#. Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:183 commera/webshop_catalog/fields.py:379
+msgid "Return Label"
+msgstr "Étiquette de retour"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:237
+msgid "Return label"
+msgstr "Étiquette de retour"
+
+#: dashboard/src/components/settings/returnSettings.js:37
+msgid "Return label saved"
+msgstr "Étiquette de retour enregistrée"
+
+#: commera/templates/returns/slip.html:8 commera/templates/returns/slip.html:57
+#, python-brace-format
+msgid "Return of order {0}"
+msgstr "Retour de la commande {0}"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:35
+msgid "Return or exchange"
+msgstr "Retourner ou échanger"
+
+#: commera/themes/commera_standard/components/neo/order_returns.html:9 commera/themes/commera_standard/components/neo/order_returns.html:17
+msgid "Return or exchange an item"
+msgstr "Retourner ou échanger un article"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:184 dashboard/src/components/settings/ReturnSettings.vue:199 dashboard/src/components/settings/ReturnSettings.vue:203
+msgid "Return paid by"
+msgstr "Retour payé par"
+
+#: dashboard/src/components/order/returnRequest.js:117
+msgid "Return paid by the customer."
+msgstr "Retour payé par le client."
+
+#: dashboard/src/components/order/returnRequest.js:117
+msgid "Return paid by you."
+msgstr "Retour payé par vous."
+
+#: dashboard/src/components/order/ReturnRequestCard.vue:153
+msgid "See the return"
+msgstr "Voir le retour"
+
+#: commera/orders/return_papers.py:234
+#, python-brace-format
+msgid "Send it to: {0}."
+msgstr "Envoyez-le à : {0}."
+
+#: commera/templates/returns/slip.html:42
+msgctxt "A parcel"
+msgid "Sender"
+msgstr "Expéditeur"
+
+#: commera/templates/emails/commera_return_accepted.html:22
+msgid "Sending it back is free."
+msgstr "Le retour est offert."
+
+#: dashboard/src/components/order/returnRequest.js:126
+msgctxt "Return"
+msgid "Sent"
+msgstr "Envoyé"
+
+#: commera/orders/store_returns.py:239
+msgid "Set aside, damaged"
+msgstr "Mis de côté, endommagé"
+
+#: commera/shop_themes/returns_view.py:91
+#, python-brace-format
+msgid "Size {0} for size {1}"
+msgstr "Taille {0} contre taille {1}"
+
+#: commera/templates/emails/commera_return_accepted.html:12
+#, python-brace-format
+msgid "Size {0} is reserved for you. It leaves as soon as size {1} is back."
+msgstr "La taille {0} vous est réservée. Elle part dès que la taille {1} est revenue."
+
+#: commera/shop_themes/returns_view.py:133
+#, python-brace-format
+msgid "Size {0} received at the shop"
+msgstr "Taille {0} reçue à la boutique"
+
+#: commera/shop_themes/returns_view.py:139
+#, python-brace-format
+msgid "Size {0} sent"
+msgstr "Taille {0} envoyée"
+
+#: dashboard/src/components/order/returnRequest.js:77
+msgctxt "An item"
+msgid "Sold out"
+msgstr "Épuisé"
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:67
+msgid "Sorry about this item."
+msgstr "Désolés pour cet article."
+
+#: commera/themes/commera_standard/components/neo/order_returns.html:12
+msgctxt "Button"
+msgid "Start"
+msgstr "Commencer"
+
+#: commera/orders/return_papers.py:226
+msgid "Stick the label on the parcel."
+msgstr "Collez l'étiquette sur le colis."
+
+#. Option for the 'Label' (Select) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:190 dashboard/src/components/order/ReturnAnswerDialog.vue:38 dashboard/src/components/settings/ReturnSettings.vue:243
+msgid "Swiss Post"
+msgstr "La Poste"
+
+#: commera/orders/return_papers.py:100
+msgid "Swiss Post makes return labels for parcels sent from Switzerland only."
+msgstr "La Poste fait des étiquettes de retour pour les colis envoyés de Suisse seulement."
+
+#: commera/orders/return_papers.py:206
+msgid "Swiss Post, paid by the shop"
+msgstr "La Poste, offerte par la boutique"
+
+#. Label of the exchange_leaves (Select) field in DocType 'Commera Return
+#. Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:237
+msgid "The New Item Leaves"
+msgstr "Le nouvel article part"
+
+#: commera/webshop_catalog/fields.py:427
+msgid "The Shop Offers"
+msgstr "La boutique propose"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:163 commera/themes/commera_standard/components/macros/order_return.html:166
+msgid "The address and the return slip come with our answer."
+msgstr "L'adresse et le bulletin de retour arrivent avec notre réponse."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:166
+msgid "The address comes with our answer."
+msgstr "L'adresse arrive avec notre réponse."
+
+#: dashboard/src/components/order/returnRequest.js:46
+msgid "The buyer is refunded once the first one is back."
+msgstr "Le client est remboursé quand le premier est revenu."
+
+#: dashboard/src/components/order/returnRequest.js:140
+msgid "The credit note and the new invoice are still to be settled."
+msgstr "L'avoir et la nouvelle facture restent à solder."
+
+#: commera/orders/exchanges.py:538
+#, python-brace-format
+msgid "The credit note cannot pay the invoice of order {0}, written on another account: cancel that invoice, the return writes its own."
+msgstr "L'avoir ne peut pas payer la facture de la commande {0}, établie sur un autre compte : annulez cette facture, le retour établit la sienne."
+
+#: commera/orders/return_requests.py:381
+msgid "The credit note has paid for the new item: this exchange is over."
+msgstr "L'avoir a payé le nouvel article : cet échange est terminé."
+
+#: commera/orders/exchanges.py:628
+#, python-brace-format
+msgid "The credit note {0} pays this invoice of an exchange: cancel the credit note, both go together."
+msgstr "L'avoir {0} paie cette facture d'un échange : annulez l'avoir, les deux partent ensemble."
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:35 dashboard/src/components/settings/returnSettings.js:11
+msgctxt "Return"
+msgid "The customer"
+msgstr "Le client"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:183 dashboard/src/components/settings/ReturnSettings.vue:192
+msgid "The customer may ask for"
+msgstr "Le client peut demander"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:270
+msgid "The customer receives the address and a slip to put in the parcel."
+msgstr "Le client reçoit l'adresse et un bulletin à glisser dans le colis."
+
+#: dashboard/src/components/order/returnAnswers.js:11
+msgid "The exchange becomes a refund."
+msgstr "L'échange devient un remboursement."
+
+#: dashboard/src/components/order/returnAnswers.js:11
+#, python-brace-format
+msgid "The exchange becomes a refund. {0} is told by e-mail."
+msgstr "L'échange devient un remboursement. {0} en est informé par e-mail."
+
+#: dashboard/src/components/settings/ReturnSettings.vue:278 dashboard/src/components/settings/ReturnSettings.vue:282
+msgid "The exchanged item leaves"
+msgstr "L'article échangé part"
+
+#: commera/orders/return_papers.py:336
+msgid "The file of this label was deleted. Contact the store."
+msgstr "Le fichier de cette étiquette a été supprimé. Contactez la boutique."
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:68
+msgid "The item never reached us."
+msgstr "L'article ne nous est jamais parvenu."
+
+#: commera/orders/exchanges.py:373
+#, python-brace-format
+msgid "The item of order {0} is back, but its credit note has not paid for the new one yet: write it, or collect what is left."
+msgstr "L'article de la commande {0} est revenu, mais son avoir n'a pas encore payé le nouveau : établissez-le, ou encaissez ce qui reste."
+
+#: commera/orders/exchanges.py:369
+#, python-brace-format
+msgid "The item of order {0} is not back yet: the one that replaces it leaves after it."
+msgstr "L'article de la commande {0} n'est pas encore revenu : le nouvel article ne part qu'une fois le premier revenu."
+
+#: commera/orders/exchanges.py:233
+#, python-brace-format
+msgid "The items of order {0} are billed on several invoices, or credited already: refund them, they cannot be exchanged."
+msgstr "Les articles de la commande {0} sont facturés sur plusieurs factures, ou déjà crédités : remboursez-les, ils ne peuvent pas être échangés."
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:56
+msgctxt "Return label"
+msgid "The label"
+msgstr "L'étiquette"
+
+#: commera/webshop_catalog/fields.py:381
+msgid "The label a buyer prints when the shop pays the way back."
+msgstr "L'étiquette que le client imprime quand la boutique paie le retour."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:163
+msgid "The label comes with our answer. You stick it on, and that is all."
+msgstr "L'étiquette arrive avec notre réponse. Vous la collez, c'est tout."
+
+#: dashboard/src/components/order/returnRequest.js:45
+msgid "The new item goes back on sale, and the buyer is refunded once the first one is back."
+msgstr "Le nouvel article est remis en vente, et le client est remboursé quand le premier est revenu."
+
+#: dashboard/src/components/order/returnRequest.js:43
+msgid "The new item goes back on sale. The first one is back: the buyer is still to be refunded."
+msgstr "Le nouvel article est remis en vente. Le premier est revenu : il reste à rembourser le client."
+
+#: dashboard/src/components/order/returnRequest.js:39
+#, python-brace-format
+msgid "The new item has left and its buyer now owes it: write its invoice from order {0}."
+msgstr "Le nouvel article est parti et le client le doit désormais : établissez sa facture depuis la commande {0}."
+
+#: commera/orders/exchanges.py:393
+#, python-brace-format
+msgid "The new item has left: close the exchange on the page of order {0}, its buyer then owes that item, and receive this one as a refund."
+msgstr "Le nouvel article est parti : clôturez l'échange sur la page de la commande {0}, le client doit alors ce nouvel article. Recevez ensuite l'article rendu, et remboursez-le."
+
+#: commera/orders/exchanges.py:339
+msgid "The new item has left: this exchange can no longer be cancelled."
+msgstr "Le nouvel article est parti : cet échange ne peut plus être annulé."
+
+#: commera/orders/exchanges.py:340
+#, python-brace-format
+msgid "The new item is being prepared: delete the delivery note {0} first."
+msgstr "Le nouvel article est en préparation : supprimez d'abord le bon de livraison {0}."
+
+#: commera/orders/return_requests.py:336
+msgid "The new item is being prepared: this exchange can no longer be cancelled."
+msgstr "Le nouvel article est en préparation : cet échange ne peut plus être annulé."
+
+#: commera/orders/exchanges.py:342
+#, python-brace-format
+msgid "The new item is billed already: cancel the invoice {0} first."
+msgstr "Le nouvel article est déjà facturé : annulez d'abord la facture {0}."
+
+#: dashboard/src/components/order/returnRequest.js:102
+msgid "The new item is not reserved: there is not enough stock."
+msgstr "Le nouvel article n'est pas réservé : le stock ne suffit pas."
+
+#: dashboard/src/components/order/returnRequest.js:97
+msgid "The new item is reserved as soon as you accept, and can leave at once."
+msgstr "Le nouvel article est réservé dès que vous acceptez, et peut partir tout de suite."
+
+#: dashboard/src/components/order/returnRequest.js:98
+msgid "The new item is reserved as soon as you accept. It leaves once the first one is back."
+msgstr "Le nouvel article est réservé dès que vous acceptez. Il part quand le premier est revenu."
+
+#: dashboard/src/components/order/returnRequest.js:103
+msgid "The new item is reserved. It can leave now."
+msgstr "Le nouvel article est réservé. Il peut partir maintenant."
+
+#: dashboard/src/components/order/returnRequest.js:103
+msgid "The new item is reserved. It leaves once the first one is back."
+msgstr "Le nouvel article est réservé. Il part quand le premier est revenu."
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:94 dashboard/src/components/order/returnRequest.js:95
+msgid "The new item is sold out. Offer a refund instead."
+msgstr "Le nouvel article est épuisé. Proposez plutôt le remboursement."
+
+#: commera/shop_themes/returns_view.py:143
+msgid "The new item leaves for you"
+msgstr "Le nouvel article part chez vous"
+
+#: commera/templates/emails/commera_return_accepted.html:10
+msgid "The new item leaves now, without waiting for the other one."
+msgstr "Le nouvel article part maintenant, sans attendre l'autre."
+
+#: dashboard/src/components/order/returnRequest.js:101
+#, python-brace-format
+msgid "The new item left on {0}."
+msgstr "Le nouvel article est parti le {0}."
+
+#: commera/orders/exchanges.py:637
+#, python-brace-format
+msgid "The new item of order {0} has left: this credit note pays for it."
+msgstr "Le nouvel article de la commande {0} est parti : cet avoir le paie."
+
+#: commera/templates/emails/commera_return_accepted.html:10
+msgid "The new items leave now, without waiting for the others."
+msgstr "Les nouveaux articles partent maintenant, sans attendre les autres."
+
+#: dashboard/src/components/order/returnRequest.js:100
+msgid "The order of the new item was cancelled: nothing is reserved."
+msgstr "La commande du nouvel article a été annulée : rien n'est réservé."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:246
+msgid "The order of your exchange, nothing to pay"
+msgstr "La commande de votre échange, rien à payer"
+
+#: commera/orders/return_papers.py:237
+msgid "The postage is yours to pay."
+msgstr "Le port est à votre charge."
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:32
+msgctxt "Return"
+msgid "The refund"
+msgstr "Le remboursement"
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:55
+msgid "The return is paid by"
+msgstr "Le retour est payé par"
+
+#: commera/api/admin/return_requests.py:126
+msgid "The return label is a PDF."
+msgstr "L'étiquette de retour est un PDF."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:96
+msgid "The same item, new"
+msgstr "Le même article, neuf"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:116
+msgid "This file is not a PDF."
+msgstr "Ce fichier n'est pas un PDF."
+
+#: commera/orders/cancellation.py:26
+msgid "This order replaces an item of another one: cancel the exchange instead."
+msgstr "Cette commande remplace un article d'une autre : annulez plutôt l'échange."
+
+#: dashboard/src/components/settings/ReturnSettings.vue:90
+msgid "This reason is already in the list."
+msgstr "Ce motif est déjà dans la liste."
+
+#: commera/orders/exchanges.py:404
+msgid "This return is an exchange: receive all its items at once."
+msgstr "Ce retour est un échange : recevez tous ses articles en une fois."
+
+#: commera/orders/return_requests.py:217
+msgid "This store gives the money back for this reason, and exchanges nothing."
+msgstr "Cette boutique rembourse pour ce motif et n'échange pas."
+
+#. Label of the send_back_by (Date) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:177
+msgid "To Send Back By"
+msgstr "À renvoyer jusqu'au"
+
+#: dashboard/src/components/order/returnRequest.js:148
+#, python-brace-format
+msgid "To be sent back by {0}."
+msgstr "À renvoyer jusqu'au {0}."
+
+#: commera/templates/returns/slip.html:76
+#, python-brace-format
+msgid "To post by {0}"
+msgstr "À poster jusqu'au {0}"
+
+#: commera/orders/return_papers.py:208 commera/templates/returns/slip.html:56
+msgid "To put in the parcel"
+msgstr "À glisser dans le colis"
+
+#: commera/orders/exchanges.py:397
+#, python-brace-format
+msgid "To refund it instead, give the exchange up on the page of order {0}."
+msgstr "Pour le rembourser à la place, renoncez à l'échange sur la page de la commande {0}."
+
+#: commera/shop_themes/returns_view.py:102
+msgctxt "Return"
+msgid "To send back"
+msgstr "À renvoyer"
+
+#: commera/templates/returns/slip.html:40
+msgid "To stick on the parcel"
+msgstr "À coller sur le colis"
+
+#. Label of the label_number (Data) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:196
+msgid "Tracking Number"
+msgstr "Numéro de suivi"
+
+#. Label of the wish (Select) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:100
+msgid "Wanted"
+msgstr "Souhait"
+
+#. Label of the paid_by (Select) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:170 commera/webshop_catalog/fields.py:436
+msgid "Way Back Paid By"
+msgstr "Retour payé par"
+
+#: commera/shop_themes/returns_view.py:136
+msgid "We receive the item"
+msgstr "Nous recevons l'article"
+
+#: commera/templates/emails/commera_return_accepted.html:19
+msgid "We refund you as soon as we have received your return."
+msgstr "Nous vous remboursons dès que nous avons reçu votre retour."
+
+#: commera/templates/emails/commera_return_accepted.html:19
+#, python-brace-format
+msgid "We refund you {0} as soon as we have received your return."
+msgstr "Nous vous remboursons {0} dès que nous avons reçu votre retour."
+
+#: commera/templates/emails/commera_return_accepted.html:14
+msgid "We send you a new item as soon as the other one is back."
+msgstr "Nous vous envoyons un article neuf dès que l'autre est revenu."
+
+#: commera/templates/emails/commera_return_accepted.html:14
+msgid "We send you the new items as soon as the others are back."
+msgstr "Nous vous envoyons les nouveaux articles dès que les autres sont revenus."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:82
+msgid "What would you like?"
+msgstr "Que souhaitez-vous ?"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:130
+msgid "What your customers can send back, and how."
+msgstr "Ce que vos clients peuvent rendre, et comment."
+
+#. Option for the 'The New Item Leaves' (Select) field in DocType 'Commera
+#. Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:238
+msgid "When the first is back"
+msgstr "Quand le premier est revenu"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:238
+msgid "When you pay for the return, the customer receives it with your answer."
+msgstr "Quand vous payez le retour, le client la reçoit avec votre réponse."
+
+#. Label of the label_error (Small Text) field in DocType 'Commera Return
+#. Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:213
+msgid "Why There Is No Label"
+msgstr "Pourquoi il n'y a pas d'étiquette"
+
+#: dashboard/src/components/settings/ReturnSettings.vue:298
+msgid "Write it in Settings → General."
+msgstr "Écrivez-la dans Réglages → Général."
+
+#: commera/orders/return_papers.py:103
+msgid "Write the address of your company first: the label sends the parcel there."
+msgstr "Écrivez d'abord l'adresse de votre entreprise : l'étiquette y renvoie le colis."
+
+#: commera/orders/exchanges.py:227
+#, python-brace-format
+msgid "Write the invoice of order {0} first: the exchange is settled with it."
+msgstr "Établissez d'abord la facture de la commande {0} : l'échange se règle avec elle."
+
+#: dashboard/src/components/order/ReturnAnswerDialog.vue:54
+msgid "You offer"
+msgstr "Vous proposez"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:165
+msgid "You send the parcel at your own cost"
+msgstr "Vous envoyez le colis à vos frais"
+
+#: commera/templates/emails/commera_return_accepted.html:7
+#, python-brace-format
+msgid "Your exchange for order {0} is accepted."
+msgstr "Votre échange pour la commande {0} est accepté."
+
+#: commera/templates/emails/commera_return_accepted.html:8
+msgid "Your exchange is accepted."
+msgstr "Votre échange est accepté."
+
+#: commera/orders/return_papers.py:121
+msgid "Your own return label is missing: add its PDF in Settings → Returns."
+msgstr "Votre étiquette de retour manque : ajoutez son PDF dans Réglages → Retours."
+
+#: commera/orders/return_papers.py:211
+msgid "Your return label"
+msgstr "Votre étiquette de retour"
+
+#: commera/orders/return_papers.py:211
+msgid "Your return slip"
+msgstr "Votre bulletin de retour"
+
+#: dashboard/src/components/order/ReturnRequestCard.vue:68
+msgctxt "A step"
+msgid "done"
+msgstr "fait"
+
+#: dashboard/src/components/order/ReturnRequestCard.vue:86
+msgid "exchanged for"
+msgstr "échangé contre"
+
+#: dashboard/src/components/order/ExchangeOf.vue:20
+msgid "nothing to pay"
+msgstr "rien à payer"
+
+#: dashboard/src/components/order/returnRequest.js:82
+msgctxt "An order"
+msgid "reserved"
+msgstr "réservée"
+
+#: commera/orders/return_papers.py:294
+#, python-brace-format
+msgid "size {0}"
+msgstr "taille {0}"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:108
+msgid "sold out"
+msgstr "épuisé"
+
+#: dashboard/src/components/order/ReturnRequestCard.vue:68
+msgctxt "A step"
+msgid "still to come"
+msgstr "à venir"
+
+#: commera/shop_themes/returns_view.py:87
+msgid "the same item, new"
+msgstr "le même article, neuf"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:109
+msgid "your current choice"
+msgstr "votre choix actuel"
+
+#: commera/orders/store_returns.py:279
+#, python-brace-format
+msgid "{0} accepted the exchange"
+msgstr "{0} a accepté l'échange"
+
+#: commera/orders/store_returns.py:254
+#, python-brace-format
+msgid "{0} asked for an exchange"
+msgstr "{0} a demandé un échange"
+
+#: dashboard/src/components/order/returnRequest.js:15
+#, python-brace-format
+msgid "{0} asks for an exchange"
+msgstr "{0} demande un échange"
+
+#: commera/orders/return_requests.py:619
+#, python-brace-format
+msgid "{0} asks to exchange an item of order {1}"
+msgstr "{0} demande à échanger un article de la commande {1}"
+
+#: commera/themes/commera_standard/components/macros/order_return.html:121 commera/themes/commera_standard/components/macros/order_return.html:133
+#, python-brace-format
+msgctxt "An amount and how it is paid back"
+msgid "{0} by {1}"
+msgstr "{0} par {1}"
+
+#: commera/shop_themes/returns_view.py:91
+#, python-brace-format
+msgctxt "An exchange"
+msgid "{0} for {1}"
+msgstr "{0} contre {1}"
+
+#: commera/api/admin/return_requests.py:113
+#, python-brace-format
+msgid "{0} is not a choice."
+msgstr "{0} n'est pas un choix."
+
+#: commera/orders/exchanges.py:176
+#, python-brace-format
+msgid "{0} is sold out: choose another size, or a refund."
+msgstr "{0} est épuisé : choisissez une autre taille, ou un remboursement."
+
+#: dashboard/src/components/order/returnRequest.js:109
+#, python-brace-format
+msgid "{0} receives the Swiss Post label."
+msgstr "{0} reçoit l'étiquette de La Poste."
+
+#: dashboard/src/components/order/returnRequest.js:111
+#, python-brace-format
+msgid "{0} receives the address and a slip to put in the parcel."
+msgstr "{0} reçoit l'adresse et un bulletin à glisser dans le colis."
+
+#: dashboard/src/components/order/returnRequest.js:110
+#, python-brace-format
+msgid "{0} receives your label."
+msgstr "{0} reçoit votre étiquette."
+
+#: commera/orders/store_returns.py:279
+#, python-brace-format
+msgid "{0} refused the exchange"
+msgstr "{0} a refusé l'échange"
+
+#: commera/templates/emails/commera_return_accepted.html:8
+#, python-brace-format
+msgid "{0}, your exchange is accepted."
+msgstr "{0}, votre échange est accepté."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:113
+#, python-brace-format
+msgid "{0}: in stock, at the same price."
+msgstr "{0} : en stock, au même prix."
+
+#: commera/themes/commera_standard/components/macros/order_return.html:113
+#, python-brace-format
+msgid "{0}: sold out."
+msgstr "{0} : épuisé."
+
+#: dashboard/src/components/settings/ReturnSettings.vue:143
+msgid "A button in the order and on the after-sales page. You accept or refuse each request."
+msgstr "Un bouton dans la commande et dans le SAV du client. Vous acceptez ou refusez chaque demande."
+
+#: dashboard/src/components/order/TrackingDialog.vue:77
+msgid "Optional. Paste the courier's tracking page."
+msgstr "Facultatif. Collez la page de suivi du transporteur."
+
+#: commera/orders/exchanges.py:560
+#, python-brace-format
+msgid "Invoice {0} is for the new item of an exchange, and the credit note of the first one will pay it: cancel this invoice instead of crediting it."
+msgstr "La facture {0} concerne le nouvel article d'un échange, et l'avoir du premier article, celui qui revient, la paiera : annulez cette facture plutôt que d'établir un avoir."

@@ -4,7 +4,7 @@
 import frappe
 from frappe.query_builder.functions import Coalesce  # //// Neoffice — see is_webshop_order
 
-from commera.neo_order_access import is_not_a_placeholder  # //// Neoffice — see is_webshop_order
+from commera.neo_order_access import is_no_exchange, is_not_a_placeholder  # //// Neoffice — as above
 from commera.sdk import STORE_ORDER_TYPE
 
 
@@ -24,4 +24,5 @@ def is_webshop_order(sales_order):
 		& (Coalesce(sales_order.custom_ecommerce_status, "") != "Cancelled")
 		& (sales_order.order_type == STORE_ORDER_TYPE)
 		& is_not_a_placeholder(sales_order)
+		& is_no_exchange(sales_order)  # //// Neoffice — its price was counted with the first item
 	)

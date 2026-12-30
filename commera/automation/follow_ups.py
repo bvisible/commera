@@ -18,6 +18,7 @@ from commera.automation.engine import quest_is_installed, quest_runs_the_shop
 from commera.discounts.shop_discount import get_item_group_tree
 from commera.localization.resolver import pin_localization, resolve
 from commera.message_rules import REVIEW_ASKED, ask_the_others, has_refused
+from commera.neo_order_access import EXCHANGE_FIELD
 from commera.newsletter import get_groups
 from commera.order_access import get_order_email_origin
 from commera.plugin_events import get_event_key
@@ -277,7 +278,12 @@ def bought_since(order) -> set[str]:
 	later = {"creation": [">", order.creation]}
 	orders = frappe.get_all(
 		"Sales Order",
-		filters={**later, "docstatus": ["<", 2], "name": ["!=", order.name]},
+		filters={
+			**later,
+			"docstatus": ["<", 2],
+			"name": ["!=", order.name],
+			EXCHANGE_FIELD: ["is", "not set"],
+		},
 		or_filters=buyer,
 		pluck="name",
 	)

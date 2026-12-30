@@ -372,10 +372,40 @@ FIELDS = {
 				"description": "The order's page of the account does not offer to send an item back.",
 			},
 			{
+				"fieldname": "custom_return_label",
+				"fieldtype": "Select",
+				"options": "None\nSwiss Post\nOwn label",
+				"default": "None",
+				"label": "Return Label",
+				"insert_after": "custom_online_returns_off",
+				"description": "The label a buyer prints when the shop pays the way back.",
+			},
+			{
+				"fieldname": "custom_return_label_file",
+				"fieldtype": "Attach",
+				"label": "Own Return Label",
+				"insert_after": "custom_return_label",
+				"depends_on": "eval:doc.custom_return_label == 'Own label'",
+			},
+			{
+				"fieldname": "custom_exchange_leaves",
+				"fieldtype": "Select",
+				"options": "When the first is back\nAt once",
+				"default": "When the first is back",
+				"label": "An Exchanged Item Leaves",
+				"insert_after": "custom_return_label_file",
+			},
+			{
+				"fieldname": "custom_no_return_in_store",
+				"fieldtype": "Check",
+				"label": "Nothing Is Brought Back To The Shop",
+				"insert_after": "custom_exchange_leaves",
+			},
+			{
 				"fieldname": "custom_promise_note",
 				"fieldtype": "Small Text",
 				"label": "Promise Note",
-				"insert_after": "custom_online_returns_off",
+				"insert_after": "custom_no_return_in_store",
 			},
 			{
 				"fieldname": "custom_trust_items",
@@ -385,6 +415,42 @@ FIELDS = {
 				"insert_after": "custom_promise_note",
 			},
 		]
+	},
+	# What each reason offers and who pays the way back (orders/return_requests.py); the order of an exchanged item.
+	"returns": {
+		"Return Reason": [
+			{
+				"fieldname": "custom_offers",
+				"fieldtype": "Select",
+				"options": "Exchange or refund\nExchange\nRefund",
+				"default": "Refund",
+				"label": "The Shop Offers",
+				"insert_after": "display_name",
+				"in_list_view": 1,
+			},
+			{
+				"fieldname": "custom_paid_by",
+				"fieldtype": "Select",
+				"options": "Shop\nCustomer",
+				"default": "Customer",
+				"label": "Way Back Paid By",
+				"insert_after": "custom_offers",
+				"in_list_view": 1,
+			},
+		],
+		"Sales Order": [
+			{
+				"fieldname": "commera_exchange_of",  # neo_order_access.EXCHANGE_FIELD
+				"fieldtype": "Link",
+				"options": "Commera Return Request",
+				"label": "Exchange For Return",
+				"insert_after": "po_no",
+				"read_only": 1,
+				"no_copy": 1,
+				"print_hide": 1,
+				"search_index": 1,
+			}
+		],
 	},
 	"listing": {
 		"Commera Settings": [

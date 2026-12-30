@@ -29,6 +29,7 @@ export function mount(component) {
       type, text, children: [], props: {}, focused: false,
       querySelector(tag) { return findNode(this, (each) => each !== this && each.type === tag) ?? null },
       focus() { this.focused = true },
+      addEventListener() {}, //// Neoffice — `v-model` on a native field listens to its node
     }
   }
   const renderer = Vue.createRenderer({

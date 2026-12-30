@@ -103,3 +103,5 @@ commera.patches.give_the_totals_back_to_the_erp
 commera.patches.give_the_gift_card_its_price_back
 # A shop already taken over: its buyers got the e-mail the site wrote for the former shop beside the shop's own confirmation
 commera.patches.stop_the_notices_of_a_former_shop
+# Each reason of a return says now what it offers and who pays the way back
+commera.patches.give_the_reasons_their_rules

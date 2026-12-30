@@ -3,8 +3,10 @@
 import { post } from './request.js';
 
 export * from './orders.js';
+export { make_return_form } from './returns.js';
 
-// Ours answers under upstream's name: a name exported here wins over the same one of `export *`. Photos are data URLs.
+// Ours answers under upstream's name: a name exported here wins over the same one of `export *`.
+// `items`: [{item_code, qty, reason, wish, exchange_item}], see returns.js. Photos are data URLs.
 export async function request_return(name, items, { word, photos } = {}) {
 	return post('orders.request_return', { name, items, word, photos });
 }

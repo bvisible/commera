@@ -41,6 +41,7 @@ from commera.commera_swiss_payments.twint_account import paid_to
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.localization import url
 from commera.localization.formatter import Formatter
+from commera.neo_order_access import read_exchange_invoices
 from commera.orders.early_discount import read_taken
 from commera.orders.invoicing import create_payment_entry, get_order_due
 from commera.orders.neo_payments import read_taken_off
@@ -83,7 +84,8 @@ def is_payable(invoice) -> bool:
 def get_credited(invoices: list[str], *, for_update: bool = False) -> set[str]:
 	"""The invoices with a credit note the office has not matched yet: ERPNext still says the whole amount is owed. The
 	shop first takes the note off, or the customer would pay for what was given back."""
-	return {note.return_against for note in read_open_credits(invoices, for_update=for_update)}
+	noted = {note.return_against for note in read_open_credits(invoices, for_update=for_update)}
+	return noted | set(read_exchange_invoices(invoices))
 
 
 def read_open_credits(invoices: list[str], *, for_update: bool = False) -> list:

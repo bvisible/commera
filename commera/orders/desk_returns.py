@@ -17,7 +17,7 @@ from commera.compat import make_sales_return
 from commera.core import system_user_session
 from commera.doc_events.neo_delivery_note import count_the_goods_alone
 from commera.doc_events.payment_entry import is_manual_refund_gateway
-from commera.orders import till
+from commera.orders import exchanges, till
 from commera.orders.copied_discount import share
 from commera.orders.payments import (
 	REFUND_ORDER_REMARK_PREFIX,
@@ -44,6 +44,13 @@ def get_shop_return(delivery_note):
 	fields = ["name", "language", "company", "currency", "custom_is_store_pickup"]
 	order = frappe.db.get_value("Sales Order", filters, fields, as_dict=True)
 	return ShopReturn(delivery_note, order) if order else None
+
+
+def is_provider(mode_of_payment: str | None) -> bool:
+	gateway = get_gateway_class(mode_of_payment)
+	if gateway is None or issubclass(gateway, OfflineMethod):
+		return False
+	return not is_manual_refund_gateway(mode_of_payment)
 
 
 def gives_back_no_more(receipt) -> bool:
@@ -141,6 +148,7 @@ class ShopReturn:
 
 	def count_credit_note(self, credit_note, delivery: bool = False):
 		"""`delivery`: what is left of it goes back with the goods."""
+		credit_note.flags.returned_parcel = self.delivery_note.name  # see exchanges.find
 		invoice = frappe.get_doc("Sales Invoice", credit_note.return_against)
 		rows = []
 		if delivery and read_delivery_left(invoice):
@@ -154,8 +162,10 @@ class ShopReturn:
 		"""In the shop's name, as the return of a web order always had its credit note."""
 		with system_user_session():
 			credit_note.flags.ignore_permissions = True
+			exchanges.keep_the_note_open(credit_note)
 			credit_note.insert()
 			credit_note.submit()
+			exchanges.settle(credit_note)
 
 	def settle_credit_note(self, invoice: str, credit_note: str):
 		"""What the invoice still asks is taken off by the note, in the shop's name too."""
@@ -167,10 +177,7 @@ class ShopReturn:
 	def is_provider(self, mode_of_payment: str | None) -> bool:
 		"""Whether this mode of payment is a provider's: only the provider can give its money back. A transfer or
 		an order on account is paid back by hand."""
-		gateway = get_gateway_class(mode_of_payment)
-		if gateway is None or issubclass(gateway, OfflineMethod):
-			return False
-		return not is_manual_refund_gateway(mode_of_payment)
+		return is_provider(mode_of_payment)
 
 	def read_online_refund(self) -> dict | None:
 		"""The provider that can give money back on this order, and how much, for who may ask it. `sent`: it already did,

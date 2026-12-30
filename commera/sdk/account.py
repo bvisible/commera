@@ -30,7 +30,7 @@ from commera.order_access import (
 	get_order_access,
 	get_shopper_order_condition,
 )
-from commera.orders import return_requests  # //// Neoffice
+from commera.orders import exchanges, return_requests  # //// Neoffice
 from commera.orders.invoicing import read_order_invoices
 from commera.orders.refunds import cancel_shopper_order
 from commera.orders.return_window import get_next_return_by
@@ -213,6 +213,7 @@ def get_order(name: str, key: str | None = None) -> ShopperOrderDetail:
 		"gift_cards": get_order_cards(name) if reads_codes else [],  # //// Neoffice
 		"gift_cards_due": is_waiting_for_cards(order),  # //// Neoffice
 		"gift_card_left": get_left_on_card(name) if reads_codes else None,  # //// Neoffice
+		"exchange_of": exchanges.read_first_order(name),  # //// Neoffice
 		"access": access,
 	}
 
@@ -258,6 +259,7 @@ def get_return_options(name: str) -> ReturnOptions:
 		"eligible": returned["eligible"],
 		"windows": windows,
 		"pending_items": returned["returned_items_in_draft"],
+		**return_requests.describe_options(name, list(returned["eligible"])),  # //// Neoffice
 	}
 
 

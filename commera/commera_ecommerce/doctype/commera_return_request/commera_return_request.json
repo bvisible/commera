@@ -11,6 +11,7 @@
   "status",
   "customer",
   "customer_name",
+  "wish",
   "items_section",
   "items",
   "word",
@@ -21,6 +22,18 @@
   "column_break_answer",
   "answered_on",
   "answered_by",
+  "paid_by",
+  "send_back_by",
+  "label_section",
+  "label_kind",
+  "label_number",
+  "column_break_label",
+  "label_url",
+  "label_error",
+  "exchange_section",
+  "exchange_order",
+  "column_break_exchange",
+  "exchange_leaves",
   "return_section",
   "received_on",
   "return_delivery_note",
@@ -77,6 +90,15 @@
    "fieldname": "customer_name",
    "fieldtype": "Data",
    "label": "Customer Name",
+   "read_only": 1
+  },
+  {
+   "default": "Refund",
+   "fieldname": "wish",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Wanted",
+   "options": "Refund\nExchange",
    "read_only": 1
   },
   {
@@ -142,6 +164,81 @@
    "read_only": 1
   },
   {
+   "default": "Customer",
+   "fieldname": "paid_by",
+   "fieldtype": "Select",
+   "label": "Way Back Paid By",
+   "options": "Shop\nCustomer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "send_back_by",
+   "fieldtype": "Date",
+   "label": "To Send Back By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "label_section",
+   "fieldtype": "Section Break",
+   "label": "Return Label"
+  },
+  {
+   "default": "None",
+   "fieldname": "label_kind",
+   "fieldtype": "Select",
+   "label": "Label",
+   "options": "None\nSwiss Post\nOwn label",
+   "read_only": 1
+  },
+  {
+   "fieldname": "label_number",
+   "fieldtype": "Data",
+   "label": "Tracking Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_label",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "label_url",
+   "fieldtype": "Data",
+   "label": "Label File",
+   "length": 255,
+   "read_only": 1
+  },
+  {
+   "fieldname": "label_error",
+   "fieldtype": "Small Text",
+   "label": "Why There Is No Label",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.wish == \"Exchange\"",
+   "fieldname": "exchange_section",
+   "fieldtype": "Section Break",
+   "label": "Exchange"
+  },
+  {
+   "fieldname": "exchange_order",
+   "fieldtype": "Link",
+   "label": "Order of the New Item",
+   "options": "Sales Order",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_exchange",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "exchange_leaves",
+   "fieldtype": "Select",
+   "label": "The New Item Leaves",
+   "options": "When the first is back\nAt once",
+   "read_only": 1
+  },
+  {
    "fieldname": "return_section",
    "fieldtype": "Section Break",
    "label": "Return"
@@ -174,7 +271,7 @@
  ],
  "in_create": 1,
  "links": [],
- "modified": "2026-12-23 09:00:00.000000",
+ "modified": "2026-12-29 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "Commera Ecommerce",
  "name": "Commera Return Request",

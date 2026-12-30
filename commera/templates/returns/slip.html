@@ -1,0 +1,79 @@
+{#- //// Neoffice — added file (no upstream equivalent): the slip a buyer sends goods back with (orders/return_papers.py).
+  Two parts on one A4 page, black on white: the address to stick on the parcel, and what goes inside it. -#}
+{%- set rtl = (language or "").split("-")[0].lower() in ("ar", "he", "fa", "ur") -%}
+<!DOCTYPE html>
+<html lang="{{ language | e }}" dir="{{ 'rtl' if rtl else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<title>{{ _("Return of order {0}").format(order) | e }}</title>
+<style>
+{%- for weight, file in fonts.items() %}
+@font-face { font-family: "Slip"; font-weight: {{ weight }}; src: url("{{ file }}"); }
+{%- endfor %}
+@page { size: A4; margin: 14mm 20mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #000; font: 400 10pt/1.45 "Slip", sans-serif; }
+p, h1 { margin: 0; }
+.small { font-size: 8.5pt; }
+.strong { font-weight: 600; }
+/* The first third of the page: folded there, the address shows in the window of a C5/6 envelope. */
+.outside { position: relative; height: 85mm; }
+.sender { position: absolute; top: 12mm; left: 0; width: 80mm; }
+.store { position: absolute; top: 34mm; left: 98mm; width: 72mm; font-size: 12pt; line-height: 1.4; }
+.cut { border-top: 0.3mm dashed #000; margin: 0 -20mm; text-align: center; }
+.cut span { position: relative; top: -2.6mm; padding: 0 3mm; background: #fff; font-size: 8.5pt; }
+.head { display: flex; justify-content: space-between; margin-top: 7mm; }
+h1 { font-weight: 600; font-size: 17pt; line-height: 1.2; margin: 1.5mm 0; }
+.number { text-align: center; }
+.number svg { display: block; height: 14mm; margin-bottom: 1mm; }
+table { width: 100%; margin-top: 9mm; border-collapse: collapse; }
+th { padding: 0 3mm 1.5mm 0; border-bottom: 0.4mm solid #000; font-weight: 600; font-size: 8.5pt; text-align: start; }
+td { padding: 2.5mm 3mm 2.5mm 0; border-bottom: 0.15mm solid #000; vertical-align: top; overflow-wrap: anywhere; }
+tr { break-inside: avoid; }
+.qty { width: 20mm; }
+.why { width: 55mm; }
+.day { margin-top: 8mm; font-size: 12pt; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="outside">
+<p class="small">{{ _("To stick on the parcel") | e }}</p>
+<div class="sender small">
+<p class="strong">{{ _("Sender", context="A parcel") | e }}</p>
+{%- for line in sender %}
+<p>{{ line | e }}</p>
+{%- endfor %}
+</div>
+<div class="store">
+{%- for line in store %}
+<p{% if loop.first %} class="strong"{% endif %}>{{ line | e }}</p>
+{%- endfor %}
+</div>
+</div>
+<div class="cut"><span>{{ _("Cut here") | e }}</span></div>
+<div class="head">
+<div>
+<p class="small">{{ _("To put in the parcel") | e }}</p>
+<h1>{{ _("Return of order {0}").format(order) | e }}</h1>
+<p>{{ (_("For an exchange") if is_exchange else _("For a refund")) | e }}</p>
+</div>
+<div class="number">
+<svg viewBox="0 0 {{ barcode.width }} 40" style="width:{{ (barcode.width * 0.33) | round(2) }}mm" preserveAspectRatio="none">
+{%- for left, width in barcode.bars %}<rect x="{{ left }}" y="0" width="{{ width }}" height="40"/>{% endfor -%}
+</svg>
+<p class="small">{{ name | e }}</p>
+</div>
+</div>
+<table>
+<thead><tr><th class="qty">{{ _("Quantity") | e }}</th><th>{{ _("Item", context="A line of an order") | e }}</th><th class="why">{{ _("Reason", context="Why an item comes back") | e }}</th></tr></thead>
+<tbody>
+{%- for item in items %}
+<tr><td class="qty">{{ item.qty | e }}</td><td><p class="strong">{{ item.title | e }}</p><p class="small">{{ item.code | e }}</p></td><td class="why">{{ item.reason | e }}</td></tr>
+{%- endfor %}
+</tbody>
+</table>
+{%- if last_day %}
+<p class="day">{{ _("To post by {0}").format(last_day) | e }}</p>
+{%- endif %}
+</body>
+</html>

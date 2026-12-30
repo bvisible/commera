@@ -17,6 +17,7 @@ from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — s
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
 from commera.guest import get_guest_cart_key, is_guest
 from commera.localization import get_localization
+from commera.neo_order_access import is_no_exchange  # //// Neoffice — see find_recent_order_for_checkout
 from commera.sdk import STORE_ORDER_TYPE
 
 ABANDONED_CHECKOUT_DOCTYPE = "Commera Abandoned Checkout"
@@ -288,6 +289,7 @@ def find_recent_order_for_checkout(checkout) -> str | None:
 			(sales_order.order_type == STORE_ORDER_TYPE)
 			& (sales_order.docstatus != 2)
 			& (sales_order.creation >= checkout.creation)
+			& is_no_exchange(sales_order)  # //// Neoffice — the store orders that one, not the buyer
 			& match_condition
 		)
 		.orderby(sales_order.creation, order=frappe.qb.desc)

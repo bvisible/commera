@@ -1,26 +1,74 @@
-{#- //// Neoffice — added file (no upstream equivalent): the store accepts a return request -#}
+{#- //// Neoffice — added file (no upstream equivalent): the store accepts a return or an exchange, paid by the store with a
+  label or by the buyer with a slip (orders/return_papers.py, describe_answer) -#}
 {%- import "commera/templates/emails/macros.html" as email -%}
 {%- set asked = asked or {} -%}
-{%- call email.layout(_("Your return for order {0} is accepted.").format(order.name), language) -%}
+{%- set paper = asked.paper or {} -%}
+{%- if asked.is_exchange -%}
+{%- set preview = _("Your exchange for order {0} is accepted.").format(order.name) -%}
+{%- set title = _("{0}, your exchange is accepted.").format(first_name) if first_name else _("Your exchange is accepted.") -%}
+{%- if asked.at_once -%}
+{%- set intro = _("The new item leaves now, without waiting for the other one.") if asked.is_one else _("The new items leave now, without waiting for the others.") -%}
+{%- elif asked.size -%}
+{%- set intro = _("Size {0} is reserved for you. It leaves as soon as size {1} is back.").format(asked.size.to_label, asked.size.from_label) -%}
+{%- else -%}
+{%- set intro = _("We send you a new item as soon as the other one is back.") if asked.is_one else _("We send you the new items as soon as the others are back.") -%}
+{%- endif -%}
+{%- else -%}
+{%- set preview = _("Your return for order {0} is accepted.").format(order.name) -%}
+{%- set title = _("{0}, your return is accepted.").format(first_name) if first_name else _("Your return is accepted.") -%}
+{%- set intro = _("We refund you {0} as soon as we have received your return.").format(email_money(asked.amount, order.currency)) if asked.amount else _("We refund you as soon as we have received your return.") -%}
+{%- endif -%}
+{%- if asked.is_free -%}
+{%- set intro = intro ~ " " ~ _("Sending it back is free.") -%}
+{%- endif -%}
+{%- call email.layout(preview, language) -%}
 {{ email.header(brand, _("Order {0}").format(order.name)) }}
 {%- call email.card(first=True) %}
-{{ email.heading(_("{0}, your return is accepted.").format(first_name) if first_name else _("Your return is accepted.")) }}
-{{ email.intro(_("Bring the item back to the store, or send it to the address below. We refund you once we have received it.")) }}
+{{ email.heading(title) }}
+{{ email.intro(intro) }}
 {%- if asked.answer %}
 {{ email.paragraph(asked.answer) }}
 {%- endif %}
-{%- if brand.address %}
-{{ email.section_title(_("Where to send it")) }}
-{{ email.paragraph([brand.name, brand.address] | join(", "), margin_top=0) }}
+{%- if asked["items"] %}
+<table {{ email.table }} style="margin-top:22px;border:1px solid #ededed;border-radius:12px;padding:10px 12px">
+{%- for item in asked["items"] %}
+<tr>
+<td style="width:65px;vertical-align:middle;padding:4px 0">
+{%- if item.image -%}
+<img src="{{ item.image | e }}" width="52" height="64" alt="" style="display:block;border:none;border-radius:9px;background-color:#f3f3f3;object-fit:cover">
+{%- else -%}
+<div style="width:52px;height:64px;line-height:64px;text-align:center;border-radius:9px;background-color:#f3f3f3;color:#7c7c7c;font-size:16px;font-family:{{ email.font }}">{{ item.item_name[:1] | e }}</div>
+{%- endif -%}
+</td>
+<td style="vertical-align:middle;padding:4px 0">
+<p style="{{ email.value }};line-height:1.35">{% if item.qty not in ("", "1") %}{{ item.qty | e }} × {% endif %}{{ (item["title"] or item.item_name) | e }}</p>
+{%- if item.note %}
+<p style="{{ email.muted }};font-size:13px;margin-top:2px">{{ item.note | e }}</p>
+{%- endif %}
+</td>
+</tr>
+{%- endfor %}
+</table>
+{%- endif %}
+{%- if paper.url %}
+{{ email.button(paper.url, paper.button) }}
+{%- endif %}
+{%- if paper.steps %}
+<table {{ email.table }} style="margin-top:22px">
+{%- for step in paper.steps %}
+<tr>
+<td style="width:28px;vertical-align:top;padding-bottom:9px"><p style="{{ email.para }};{{ email.strong }};font-weight:600">{{ loop.index }}</p></td>
+<td style="vertical-align:top;padding-bottom:9px"><p style="{{ email.para }};color:#0f0f0f">{{ step | e }}</p></td>
+</tr>
+{%- endfor %}
+</table>
+{%- endif %}
+{%- if asked.in_store %}
+{{ email.paragraph(_("Or bring it back to the shop: {0}.").format(asked.in_store), margin_top=6) }}
 {%- endif %}
 {%- if order.link %}
-{{ email.button(order.link, _("Follow your return")) }}
+{{ email.text_link(order.link, _("Follow my exchange") if asked.is_exchange else _("Follow my return")) }}
 {%- endif %}
 {%- endcall %}
-{%- if asked["items"] %}
-{%- call email.card() %}
-{{ email.item_list(_("What you send back"), asked["items"], order.currency) }}
-{%- endcall %}
-{%- endif %}
 {{ email.footer(brand, _("You're receiving this because you asked {0} to return an item.").format(brand.name), _("A question about your return? Reply to this email and we'll help."), order.links) }}
 {%- endcall -%}

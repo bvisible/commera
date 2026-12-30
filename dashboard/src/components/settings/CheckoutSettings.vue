@@ -5,7 +5,6 @@ import { Alert, Badge, Button, Select, SettingsBody, SettingsRow, Switch, TextIn
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import EmptyState from '../EmptyState.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
-import NeoReturnSettings from './NeoReturnSettings.vue' //// Neoffice
 import {
   abandonedCheckoutActions,
   RECOVERY_AUDIENCE_OPTIONS,
@@ -106,7 +105,7 @@ function openWorkflowEditor() {
 <template>
   <SettingsPanelHeader
     :title="__('Checkout flow') /* //// Neoffice — the name of this settings page, as the sidebar has it */"
-    :description="__('How shoppers check out and return items.')"
+    :description="__('How shoppers check out.') /* //// Neoffice — the returns have their own page */"
   />
 
   <SettingsBody v-scroll-fade>
@@ -151,8 +150,7 @@ function openWorkflowEditor() {
         />
       </SettingsRow>
 
-      <!-- //// Neoffice — upstream's one « Return window (days) » field: the switch, the delay and the reasons are set together. -->
-      <NeoReturnSettings :active="active" />
+      <!-- //// Neoffice — upstream's « Return window (days) » field is not here: the returns have a page of their own (ReturnSettings.vue). -->
 
       <!-- //// Neoffice — the quotes: who asks, what the shop announces, how long an answer holds -->
       <div class="divide-y divide-outline-gray-1 pt-5">

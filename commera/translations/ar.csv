@@ -9271,3 +9271,229 @@ The server was too busy to finish. Visitors see no change. Try again later.,كا
 "This page belongs to our former shop, which takes no more orders.",هذه الصفحة تابعة لمتجرنا القديم، الذي لم يعد يقبل الطلبات.,
 "These discount codes stop working: {0}. Create the discounts again in the shop, with other codes.",توقفت رموز الخصم التالية عن العمل: {0}. أعِد إنشاء الخصومات في قسم الخصومات بالمتجر، برموز أخرى.,
 "Reviews not brought over, because their stars, their product, or their author is missing: {0}.",لم تُنقل التقييمات، لأن النجوم أو المنتج أو المؤلف مفقود: {0}.,
+"A PDF you already have, sent to each customer.",ملف PDF لديك بالفعل، يُرسل إلى كل عميل.
+A refund,استرداد المبلغ
+A word for {0},رسالة قصيرة إلى {0}
+Accept the exchange,قبول الاستبدال
+Accepted,مقبول,Step of a return
+Add the PDF of your return label.,أضف ملف PDF لملصق الإرجاع الخاص بك.
+An Exchanged Item Leaves,يخرج المنتج المستبدَل
+An exchange,استبدال
+"An item of this order is being exchanged, with order {0}: receive it, or give the exchange up, before you refund the whole order.",يجري استبدال منتج من هذا الطلب مع الطلب {0}: استلمه، أو ألغِ الاستبدال، قبل استرداد الطلب كاملًا.
+"An order paid with points or a gift card is refunded, not exchanged.",الطلب المدفوع بالنقاط أو ببطاقة الهدايا يُسترد ولا يُستبدل.
+At once,فورًا
+At once,فورًا,When an exchanged item leaves
+Back,عاد,Return
+Bring back to the shop,أرجعه إلى المتجر
+Choose another size of the same item.,اختر مقاسًا آخر من المنتج نفسه.
+Choose the item to send back,اختر المنتج الذي تريد إرجاعه
+Choose what you would like,اختر ما تريده
+Choose your {0},اختر {0} الخاص بك
+Close the exchange,إغلاق الاستبدال
+"Credit note and new invoice made, one settled by the other.",أُنشئ إشعار الدائن والفاتورة الجديدة، وتُسوّي إحداهما الأخرى.
+Cut here,قُصّ هنا
+Download my label,تنزيل ملصقي
+Download the label,تنزيل الملصق
+Download the return slip,تنزيل وصل الإرجاع
+Drop it off at Swiss Post by {0}.,سلّمه إلى البريد السويسري قبل {0}.
+Drop it off by {0}.,سلّمه قبل {0}.
+Drop the parcel at Swiss Post,سلّم الطرد إلى البريد السويسري
+Exchange,استبدال
+Exchange,استبدال,Return
+Exchange For Return,الاستبدال مقابل الإرجاع
+Exchange accepted,تم قبول الاستبدال
+Exchange accepted. {0} is told by e-mail.,تم قبول الاستبدال. يُبلَّغ {0} بالبريد الإلكتروني.
+Exchange closed. {0} is told by e-mail.,أُغلق الاستبدال. يُبلَّغ {0} بالبريد الإلكتروني.
+Exchange for order {0},استبدال للطلب {0}
+Exchange of order {0},استبدال الطلب {0}
+Exchange of {0}: accepted,استبدال {0}: مقبول
+Exchange or refund,استبدال أو استرداد
+Exchange refused. {0} is told by e-mail.,تم رفض الاستبدال. يُبلَّغ {0} بالبريد الإلكتروني.
+Exchange requested,طُلب الاستبدال
+Exchange to send,الاستبدال المراد إرساله
+"Exchange, order {0}",استبدال، الطلب {0}
+Exchange: the item is back,استبدال: عاد المنتج
+Exchange: {0},استبدال: {0}
+Exchanged,تم الاستبدال,Return
+Exchanged For,استُبدل بـ
+"Exchanged for size {0}, same price",استُبدل بالمقاس {0}، بالسعر نفسه
+"Exchanged for the same item, new",استُبدل بالمنتج نفسه، جديدًا
+"Exchanged for {0}, same price",استُبدل بـ {0}، بالسعر نفسه
+Follow my exchange,تابع استبدالي
+Follow my return,تابع إرجاعي
+For a refund,للاسترداد
+For an exchange,للاستبدال
+"For each one, what the customer may ask for and who pays for the parcel back.",لكل خيار: ما يمكن للعميل أن يطلبه، ومن يدفع تكلفة إرجاع الطرد.
+Free return,إرجاع مجاني
+Helps us answer quickly,يساعدنا على الرد بسرعة
+It is reserved as soon as you accept.,يُحجز فور قبولك.
+It never came back,لم يعد المنتج أبدًا
+Label File,ملف الملصق
+Linked with your parcel account,مرتبط بحساب طرودك
+Made when you accept. Swiss Post only charges you for the parcels that come back.,يُنشأ عند قبولك. لا يحاسبك البريد السويسري إلا على الطرود التي تعود.
+My PDF,ملف PDF الخاص بي,Return label
+My label,ملصقي,Return label
+New item sent,أُرسل المنتج الجديد
+None,لا شيء,Return label
+Nothing Is Brought Back To The Shop,لا يُعاد شيء إلى المتجر
+"Offered to the customer, free of charge, once the shop has an address.",يُقدَّم للعميل مجانًا بمجرد أن يكون للمتجر عنوان.
+"Offered to the customer, free of charge: {0}.",يُقدَّم للعميل مجانًا: {0}.
+Once the first one is back,بعد عودة الأول
+Once the item is back,بمجرد عودة المنتج
+Or bring it back to the shop,أو أعده إلى المتجر
+Or bring it back to the shop: {0}.,أو أعده إلى المتجر: {0}.
+Order of the New Item,طلب المنتج الجديد
+"Order {0}, nothing to pay",الطلب {0}، لا شيء للدفع
+"Order {0}, of the new item, is closed or on hold: open it again first.",طلب {0} الخاص بالمنتج الجديد مغلق أو معلّق: أعد فتحه أولًا.
+Own Return Label,ملصق الإرجاع الخاص
+Own label,ملصق خاص
+Pack the item.,غلّف المنتج.
+Pack the items.,غلّف المنتجات.
+Paid by the shop,يدفعها المتجر
+Prepare the shipment,جهّز الشحنة
+Put the slip in the parcel.,ضع الوصل داخل الطرد.
+Reason,السبب,Return
+Reason,السبب,Why an item comes back
+Refund,استرداد,Return
+Refund instead,استرداد بدلًا من ذلك
+Refuse,رفض,Return
+Refuse the exchange,رفض الاستبدال
+Refused,مرفوض,Step of a return
+Replace the file,استبدال الملف
+Return Label,ملصق الإرجاع
+Return label,ملصق الإرجاع
+Return label saved,تم حفظ ملصق الإرجاع
+Return of order {0},إرجاع الطلب {0}
+Return or exchange,إرجاع أو استبدال
+Return or exchange an item,إرجاع منتج أو استبداله
+Return paid by,يدفع تكلفة الإرجاع
+Return paid by the customer.,تكلفة الإرجاع يدفعها العميل.
+Return paid by you.,تكلفة الإرجاع تدفعها أنت.
+See the return,اعرض الإرجاع
+Send it to: {0}.,أرسله إلى: {0}.
+Sender,المُرسِل,A parcel
+Sending it back is free.,إرجاعه مجاني.
+Sent,أُرسل,Return
+"Set aside, damaged",مُعزول، تالف
+Size {0} for size {1},المقاس {0} مقابل المقاس {1}
+Size {0} is reserved for you. It leaves as soon as size {1} is back.,المقاس {0} محجوز لك. يُرسل فور عودة المقاس {1}.
+Size {0} received at the shop,استُلم المقاس {0} في المتجر
+Size {0} sent,أُرسل المقاس {0}
+Sold out,نفدت الكمية,An item
+Sorry about this item.,نعتذر عن هذا المنتج.
+Start,ابدأ,Button
+Stick the label on the parcel.,الصق الملصق على الطرد.
+Swiss Post,البريد السويسري
+Swiss Post makes return labels for parcels sent from Switzerland only.,يُصدر البريد السويسري ملصقات الإرجاع للطرود المرسلة من سويسرا فقط.
+"Swiss Post, paid by the shop",البريد السويسري، يدفعه المتجر
+The New Item Leaves,خروج المنتج الجديد
+The Shop Offers,يقدّم المتجر
+The address and the return slip come with our answer.,العنوان ووصل الإرجاع يُرسلان مع ردّنا.
+The address comes with our answer.,العنوان يُرسل مع ردّنا.
+The buyer is refunded once the first one is back.,يُسترد مبلغ المشتري بعد عودة الأول.
+The credit note and the new invoice are still to be settled.,ما زال إشعار الدائن والفاتورة الجديدة بحاجة إلى التسوية.
+"The credit note cannot pay the invoice of order {0}, written on another account: cancel that invoice, the return writes its own.",لا يستطيع إشعار الدائن تسديد فاتورة الطلب {0}، المُحررة على حساب آخر: ألغِ تلك الفاتورة، والإرجاع يُنشئ فاتورته الخاصة.
+The credit note has paid for the new item: this exchange is over.,أدّى إشعار الدائن ثمن المنتج الجديد: انتهى هذا الاستبدال.
+"The credit note {0} pays this invoice of an exchange: cancel the credit note, both go together.",يسدّد إشعار الدائن {0} فاتورة هذا الاستبدال: ألغِ إشعار الدائن، فيُلغى الاثنان معًا.
+The customer,العميل,Return
+The customer may ask for,يمكن للعميل أن يطلب
+The customer receives the address and a slip to put in the parcel.,يتلقى العميل العنوان ووصلًا يضعه داخل الطرد.
+The exchange becomes a refund.,يتحوّل الاستبدال إلى استرداد.
+The exchange becomes a refund. {0} is told by e-mail.,يتحوّل الاستبدال إلى استرداد. يُبلَّغ {0} بالبريد الإلكتروني.
+The exchanged item leaves,يُرسل المنتج المستبدَل
+The file of this label was deleted. Contact the store.,حُذف ملف هذا الملصق. تواصل مع المتجر.
+The item never reached us.,لم يصلنا المنتج أبدًا.
+"The item of order {0} is back, but its credit note has not paid for the new one yet: write it, or collect what is left.",عاد منتج الطلب {0}، لكن إشعار الدائن الخاص به لم يسدّد ثمن الجديد بعد: أنشئه، أو استوفِ ما تبقّى.
+The item of order {0} is not back yet: the one that replaces it leaves after it.,لم يعد منتج الطلب {0} بعد: المنتج الذي يحلّ محلّه يُرسل بعده.
+"The items of order {0} are billed on several invoices, or credited already: refund them, they cannot be exchanged.",منتجات الطلب {0} مفوترة على عدة فواتير، أو سبق قيدها دائنًا: استردها، لا يمكن استبدالها.
+The label,الملصق,Return label
+The label a buyer prints when the shop pays the way back.,الملصق الذي يطبعه المشتري عندما يدفع المتجر تكلفة الإرجاع.
+"The label comes with our answer. You stick it on, and that is all.",الملصق يُرسل مع ردّنا. تلصقه، وهذا كل شيء.
+"The new item goes back on sale, and the buyer is refunded once the first one is back.",يعود المنتج الجديد للبيع، ويُسترد مبلغ المشتري بعد عودة الأول.
+The new item goes back on sale. The first one is back: the buyer is still to be refunded.,يعود المنتج الجديد للبيع. عاد الأول: ما زال يجب استرداد مبلغ المشتري.
+The new item has left and its buyer now owes it: write its invoice from order {0}.,خرج المنتج الجديد، والمشتري مدين به الآن: أنشئ فاتورته من الطلب {0}.
+"The new item has left: close the exchange on the page of order {0}, its buyer then owes that item, and receive this one as a refund.",خرج المنتج الجديد: أغلق الاستبدال من صفحة الطلب {0}، فيصبح المشتري مدينًا بذلك المنتج، ويُسترد ثمن هذا المنتج المُعاد.
+The new item has left: this exchange can no longer be cancelled.,خرج المنتج الجديد: لم يعد بالإمكان إلغاء هذا الاستبدال.
+The new item is being prepared: delete the delivery note {0} first.,المنتج الجديد قيد التحضير: احذف إشعار التسليم {0} أولًا.
+The new item is being prepared: this exchange can no longer be cancelled.,المنتج الجديد قيد التحضير: لم يعد بالإمكان إلغاء هذا الاستبدال.
+The new item is billed already: cancel the invoice {0} first.,فُوتر المنتج الجديد مسبقًا: ألغِ الفاتورة {0} أولًا.
+The new item is not reserved: there is not enough stock.,المنتج الجديد غير محجوز: المخزون غير كافٍ.
+"The new item is reserved as soon as you accept, and can leave at once.",يُحجز المنتج الجديد فور قبولك، ويمكن أن يخرج فورًا.
+The new item is reserved as soon as you accept. It leaves once the first one is back.,يُحجز المنتج الجديد فور قبولك. يُرسل بعد عودة الأول.
+The new item is reserved. It can leave now.,المنتج الجديد محجوز. يمكن أن يُرسل الآن.
+The new item is reserved. It leaves once the first one is back.,المنتج الجديد محجوز. يُرسل بعد عودة الأول.
+The new item is sold out. Offer a refund instead.,المنتج الجديد نفد. اقترح الاسترداد بدلًا من ذلك.
+The new item leaves for you,يُرسل المنتج الجديد إليك
+"The new item leaves now, without waiting for the other one.",يُرسل المنتج الجديد الآن، دون انتظار الآخر.
+The new item left on {0}.,أُرسل المنتج الجديد في {0}.
+The new item of order {0} has left: this credit note pays for it.,خرج المنتج الجديد للطلب {0}: إشعار الدائن هذا يسدّد ثمنه.
+"The new items leave now, without waiting for the others.",تُرسل المنتجات الجديدة الآن، دون انتظار الباقي.
+The order of the new item was cancelled: nothing is reserved.,أُلغي طلب المنتج الجديد: لم يُحجز شيء.
+"The order of your exchange, nothing to pay",طلب استبدالك، لا شيء للدفع
+The postage is yours to pay.,رسوم البريد عليك.
+The refund,الاسترداد,Return
+The return is paid by,يدفع تكلفة الإرجاع
+The return label is a PDF.,ملصق الإرجاع ملف PDF.
+"The same item, new",المنتج نفسه، جديدًا
+This file is not a PDF.,هذا الملف ليس ملف PDF.
+This order replaces an item of another one: cancel the exchange instead.,يحلّ هذا الطلب محل منتج من طلب آخر: ألغِ الاستبدال بدلًا من ذلك.
+This reason is already in the list.,هذا السبب موجود بالفعل في القائمة.
+This return is an exchange: receive all its items at once.,هذا الإرجاع استبدال: استلم جميع منتجاته دفعة واحدة.
+"This store gives the money back for this reason, and exchanges nothing.",يُسترد المتجر المبلغ لهذا السبب، ولا يستبدل شيئًا.
+To Send Back By,موعد إرسال الإرجاع
+To be sent back by {0}.,يُرسل للإرجاع قبل {0}.
+To post by {0},يُرسل بالبريد قبل {0}
+To put in the parcel,يُوضع داخل الطرد
+"To refund it instead, give the exchange up on the page of order {0}.",لاسترداده بدلًا من ذلك، ألغِ الاستبدال من صفحة الطلب {0}.
+To send back,للإرجاع,Return
+To stick on the parcel,يُلصق على الطرد
+Tracking Number,رقم التتبع
+Wanted,المطلوب
+Way Back Paid By,تكلفة الإرجاع يدفعها
+We receive the item,نستلم المنتج
+We refund you as soon as we have received your return.,نسترد لك المبلغ فور استلامنا إرجاعك.
+We refund you {0} as soon as we have received your return.,نسترد لك {0} فور استلامنا إرجاعك.
+We send you a new item as soon as the other one is back.,نرسل إليك منتجًا جديدًا فور عودة الآخر.
+We send you the new items as soon as the others are back.,نرسل إليك المنتجات الجديدة فور عودة الباقي.
+What would you like?,ماذا تودّ؟
+"What your customers can send back, and how.",ما يمكن لعملائك إرجاعه، وكيفية ذلك.
+When the first is back,عند عودة الأول
+"When you pay for the return, the customer receives it with your answer.",عندما تدفع تكلفة الإرجاع، يتسلّمه العميل مع ردّك.
+Why There Is No Label,سبب عدم وجود ملصق
+Write it in Settings → General.,اكتبه في الإعدادات › عام.
+Write the address of your company first: the label sends the parcel there.,اكتب عنوان شركتك أولًا: الملصق يُرسل الطرد إليه.
+Write the invoice of order {0} first: the exchange is settled with it.,أنشئ فاتورة الطلب {0} أولًا: يُسوّى الاستبدال بها.
+You offer,تقدّم
+You send the parcel at your own cost,ترسل الطرد على نفقتك
+Your exchange for order {0} is accepted.,تم قبول استبدالك للطلب {0}.
+Your exchange is accepted.,تم قبول استبدالك.
+Your own return label is missing: add its PDF in Settings → Returns.,ملصق الإرجاع الخاص بك مفقود: أضف ملف PDF الخاص به في الإعدادات › الإرجاع.
+Your return label,ملصق الإرجاع الخاص بك
+Your return slip,وصل الإرجاع الخاص بك
+done,تم,A step
+exchanged for,استُبدل بـ
+nothing to pay,لا شيء للدفع
+reserved,محجوز,An order
+size {0},المقاس {0}
+sold out,نفد
+still to come,لم يحن بعد,A step
+"the same item, new",المنتج نفسه، جديدًا
+your current choice,اختيارك الحالي
+{0} accepted the exchange,قبِل {0} الاستبدال
+{0} asked for an exchange,طلب {0} استبدالًا
+{0} asks for an exchange,يطلب {0} استبدالًا
+{0} asks to exchange an item of order {1},يطلب {0} استبدال منتج من الطلب {1}
+{0} by {1},{0} عبر {1},An amount and how it is paid back
+{0} for {1},{0} مقابل {1},An exchange
+{0} is not a choice.,{0} ليس خيارًا.
+"{0} is sold out: choose another size, or a refund.",نفد {0}: اختر مقاسًا آخر، أو استردادًا.
+{0} receives the Swiss Post label.,يتسلّم {0} ملصق البريد السويسري.
+{0} receives the address and a slip to put in the parcel.,يتسلّم {0} العنوان ووصلًا يضعه في الطرد.
+{0} receives your label.,يتسلّم {0} ملصقك.
+{0} refused the exchange,رفض {0} الاستبدال
+"{0}, your exchange is accepted.",{0}، تم قبول استبدالك.
+"{0}: in stock, at the same price.",{0}: متوفر، بالسعر نفسه.
+{0}: sold out.,{0}: نفد.
+A button in the order and on the after-sales page. You accept or refuse each request.,زر في الطلب وفي صفحة طلباتك لدى العميل. تقبل كل طلب أو ترفضه.
+Optional. Paste the courier's tracking page.,اختياري. الصق صفحة التتبع الخاصة بشركة الشحن.
+"Invoice {0} is for the new item of an exchange, and the credit note of the first one will pay it: cancel this invoice instead of crediting it.",الفاتورة {0} تخص المنتج الجديد للاستبدال، وإشعار الدائن الخاص بالمنتج الأول، الذي يعود، هو الذي سيسدّدها: ألغِ هذه الفاتورة بدلًا من إصدار إشعار دائن لها.

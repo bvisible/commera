@@ -1,6 +1,5 @@
-<!-- //// Neoffice — added file (no upstream equivalent).
-     The window of a question (readme §6.18, sizes S and M): centred on its veil, its eyebrow above the title in Forum, the
-     cross, 32px of air, and a foot with the sentence at the left, the way out, then the one ink action (↵). -->
+<!-- //// Neoffice — added file (no upstream equivalent). The window of a question (readme §6.18, sizes S and M): centred on its
+     veil, its eyebrow above the title in Forum, and a foot with the sentence, the way out, then the one ink action (↵). -->
 <script setup>
 import { Button } from 'frappe-ui'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
@@ -23,7 +22,7 @@ const returnFocus = useFocusReturn(open)
 
 // The keyboard starts on the first field, else on the action: Enter does what the action shows, never the cross. An action
 // that is not ready yet leaves it on the window, which hears Enter too.
-const FIELDS = 'input:not([type="hidden"], :disabled), button[aria-haspopup]:not(:disabled)'
+const FIELDS = 'input:not([type="hidden"], :disabled), textarea:not(:disabled), button[aria-haspopup]:not(:disabled)'
 function startOnTheAnswer(event) {
   event.preventDefault()
   const start = event.target.querySelector('.neo-question__body')?.querySelector(FIELDS) ?? event.target.querySelector('[type="submit"]:not(:disabled)')

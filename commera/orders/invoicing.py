@@ -16,6 +16,7 @@ from commera.compat import make_sales_invoice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.frappe15 import get_default_bank_cash_account  # //// Neoffice — ERPNext 15 has no fetch_balance
 from commera.item_price_guard import skip_auto_item_price
+from commera.neo_order_access import read_exchange_dues  # //// Neoffice — see get_order_due
 from commera.orders.early_discount import book_discount, get_payment_entry, get_worth  # //// Neoffice
 from commera.orders.payment_modes import resolve_mode_of_payment, resolve_receipt
 from commera.paid_checkout import keep_accepted_addresses
@@ -255,6 +256,9 @@ def get_order_due(order) -> float:
 		read_order_payments_detail,
 	)
 
+	# //// Neoffice — an exchanged item is paid by the credit note of the first one, not by its buyer
+	if cstr(order.name) in (dues := read_exchange_dues([order.name])):
+		return dues[cstr(order.name)]
 	payments = read_order_payments_detail(order.name, for_update=True)
 	precision = frappe.get_precision("Sales Order", "grand_total", order.currency)
 	paid = flt(sum(flt(row["amount"]) for row in payments), precision)

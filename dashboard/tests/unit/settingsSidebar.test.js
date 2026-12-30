@@ -6,7 +6,7 @@ const dialogSource = readFileSync(
   new URL('../../src/components/settings/AppSettingsDialog.vue', import.meta.url),
   'utf8',
 )
-const settingsSource = readFileSync(new URL('../../src/ia/settings.js', import.meta.url), 'utf8')
+import { settingsSource } from '../helpers/settingsSource.js' // //// Neoffice — our own parts are in neoSettingsTabs.js
 const accountSource = readFileSync(new URL('../../src/data/account.js', import.meta.url), 'utf8')
 
 function extractValues(source, pattern) {

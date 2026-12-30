@@ -25,6 +25,8 @@ __all__ = [
 	"Discount",
 	"DiscountAllocation",
 	"DiscountInput",
+	"ExchangeChoice",  # //// Neoffice
+	"ExchangeChoices",  # //// Neoffice
 	"FacetValue",
 	"FooterSection",
 	"Language",
@@ -691,7 +693,7 @@ class CheckoutState(TypedDict):
 	po_no: str | None
 
 
-class ReturnReason(TypedDict):
+class ReturnReason(NeoReturnReason):  # //// Neoffice
 	name: str
 	label: str
 
@@ -704,7 +706,7 @@ class ReturnWindow(TypedDict):
 	items: dict[str, float]
 
 
-class ReturnOptions(TypedDict):
+class ReturnOptions(NeoReturnOptions):  # //// Neoffice
 	can_return: bool
 	# The first open window to close. Parcels delivered on different days each have their own.
 	return_by: datetime | None

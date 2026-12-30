@@ -21,6 +21,7 @@ from commera.catalog.product_sheet import read_sheet, read_shown_description  # 
 from commera.catalog.publish import get_publish_blockers
 from commera.catalog.variant_jobs import get_active_variant_job
 from commera.category_tree import get_item_group_category
+from commera.neo_order_access import is_no_exchange  # //// Neoffice — see get_recent_product_sales
 from commera.orders.queries import get_permitted_orders_query
 from commera.product_collections import get_collections_by_product
 from commera.product_options import (
@@ -251,6 +252,7 @@ def get_recent_product_sales(item_codes, window_days: int = 30) -> dict:
 				(sales_order_item.item_code.isin(chunk))
 				& sales_order.name.isin(get_permitted_orders_query(["name"]))
 				& (sales_order.docstatus == 1)
+				& is_no_exchange(sales_order)  # //// Neoffice — it was sold once
 				& (sales_order.transaction_date >= add_days(nowdate(), -window_days))
 			)
 			.run(as_dict=True)

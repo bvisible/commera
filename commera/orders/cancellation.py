@@ -21,6 +21,10 @@ def get_cancel_block_reason(
 	if cint(order_doc.docstatus) > 1:
 		return _("Order already cancelled!")
 
+	# //// Neoffice — the new item of an exchange (orders/exchanges.py) goes with its request, not alone.
+	if order_doc.get("commera_exchange_of"):
+		return _("This order replaces an item of another one: cancel the exchange instead.")
+
 	# //// Neoffice — the provider would give the money back before the credit note refuses the used card.
 	if not all(is_unspent(card) for card in get_live_cards(order_doc.name, for_update)):
 		return _("Gift card already used")

@@ -22,9 +22,10 @@ from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
 from commera.list_query import get_list_order_by  # //// Neoffice — two imports left with neo_orders.py
+from commera.neo_order_access import is_no_exchange, is_waiting_exchange, read_exchange_dues  # //// Neoffice
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
-from commera.orders import pickup, store_returns  # //// Neoffice — the label, the pickup, the returns
+from commera.orders import exchanges, pickup, store_returns  # //// Neoffice — the pickup, the returns
 from commera.orders.early_discount import describe_payments  # //// Neoffice
 from commera.orders.invoicing import build_order_invoices_query
 from commera.orders.lifecycle import (
@@ -246,6 +247,7 @@ def build_order_tab():
 		.when((sales_order.status == "Completed") | (sales_order.per_delivered >= 100), shipped)  # ////
 		.when(sales_order.status == "Closed", "closed")
 		.when(is_awaiting_payment(sales_order), "unpaid")
+		.when(is_waiting_exchange(sales_order), "waiting")  # //// Neoffice — its first item is not back
 		.else_(to_ship)  # ////
 	)
 
@@ -258,6 +260,7 @@ def is_awaiting_payment(sales_order):
 		)  # //// Neoffice — PICKUP
 		& sales_order.name.notin(build_paid_orders_query())
 		& sales_order.name.notin(zero_due_orders_query())
+		& is_no_exchange(sales_order)  # //// Neoffice
 		& paid_elsewhere.is_not_paid_elsewhere(sales_order)  # //// Neoffice
 	)
 
@@ -462,7 +465,9 @@ def get_order(sales_order: str):
 		"rounding_adjustment": flt(payable_total(order) - order.grand_total, order_precision),
 		# //// Neoffice — as get_order_due counts it: record_payment refuses another amount than its own.
 		"amount_due": (
-			due := max(0, flt(payable_total(order) - credited_off - paid_amount, order_precision))
+			due := read_exchange_dues([order.name]).get(  # an exchanged item: what its credit note left
+				order_key, max(0, flt(payable_total(order) - credited_off - paid_amount, order_precision))
+			)
 		),
 		"is_cod": order.custom_ecommerce_payment_mode == "COD",
 		"payment_mode": order.custom_ecommerce_payment_mode,
@@ -472,6 +477,7 @@ def get_order(sales_order: str):
 		"can_record_payment": can_record_payment(order.name),
 		"returns": order_return_options(order.name, state["key"]),
 		"return_requests": return_requests["open"],  # //// Neoffice — waiting for the store
+		"exchange_of": exchanges.read_exchanged_order(order.name),  # //// Neoffice — and its request
 		**describe_payments(order, due, payments, allocated_by_order.get(order_key)),  # //// Neoffice
 		"refunded_amount": flt(payment.refunded),
 		"refunded_on": refunds[-1]["date"] if refunds else None,

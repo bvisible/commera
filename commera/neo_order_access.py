@@ -2,10 +2,17 @@
 """Who may open an order: every contact of the customer it was made for."""
 
 import frappe
-from frappe.query_builder import DocType
+from frappe.query_builder import Case, DocType
+from frappe.query_builder.functions import Coalesce
+from frappe.utils import cstr, flt
 
 from commera import order_access as upstream
 from commera.webshop_catalog import takeover
+
+RETURN_REQUEST = "Commera Return Request"
+# On the order of an exchanged item: the request it answers (orders/exchanges.py).
+EXCHANGE_FIELD = "commera_exchange_of"
+WHOLE = 99.99  # per cent, of an order billed in full
 
 
 # A gift card's code is money: who typed the order at the desk owns it, and is not its buyer.
@@ -58,6 +65,122 @@ def get_portal_customers(user: str, doctype: str = "Sales Order") -> list[str]:
 
 def is_not_a_placeholder(sales_order):  # see PLACEHOLDER_PREFIX
 	return ~sales_order.name.like(f"{upstream.PLACEHOLDER_PREFIX}%")
+
+
+def is_no_exchange(sales_order):
+	"""An order of a buyer: also the one of a new item that had left when its exchange was given up, owed as any other."""
+	request = DocType(RETURN_REQUEST)
+	given_up = (
+		frappe.qb.from_(request)
+		.select(request.name)
+		.where((request.wish != "Exchange") | request.status.isin(["Refused", "Cancelled"]))
+	)
+	return (Coalesce(sales_order[EXCHANGE_FIELD], "") == "") | (
+		(sales_order.docstatus == 1) & sales_order[EXCHANGE_FIELD].isin(given_up)
+	)
+
+
+def is_waiting_exchange(sales_order):
+	"""Its first item is still to come back, and it leaves after it: nothing to ship yet."""
+	request = DocType(RETURN_REQUEST)
+	waiting = (
+		frappe.qb.from_(request)
+		.select(request.name)
+		.where((request.status == "Accepted") & (Coalesce(request.exchange_leaves, "") != "At once"))
+	)
+	return sales_order[EXCHANGE_FIELD].isin(waiting)
+
+
+def read_exchange_dues(order_names) -> dict[str, float]:
+	"""{order of an exchanged item: what its buyer owes for it}: nothing while the first one is awaited, then what the credit
+	note left. Not in it: an order whose exchange was given up after it had left, owed as any other."""
+	names = [cstr(name) for name in order_names]
+	if not names:
+		return {}
+	order, request = DocType("Sales Order"), DocType(RETURN_REQUEST)
+	rows = (
+		frappe.qb.from_(order)
+		.join(request)
+		.on(request.name == order[EXCHANGE_FIELD])
+		.select(order.name, order.per_billed, order.grand_total)
+		.select(Case().when(is_awaited(request), 1).else_(0).as_("awaited"))
+		.where(order.name.isin(names) & (request.wish == "Exchange"))
+		.where(request.status.isin(["Requested", "Accepted", "Received"]))
+	).run(as_dict=True)
+	dues = {cstr(row.name): 0.0 for row in rows}
+	credited = {cstr(row.name): row for row in rows if not row.awaited}
+	return dues | read_outstanding_by_order(credited) if credited else dues
+
+
+def is_awaited(request):
+	"""The credit note of the first item is still to be written, or written again: it pays the new one, not the buyer."""
+	invoice = DocType("Sales Invoice")
+	cancelled = frappe.qb.from_(invoice).select(invoice.name).where(invoice.docstatus == 2)
+	is_unwritten = (Coalesce(request.credit_note, "") == "") | request.credit_note.isin(cancelled)
+	return (request.status == "Accepted") | ((request.status == "Received") & is_unwritten)
+
+
+def read_outstanding_by_order(orders: dict[str, dict]) -> dict[str, float]:
+	"""What the invoices of these orders still ask, and what an order has not billed yet."""
+	line, invoice = DocType("Sales Invoice Item"), DocType("Sales Invoice")
+	rows = (
+		frappe.qb.from_(line)
+		.join(invoice)
+		.on(invoice.name == line.parent)
+		.select(line.sales_order, invoice.name, invoice.outstanding_amount, invoice.grand_total)
+		.select(invoice.currency, invoice.party_account_currency, invoice.conversion_rate)
+		.distinct()
+		.where(line.sales_order.isin(list(orders)) & (invoice.docstatus == 1) & (invoice.is_return == 0))
+	).run(as_dict=True)
+	owed = {}
+	for name, order in orders.items():
+		mine = [row for row in rows if cstr(row.sales_order) == name]
+		billed = sum(flt(row.grand_total) for row in mine)
+		to_bill = get_part_to_bill(order.grand_total, order.per_billed, billed)
+		owed[name] = flt(sum(read_what_it_asks(row) for row in mine) + to_bill, 2)
+	return owed
+
+
+def read_what_it_asks(invoice) -> float:
+	"""In the currency of the invoice: ERPNext keeps what is owed in that of the receivable account, where the rate may leave a
+	centime nobody owes."""
+	rate, owed = get_account_rate(invoice), max(flt(invoice.outstanding_amount), 0)
+	return 0.0 if rate != 1 and owed < 0.015 else owed / rate
+
+
+def get_account_rate(invoice) -> float:
+	"""What one unit of the invoice's currency is worth on its receivable account."""
+	account = invoice.party_account_currency
+	return 1.0 if not account or account == invoice.currency else flt(invoice.conversion_rate) or 1.0
+
+
+def get_part_to_bill(worth: float, per_billed: float, billed: float) -> float:
+	"""What of an order no invoice bills yet: what they leave of its total. Or the share of its lines, when they ask for
+	something else beside it: ERPNext counts that share before the taxes, which may differ from a line to the next."""
+	if flt(per_billed) >= WHOLE:
+		return 0.0
+	return flt(max(flt(worth) - billed, flt(worth) * (100 - flt(per_billed)) / 100), 2)
+
+
+def read_exchange_invoices(invoice_names: list[str]) -> dict[str, list[str]]:
+	"""{invoice: its orders of a new item}, whose credit note is still to come: it pays them, not the buyer."""
+	if not invoice_names:
+		return {}
+	line, order, request = DocType("Sales Invoice Item"), DocType("Sales Order"), DocType(RETURN_REQUEST)
+	rows = (
+		frappe.qb.from_(line)
+		.join(order)
+		.on(order.name == line.sales_order)
+		.join(request)
+		.on(request.name == order[EXCHANGE_FIELD])
+		.select(line.parent, order.name)
+		.distinct()
+		.where(line.parent.isin(invoice_names) & (request.wish == "Exchange") & is_awaited(request))
+	).run()
+	found = {}
+	for invoice, name in rows:
+		found.setdefault(cstr(invoice), []).append(cstr(name))
+	return found
 
 
 def set_default_payment_mode(sales_order, method=None):

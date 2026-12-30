@@ -2,9 +2,12 @@
 """The store reads what its buyers ask to send back, answers, and decides whether they may ask at all. Every act is made by
 the shop's own admin, never by Administrator."""
 
+from io import BytesIO
 from unittest.mock import patch
 
 import frappe
+from PIL import Image
+from pypdf import PdfWriter
 
 from commera.api.admin.orders import ORDER_TABS, get_order, get_orders
 from commera.api.admin.return_requests import (
@@ -16,12 +19,31 @@ from commera.api.admin.settings import get_advanced_settings
 from commera.orders import return_requests, store_returns
 from commera.orders.packages import format_amount
 from commera.orders.return_requests import ACCEPTED, DEFAULT_REASONS, DOCTYPE, REFUSED, REQUESTED
-from commera.patches import offer_first_reasons
+from commera.patches import give_the_reasons_their_rules, offer_first_reasons
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.sdk import account
 from commera.tests.test_account_papers import bill, pay
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_return_requests import REASONS, ReturnCase, keep_in_stock, make_photo
+
+
+def as_rows(*labels) -> list[dict]:
+	"""Reasons as the settings page sends new ones."""
+	return [{"name": None, "label": label, "offers": "refund", "paid_by": "customer"} for label in labels]
+
+
+def make_pdf() -> bytes:
+	"""One blank page: the ERP opens a PDF before it keeps it."""
+	pages, out = PdfWriter(), BytesIO()
+	pages.add_blank_page(width=300, height=420)
+	pages.write(out)
+	return out.getvalue()
+
+
+def make_picture() -> bytes:
+	out = BytesIO()
+	Image.new("RGB", (8, 8)).save(out, "PNG")
+	return out.getvalue()
 
 
 class StoreCase(ReturnCase):
@@ -119,7 +141,9 @@ class TestTheAnswer(StoreCase):
 		self.ask()
 		with patch.object(store_returns, "has_desk_window", return_value=True):
 			answer = self.as_the_store(answer_return_request, self.get_request().name, 1)
-		self.assertEqual(answer, {"status": "accepted", "in_desk": True})
+		self.assertEqual(
+			answer, {"status": "accepted", "in_desk": True, "exchange_order": None, "label_error": None}
+		)
 		request = self.get_request()
 		self.assertEqual((request.status, request.answered_by), (ACCEPTED, self.admin))
 		self.assertFalse(frappe.db.exists("Delivery Note", {"return_against": self.note.name}))
@@ -195,7 +219,10 @@ class TestTheSettings(StoreCase):
 		self.set_reasons(())
 
 	def test_nothing_is_offered_before_the_store_chooses_its_delay(self):
-		self.assertEqual(self.as_the_store(get_return_settings), {"accepts": False, "days": 0, "reasons": []})
+		read = self.as_the_store(get_return_settings)
+		self.assertEqual((read["accepts"], read["days"], read["reasons"]), (False, 0, []))
+		self.assertEqual((read["label"]["kind"], read["label"]["file"]), ("none", None))
+		self.assertEqual((read["exchange_leaves"], read["in_store"]["on"]), ("after", True))
 		with self.assertRaisesRegex(frappe.ValidationError, "how many days"):
 			self.as_the_store(save_return_settings, accepts=1)
 		self.assertFalse(self.as_the_store(get_return_settings)["accepts"])
@@ -245,23 +272,90 @@ class TestTheSettings(StoreCase):
 	def test_the_reasons_are_written_in_the_order_given_without_twice_the_same(self):
 		self.as_the_store(save_return_settings, accepts=1, days=14)
 		saved = self.as_the_store(
-			save_return_settings, reasons=["Wrong size", "  Too   heavy ", "Wrong size", ""]
+			save_return_settings, reasons=as_rows("Wrong size", "  Too   heavy ", "Wrong size", "")
 		)
 		self.assertEqual([row["label"] for row in saved["reasons"]], ["Wrong size", "Too heavy"])
 		self.assertEqual(self.as_the_store(save_return_settings, reasons=[])["reasons"], [])
 
-	def test_two_spellings_of_a_reason_are_one_and_what_is_no_text_is_left_out(self):
+	def test_what_is_no_reason_is_refused(self):
+		for given in (
+			"Wrong size",
+			["Wrong size"],
+			{"label": "Wrong size"},
+			[{**as_rows("x")[0], "offers": "gift"}],
+		):
+			with self.subTest(given=given), self.assertRaises(frappe.ValidationError):
+				self.as_the_store(save_return_settings, reasons=frappe.as_json(given))
+
+	def test_two_spellings_of_a_reason_are_one_and_an_empty_one_is_left_out(self):
 		self.as_the_store(save_return_settings, accepts=1, days=14)
-		saved = self.as_the_store(save_return_settings, reasons=["Too heavy", "TOO HEAVY", 12, None])
+		saved = self.as_the_store(save_return_settings, reasons=as_rows("Too heavy", "TOO HEAVY", None))
 		self.assertEqual([row["label"] for row in saved["reasons"]], ["Too heavy"])
 
 	def test_a_reason_read_in_french_keeps_its_english_words(self):
 		self.as_the_store(save_return_settings, accepts=1, days=14)
 		french = {"Wrong size": "Mauvaise taille"}
 		with patch("commera.api.admin.return_requests._", side_effect=lambda text: french.get(text, text)):
-			self.as_the_store(save_return_settings, reasons=["Mauvaise taille"])
+			self.as_the_store(save_return_settings, reasons=as_rows("Mauvaise taille"))
 		settings = frappe.get_doc("Commera Settings")
 		self.assertEqual([row.display_name for row in settings.reason_for_return], ["Wrong size"])
+
+	def test_the_first_reasons_say_what_they_offer_and_who_pays(self):
+		saved = self.as_the_store(save_return_settings, accepts=1, days=14)
+		self.assertEqual(
+			[(row["offers"], row["paid_by"]) for row in saved["reasons"]],
+			[("both", "shop"), ("both", "customer"), ("both", "shop"), ("refund", "customer")],
+		)
+
+	def test_a_rule_the_merchant_changes_stays_and_the_others_do_not_move(self):
+		first = self.as_the_store(save_return_settings, accepts=1, days=14)["reasons"]
+		changed = [
+			{**first[1], "paid_by": "shop"},
+			{**first[3], "label": "It is not for me"},
+			*as_rows("Too heavy"),
+		]
+		saved = self.as_the_store(save_return_settings, reasons=changed)["reasons"]
+		self.assertEqual(
+			[(row["label"], row["offers"], row["paid_by"]) for row in saved],
+			[
+				("Wrong size", "both", "shop"),
+				("It is not for me", "refund", "customer"),
+				("Too heavy", "refund", "customer"),
+			],
+		)
+
+	def test_the_way_back_and_the_label(self):
+		saved = self.as_the_store(save_return_settings, exchange_leaves="at_once", in_store=0)
+		self.assertEqual((saved["exchange_leaves"], saved["in_store"]["on"]), ("at_once", False))
+		with self.assertRaisesRegex(frappe.ValidationError, "Add the PDF"):
+			self.as_the_store(save_return_settings, label_kind="own")
+		label = self.as_the_store(self.upload, make_pdf())
+		saved = self.as_the_store(save_return_settings, label_kind="own", label_file={"name": label.name})
+		self.assertEqual(saved["label"]["kind"], "own")
+		self.assertEqual(saved["label"]["file"]["url"], label.file_url)
+
+	def test_a_label_is_a_private_pdf_of_who_sends_it(self):
+		theirs = self.upload(make_pdf())
+		picture = self.as_the_store(self.upload, make_picture(), kind="png")
+		public = self.as_the_store(self.upload, make_pdf(), is_private=0)
+		for file in (theirs, picture, public):
+			with self.subTest(file=file.file_url):
+				with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
+					self.as_the_store(save_return_settings, label_kind="own", label_file={"name": file.name})
+
+	def upload(self, content, is_private=1, kind="pdf"):
+		name = f"label-{frappe.generate_hash(length=6)}.{kind}"
+		file = {"doctype": "File", "file_name": name, "is_private": is_private, "content": content}
+		return frappe.get_doc(file).insert(ignore_permissions=True)
+
+	def test_a_store_that_had_its_reasons_gets_the_rules_of_the_first_ones(self):
+		self.set_store(return_period=30)
+		self.set_reasons(("Wrong size", "Too heavy"))
+		give_the_reasons_their_rules.execute()
+		self.assertEqual(
+			[(row["label"], row["offers"], row["paid_by"]) for row in return_requests.get_reasons()],
+			[("Wrong size", ["exchange", "refund"], "customer"), ("Too heavy", ["refund"], "customer")],
+		)
 
 	def test_a_delay_out_of_reason_is_refused(self):
 		for days in (0, -3, 99999):

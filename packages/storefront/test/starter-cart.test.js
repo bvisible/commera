@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import * as product_sdk from '../product.js';
+import { make_return_form } from '../returns.js'; //// Neoffice
 
 const STARTER_SCRIPT = new URL(
 	'../../../commera/public/themes/commera_standard/scripts/storefront.js',
@@ -415,59 +416,96 @@ test('adding to cart fires fbq, gtag, and lsAnalytics events', async () => {
 	]);
 });
 
-//// Neoffice — one word and the photos for the request, in place of upstream's comment per item; the page is read again.
-test('a return is asked with its reason, one word and its photos', async () => {
+//// Neoffice — what each item should become, one word and the photos, in place of upstream's comment per item.
+function open_order({ address = 'https://shop.test/detail?order_id=SO-001', ...orders } = {}) {
 	const { context, components } = load_starter();
-	const submitted = [];
-	let reloads = 0; //// Neoffice
-	context.location = { reload: () => (reloads += 1) };
-	context.commera = {
-		orders: {
-			request_return: async (name, items, more) => { //// Neoffice — the word and the photos
-				submitted.push({ name, items, more });
-			},
+	const page = { reloads: 0, focused: 0, address };
+	const reload = () => {
+		page.reloads += 1;
+	};
+	context.location = { href: address, reload };
+	context.history = {
+		state: null,
+		replaceState: (_state, _title, url) => {
+			page.address = url;
 		},
 	};
+	context.commera = { orders: { make_return_form, ...orders } }; //// Neoffice
 	const detail = components.order_detail({
 		name: 'SO-001',
 		currency: 'INR',
-		returnable_items: [{ item_code: 'SKU-1', max_qty: 2, rate: 500 }],
-		reasons: [{ name: 'Too small', label: 'Too small' }], //// Neoffice — a reason for each item
+		returns: { //// Neoffice
+			items: [{ item_code: 'SKU-1', max_qty: 2, rate: 500 }],
+			reasons: [
+				{ name: 'r1', label: 'Too small', offers: ['refund'], paid_by: 'customer' },
+				{ name: 'r2', label: 'Broken', offers: ['refund'], paid_by: 'shop' },
+			],
+		},
 	});
 	detail.$nextTick = (fn) => fn();
+	detail.$refs = {}; //// Neoffice
+	const focus = () => {
+		page.focused += 1;
+	};
+	detail.$root = { querySelector: () => ({ focus }) };
 	detail.init();
-	//// Neoffice — one item only: it is ticked already
-	assert.deepEqual(structuredClone(detail.selected), ['SKU-1']);
+	return { detail, page }; //// Neoffice
+}
 
-	//// Neoffice — nothing leaves before each item has its reason
+test('a return is asked with what each item should become, one word and its photos', async () => {
+	const submitted = [];
+	const { detail, page } = open_order({
+		request_return: async (name, items, more) => submitted.push({ name, items, more }),
+	});
+	assert.equal(detail.show_return, false);
+
+	// Nothing leaves before each item has its answers: the first one missing takes the focus.
 	await detail.request_return();
-	assert.equal(detail.missing_reasons, true);
-	assert.equal(submitted.length, 0);
+	assert.equal(submitted.length, 0); //// Neoffice
+	assert.equal(page.focused, 1);
 
-	detail.reasons['SKU-1'] = 'Too small';
-	//// Neoffice
-	detail.word = '  Sleeves were tight  ';
-	detail.photos = ['data:image/jpeg;base64,AA=='];
+	detail.back.choose_reason('SKU-1', 'r2'); //// Neoffice
+	detail.back.word = '  Sleeves were tight  ';
+	detail.back.photos = ['data:image/jpeg;base64,AA=='];
 	await detail.request_return();
 
 	assert.deepEqual(structuredClone(submitted), [
 		{
 			name: 'SO-001',
-			items: [
-				{
-					item_code: 'SKU-1',
-					qty: 2,
-					reason: 'Too small',
-				},
-			],
-			//// Neoffice
+			items: [{ item_code: 'SKU-1', qty: 2, reason: 'r2', wish: 'refund' }], //// Neoffice
 			more: {
 				word: 'Sleeves were tight',
 				photos: ['data:image/jpeg;base64,AA=='],
 			},
 		},
 	]);
-	assert.equal(reloads, 1);
+	assert.equal(page.reloads, 1); //// Neoffice
+});
+
+test('a refused return keeps the drawer and says why', async () => {
+	const { detail, page } = open_order({
+		request_return: async () => {
+			throw new Error('Too late');
+		},
+	});
+	detail.toggle_return();
+	detail.back.choose_reason('SKU-1', 'r1');
+	await detail.request_return();
+	assert.equal(detail.error, 'Too late');
+	assert.equal(detail.show_return, true);
+	assert.equal(detail.busy, false);
+	assert.equal(page.reloads, 0);
+	detail.close_return();
+	detail.toggle_return();
+	assert.equal(detail.error, '');
+});
+
+test('the address of a return opens the drawer once', () => {
+	const { detail, page } = open_order({
+		address: 'https://shop.test/detail?order_id=SO-001&return=1&item=SKU-1',
+	});
+	assert.equal(detail.show_return, true);
+	assert.equal(page.address, 'https://shop.test/detail?order_id=SO-001');
 });
 
 //// Neoffice — « Buy again »
@@ -482,7 +520,10 @@ test('buying an order again fills the cart, opens it and says what is no longer 
 		}
 	};
 	context.dispatchEvent = (event) => events.push(event);
-	context.commera = { cart: { add_lines: async (sent) => added.push(sent) } };
+	context.commera = { //// Neoffice
+		cart: { add_lines: async (sent) => added.push(sent) },
+		orders: { make_return_form },
+	};
 	const detail = components.order_detail({
 		name: 'SO-001',
 		buy_again: { lines, left_out: ['Old lamp'] },

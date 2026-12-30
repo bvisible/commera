@@ -40,6 +40,7 @@ from commera.storefront_cache import bump_stock
 # Cash rounding leaves a few cents between a note's totals and its balance.
 TOLERANCE = 0.05
 CENT = 0.005
+SETTING_AGAINST = "commera_sets_a_note_against"  # frappe.flags, see leave_the_credit_limit
 SHIPPING_WAIT = 10
 
 
@@ -820,6 +821,11 @@ def leave_out_credited_charges(note, invoice_name: str):
 def require_whole_credit(order_id: str):
 	"""Refuse to cancel what credit notes can no longer take back whole: a price given back on every unit leaves
 	no quantity to credit the rest with. Invoices that bill other orders too are not judged."""
+	from commera.orders.exchanges import (
+		refuse_to_refund_an_exchange,
+	)  # it sets credit notes against invoices here
+
+	refuse_to_refund_an_exchange(order_id)
 	shares = get_order_shares(order_id)
 	rest = {}
 	notes_to_make = get_rest_notes(order_id)
@@ -883,7 +889,12 @@ def get_refunded_apart(order_id: str) -> float:
 def require_credit(order_id: str, amount: float, full: bool):
 	"""Refuse, before the provider is asked, what no credit note covers. A full refund makes the notes itself; a
 	partial one pays the merchant's, with the lines and VAT they chose."""
+	from commera.orders.exchanges import (
+		refuse_to_refund_an_exchange,
+	)  # it sets credit notes against invoices here
+
 	if full:
+		refuse_to_refund_an_exchange(order_id)
 		refuse_used_cards(order_id, get_rest_notes(order_id))
 	if flt(amount - get_credit_to_give(order_id, full), 2) > (TOLERANCE if full else CENT):
 		throw_credit_note_needed(order_id)
@@ -923,8 +934,8 @@ def settle(invoice_name: str, note_name: str):
 		mint_for(frappe.get_doc("Sales Invoice", invoice_name))
 
 
-def set_against(invoice_name: str, payment_name: str, takes=None):
-	"""One payment or credit note set against an unpaid invoice, by ERPNext's own reconciliation."""
+def set_against(invoice_name: str, payment_name: str, takes=None, limit: float | None = None):
+	"""One payment or credit note set against an unpaid invoice, for `limit` at most, by ERPNext's own reconciliation."""
 	invoice = frappe.db.get_value(
 		"Sales Invoice",
 		invoice_name,
@@ -951,10 +962,27 @@ def set_against(invoice_name: str, payment_name: str, takes=None):
 	payments = [row.as_dict() for row in reconciliation.payments if not takes or takes(row)]
 	if not payments:
 		return
+	if limit is not None:
+		payments[0]["amount"] = min(flt(payments[0]["amount"]), limit)
 	invoices = [row.as_dict() for row in reconciliation.invoices]
 	reconciliation.allocate_entries(frappe._dict(invoices=invoices, payments=payments))
 	reconciliation.validate_allocation()
-	reconciliation.reconcile_allocations()
+	frappe.flags[SETTING_AGAINST] = True
+	try:
+		reconciliation.reconcile_allocations()
+	finally:
+		frappe.flags[SETTING_AGAINST] = False
+
+
+def leave_the_credit_limit(journal, method=None):
+	"""Journal Entry before_submit: a credit note set against an invoice adds nothing to what the buyer owes. Over their
+	limit, ERPNext would refuse the goods they bring back."""
+	if frappe.flags.get(SETTING_AGAINST) and journal.voucher_type == "Credit Note":
+		journal.check_credit_limit = leave_unchecked
+
+
+def leave_unchecked():
+	"""In place of ERPNext's check on this one entry."""
 
 
 def pay_credit_notes(order_id: str, capture, amount: float, credit_note: str | None = None):

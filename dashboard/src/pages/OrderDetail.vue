@@ -14,10 +14,12 @@ import RefundDialog from '../components/RefundDialog.vue'
 import UnfulfilledCard from '../components/order/UnfulfilledCard.vue'
 import PackageCard from '../components/order/PackageCard.vue'
 import ReturnRequestCard from '../components/order/ReturnRequestCard.vue' //// Neoffice
-import RefuseReturnDialog from '../components/order/RefuseReturnDialog.vue' //// Neoffice
+import ReturnAnswerDialog from '../components/order/ReturnAnswerDialog.vue' //// Neoffice
+import ExchangeOf from '../components/order/ExchangeOf.vue' //// Neoffice
 import { addressedTo } from '../components/order/deliveryRecipient' //// Neoffice
 import MoneyToGiveBack from '../components/order/MoneyToGiveBack.vue' //// Neoffice
 import { badgeOf, receiveUrl } from '../components/order/returnRequest' //// Neoffice
+import { useReturnAnswers } from '../components/order/returnAnswers' //// Neoffice
 import FulfilmentItemRow from '../components/order/FulfilmentItemRow.vue'
 import OrderRail from '../components/order/OrderRail.vue'
 import OrderActivityFeed from '../components/order/OrderActivityFeed.vue'
@@ -75,7 +77,7 @@ watch(() => route.params.id, () => {
   refundOpen.value = false
   ui.dialog = null
   ui.packageId = null
-  refusing.value = null //// Neoffice — the return of the order left
+  forgetReturns() //// Neoffice — the return of the order left
 })
 
 const { cards, actionGroup, openAction, record, reload: reloadPlugins } = useRecordPlugins(
@@ -687,39 +689,20 @@ async function handleRecordPayment({ amount, method, requestKey }) {
 }
 
 //// Neoffice — the buyer's requests: the store answers here, then receives the goods in the ERP's own window.
-const answerReturnAction = useAdminAction('return_requests.answer_return_request')
-const refusing = ref(null)
-const refuseOpen = computed({
-  get: () => Boolean(refusing.value),
-  set: (value) => {
-    if (!value) refusing.value = null
-  },
-})
-
+//// What the server refuses is said in the card of the request, where it stays (returnAnswers.js).
 function receiveReturn(request) {
   window.location.assign(receiveUrl(request, router.resolve(orderRoute(order.value.name)).href))
 }
 
-async function acceptReturn(request) {
-  const ok = await runAction(
-    `return:${request.name}`,
-    answerReturnAction,
-    { name: request.name, accepted: 1 },
-    __('Return accepted. {0} is told by e-mail.', [request.person]),
-  )
-  if (ok && answerReturnAction.data?.in_desk) receiveReturn(request)
-}
-
-async function refuseReturn(word) {
-  const request = refusing.value
-  const ok = await runAction(
-    `return:${request.name}`,
-    answerReturnAction,
-    { name: request.name, accepted: 0, word },
-    __('Return refused. {0} is told by e-mail.', [request.person]),
-  )
-  if (ok) refusing.value = null
-}
+const { refusals: returnRefusals, asked: askedReturn, ask: askReturn, answer: answerReturn, forget: forgetReturns } = useReturnAnswers({ //// Neoffice
+  action: useAdminAction('return_requests.answer_return_request', { quiet: true }),
+  order: () => order.value,
+  isBusy: () => Boolean(busyAction.value),
+  run: runAction,
+  reload: () => orderRequest.reload(),
+  receive: receiveReturn,
+  warn: (text) => toast.error(text),
+})
 
 function reloadAfterRefund() {
   orderRequest.reload()
@@ -843,6 +826,9 @@ const loadFailure = computed(() =>
               </div>
             </div>
 
+            <!-- //// Neoffice — the order of an exchange leads back to the first one -->
+            <ExchangeOf v-if="order.exchange_of" :order="order.exchange_of.order" :due="order.amount_due" />
+
             <OrderPluginFailures :failures="order.plugin_failures" @retried="orderRequest.reload()" />
 
             <TransitionGroup
@@ -861,8 +847,10 @@ const loadFailure = computed(() =>
                 :items-by-detail="itemsByDetail"
                 :currency="order.currency"
                 :busy="busyAction === `return:${request.name}`"
-                @accept="acceptReturn(request)"
-                @refuse="refusing = request"
+                :refusal="returnRefusals[request.name]"
+                @accept="answerReturn(request)"
+                @change="askReturn(request)"
+                @refuse="askReturn(request, true)"
                 @receive="receiveReturn(request)"
               />
 
@@ -1049,7 +1037,15 @@ const loadFailure = computed(() =>
       <HandOverDrawer v-model:open="handOverOpen" :order="order" :pkg="activePackage" :items-by-detail="itemsByDetail" @done="handleCounterDone" @stale="orderRequest.reload()" />
     </template>
     <!-- //// Neoffice -->
-    <RefuseReturnDialog v-model:open="refuseOpen" :person="refusing?.person" :loading="Boolean(refusing) && Boolean(busyAction)" @refuse="refuseReturn" />
+    <ReturnAnswerDialog
+      v-if="askedReturn.request"
+      v-model:open="askedReturn.open"
+      :request="askedReturn.request"
+      :refuses="askedReturn.refuses"
+      :loading="busyAction === `return:${askedReturn.request.name}`"
+      :refusal="returnRefusals[askedReturn.request.name]"
+      @answer="answerReturn(askedReturn.request, $event)"
+    />
     <PluginActionDialog v-model:entry="openAction" :record="record" @reload="reloadPlugins" />
     <ReturnDialog v-if="returnOpen" v-model:open="returnOpen" :order="order" @created="orderRequest.reload()" />
     <RefundDialog v-if="refundOpen"

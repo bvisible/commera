@@ -329,10 +329,11 @@ doc_events = {
 	# A cancelled journal of a gift card gives the card its balance back, and the one of a credit note
 	# takes again what it gave (commera_loyalty)
 	"Journal Entry": {
+		"before_submit": "commera.refunds.leave_the_credit_limit",  # a credit note set against an invoice
 		"on_cancel": [
 			"commera.commera_loyalty.orders.give_back_for_journal",
 			"commera.commera_loyalty.returns.on_journal_cancel",
-		]
+		],
 	},
 	# The points credited are the points announced (commera_loyalty)
 	"Loyalty Point Entry": {"before_insert": "commera.commera_loyalty.earning.settle_entry"},
@@ -404,10 +405,15 @@ doc_events = {
 			"commera.commera_loyalty.points_orders.hold_again",  # what is left to bill
 			"commera.commera_loyalty.returns.on_submit",  # a return gives back points and card
 		],
-		"before_submit": "commera.commera_loyalty.returns.before_submit",
+		"before_submit": [
+			"commera.commera_loyalty.returns.before_submit",
+			"commera.orders.exchanges.refuse_to_send_too_early",  # an invoice that moves the stock sends the goods
+			"commera.orders.exchanges.refuse_to_credit_the_new_item",  # the note of the first item pays its invoice
+		],
 		"before_cancel": [
 			"commera.side_jobs.keep_a_place",
 			"commera.commera_loyalty.returns.before_cancel",
+			"commera.orders.exchanges.before_cancel",  # the credit note paid the new item
 		],
 		"on_update": "commera.commera_loyalty.points_orders.hold_again_for_draft",
 		"on_cancel": [
@@ -447,6 +453,8 @@ doc_events = {
 		# Goods whose money went back in full do not leave.
 		"before_submit": [
 			"commera.refunds.refuse_shipping_a_refunded_order",
+			"commera.orders.exchanges.refuse_to_send_too_early",  # the first item comes back before the new one leaves
+			"commera.orders.exchanges.require_a_whole_exchange",  # and it comes back whole, or as a refund
 			"commera.doc_events.neo_delivery_note.before_submit",  # one credit note per return
 		],
 		"on_submit": "commera.doc_events.neo_delivery_note.on_submit",  # the buyer's request, the Swiss Post label
@@ -872,8 +880,16 @@ account_request_page = ["commera.commera_b2b.account_requests.get_request_page"]
 # on a parcel of a web order: the invoice of the order, its credit note, the money its provider gives back.
 neo_shop_return = ["commera.orders.desk_returns.get_shop_return"]
 
-# What a return gives back as points or on a gift card, which the window does not announce as money.
-neo_return_given_otherwise = ["commera.commera_loyalty.returns.tell_the_window"]
+# What a return gives back as points, on a gift card or as another item, which the window does not announce as money.
+neo_return_given_otherwise = [
+	"commera.commera_loyalty.returns.tell_the_window",
+	"commera.orders.exchanges.tell_the_window",
+]
+
+# The after-sales page of the account (neoffice_theme `my-requests`): what the shop takes back, and the returns under way.
+neo_shop_returns = ["commera.orders.return_doors.get_returns"]
+# Whether the account's menu offers that page for the shop alone, where nobody answers questions.
+neo_shop_takes_returns = ["commera.orders.return_doors.is_offered"]
 
 # What the test shop needs here, beside upstream's own seeds.
 before_tests = ["commera.install_neoffice_test_shop.before_tests"]

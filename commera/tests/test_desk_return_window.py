@@ -57,6 +57,21 @@ class WindowCase(DeskCase):
 		self.enterContext(patch.object(self.window, "_commit", lambda: None))
 		get_entry = as_our_erpnext(payment_entry.get_payment_entry)
 		self.enterContext(patch.object(payment_entry, "get_payment_entry", get_entry))
+		self.make_cash(self.order.company)
+
+	def make_cash(self, company):
+		"""An instance set up in French has none by this name."""
+		accounts = {"company": company, "account_type": "Cash", "is_group": 0}
+		cash = (
+			frappe.get_doc("Mode of Payment", "Cash") if frappe.db.exists("Mode of Payment", "Cash") else None
+		)
+		cash = cash or frappe.new_doc("Mode of Payment", mode_of_payment="Cash", type="Cash")
+		if any(row.company == company and row.default_account for row in cash.accounts):
+			return
+		cash.append(
+			"accounts", {"company": company, "default_account": frappe.db.get_value("Account", accounts)}
+		)
+		cash.save(ignore_permissions=True)
 
 	def lines(self, note=None, qty=1):
 		row = (note or self.note).items[0].name
