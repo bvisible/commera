@@ -50,7 +50,7 @@ class TestCustomerEmails(IntegrationTestCase):
 		self.assertEqual(get_order_context(order)["first_name"], "Simone")
 		contact.db_set("last_name", None)  # the contact of a company, named as it is
 		self.assertEqual(get_order_context(order)["first_name"], "Vuille")
-		order.contact_person = None
+		order.update({"contact_person": None, "contact_email": None})  # //// Neoffice
 		self.assertEqual(get_order_context(order)["first_name"], "Vuille")
 
 	def make_order(self, contact_email=SHOPPER, language=None):

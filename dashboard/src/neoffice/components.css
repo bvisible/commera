@@ -2184,7 +2184,7 @@ label.neo-help,
 
 .neo-reasons__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 222px 118px 28px;
+  grid-template-columns: minmax(0, 1fr) 219px 115px 28px;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;

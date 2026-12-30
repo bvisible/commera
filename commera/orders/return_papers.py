@@ -261,8 +261,7 @@ def tell_answer(name: str, sales_order, context: dict, get_parcel_items) -> dict
 	asked = next(request for request in read_requests([sales_order.name]) if request.name == name)
 	lines = [{"item_code": line.item_code, "qty": line.qty} for line in asked.lines]
 	items = rename(get_parcel_items(sales_order, context["order"]["line_items"], lines))
-	greeting = greet(sales_order.contact_person)
-	told = {"name": asked.name, "answer": asked.answer, "items": items, "greeting": greeting}
+	told = {"name": asked.name, "answer": asked.answer, "items": items, "greeting": greet(sales_order)}
 	if asked.status == REFUSED:
 		return told
 	key, origin = sales_order.get("custom_order_access_key"), context["brand"]["url"]

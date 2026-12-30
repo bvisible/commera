@@ -52,26 +52,31 @@ def name_contact(address, customer_name: str | None) -> dict:
 	return {"contact_name": both, "company_name": customer_name}
 
 
-def greet(contact: str | None) -> str:
-	"""« Hello Mrs Example, », by the title and the name of the contact. The customer's name is of no help: many shops write the
-	family name first, so its first word greets nobody."""
-	who = read_person(contact)
+def greet(order) -> str:
+	"""« Hello Mrs Example, », by the title and the name of the order's contact. The customer's name is of no help: many shops write
+	the family name first, so its first word greets nobody."""
+	who = read_person(order)
 	if not who:
 		return _("Hello,")
 	title = _(who.salutation) if who.salutation else who.first_name
 	return _("Hello {0},").format(" ".join(filter(None, (title, who.last_name))))
 
 
-def read_person(contact: str | None):
-	"""The contact, when it is written as a person is: a first name and a family name."""
-	fields = ["salutation", "first_name", "last_name"]
-	who = contact and frappe.db.get_value("Contact", contact, fields, as_dict=True)
-	return who if who and who.first_name and who.last_name else None
+def read_person(order):
+	"""Who ordered, when written as a person is, a first name and a family name: the contact, else the account of the e-mail."""
+	names = ["first_name", "last_name"]
+	for doctype, name, fields in (
+		("Contact", order.get("contact_person"), ["salutation", *names]),
+		("User", order.get("contact_email"), names),
+	):
+		who = name and frappe.db.get_value(doctype, name, fields, as_dict=True)
+		if who and who.first_name and who.last_name:
+			return who
 
 
-def read_first_name(contact: str | None, customer_name: str | None) -> str:
-	who = read_person(contact)
-	return who.first_name if who else cstr(customer_name).split(" ")[0]
+def read_first_name(order) -> str:
+	who = read_person(order)
+	return who.first_name if who else cstr(order.customer_name).split(" ")[0]
 
 
 def find_customer(address, customer_name: str):

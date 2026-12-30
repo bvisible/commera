@@ -41,7 +41,7 @@ def add_event_sample(email: str, args: dict, sales_order):
 	if email in RETURN_ANSWERS:
 		# No request is read: a shop that never had one previews what it will answer.
 		items = rename(args["order"]["line_items"][:1])
-		greeting = greet(sales_order.contact_person)
+		greeting = greet(sales_order)
 		args["asked"] = {"name": SAMPLE_RETURN, "answer": None, "items": items, "greeting": greeting}
 		if email == "return_accepted":
 			add_accepted_sample(args, sales_order)

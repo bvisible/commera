@@ -410,7 +410,13 @@ class TestTheEmail(PaperCase):
 		self.assertIn("Hello Simone Vuille,<br>", self.write(request))
 		contact.db_set("last_name", None)
 		self.assertIn("Hello,<br>", self.write(request))
-		self.order.db_set("contact_person", None)
+		email = f"{frappe.generate_hash(length=8)}@example.com"
+		names = {"first_name": "Simone", "last_name": "Vuille"}
+		user = frappe.get_doc({"doctype": "User", "email": email, "send_welcome_email": 0, **names})
+		user.insert(ignore_permissions=True)
+		self.order.db_set({"contact_person": None, "contact_email": email})
+		self.assertIn("Hello Simone Vuille,<br>", self.write(request))
+		self.order.db_set("contact_email", None)
 		html = self.write(request)
 		self.assertIn("Hello,<br>", html)
 		self.assertNotIn("Vuille,", html)

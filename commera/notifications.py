@@ -609,7 +609,7 @@ def get_payment_failed_context(quotation, payment_request) -> dict:
 			quotation.company, origin=shop.get_origin(quotation.get(shop.STAMP_FIELD))
 		),
 		"store_name": get_store_name(),
-		"first_name": read_first_name(quotation.contact_person, quotation.customer_name),  # //// Neoffice
+		"first_name": read_first_name(quotation),  # //// Neoffice
 		# //// Neoffice — several shops: back to the cart of its shop.
 		"cart_url": shop.get_url(f"/{language.code.lower()}/cart", quotation.get(shop.STAMP_FIELD)),
 		"payment": {"amount": flt(payment_request.amount), "method": payment_request.gateway},
@@ -721,7 +721,7 @@ def get_order_context(sales_order) -> dict:
 		"brand": get_brand_context(sales_order.company, origin=origin),
 		"order_number": sales_order.name,
 		"store_name": get_store_name(),
-		"first_name": read_first_name(sales_order.contact_person, sales_order.customer_name),  # //// Neoffice
+		"first_name": read_first_name(sales_order),  # //// Neoffice
 		"order": {
 			"name": sales_order.name,
 			"transaction_date": formatdate(sales_order.transaction_date),
