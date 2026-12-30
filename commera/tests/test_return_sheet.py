@@ -550,6 +550,19 @@ class TestAParcelThatComesBackWithoutAWord(SheetCase):
 		self.assertEqual(self.note_back(), self.note.name)
 		self.assertEqual(len(self.read_page()["returned_parcels"]), 1)
 
+	def test_a_parcel_given_back_is_no_longer_on_its_way_though_nobody_said_delivered(self):
+		def read_state():
+			page = self.read_page()
+			return page["state"]["key"], [package["is_back"] for package in page["packages"]]
+
+		self.note.db_set("custom_fulfilment_status", "Fulfilled")
+		self.assertEqual(read_state(), ("fulfilled", [False]))
+		self.bring_back()
+		self.assertEqual(read_state(), ("partially_returned", [False]))
+		frappe.set_user("Administrator")
+		make_delivery_note_return(self.note.name).insert(ignore_permissions=True).submit()
+		self.assertEqual(read_state(), ("returned", [True]))
+
 	def test_a_parcel_noted_by_mistake_is_taken_back(self):
 		self.note_back()
 		self.as_the_store(forget_parcel_back, self.order.name, self.note.name)

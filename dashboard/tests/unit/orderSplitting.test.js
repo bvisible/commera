@@ -314,6 +314,24 @@ test('Shipped package without tracking keeps Mark as delivered visible beside Ad
   view.unmount()
 })
 
+//// Neoffice — by the sheet slipped into it, a parcel may come back before anybody marked it as delivered.
+test('A package given back whole says so, and offers neither tracking nor delivery', () => {
+  const view = mountPackage({
+    id: 'DN-002',
+    no: 1,
+    status: 'fulfilled',
+    is_back: true,
+    held: null,
+    tracking: null,
+    fulfilled_at: '2026-12-12 11:00:00',
+    lines: [{ so_detail: 'line-1', item_code: 'TEE', qty: 1 }],
+  })
+  assert.match(textOf(view.root), /Returned/)
+  assert.equal(findButton(view.root, 'Add tracking'), undefined)
+  assert.equal(findButton(view.root, 'Mark as delivered'), undefined)
+  view.unmount()
+})
+
 test('FulfilmentItemRow exposes quantity stepper as soon as selectable on multi-unit rows', () => {
   const Row = loadComponent('components/order/FulfilmentItemRow', {
     Vue: testVue,

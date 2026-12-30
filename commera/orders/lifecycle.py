@@ -190,6 +190,7 @@ def get_in_transit_orders(names=None):
 		.where(
 			(note.docstatus == 1)
 			& (note.is_return == 0)
+			& (note.per_returned == 0)  # //// Neoffice — what came back is not on its way
 			& (Coalesce(note.custom_fulfilment_status, "") != "Delivered")
 		)
 		.groupby(line.against_sales_order, note.name, note.custom_fulfilment_status)

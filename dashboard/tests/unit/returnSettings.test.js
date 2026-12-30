@@ -241,7 +241,7 @@ test('the sheet offers the labels chosen above it, and says what a damaged item 
 
 test('an advice is written where it is read, the three leave together, and the sheet is shown or tried', async () => {
   const page = await openPage()
-  page.labelled('input', 'Advice 2').props.onChange({ target: { value: 'Keep every tag' } })
+  page.labelled('textarea', 'Advice 2').props.onChange({ target: { value: 'Keep every tag' } })
   await settle()
   const [title, text] = [SAVED.sheet.tips[0], SAVED.sheet.tips[2]]
   assert.deepEqual(JSON.parse(page.calls[0].sheet), { tips: [title, { title: 'Keep every tag', text: '' }, text] })

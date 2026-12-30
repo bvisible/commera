@@ -299,7 +299,7 @@ async function copyTracking() {
     <PackageReturnLabel :pkg="pkg" /><!-- //// Neoffice -->
 
     <footer
-      v-if="pkg.status !== 'delivered' || pkg.held"
+      v-if="statusKey !== 'returned' && (pkg.status !== 'delivered' || pkg.held)"
       class="flex flex-col gap-3 rounded-b-5 border-t px-4 py-3 transition-colors sm:min-h-14 sm:flex-row sm:items-center sm:py-2"
       :class="
         splitting

@@ -1373,6 +1373,7 @@ label.neo-help,
 
 .neo-tip {
   display: grid;
+  align-content: start;
   gap: 2px;
   padding: 11px 13px;
   border: 1px solid var(--outline-gray-2);
@@ -1384,7 +1385,9 @@ label.neo-help,
   border-color: var(--ink-gray-9);
 }
 
-.neo-tip :is(input, textarea) {
+/* It grows with its words: a title cut at the edge of its card reads as a mistake. */
+.neo-tip textarea {
+  field-sizing: content;
   width: 100%;
   padding: 0;
   border: 0;
@@ -1396,6 +1399,7 @@ label.neo-help,
 
 .neo-tip__title {
   font-size: var(--ws-text);
+  line-height: 1.35;
   font-weight: 600;
   color: var(--ink-gray-9);
 }

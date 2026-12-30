@@ -66,12 +66,14 @@ const look = (isTrial) => window.open(sheetUrl(isTrial), '_blank', 'noopener')
         <p id="return-tips" class="text-base-medium text-ink-gray-8">{{ __('Your advice before they decide') }}</p>
         <div class="neo-tips mt-2.5">
           <div v-for="(tip, index) in sheet.tips" :key="index" class="neo-tip">
-            <input
+            <textarea
               :value="tip.title"
               class="neo-tip__title"
+              rows="1"
               maxlength="40"
               :aria-label="__('Advice {0}', [index + 1], 'Return sheet')"
               :disabled="busy"
+              @keydown.enter.prevent="$event.target.blur()"
               @change="saveTip(index, 'title', $event)"
             />
             <textarea
