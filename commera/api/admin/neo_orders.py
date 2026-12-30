@@ -22,6 +22,28 @@ from commera.search.spellings import anywhere
 from commera.webshop_catalog import supply
 from commera.webshop_catalog.quantities import get_reader_locale
 
+# What a row of the list is made from, here and in its export (admin/order_export.py).
+ROW_FIELDS = (
+	"name",
+	"customer",
+	"customer_name",
+	"transaction_date",
+	"status",
+	"grand_total",
+	"rounded_total",
+	"rounding_adjustment",
+	"disable_rounded_total",
+	"currency",
+	"conversion_rate",
+	"total_qty",
+	"per_delivered",
+	"docstatus",
+	"custom_ecommerce_payment_mode",
+	"skip_delivery_note",  # see lifecycle.owes_no_delivery
+	"custom_is_store_pickup",  # see lifecycle.is_pickup
+	"custom_ecommerce_status",  # see refunds.is_cancelled: the list said « Closed », its page « Cancelled »
+)
+
 
 def narrow_orders(search=None, conditions=None, website_profile=None) -> tuple[list, list | None]:
 	"""The filters of the search and of the Filter control, shared with the export."""

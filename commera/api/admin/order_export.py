@@ -8,12 +8,8 @@ from frappe.query_builder.functions import Count
 from frappe.utils.csvutils import UnicodeWriter
 from frappe.utils.data import cint, cstr, flt, getdate
 
-from commera.api.admin.neo_orders import narrow_orders, narrow_to_tab
-from commera.api.admin.orders import (
-	ORDER_ROW_FIELDS,
-	ORDER_SORT_FIELDS,
-	get_order_row,
-)
+from commera.api.admin.neo_orders import ROW_FIELDS, narrow_orders, narrow_to_tab
+from commera.api.admin.orders import ORDER_SORT_FIELDS, get_order_row
 from commera.compat import build_dated_xlsx
 from commera.list_query import get_list_order_by
 from commera.orders import store_returns
@@ -71,7 +67,7 @@ def download_orders(
 		"Sales Order",
 		filters=filters,
 		or_filters=or_filters,
-		fields=[*ORDER_ROW_FIELDS, "contact_email", "net_total", "total_taxes_and_charges"],
+		fields=[*ROW_FIELDS, "contact_email", "net_total", "total_taxes_and_charges"],
 		order_by=order_by,
 		limit_page_length=0,
 	)

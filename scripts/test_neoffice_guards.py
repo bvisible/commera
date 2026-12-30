@@ -120,6 +120,15 @@ class TestNeofficeGuards(unittest.TestCase):
 		self.assertEqual(self.record(), [])
 		self.assertEqual(self.weight(), [])
 
+	def test_a_merge_of_upstream_is_found_through_the_branch_it_came_by(self):
+		"""version-16 receives what version-15 merged, its merges first-hand are not upstream's."""
+		self.git("branch", "next", "ours~1")
+		self.take_upstream({"commera/later.py": "d\n"})
+		upstream = self.git("rev-parse", "upstream")
+		self.git("checkout", "-q", "next")
+		self.git("merge", "-q", "--no-ff", "-m", "chore: merge ours into next", "ours")
+		self.assertEqual(guards.find_merged_upstream(repo=self.repo), upstream)
+
 	def test_a_doctype_of_ours_needs_its_reason(self):
 		path = "commera/doctype/shop_promise/shop_promise.json"
 		self.commit({path: json.dumps({"name": "Shop Promise"})})

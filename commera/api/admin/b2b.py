@@ -2,7 +2,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr
 
-from commera.api.admin.price_gap import get_wholesale_price_gap  # noqa: F401  //// Neoffice — read at this address
+from commera.api.admin.price_gap import (
+	get_wholesale_price_gap,
+)
 from commera.api.permission import has_app_permission
 from commera.b2b.card import get_card  # //// Neoffice
 from commera.b2b.quotes import (

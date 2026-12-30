@@ -41,11 +41,16 @@ def read_file(ref: str, path: str, repo: Path = ROOT) -> str | None:
 	return found.stdout if found.returncode == 0 else None
 
 
+def holds(ref: str, path: str, repo: Path = ROOT) -> bool:
+	return bool(git("ls-tree", "--name-only", ref, "--", path, repo=repo))
+
+
 def find_merged_upstream(ref: str = "HEAD", repo: Path = ROOT) -> str:
-	"""The last commit of upstream our branch merged: the second parent, of the newest merge, that has no file of ours."""
-	for row in git("log", "--first-parent", "--merges", "--format=%P", ref, repo=repo).splitlines():
-		theirs = row.split()[1]
-		if read_file(theirs, OURS_ONLY, repo) is None:
+	"""The last commit of upstream we merged, here or in the branch this one was carried from: of the newest merge that joins
+	our files and a history without them, the second parent."""
+	for row in git("log", "--date-order", "--merges", "--format=%P", ref, repo=repo).splitlines():
+		ours, theirs = row.split()[:2]
+		if holds(ours, OURS_ONLY, repo) and not holds(theirs, OURS_ONLY, repo):
 			return theirs
 	raise SystemExit("No merge of upstream in this history: fetch all of it (fetch-depth: 0).")
 

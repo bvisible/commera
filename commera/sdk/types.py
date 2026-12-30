@@ -1,5 +1,7 @@
 from datetime import date, datetime
-from typing import Any, Literal, NotRequired, TypedDict  # //// Neoffice — Literal added
+from typing import Any, NotRequired, TypedDict
+
+from commera.sdk.neo_types import *  # //// Neoffice — our own types, and the bases that carry our fields
 
 __all__ = [
 	"Address",
@@ -99,7 +101,7 @@ class Stage(TypedDict):
 	label: str
 
 
-class Address(TypedDict):
+class Address(NeoAddress):  # //// Neoffice
 	name: str
 	address_title: str | None
 	address_line1: str
@@ -109,15 +111,9 @@ class Address(TypedDict):
 	pincode: str | None
 	country: str
 	phone: str | None
-	# //// Neoffice — the house number, where the site keeps it apart from the street (erpnextswiss), and the street and
-	# number joined (localization/street.py).
-	house_number: NotRequired[str]
-	street_line: NotRequired[str]
-	# //// Neoffice — the whole address as its country writes it, one part per line (localization/street.py).
-	lines: NotRequired[list[str]]
 
 
-class OrderLine(TypedDict):
+class OrderLine(NeoOrderLine):  # //// Neoffice
 	line_id: str
 	item_code: str
 	# In the request language; `size` stays the source value.
@@ -130,15 +126,9 @@ class OrderLine(TypedDict):
 	image: str | None
 	discount: float
 	attributes: dict[str, str]
-	# //// Neoffice — the stock the line comes from and the date it is expected, ready to show.
-	source_note: NotRequired[str]
-	sold_by: NotRequired[dict[str, str]]  # //// Neoffice — {"unit", "count": "2 boxes", "price": "per box"}
-	# //// Neoffice — {"drawing", "notes"} of a gift card at its amount (commera_loyalty/card_page.py).
-	gift_card: NotRequired[dict]
-	gift_card_worth: NotRequired[float]  # what the card will hold, a code on the whole order taken off
 
 
-class ShopperOrder(TypedDict):
+class ShopperOrder(NeoShopperOrder):  # //// Neoffice
 	"""Money is in `currency`; the `base_` totals are in the company currency."""
 
 	name: str | int
@@ -165,7 +155,6 @@ class ShopperOrder(TypedDict):
 	payment_receipt_label: str | None
 	is_paid: bool
 	is_cancelled: bool
-	nothing_to_ship: bool  # //// Neoffice — no parcel carries this order: gift cards, a course
 	# The stored ladder value that order events fire on, e.g. "Shipped".
 	status: str | None
 	# The dashboard's badge for the order, so a card matches the order screen.
@@ -178,26 +167,11 @@ class ShopperOrder(TypedDict):
 	items: list[OrderLine]
 	plugin_fields: dict[str, Any]
 	discounts: list["DiscountAllocation"]
-	# //// Neoffice — what the points and a gift card took off (commera_loyalty)
-	deductions: list[dict]
 	attributes: dict[str, str]
 
 
-class ShopperOrderDetail(ShopperOrder):
+class ShopperOrderDetail(ShopperOrder, NeoShopperOrderDetail):  # //// Neoffice
 	access: str
-	# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py), None otherwise.
-	payment_instructions: str | None
-	payment_slip_url: str | None
-	# //// Neoffice — the place it is collected from (pickup_places.describe_place), None for an order that is sent
-	pickup: dict | None
-	# //// Neoffice — the points it earned (commera_loyalty/buyer.py), None for a visitor or a shop without points.
-	loyalty: dict | None
-	# //// Neoffice — the gift cards it bought, with their codes (commera_loyalty/account.py); none through an old link.
-	gift_cards: list[dict]
-	# //// Neoffice — cards were ordered, and their codes come with the payment.
-	gift_cards_due: bool
-	# //// Neoffice — {"left", "until", "paid"} of the gift card that paid it (commera_loyalty/account.py).
-	gift_card_left: dict | None
 
 
 class Order(ShopperOrder):
@@ -311,18 +285,12 @@ class CartLineProduct(TypedDict):
 	image: str | None
 
 
-class PricedCartLine(TypedDict):
+class PricedCartLine(NeoPricedCartLine):  # //// Neoffice
 	line_id: str
 	item_code: str
 	title: str
 	qty: int
 	selected: bool
-	# //// Neoffice — the stock the line is sold from, and what the shopper reads about it.
-	warehouse: str | None
-	source_note: NotRequired[str]
-	gift_card: NotRequired[dict]  # //// Neoffice — see OrderLine
-	sold_by: NotRequired[dict[str, str]]  # //// Neoffice — see OrderLine
-	gift_card_worth: NotRequired[float]  # //// Neoffice
 	attributes: dict[str, str]
 	price: float
 	rate: float
@@ -346,26 +314,7 @@ class DiscountRow(TypedDict):
 	kind: NotRequired[str]
 
 
-# //// Neoffice — the shopper's loyalty points (commera_loyalty)
-class LoyaltyState(TypedDict):
-	# Absent for a visitor who has no balance here.
-	points: NotRequired[int]
-	usable: NotRequired[int]
-	factor: NotRequired[float]
-	value: NotRequired[float]
-	program: NotRequired[str]
-	used: NotRequired[int]
-	used_value: NotRequired[float]
-	# //// Neoffice — the same two counts as a page writes them.
-	number: NotRequired[str]
-	used_number: NotRequired[str]
-	left_text: NotRequired[str]
-	# //// Neoffice — the points this cart earns, and the gauge of the signed-in buyer.
-	earn: dict | None
-	standing: NotRequired[dict | None]
-
-
-class PricedCart(TypedDict):
+class PricedCart(NeoPricedCart):  # //// Neoffice
 	"""Before shipping and exclusive tax; inclusive tax stays in the line price."""
 
 	name: str
@@ -373,7 +322,6 @@ class PricedCart(TypedDict):
 	# Counts every change, lines cleared by a placed order included; set_lines takes it.
 	revision: int
 	attributes: dict[str, str]
-	loyalty: NotRequired[LoyaltyState]  # //// Neoffice
 	# The handle of the market the cart is priced in; its currency, never converted.
 	market: str | None
 	currency: str
@@ -397,9 +345,6 @@ class PricedCart(TypedDict):
 	# The store Shipping Rule's free band, judged after every discount; None when it has none.
 	free_delivery_above: float | None
 	free_delivery_shortfall: float
-	# //// Neoffice — the lowest price of a delivery now: 0 once free, None when only the checkout can tell.
-	# //// Absent when nothing travels.
-	delivery_from: NotRequired[float | None]
 
 
 class ChargeSummary(TypedDict):
@@ -422,12 +367,8 @@ class ChargeSummary(TypedDict):
 	loyalty: NotRequired[LoyaltyState]
 
 
-class CheckoutSummary(ChargeSummary):
+class CheckoutSummary(ChargeSummary, NeoCheckoutSummary):  # //// Neoffice
 	cash_on_delivery: ChargeSummary
-	# //// Neoffice — what each payment method with a surcharge adds: {method: {"amount", "total", "included_tax"}}, empty when none has one.
-	method_fees: dict[str, dict]
-	# //// Neoffice — the instalment plans the buyer may choose for an invoice, with their surcharge, total and parts.
-	installment_plans: list[dict]
 
 
 class CatalogItem(TypedDict):
@@ -450,19 +391,7 @@ class Rating(TypedDict):
 	count: int
 
 
-class ProductPromotion(TypedDict):
-	# //// Neoffice — the fewest pieces that give a discount through an ERPNext Pricing Rule: 0 for one piece.
-	min_qty: int
-	text: str
-
-
-class StockLine(TypedDict):
-	# //// Neoffice — what the shop says of the stock: "In stock", "Only 3 pieces left", "On order, 10 days".
-	text: str
-	tone: Literal["green", "amber", "gray"]
-
-
-class ProductCard(TypedDict):
+class ProductCard(NeoProductCard):  # //// Neoffice
 	"""A published product as a shopper sees it in a grid. Image paths are site-relative or absolute."""
 
 	id: str
@@ -482,33 +411,6 @@ class ProductCard(TypedDict):
 	available: bool
 	rating: Rating
 	updated_at: str | None
-	# //// Neoffice — the item of its first size, None where it has none.
-	item_code: NotRequired[str | None]
-	# //// Neoffice — set only when the product is on request: the merchant flagged it and it has no price.
-	price_on_request: NotRequired[bool]
-	# //// Neoffice — for a visitor of a shop that hides its prices (price is None) or takes quotes (guest_gates.py).
-	prices_hidden: NotRequired[bool]
-	quote_mode: NotRequired[bool]
-	sign_in_to_order: NotRequired[bool]
-	# //// Neoffice — the point of the picture a cropped card keeps, as a CSS object-position.
-	image_position: NotRequired[str]
-	# //// Neoffice — set only when a Pricing Rule discounts the product (webshop_catalog/promotion.py).
-	promotion: NotRequired[ProductPromotion]
-	# //// Neoffice — what follows is set only when it holds something (webshop_catalog/card_marks.py).
-	price_from: NotRequired[str]  # "from {0}": its sizes do not cost the same, and `price` is the lowest
-	top_saving: NotRequired[str]  # "up to -80%": its sizes do not save the same
-	size_count: NotRequired[int]
-	# //// Neoffice — add its one size, choose a size, ask for the e-mail of its return, ask for its price, or book it.
-	action: NotRequired[Literal["add", "choose", "notify", "ask", "book"]]
-	booking: NotRequired[str]  # //// Neoffice — the page where its day is chosen (booked_items.py)
-	# //// Neoffice — "option" when what is chosen is not a size.
-	choice: NotRequired[Literal["option"]]
-	stock_line: NotRequired[StockLine]
-	# //// Neoffice — "Second-hand" or "Refurbished", when every size is.
-	condition: NotRequired[str]
-	has_video: NotRequired[bool]
-	reference: NotRequired[str]
-	summary: NotRequired[str]
 
 
 class FacetValue(TypedDict):
@@ -527,14 +429,6 @@ class PriceFacet(TypedDict):
 	max: float
 	# The request market's currency, which `min` and `max` are in.
 	currency: str
-
-
-class CategoryFacet(TypedDict):
-	# //// Neoffice — a category with the products a visitor finds in it, and the categories below it.
-	value: str
-	label: str
-	count: int
-	children: list["CategoryFacet"]
 
 
 class ProductFacets(TypedDict):
@@ -591,28 +485,12 @@ class ProductOption(TypedDict):
 	values: list[ProductOptionValue]
 
 
-# //// Neoffice — the whole class: one of the stocks a product is sold from, the store or a supplier's
-class StockSource(TypedDict):
-	warehouse: str
-	label: str
-	# None when the item is sold without stock tracking or beyond its stock.
-	quantity_available: float | None
-	available: bool
-	# None when the source states no delay.
-	delivery_days: int | None
-	# Ready to show, in the request language; "" when there is nothing to say.
-	delivery_note: str
-	stock_note: str
-	# //// Neoffice — the goods are ordered from a supplier once the shopper buys them.
-	from_supplier: bool
-
-
 class SelectedOption(TypedDict):
 	name: str
 	value: str
 
 
-class ProductVariant(TypedDict):
+class ProductVariant(NeoProductVariant):  # //// Neoffice
 	"""One sellable item of a product: a combination of its non-colour options."""
 
 	id: str
@@ -629,18 +507,9 @@ class ProductVariant(TypedDict):
 	available: bool
 	# None when the item is sold without stock tracking.
 	quantity_available: float | None
-	# //// Neoffice — set only when it applies: no price but a way to ask, or sold beyond an empty shelf.
-	price_on_request: NotRequired[bool]
-	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
-	sign_in_to_order: NotRequired[bool]  # //// Neoffice — see ProductCard
-	backorder: NotRequired[bool]
-	# //// Neoffice — set when the shopper picks where the size comes from (two stocks or more).
-	sources: NotRequired[list[StockSource]]
-	# //// Neoffice — the translated condition of a used or refurbished size; absent on a new one.
-	condition: NotRequired[str]
 
 
-class Product(TypedDict):
+class Product(NeoProduct):  # //// Neoffice
 	"""One colour of a style: sibling colours are the colour option, the other options pick a variant."""
 
 	id: str
@@ -663,41 +532,15 @@ class Product(TypedDict):
 	rating: Rating
 	seo: dict
 	updated_at: str
-	# //// Neoffice — set only when it applies: no size priced, one flagged; `contact` says where to ask.
-	price_on_request: NotRequired[bool]
-	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
-	sign_in_to_order: NotRequired[bool]  # //// Neoffice — see ProductCard
-	quote_mode: NotRequired[bool]
-	catalogue_only: NotRequired[bool]  # //// Neoffice — the shop shows its products and sells none
-	contact: NotRequired[dict]
-	backorder: NotRequired[bool]
-	# //// Neoffice — the parts that hold something: short_description, specifications, videos, tabs, offers.
-	content: NotRequired[dict]
-	# //// Neoffice — a text for each picture, in the pictures' order, and the shop's promises, where set.
-	image_alts: NotRequired[list[str]]
-	trust: NotRequired[dict]
 
 
-# //// Neoffice — one picture of a category's slideshow.
-class Slide(TypedDict):
-	image: str
-	heading: str
-	description: str
-	url: str | None
-
-
-class Collection(TypedDict):
+class Collection(NeoCollection):  # //// Neoffice
 	handle: str
 	title: str
 	description: str
 	image: str | None
 	seo: dict
 	updated_at: str
-	# //// Neoffice — only when the collection has a slideshow.
-	slides: NotRequired[list[Slide]]
-	# //// Neoffice — only when the category has them: the picture at the top of its page, its text with its formatting (safe).
-	banner: NotRequired[str]
-	description_html: NotRequired[str]
 
 
 class MenuItem(TypedDict):
@@ -917,7 +760,7 @@ class PaymentMethod(TypedDict):
 	note: str | None  # //// Neoffice — how it is paid, in words
 
 
-class PickupLocation(TypedDict):
+class PickupLocation(NeoPickupLocation):  # //// Neoffice
 	id: str
 	title: str
 	address_line1: str
@@ -927,23 +770,12 @@ class PickupLocation(TypedDict):
 	pincode: str | None
 	country: str
 	phone: str | None
-	lines: list[str]  # //// Neoffice — the address as its country writes it, one part per line
 	directions_url: str | None
-	# //// Neoffice — what the merchant says to who comes, the opening hours in words, and when an order placed now is ready
-	instructions: str
-	hours: dict | None
-	promise: dict | None
 
 
-class PaymentSession(TypedDict):
+class PaymentSession(NeoPaymentSession):  # //// Neoffice
 	redirect_url: str
 	reference_id: str
-	# //// Neoffice — what the buyer's screen does next: "redirect", "qr" with TWINT's code to show in place, or
-	# "embed" with the form of the gateway (Stripe, Wallee) to draw in the page, described by `embed`.
-	action: str
-	embed: dict | None
-	qr_svg: str | None
-	pairing_token: str | None
 
 
 class PlacedOrder(TypedDict):

@@ -98,28 +98,6 @@ RETURNS_TAB = "returns"
 # What the Filter control on the Orders screen may narrow by.
 ORDER_FILTER_FIELDS = ("transaction_date", "customer", "grand_total", "custom_ecommerce_payment_mode")
 
-# //// Neoffice — what a row of the list is made from, named here for its export too (admin/order_export.py).
-ORDER_ROW_FIELDS = (
-	"name",
-	"customer",
-	"customer_name",
-	"transaction_date",
-	"status",
-	"grand_total",
-	"rounded_total",
-	"rounding_adjustment",
-	"disable_rounded_total",
-	"currency",
-	"conversion_rate",
-	"total_qty",
-	"per_delivered",
-	"docstatus",
-	"custom_ecommerce_payment_mode",
-	"skip_delivery_note",  # see lifecycle.owes_no_delivery
-	"custom_is_store_pickup",  # //// Neoffice — see lifecycle.is_pickup
-	"custom_ecommerce_status",  # //// Neoffice — see refunds.is_cancelled: the list said « Closed », its page « Cancelled »
-)
-
 
 @frappe.whitelist()
 @frappe.read_only()
@@ -162,7 +140,7 @@ def get_orders(
 		"Sales Order",
 		filters=filters,
 		or_filters=or_filters,
-		fields=list(ORDER_ROW_FIELDS),  # //// Neoffice
+		fields=list(neo_orders.ROW_FIELDS),  # //// Neoffice
 		order_by=order_by,
 		start=cint(start),
 		page_length=min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH),
