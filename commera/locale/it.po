@@ -47503,3 +47503,19 @@ msgstr "{0} riceve un'etichetta di La Posta da pagare allo sportello."
 #, python-brace-format
 msgid "{0} receives a slip, pays the postage and keeps the receipt: pay it back with the item."
 msgstr "{0} riceve un bollettino, paga l'affrancatura e conserva la ricevuta: la rimborsi con l'articolo."
+
+#: commera/orders/return_sheet.py
+msgid "You have one day from the day it arrived."
+msgstr "Ha un giorno dal ricevimento."
+
+#: dashboard/src/components/settings/returnSettings.js
+msgid "You pay the postage for every reason: the sheet bears your address, without a label to pay."
+msgstr "Lei paga l'affrancatura per ogni motivo: il foglio di reso riporta il Suo indirizzo, senza etichetta da pagare."
+
+#: dashboard/src/components/order/parcelPapers.js
+msgid "This parcel has already been received."
+msgstr "Questo pacco è già stato ricevuto."
+
+#: dashboard/src/components/order/parcelPapers.js
+msgid "Receive the rest"
+msgstr "Ricevere il resto"

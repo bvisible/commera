@@ -53,10 +53,12 @@ def preview_sheet(trial: bool | int = 0) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-def note_parcel_back(sales_order: str, number: str) -> dict:
-	"""{"delivery_note"}: the parcel written as back, None when there was nothing to write."""
+@retry_on_deadlock
+def note_parcel_back(sales_order: str, number: str, again: bool | int = 0) -> dict:
+	"""{"delivery_note", "is_received", "is_left"}: the parcel written as back, else why nothing was. `again`: more of a parcel
+	already received came back."""
 	require_order_right(sales_order)
-	return {"delivery_note": return_sheet.note_parcel_back(cstr(sales_order), cstr(number))}
+	return return_sheet.note_parcel_back(cstr(sales_order), cstr(number), bool(cint(again)))
 
 
 @frappe.whitelist(methods=["POST"])

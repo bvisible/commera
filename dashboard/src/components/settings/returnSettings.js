@@ -42,8 +42,11 @@ const SHEET_LABELS = {
 /** The labels the sheet can bear: those chosen above, and none. */
 export const sheetLabels = ({ labels }) => [...labels, 'none'].map((value) => ({ value, label: SHEET_LABELS[value] }))
 
-export function sheetLabelNote({ sheet, label }) {
+export function sheetLabelNote({ sheet, label, reasons }) {
   if (sheet.label === 'shop') return __('Every return is free for the customer, whatever the reason.')
+  if (sheet.label === 'customer' && reasons.length && reasons.every((row) => row.paid_by === 'shop')) {
+    return __('You pay the postage for every reason: the sheet bears your address, without a label to pay.')
+  }
   if (sheet.label === 'customer') {
     return label.kind === 'none'
       ? __('For a damaged item, the customer pays the postage and you pay it back.')

@@ -8,7 +8,9 @@ export const PACKAGE_STATUS = {
   on_hold: { label: () => __('On hold'), theme: 'red', icon: 'lucide-circle-pause' },
   fulfilled: { label: () => __('Shipped'), theme: 'gray', icon: 'lucide-truck' },
   delivered: { label: () => __('Delivered'), theme: 'green', icon: 'lucide-circle-check' },
-  returned: { label: () => __('Returned'), theme: 'gray', icon: 'lucide-undo-2' }, //// Neoffice — all of it was given back
+  //// Neoffice — its goods came back, in part or whole
+  partially_returned: { label: () => __('Partially returned'), theme: 'gray', icon: 'lucide-undo-2' },
+  returned: { label: () => __('Returned'), theme: 'gray', icon: 'lucide-undo-2' },
 }
 
 export const ORDER_STATUS_META = {
@@ -119,7 +121,8 @@ export function hasSplittableLines(lines) {
 }
 
 export function packageStatusOf(pkg) {
-  if (pkg?.is_back) return 'returned' //// Neoffice — nothing is left to send, nor to mark as delivered
+  //// Neoffice — once all of it came back, nothing is left to track, nor to mark as delivered
+  if (pkg?.per_returned) return pkg.per_returned >= 100 ? 'returned' : 'partially_returned'
   return pkg?.held ? 'on_hold' : pkg?.status || 'in_progress'
 }
 

@@ -5,7 +5,7 @@ import { toast } from 'frappe-ui'
 import { trySubmit, useAdminAction } from '../../data/api'
 import { __ } from '../../data/translation'
 import { orderRoute } from '../../ia/routes'
-import { papersUrl, readParcelNumber } from './parcelPapers'
+import { papersUrl, readParcelNumber, receivedAlready } from './parcelPapers'
 
 const LABELS_AT_ONCE = 3 // Swiss Post may take half a minute to say nothing, and a request has two
 const MOST_PARCELS = 100 // commera/api/admin/return_sheets.py
@@ -60,6 +60,19 @@ export function useReturnSheet({ order, route, router, reload }) {
     if (await trySubmit(forget, { sales_order: name, delivery_note: parcel })) await reload()
   }
 
+  async function noteParcel(name, number, again = 0) {
+    if (!(await trySubmit(note, { sales_order: name, number, again }))) return
+    const said = receivedAlready(note.data, () => noteParcel(name, number, 1))
+    if (said) return void toast.info(...said)
+    const parcel = note.data?.delivery_note
+    if (!parcel) return
+    toast.success(__('Parcel back: it waits to be received.'), {
+      duration: 8000,
+      action: { label: __('Undo'), onClick: () => forgetParcel(parcel, name) },
+    })
+    await reload()
+  }
+
   watch(
     () => route.query.parcel,
     async (typed) => {
@@ -67,14 +80,7 @@ export function useReturnSheet({ order, route, router, reload }) {
       if (!typed) return
       const name = route.params.id
       router.replace(orderRoute(name))
-      if (!number || !(await trySubmit(note, { sales_order: name, number }))) return
-      const parcel = note.data?.delivery_note
-      if (!parcel) return
-      toast.success(__('Parcel back: it waits to be received.'), {
-        duration: 8000,
-        action: { label: __('Undo'), onClick: () => forgetParcel(parcel, name) },
-      })
-      await reload()
+      if (number) await noteParcel(name, number)
     },
     { immediate: true },
   )

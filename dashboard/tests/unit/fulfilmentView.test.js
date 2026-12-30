@@ -92,7 +92,7 @@ test('deriveOrderFulfilmentStatus reflects to ship, packing, partial, shipped, a
   )
   assert.deepEqual(
     Object.fromEntries(Object.entries(PACKAGE_STATUS).map(([key, meta]) => [key, meta.label()])),
-    { in_progress: 'Packing', on_hold: 'On hold', fulfilled: 'Shipped', delivered: 'Delivered', returned: 'Returned' }, //// Neoffice — returned
+    { in_progress: 'Packing', on_hold: 'On hold', fulfilled: 'Shipped', delivered: 'Delivered', partially_returned: 'Partially returned', returned: 'Returned' }, //// Neoffice — returned
   )
 })
 

@@ -7,7 +7,7 @@ import * as helpers from '../../src/components/order/parcelPapers.js'
 import { deliveryLine } from '../../src/components/order/returnRequest.js'
 import { findNode, loadComponent, mount, shell } from '../helpers/mountVue.js'
 
-const { foundOrderRoute, labelText, papersOf, papersUrl, readParcelNumber } = helpers
+const { foundOrderRoute, labelText, papersOf, papersUrl, readParcelNumber, receivedAlready } = helpers
 const { h, nextTick, reactive, ref } = Vue
 const settle = async () => {
   for (let turn = 0; turn < 8; turn += 1) await nextTick()
@@ -15,6 +15,19 @@ const settle = async () => {
 const fill = (text, values = []) => text.replace(/\{(\d)\}/g, (_, place) => values?.[place])
 const words = (node) => [node.text, node.props?.label, ...node.children.map(words)].filter(Boolean).join(' ')
 const source = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8')
+
+test('a label looked up once its parcel is in says so, and opens the way in for what was left in the box', () => {
+  const calls = []
+  const again = () => calls.push('again')
+  assert.equal(receivedAlready({ delivery_note: null, is_received: false, is_left: false }, again), null, 'its card is on the page')
+  assert.equal(receivedAlready(undefined, again), null)
+  const [whole, plain] = receivedAlready({ is_received: true, is_left: false }, again)
+  assert.deepEqual([whole, plain.action], ['This parcel has already been received.', undefined])
+  const [, { action }] = receivedAlready({ is_received: true, is_left: true }, again)
+  assert.equal(action.label, 'Receive the rest')
+  action.onClick()
+  assert.deepEqual(calls, ['again'])
+})
 
 test('the menu counts the pages it is sure of: a long packing slip may take two', () => {
   assert.deepEqual(papersOf(2).map(({ label, pages }) => [label, pages]), [
@@ -63,28 +76,29 @@ test('the head of a parcel offers the three papers of a shop that slips a sheet,
 
 // ---- The page of an order ----
 
-function openOrder({ refusals = [], query = {}, isBlocked = false, isRefused = false } = {}) {
+function openOrder({ refusals = [], query = {}, isBlocked = false, isRefused = false, noted = [] } = {}) {
   const calls = []
   const tab = { closed: false, opener: 'page', location: { replace: (url) => calls.push(['shows', url.split('?')[1]]) }, close: () => (tab.closed = true) }
   const route = reactive({ params: { id: 'SO-1' }, query })
   const provided = {}
   const answers = { 'return_sheets.prepare_sheets': { refusals }, 'return_sheets.note_parcel_back': { delivery_note: 'DN-1' }, 'return_sheets.forget_parcel_back': null }
-  const names = ['inject', 'provide', 'watch', 'toast', 'trySubmit', 'useAdminAction', '__', 'orderRoute', 'papersUrl', 'readParcelNumber', 'window']
+  const names = ['inject', 'provide', 'watch', 'toast', 'trySubmit', 'useAdminAction', '__', 'orderRoute', 'papersUrl', 'readParcelNumber', 'receivedAlready', 'window']
   const text = source('components/order/returnSheet.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '')
   const { usePapersPrinter, useReturnSheet } = new Function(...names, `${text}\nreturn { usePapersPrinter, useReturnSheet }`)(
     () => null,
     (key, value) => Object.assign(provided, value),
     Vue.watch,
-    { success: (said, options) => calls.push(['says', said, options.action.onClick]), warning: (said) => calls.push(['warns', said]), error: (said) => calls.push(['refuses', said]) },
+    { success: (said, options) => calls.push(['says', said, options.action.onClick]), info: (said, options) => calls.push(['tells', said, options.action?.onClick]), warning: (said) => calls.push(['warns', said]), error: (said) => calls.push(['refuses', said]) },
     async (action, params) => {
       calls.push([action.path.split('.')[1], params])
       return !isRefused
     },
-    (path) => ({ path, data: answers[path], loading: false }),
+    (path) => ({ path, get data() { return (path.endsWith('note_parcel_back') && noted.shift()) || answers[path] }, loading: false }),
     fill,
     (name) => `/orders/${name}`,
     papersUrl,
     readParcelNumber,
+    receivedAlready,
     { open: () => (isBlocked ? null : tab), location: { assign: (url) => calls.push(['goes', url.split('?')[0]]) } },
   )
   const order = ref({ return_sheet: true, return_labels: { 'DN-1': { number: '99.01', paid_by: 'customer' } } })
@@ -145,7 +159,7 @@ test('an order opened by its label writes the parcel once, forgets the number, a
   const { calls, route } = openOrder({ query: { parcel: '990100056700000199' } })
   await settle()
   assert.deepEqual(calls.map(([what]) => what), ['address', 'note_parcel_back', 'says', 'reload'])
-  assert.deepEqual(calls[1][1], { sales_order: 'SO-1', number: '990100056700000199' })
+  assert.deepEqual(calls[1][1], { sales_order: 'SO-1', number: '990100056700000199', again: 0 })
   await calls[2][2]()
   assert.deepEqual(calls.slice(4), [['forget_parcel_back', { sales_order: 'SO-1', delivery_note: 'DN-1' }], ['reload']])
 
@@ -155,6 +169,15 @@ test('an order opened by its label writes the parcel once, forgets the number, a
   const other = openOrder({ query: { parcel: 'nadia' } })
   await settle()
   assert.deepEqual(other.calls, [['address', '/orders/SO-1']])
+})
+
+test('a parcel received already is said, and the rest of it is let in on the word of the merchant alone', async () => {
+  const { calls } = openOrder({ query: { parcel: '990100056700000199' }, noted: [{ delivery_note: null, is_received: true, is_left: true }] })
+  await settle()
+  assert.deepEqual(calls.map(([what]) => what), ['address', 'note_parcel_back', 'tells'])
+  await calls[2][2]()
+  assert.deepEqual(calls.slice(3).map(([what]) => what), ['note_parcel_back', 'says', 'reload'])
+  assert.equal(calls[3][1].again, 1)
 })
 
 test('the card of a parcel says its label, that nothing was asked, and until when it can be sent back', () => {

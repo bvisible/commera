@@ -320,7 +320,7 @@ test('A package given back whole says so, and offers neither tracking nor delive
     id: 'DN-002',
     no: 1,
     status: 'fulfilled',
-    is_back: true,
+    per_returned: 100, //// Neoffice
     held: null,
     tracking: null,
     fulfilled_at: '2026-12-12 11:00:00',
@@ -329,6 +329,15 @@ test('A package given back whole says so, and offers neither tracking nor delive
   assert.match(textOf(view.root), /Returned/)
   assert.equal(findButton(view.root, 'Add tracking'), undefined)
   assert.equal(findButton(view.root, 'Mark as delivered'), undefined)
+  view.unmount()
+})
+
+//// Neoffice — the day the rest arrived, and the money a carrier collected, are still to be written.
+test('A package given back in part says so, and may still be marked as delivered', () => {
+  const lines = [{ so_detail: 'line-1', item_code: 'TEE', qty: 2 }]
+  const view = mountPackage({ id: 'DN-003', no: 1, status: 'fulfilled', per_returned: 50, held: null, tracking: null, lines })
+  assert.match(textOf(view.root), /Partially returned/)
+  assert.ok(findButton(view.root, 'Mark as delivered'))
   view.unmount()
 })
 

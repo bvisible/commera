@@ -47457,3 +47457,19 @@ msgstr "{0} erhält ein Etikett der Post, das am Postschalter bezahlt wird."
 #, python-brace-format
 msgid "{0} receives a slip, pays the postage and keeps the receipt: pay it back with the item."
 msgstr "{0} erhält einen Schein, zahlt das Porto und bewahrt den Beleg auf: Sie erstatten es mit dem Artikel zurück."
+
+#: commera/orders/return_sheet.py
+msgid "You have one day from the day it arrived."
+msgstr "Sie haben einen Tag ab dem Eingang."
+
+#: dashboard/src/components/settings/returnSettings.js
+msgid "You pay the postage for every reason: the sheet bears your address, without a label to pay."
+msgstr "Sie übernehmen das Porto für jeden Grund: Das Rücksendeblatt trägt Ihre Adresse, ohne Etikett zum Bezahlen."
+
+#: dashboard/src/components/order/parcelPapers.js
+msgid "This parcel has already been received."
+msgstr "Dieses Paket wurde bereits empfangen."
+
+#: dashboard/src/components/order/parcelPapers.js
+msgid "Receive the rest"
+msgstr "Rest entgegennehmen"

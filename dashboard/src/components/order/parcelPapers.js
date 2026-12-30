@@ -29,6 +29,14 @@ export function readParcelNumber(typed) {
   return /^\d{18}$/.test(digits) ? digits : ''
 }
 
+/** [text, options] of what is said when the goods of a parcel are in already: its label was looked up, or more of it came back
+ *  and `again` lets it in. Else null. */
+export function receivedAlready(answer, again) {
+  if (!answer?.is_received) return null
+  const options = answer.is_left ? { action: { label: __('Receive the rest'), onClick: again } } : {}
+  return [__('This parcel has already been received.'), { duration: 12000, ...options }]
+}
+
 /** Where a row of a search leads: found by a return label, the order opens on the parcel that bears it. */
 export function foundOrderRoute(name, searched) {
   const parcel = readParcelNumber(searched)

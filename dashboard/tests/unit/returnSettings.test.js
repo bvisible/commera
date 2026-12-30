@@ -232,6 +232,8 @@ test('the sheet offers the labels chosen above it, and says what a damaged item 
   assert.deepEqual(labels(free), ['customer', 'shop', 'none'])
   assert.ok(free.says('A damaged item stays free: the customer receives the other label online.'))
   assert.ok((await openPage({ ...SAVED, sheet })).says('the customer pays the postage and you pay it back'))
+  const generous = SAVED.reasons.map((row) => ({ ...row, paid_by: 'shop' }))
+  assert.ok((await openPage({ ...SAVED, reasons: generous, sheet })).says('You pay the postage for every reason'))
 
   free.labelled('select', 'The paper').props.pick('peel_off')
   await settle()

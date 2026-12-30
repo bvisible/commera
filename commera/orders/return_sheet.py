@@ -3,15 +3,18 @@
 is made once, before the parcel leaves; its number stays on the delivery note, and a parcel that comes back is found by it."""
 
 from io import BytesIO
+from urllib.parse import urlencode, urljoin
 
 import frappe
 from frappe import _, _lt
-from frappe.query_builder.functions import Coalesce
+from frappe.query_builder.functions import Coalesce, Max
 from frappe.translate import print_language
 from frappe.utils import add_days, cint, cstr, flt, get_url, now_datetime, strip_html
 
+from commera import shop
+from commera.localization import StorefrontLanguages
 from commera.localization.street import get_address_lines
-from commera.order_access import get_order_link, set_order_access_key
+from commera.order_access import get_order_email_origin
 from commera.orders import exchanges, return_papers
 from commera.orders.delivery_dates import NOTE_FIELDS, get_dispatch_time, read_delivery_dates
 from commera.orders.neo_lifecycle import is_pickup
@@ -62,6 +65,7 @@ MM = 72 / 25.4
 LABEL_BOX = (105 * MM, 148 * MM)  # the quarter of an A4 page the label is on, at its bottom right
 TIP_ICONS = ("house", "tag", "package")
 MAX_TIP_TITLE, MAX_TIP_TEXT = 40, 120
+SHORT_TITLE, SHORT_TEXT = 24, 72  # on one line, and on two: beyond them the advices start higher on the page
 DAYS_ON_THE_WAY = 7  # a parcel nobody says delivered is taken to have arrived by then, at the latest
 NOT_ARRIVED = ("Undelivered", "RTO", "Lost")  # what a carrier says of a parcel its buyer does not hold
 DEFAULT_TIPS = (
@@ -84,10 +88,17 @@ def is_on() -> bool:
 
 def get_label() -> tuple[str | None, str]:
 	"""Who pays the label the sheet bears, and which one it is. The sheet has the address alone when the store has no such
-	label (any more)."""
+	label (any more), or when it pays for every reason: a buyer who follows the steps would pay all the same."""
 	payer = get_settings().get(PAYER_FIELD)
+	if payer == CUSTOMER and "customer" not in read_payers():
+		return None, NO_LABEL
 	kind = get_label_kind(payer) if payer in (SHOP, CUSTOMER) else NO_LABEL
 	return (payer, kind) if kind != NO_LABEL else (None, NO_LABEL)
+
+
+def read_payers() -> set[str]:
+	"""Who pays the way back, "shop" or "customer", over all the reasons of the store."""
+	return {reason["paid_by"] for reason in get_reasons()} or {"customer"}
 
 
 def is_label_chosen(settings, payer: str) -> bool:
@@ -143,9 +154,9 @@ def goes_with(note, order) -> bool:
 
 
 def prepare(name: str, may_order: bool = True) -> tuple[str, str] | None:
-	"""What the sheet of a parcel needs before it is drawn: the key of its order's link, and its label. Gives back (its order, why
-	there is no label): the sheet then bears the address alone. Who may not order a label takes away one of before, which would
-	be good again once the parcel has left."""
+	"""The label the sheet of a parcel needs before it is drawn. Gives back (its order, why there is no label): the sheet then
+	bears the address alone. Who may not order a label takes away one of before, which would be good again once the parcel has
+	left."""
 	note = frappe.get_doc(NOTE, name)
 	order = read_order(note)
 	if not goes_with(note, order):
@@ -155,7 +166,6 @@ def prepare(name: str, may_order: bool = True) -> tuple[str, str] | None:
 		if note.get(MADE_AT) and not stands(note):
 			drop_label(note)
 		return (order.name, _("You may not make the label of this parcel.")) if is_missing else None
-	set_order_access_key(order)
 	try:
 		make_label(note)
 	except return_papers.LabelRefused as refused:
@@ -305,45 +315,67 @@ def find_orders(typed: str | None) -> list[str]:
 	return sorted({cstr(name) for name in [*requested, *packed] if name})
 
 
-def note_parcel_back(order_name: str, typed: str) -> str | None:
-	"""Writes that the parcel of this label is back, and gives its delivery note. Nothing is written of one a request waits for:
-	it has its own card. Nor of one already noted, received whole, or whose request came back by this label. A part of it may have
-	come back over the counter: the rest is then noted."""
+def note_parcel_back(order_name: str, typed: str, again: bool = False) -> dict:
+	"""Writes that the parcel of this label is back: {delivery_note: the parcel written, None when nothing was; is_received: its
+	goods are in already; is_left: some of them are not}. Nothing is written of a parcel whose card is on the page, by a request
+	that waits for it or by itself. Nor of one already received: its label may be looked up for its order alone. `again` is the
+	merchant who says that more of it came back."""
+	answer = {"delivery_note": None, "is_received": False, "is_left": False}
 	number = swiss_post.read_ident_code(typed)
-	name = number and frappe.db.get_value(NOTE, {NUMBER: number, "docstatus": 1}, "name")
-	if not name or order_name not in find_orders(number):
-		return None
+	if not number or order_name not in find_orders(number):
+		return answer
+	name = frappe.db.get_value(NOTE, {NUMBER: number, "docstatus": 1}, "name")
+	came_by_it = frappe.db.exists(DOCTYPE, {"label_number": number, "status": RECEIVED})
+	if not name:
+		return answer | {"is_received": bool(came_by_it)}
 	kept = frappe.db.get_value(NOTE, name, [BACK_AT, "per_returned"], as_dict=True, for_update=True)
+	if flt(kept.per_returned) >= 100:
+		return answer | {"is_received": True}
 	waited_for = {"delivery_note": name, "status": ["in", [REQUESTED, ACCEPTED]]}
-	received = {"delivery_note": name, "status": RECEIVED, "label_number": number}
-	if kept[BACK_AT] or flt(kept.per_returned) >= 100:
-		return None
-	if frappe.db.exists(DOCTYPE, waited_for) or frappe.db.exists(DOCTYPE, received):
-		return None
+	received_at = kept[BACK_AT] and read_last_reception(name)
+	is_waiting = kept[BACK_AT] and not (received_at and received_at >= kept[BACK_AT])
+	if is_waiting or frappe.db.exists(DOCTYPE, waited_for):
+		return answer
+	if (kept[BACK_AT] or came_by_it) and not again:
+		return answer | {"is_received": True, "is_left": True}
 	frappe.db.set_value(NOTE, name, BACK_AT, now_datetime(), update_modified=False)
-	return name
+	return answer | {"delivery_note": name}
 
 
 def forget_parcel_back(order_name: str, name: str) -> None:
+	"""It is not back after all. What was received of it before stays received: its label looked up says so."""
 	if any(parcel["delivery_note"] == name for parcel in read_returned_parcels([order_name])):
-		frappe.db.set_value(NOTE, name, BACK_AT, None, update_modified=False)
+		frappe.db.set_value(NOTE, name, BACK_AT, read_last_reception(name), update_modified=False)
+
+
+def build_receptions_query():
+	"""(query, back, when) of the return notes that received goods. One begun before the parcel was noted receives it once it is
+	submitted: its stock moves then, and goods kept in no stock have the day it was last written."""
+	back, moved = frappe.qb.DocType(NOTE).as_("back"), frappe.qb.DocType("Stock Ledger Entry")
+	query = (
+		frappe.qb.from_(back)
+		.left_join(moved)
+		.on((moved.voucher_type == NOTE) & (moved.voucher_no == back.name))
+		.where((back.docstatus == 1) & (back.is_return == 1))
+	)
+	return query, back, Coalesce(moved.creation, back.modified)
+
+
+def read_last_reception(name: str):
+	query, back, when = build_receptions_query()
+	return query.select(Max(when)).where(back.return_against == name).run()[0][0]
 
 
 def build_returned_parcels_query():
-	"""(order, delivery note…) of the parcels noted as back that nobody has received yet. A return note begun before the scan
-	receives them once it is submitted: its stock moves then, and goods kept in no stock have the day it was last written."""
+	"""(order, delivery note…) of the parcels noted as back that nobody has received since."""
 	note, line = frappe.qb.DocType(NOTE), frappe.qb.DocType(f"{NOTE} Item")
-	back, parcel = frappe.qb.DocType(NOTE).as_("back"), frappe.qb.DocType(NOTE).as_("parcel")
-	moved = frappe.qb.DocType("Stock Ledger Entry")
+	parcel = frappe.qb.DocType(NOTE).as_("parcel")
+	receptions, back, when = build_receptions_query()
 	received = (
-		frappe.qb.from_(back)
-		.join(parcel)
+		receptions.join(parcel)
 		.on(back.return_against == parcel.name)
-		.left_join(moved)
-		.on((moved.voucher_type == NOTE) & (moved.voucher_no == back.name))
 		.select(parcel.name)
-		.where((back.docstatus == 1) & (back.is_return == 1))
-		.where(Coalesce(moved.creation, back.modified) >= parcel[BACK_AT])
+		.where(when >= parcel[BACK_AT])
 	)
 	return (
 		frappe.qb.from_(note)
@@ -466,10 +498,9 @@ def draw_sheet(note, order) -> bytes:
 	home = return_papers.read_address(parcel.address)
 	country = home and home.country
 	with print_language(get_language(order)):
-		link = get_order_link(order)
 		page = render(
 			order=order.name,
-			link=f"{link}&return=1" if link else None,
+			link=get_return_link(order),
 			payer=kept[PAID_BY] if label else None,
 			by_post=not label or bool(kept[NUMBER]),
 			is_home=country in (None, swiss_post.HOME_COUNTRY),
@@ -484,6 +515,16 @@ def draw_sheet(note, order) -> bytes:
 			},
 		)
 	return lay_label(page, label) if label else page
+
+
+def get_return_link(order) -> str:
+	"""What the code of the sheet opens: the request, on the order. Without the key an emailed link has: a parcel may be a
+	present, and a sheet is thrown away. Its buyer signs in first, and nobody else reads anything of it."""
+	languages = StorefrontLanguages.load()
+	language = languages.find(frappe.local.lang) or languages.default
+	query = urlencode({"order_id": order.name, "return": 1})
+	origin = get_order_email_origin(order.get(shop.STAMP_FIELD))
+	return urljoin(origin, f"/{language.code.lower()}/account/orders/detail?{query}")
 
 
 def draw_sample(is_trial: bool = False) -> bytes:
@@ -511,7 +552,7 @@ def get_company() -> str | None:
 def render(
 	*,
 	order: str,
-	link: str | None,
+	link: str,
 	payer: str | None,
 	by_post: bool,
 	is_home: bool,
@@ -526,6 +567,7 @@ def render(
 	from commera.commera_loyalty.card_image import get_fetcher, get_font_folder
 
 	is_peeled = get_settings().get(PAPER_FIELD) == PEEL_OFF
+	tips = read_tips()
 	html = frappe.render_template(
 		SHEET_TEMPLATE,
 		{
@@ -533,11 +575,12 @@ def render(
 			"fonts": {weight: f"file://{get_font_folder()}/{name}" for weight, name in FACES.items()},
 			"store": return_papers.get_store_name(),
 			"order": order,
-			"code": make_code(link) if link else None,
+			"code": make_code(link),
 			"intro": say_intro(may_exchange),
-			"tips": [{**tip, "icon": icon} for tip, icon in zip(read_tips(), TIP_ICONS, strict=True)],
+			"tips": [{**tip, "icon": icon} for tip, icon in zip(tips, TIP_ICONS, strict=True)],
+			"is_long": any(len(tip["title"]) > SHORT_TITLE or len(tip["text"]) > SHORT_TEXT for tip in tips),
 			"steps": say_steps(is_peeled, by_post, is_home),
-			"postage": say_postage(payer, by_post),
+			"postage": say_postage(payer, by_post, is_home),
 			"is_peeled": is_peeled,
 			"address": address,
 			"sample": sample,
@@ -547,7 +590,10 @@ def render(
 
 
 def say_intro(may_exchange: bool) -> str:
-	days = _("You have {0} days from the day it arrived.").format(get_return_period())
+	period = get_return_period()
+	days = _("You have {0} days from the day it arrived.").format(period)
+	if period == 1:
+		days = _("You have one day from the day it arrived.")
 	if may_exchange and any("exchange" in reason["offers"] for reason in get_reasons()):
 		return f"{days} {_('Scan this code and choose: an exchange or a refund.')}"
 	return f"{days} {_('Scan this code and tell us what comes back.')}"
@@ -572,14 +618,23 @@ def say_steps(is_peeled: bool, by_post: bool, is_home: bool) -> list[dict]:
 	]
 
 
-def say_postage(payer: str | None, by_post: bool) -> dict:
+def say_postage(payer: str | None, by_post: bool, is_home: bool) -> dict:
 	"""{title, text, asks, answer}: who pays, and what a buyer does who should not. `payer`: who pays the label of this sheet. The
-	store says who pays for each of its reasons: the sheet promises nothing against them."""
-	reasons = get_reasons()
-	payers = {reason["paid_by"] for reason in reasons} or {"customer"}
+	store says who pays for each of its reasons: the sheet promises nothing against them, nor a label nobody can make."""
+	reasons, payers = get_reasons(), read_payers()
+	free = _("Sending it back is free")
 	if payer == SHOP:
-		nothing = _("You pay nothing at Swiss Post.") if by_post else _("You pay nothing.")
-		return {"title": _("Sending it back is free"), "text": nothing}
+		return {
+			"title": free,
+			"text": _("You pay nothing at Swiss Post.") if by_post else _("You pay nothing."),
+		}
+	our_answer = (
+		_("Pay nothing: scan the code, we send you a free label.")
+		if get_label_kind(SHOP) != NO_LABEL
+		else _("Scan the code first: we pay the postage back to you.")
+	)
+	if not payer and payers == {"shop"} and may_keep_our_answer(is_home):
+		return {"title": free, "text": our_answer}
 	ask_first = {
 		"title": _("Scan the code before you post it"),
 		"text": _("Our answer says who pays the postage."),
@@ -590,17 +645,17 @@ def say_postage(payer: str | None, by_post: bool) -> dict:
 		if "shop" in payers and not pays_its_mistakes(reasons):
 			said["asks"], said["answer"] = ask_first["title"], ask_first["text"]
 		elif "shop" in payers:
-			has_free = get_label_kind(SHOP) != NO_LABEL
-			said["asks"] = _("Damaged item, or our mistake?")
-			said["answer"] = (
-				_("Pay nothing: scan the code, we send you a free label.")
-				if has_free
-				else _("Scan the code first: we pay the postage back to you.")
-			)
+			said["asks"], said["answer"] = _("Damaged item, or our mistake?"), our_answer
 		return said
 	if payers == {"customer"}:
 		return {"title": _("You pay the postage"), "text": _("At the counter, when you drop the parcel off.")}
 	return ask_first
+
+
+def may_keep_our_answer(is_home: bool) -> bool:
+	"""Not when the free label of our answer is Swiss Post's, which makes none abroad, or refused the one of this very sheet."""
+	is_refused = get_settings().get(PAYER_FIELD) == SHOP
+	return get_label_kind(SHOP) != SWISS_POST or (is_home and not is_refused)
 
 
 def pays_its_mistakes(reasons: list[dict]) -> bool:

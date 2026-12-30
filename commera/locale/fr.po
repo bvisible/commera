@@ -9477,7 +9477,7 @@ msgstr "Partiellement remboursée"
 #: commera/shop_themes/orders_view.py:635
 #: dashboard/src/components/OrderProgress.vue:30
 msgid "Partly shipped"
-msgstr "Partiellement expédiée"
+msgstr "Partiellement expédié"
 
 #: dashboard/src/components/storefront/PageSeoSection.vue:268
 msgid "Paste image URL"
@@ -31805,7 +31805,7 @@ msgstr "N'enregistrez cette opération qu'après avoir rendu {0} au client pour 
 #: commera/orders/lifecycle.py:69
 #: dashboard/src/components/order/fulfilmentView.js:20
 msgid "Partially returned"
-msgstr "Partiellement retournée"
+msgstr "Partiellement retourné"
 
 #: dashboard/src/data/home.js:124
 msgid "Publish your store so customers can browse and place orders."
@@ -46955,3 +46955,19 @@ msgstr "{0} reçoit une étiquette La Poste à payer au guichet."
 #, python-brace-format
 msgid "{0} receives a slip, pays the postage and keeps the receipt: pay it back with the item."
 msgstr "{0} reçoit un bulletin, avance le port et garde le reçu : vous le remboursez avec l'article."
+
+#: commera/orders/return_sheet.py
+msgid "You have one day from the day it arrived."
+msgstr "Vous avez un jour dès la réception."
+
+#: dashboard/src/components/settings/returnSettings.js
+msgid "You pay the postage for every reason: the sheet bears your address, without a label to pay."
+msgstr "Vous prenez en charge les frais de port quel que soit le motif : la feuille porte votre adresse, sans étiquette à payer."
+
+#: dashboard/src/components/order/parcelPapers.js
+msgid "This parcel has already been received."
+msgstr "Ce colis a déjà été reçu."
+
+#: dashboard/src/components/order/parcelPapers.js
+msgid "Receive the rest"
+msgstr "Recevoir le reste"

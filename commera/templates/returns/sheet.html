@@ -37,11 +37,15 @@ h1 { font-size: 27px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.
 .qr img { display: block; width: 108px; height: 108px; image-rendering: pixelated; }
 h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
 .before { margin-top: 42px; }
+.higher { margin-top: 24px; }
 .try { display: flex; justify-content: space-between; margin-top: 14px; }
 .try div { width: 214px; border-top: 1px solid #e2e2e2; padding-top: 12px; }
 .try svg { display: block; }
 .try b { display: block; font-weight: 500; font-size: 13.5px; margin-top: 9px; }
 .try p { color: #6f6f6f; margin-top: 3px; font-size: 12.5px; }
+/* However long the words of a language, an advice ends above the line to cut along. */
+.try b { line-clamp: 2; }
+.try p { line-clamp: 5; }
 .steps { position: absolute; left: 53px; top: 598px; width: 308px; }
 .step { position: relative; margin-top: 15px; padding-inline-start: 36px; }
 .step:first-of-type { margin-top: 16px; }
@@ -74,11 +78,9 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
 <div class="mast"><span class="word">{{ store | e }}</span><span class="kind"><b>{{ _("Return or exchange") | e }}</b>{{ _("Order {0}").format(order) | e }}</span></div>
 <div class="hero">
 <div class="say"><h1>{{ _("Is an item not right?") | e }}</h1><p>{{ intro | e }}</p></div>
-{%- if code %}
 <div class="qr"><img src="{{ code | e }}" alt=""></div>
-{%- endif %}
 </div>
-<h2 class="before">{{ _("Before you decide") | e }}</h2>
+<h2 class="before{{ ' higher' if is_long }}">{{ _("Before you decide") | e }}</h2>
 <div class="try">
 {%- for tip in tips %}
 <div>{{ icon(tip.icon, 19) }}<b>{{ tip.title | e }}</b><p>{{ tip.text | e }}</p></div>

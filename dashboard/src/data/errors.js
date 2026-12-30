@@ -10,6 +10,9 @@ export function errorMessage(error, fallback = __('Something went wrong')) {
   const message = error?.message
     ?.replace(/^\s*[A-Za-z]*Error:\s*/, '')
     .replace(/<[^>]+>/g, '')
+    //// Neoffice — Frappe 16 sends « &nbsp; » before a French colon. « &lt; » stays: a toast draws HTML
+    .replace(/&nbsp;/g, '\u00a0')
+    .replace(/&amp;/g, '&')
     .trim()
   // An unexpected server failure arrives as "ConnectionError (Traceback)": the class name of a crash,
   // which tells a shop owner nothing. The fallback says it plainly; the traceback stays in the logs.

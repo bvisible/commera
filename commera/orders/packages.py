@@ -153,7 +153,7 @@ def read_active_order_dn_rows(sales_order: str, *, for_update: bool = False) -> 
 			"custom_tracking_carrier",
 			"custom_tracking_number",
 			"custom_tracking_url",
-			"per_returned",  # //// Neoffice — see `is_back`
+			"per_returned",  # //// Neoffice — see the package's
 		]
 		notes = frappe.db.get_values(
 			"Delivery Note",
@@ -260,7 +260,7 @@ def read_order_packages(
 				"no": index,
 				"status": status,
 				"held": held,
-				"is_back": flt(note.per_returned) >= 100,  # //// Neoffice — all of it was given back
+				"per_returned": flt(note.per_returned),  # //// Neoffice — what came back, per cent
 				"lines": lines,
 				"created_at": cstr(note.creation),
 				"fulfilled_at": cstr(fulfilled_at) if fulfilled_at else None,

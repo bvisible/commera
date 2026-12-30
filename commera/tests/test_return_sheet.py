@@ -5,6 +5,7 @@ who pays, and the store finds the order of a parcel that comes back without a wo
 from contextlib import contextmanager
 from io import BytesIO
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import frappe
 from frappe.utils import add_days, getdate, now_datetime
@@ -26,6 +27,8 @@ from commera.orders.return_requests import DOCTYPE
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import account
 from commera.shop_themes.orders_view import build_order_detail_view
+from commera.shop_themes.theme_resolver import load_page_controller
+from commera.tests.test_account_menu import use_request
 from commera.tests.test_account_papers import ship
 from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_order_access import make_staff_user
@@ -84,6 +87,18 @@ class SheetCase(PaperCase):
 
 	def read_page(self):
 		return self.as_the_store(get_order, self.order.name)
+
+
+def read_places(page) -> list[tuple[str, float]]:
+	"""(words, how high they stand on the page, in points) of all that is written on it."""
+	places = []
+
+	def note(words, cm, tm, _font, _size):
+		if words.strip():
+			places.append((words.strip(), tm[4] * cm[1] + tm[5] * cm[3] + cm[5]))
+
+	page.extract_text(visitor_text=note)
+	return places
 
 
 class TestTheLabelOfAParcel(SheetCase):
@@ -165,6 +180,40 @@ class TestTheLabelOfAParcel(SheetCase):
 		frappe.get_doc("Delivery Note", here.name).submit()
 		page = self.as_the_store(get_order, here.items[0].against_sales_order)
 		self.assertEqual(page["return_labels"], {}, "nor is it good again once the parcel has left")
+
+	def test_a_store_that_pays_every_return_gives_no_label_to_pay(self):
+		"""Else a buyer who follows the steps pays a postage the store says is its own."""
+		for reason in self.reasons:
+			frappe.db.set_value("Return Reason", reason, return_requests.PAID_BY_FIELD, "Shop")
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		for kind, answer in (
+			("Swiss Post", "we send you a free label"),
+			("None", "we pay the postage back to you"),
+		):
+			self.set_store(custom_return_label=kind)
+			with self.subTest(kind):
+				self.assertEqual(self.prepare(), [], "nothing was refused")
+				self.assertEqual((self.post.returns, any(self.read_note())), ([], False))
+				self.assert_says(
+					self.read_sheet(),
+					*("Sending it back is free", answer, STORE_STREET),
+					absent=("at the counter", "who pays the postage"),
+				)
+
+	def test_a_free_label_is_promised_only_where_one_can_be_made(self):
+		"""Every reason is the store's to pay, but Swiss Post makes no label abroad, and may have refused this very one."""
+		for reason in self.reasons:
+			frappe.db.set_value("Return Reason", reason, return_requests.PAID_BY_FIELD, "Shop")
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		promise, answer = "we send you a free label", "who pays the postage"
+		self.set_store(custom_return_sheet_label="Shop")
+		self.post.refusal = {"success": False, "reason": "No"}
+		self.assertTrue(self.prepare())
+		self.assert_says(self.read_sheet(), answer, absent=(promise,))
+		self.set_store(custom_return_sheet_label="None")
+		self.assert_says(self.read_sheet(), promise)
+		frappe.db.set_value("Address", self.note.shipping_address_name, "country", "France")
+		self.assert_says(self.read_sheet(), answer, absent=(promise,))
 
 	def test_the_stores_own_label_goes_on_the_sheet(self):
 		"""Of any carrier: nothing sends its buyer to Swiss Post."""
@@ -252,6 +301,28 @@ class TestThePage(SheetCase):
 			with self.subTest(expected):
 				self.assertEqual(tuple(words in said for words in (promise, counter, answer)), expected)
 
+	def test_one_day_is_not_said_as_several(self):
+		self.set_store(return_period=1)
+		self.assert_says(self.read_sheet(), "You have one day from the day it arrived.", absent=("1 day",))
+
+	def test_the_longest_advice_a_store_may_write_stays_above_what_follows(self):
+		def write(title, text):
+			tips = [{"title": title[:40], "text": text[:120]}] * 3
+			self.set_store(custom_return_sheet_tips=frappe.as_json(tips))
+			[page] = self.print(papers="sheet")
+			return read_places(page)
+
+		sentence = (
+			"Take the time you need, on a clean floor, with the socks you will wear, and keep every tag on."
+		)
+		for title, text in (("W" * 40, "W" * 120), ("Donaudampfschiff " * 3, "Rücksendeetikett " * 8)):
+			with self.subTest(title):
+				places = write(title, text)
+				last = min(y for words, y in places if words[:4] in ("WWWW", "Dona", "Rück"))
+				self.assertGreater(last, return_sheet.LABEL_BOX[1] + 4, "over the line to cut along")
+		said = "".join(words for words, _y in write("Take your time, at home, in peace", sentence))
+		self.assertIn("".join(sentence.split()), "".join(said.split()), "nothing of a plain one is cut")
+
 	def test_it_offers_no_exchange_of_an_order_that_takes_none(self):
 		frappe.db.set_value(
 			"Return Reason", self.reasons[0], return_requests.OFFERS_FIELD, return_requests.BOTH
@@ -263,14 +334,17 @@ class TestThePage(SheetCase):
 		self.assert_says(self.read_sheet(), "tell us what comes back", absent=("an exchange or a refund",))
 
 	def test_the_code_opens_the_request_on_the_order(self):
+		"""And shows nothing of it to who holds the sheet: a parcel may be a present, and a sheet is thrown away. Without the
+		key of the order, its buyer signs in first, then finds the request open."""
+		key = set_order_access_key(self.order)
 		self.prepare()
-		order = frappe.get_doc("Sales Order", self.order.name)
-		self.assertTrue(order.custom_order_access_key)
 		with patch.object(return_sheet, "render", return_value=make_label("A sheet")) as render:
 			self.print(papers="sheet")
 		link = render.call_args.kwargs["link"]
-		self.assertIn(f"order_id={self.order.name}&key={order.custom_order_access_key}", link)
-		self.assertTrue(link.endswith("&return=1"))
+		self.assertRegex(
+			link, rf"^https?://[^/]+/[a-z-]+/account/orders/detail\?order_id={self.order.name}&return=1$"
+		)
+		self.assertNotIn(key, link)
 
 	def test_it_is_one_a4_page_with_the_label_on_its_bottom_right_quarter(self):
 		"""Swiss Post's label lies down, A6; another may stand, be larger, or start elsewhere than at zero."""
@@ -470,6 +544,30 @@ class TestTheBuyer(SheetCase):
 		self.ask()
 		self.assertEqual(self.answer_yes().send_back_by, getdate(add_days(now_datetime(), 30)))
 
+	def test_who_scans_the_sheet_signs_in_and_comes_back_to_the_request(self):
+		link = urlsplit(return_sheet.get_return_link(self.order))
+		page = load_page_controller(
+			[frappe.get_app_path("commera", "themes", "commera_standard")], "pages/account/orders/detail.html"
+		)
+		use_request(self, f"{link.path}?{link.query}")
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
+
+		def read_page(user, order_name=self.order.name):
+			frappe.set_user(user)
+			frappe.local.form_dict = frappe._dict(order_id=order_name)
+			return page.get_context(frappe._dict())
+
+		for order_name in (self.order.name, "NO-SUCH-ORDER"):
+			with self.assertRaises(frappe.Redirect):
+				read_page("Guest", order_name)
+		login = urlsplit(frappe.flags.redirect_location)
+		self.assertTrue(login.path.endswith("/account/login"))
+		[back] = parse_qs(login.query)["redirect-to"]
+		self.assertIn(f"/account/orders/detail?order_id={self.order.name}&return=1", back)
+		with self.assertRaises(frappe.PermissionError):
+			read_page(self.other)
+		self.assertTrue(read_page(self.shopper).order_view["can_return"])
+
 	def test_who_scans_without_being_signed_in_is_led_to_the_request(self):
 		key = set_order_access_key(self.order)
 		frappe.set_user("Guest")
@@ -543,6 +641,38 @@ class TestAParcelThatComesBackWithoutAWord(SheetCase):
 		self.note.db_set("per_returned", 100)
 		self.assertIsNone(self.note_back(), "all of it is back")
 
+	def test_a_label_looked_up_again_says_that_its_parcel_was_received(self):
+		"""Else nothing answers, and what was left in the box has no way in."""
+
+		def look_up(**again):
+			answer = self.as_the_store(note_parcel_back, self.order.name, IDENT_CODE, **again)
+			return tuple(answer[key] for key in ("delivery_note", "is_received", "is_left"))
+
+		self.assertEqual(look_up(), (self.note.name, False, False))
+		self.assertEqual(look_up(), (None, False, False), "its card is on the page")
+		self.bring_back()
+		self.assertEqual(look_up(), (None, True, True))
+		self.assertEqual(self.read_page()["returned_parcels"], [], "looked up, not given back")
+		self.assertEqual(look_up(again=1), (self.note.name, False, False))
+		self.assertEqual(len(self.read_page()["returned_parcels"]), 1)
+		self.as_the_store(forget_parcel_back, self.order.name, self.note.name)
+		self.assertEqual(self.read_page()["returned_parcels"], [])
+		self.assertEqual(look_up(), (None, True, True), "undone: what was received stays so")
+
+		frappe.set_user("Administrator")
+		make_delivery_note_return(self.note.name).insert(ignore_permissions=True).submit()
+		for again in ({}, {"again": 1}):
+			self.assertEqual(look_up(**again), (None, True, False))
+		self.assertEqual(self.read_page()["returned_parcels"], [])
+
+	def test_the_label_of_a_request_says_it_too_once_the_goods_are_in(self):
+		request = self.accept(paid_by="Shop", label_kind="Swiss Post")
+		request.db_set("label_number", "990099999900000001")
+		for status, is_received in ((return_requests.ACCEPTED, False), (return_requests.RECEIVED, True)):
+			request.db_set("status", status)
+			answer = self.as_the_store(note_parcel_back, self.order.name, "990099999900000001")
+			self.assertEqual((answer["delivery_note"], answer["is_received"]), (None, is_received))
+
 	def test_the_rest_of_a_parcel_comes_back_after_a_part_of_it(self):
 		"""One item was given back over the counter, the others come by the label: they are not forgotten."""
 		self.bring_back()
@@ -553,15 +683,17 @@ class TestAParcelThatComesBackWithoutAWord(SheetCase):
 	def test_a_parcel_given_back_is_no_longer_on_its_way_though_nobody_said_delivered(self):
 		def read_state():
 			page = self.read_page()
-			return page["state"]["key"], [package["is_back"] for package in page["packages"]]
+			[package] = page["packages"]
+			return page["state"]["key"], package["per_returned"]
 
 		self.note.db_set("custom_fulfilment_status", "Fulfilled")
-		self.assertEqual(read_state(), ("fulfilled", [False]))
+		self.assertEqual(read_state(), ("fulfilled", 0))
 		self.bring_back()
-		self.assertEqual(read_state(), ("partially_returned", [False]))
+		state, share = read_state()
+		self.assertEqual((state, 0 < share < 100), ("partially_returned", True))
 		frappe.set_user("Administrator")
 		make_delivery_note_return(self.note.name).insert(ignore_permissions=True).submit()
-		self.assertEqual(read_state(), ("returned", [True]))
+		self.assertEqual(read_state(), ("returned", 100))
 
 	def test_a_parcel_noted_by_mistake_is_taken_back(self):
 		self.note_back()

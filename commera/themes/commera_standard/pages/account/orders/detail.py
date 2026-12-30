@@ -3,6 +3,7 @@ from frappe import _
 
 from commera import order_documents, order_export  # //// Neoffice — what a customer does with their order
 from commera.seo import apply_title_template, default_seo
+from commera.shop_themes.neo_orders_view import sign_in_when_refused  # //// Neoffice
 from commera.shop_themes.orders_view import build_order_detail_view
 
 no_cache = True
@@ -18,7 +19,8 @@ def get_order_export_url(view):
 def get_context(context):
 	order_id = frappe.form_dict.get("order_id")
 	order_key = frappe.form_dict.get("key") or None
-	view = build_order_detail_view(order_id, order_key)
+	with sign_in_when_refused():  # //// Neoffice — the code of a return sheet has no key
+		view = build_order_detail_view(order_id, order_key)
 	context.order_view = view
 	context.pay_csrf_token = order_documents.get_pay_token(context)  # //// Neoffice — see there
 	context.order_export_url = get_order_export_url(view)  # //// Neoffice — see above

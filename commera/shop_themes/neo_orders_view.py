@@ -1,6 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 """How an order says it is paid and handed over, on the buyer's pages."""
 
+from contextlib import contextmanager
 from urllib.parse import urlencode
 
 import frappe
@@ -23,6 +24,7 @@ from commera.commera_loyalty.orders import get_amount_paid_by_card
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import street
 from commera.localization.formatter import Formatter
+from commera.localization.resolver import get_request_path
 from commera.neo_order_access import get_customer_order_condition, read_exchange_dues
 from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS
 from commera.order_documents import get_order_documents
@@ -56,9 +58,25 @@ from commera.webshop_catalog.quantities import describe_unit
 ORDER_FIELDS = ("order_type", "skip_delivery_note")
 
 
+@contextmanager
+def sign_in_when_refused():
+	"""A visitor whose link has no key, as by the code of a return sheet, signs in and comes back to the page as it was asked for.
+	One of no order is answered the same: nobody learns which orders exist."""
+	try:
+		yield
+	except frappe.PermissionError:
+		if frappe.session.user != "Guest":
+			raise
+		request = getattr(frappe.local, "request", None)
+		query = request.query_string.decode() if request else ""
+		page = f"{get_request_path() or url('/account/orders/detail')}{'?' if query else ''}{query}"
+		frappe.flags.redirect_location = f"{url('/account/login')}?{urlencode({'redirect-to': page})}"
+		raise frappe.Redirect(302) from None
+
+
 def get_return_sign_in_url(so_doc, is_owner: bool, is_cancelled: bool) -> str | None:
-	"""For a visitor who holds the order's link, as the code of the return sheet gives it (orders/return_sheet.py): only its buyer
-	asks for a return. Signed in, they come back to this order with the request open."""
+	"""For a visitor who holds the link of the order, as our emails give it: only its buyer asks for a return. Signed in, they come
+	back to this order with the request open, as by the code of the return sheet (orders/return_sheet.py)."""
 	if is_owner or is_cancelled or frappe.session.user != "Guest" or not takes_requests():
 		return None
 	if not any(window["is_open"] for window in read_return_windows(so_doc.name)):
