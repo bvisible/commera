@@ -51070,3 +51070,74 @@ msgstr ""
 #: commera/checkout/recipients.py
 msgid "Hello,"
 msgstr ""
+
+#: commera/orders/exchanges.py
+#, python-brace-format
+msgid "{0} is sold out. Offer a refund instead."
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgctxt "Return"
+msgid "Closed"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "The order of your exchange, now to pay"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "The order of your exchange"
+msgstr ""
+
+#: commera/themes/commera_standard/components/neo/order_returns.html
+msgid "You can ask for the rest once this request is settled."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "Your exchange for order {0} is closed."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Your exchange is closed."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "Your return for order {0} is closed."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Your return is closed."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "View order {0}"
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "What you were to send back"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "Closed by the shop"
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "We have not received everything you were to send back. You keep what we sent you, and order {0} is now to be paid: {1}."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "We have not received everything you were to send back. Nothing is left to pay for order {0}."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "What you were to receive in exchange is not sent."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Nothing is refunded for it."
+msgstr ""

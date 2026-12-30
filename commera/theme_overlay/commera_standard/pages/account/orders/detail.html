@@ -22,9 +22,9 @@
 {# //// Neoffice — « Buy again » (buy_again.py), and the PDFs of the order (papers_view.py) #}
 {% set can_buy_again = v.buy_again and v.buy_again.lines %}
 {% set papers = v.papers or [] %}
-{# //// Neoffice — the order that carries the new item of an exchange: nothing to pay, and the way back to the first order #}
-{% set exchange_of = order.exchange_of %}
-{% if exchange_of %}{% set documents = dict(documents, pay_url=None) %}{% endif %}
+{# //// Neoffice — the order that carries the new item of an exchange: nothing to pay, unless the exchange was given up, and the way back to the first order #}
+{% set exchange_of = order.exchange_of %}{% set is_exchanged = exchange_of and not exchange_of.is_owed %}
+{% if is_exchanged %}{% set documents = dict(documents, pay_url=None) %}{% endif %}
 {# //// Neoffice — the label or the slip of a return the shop waits for (returns_view.py): the first of them is at the foot of a phone #}
 {% set waiting_papers = (v.returns or []) | selectattr("paper") | map(attribute="paper") | selectattr("url") | list %}
 {% set detail_config = {
@@ -364,7 +364,7 @@
 				{# //// Neoffice — the payment follows the total: no frame nor title of its own, and one size of text #}
 				<div class="mt-3 text-sm [&_dl]:text-sm [&_p]:text-sm [&>p:first-child]:mt-0" data-order-payment>
 					{# //// Neoffice — the order of an exchange, whatever it is worth: the item sent back pays for it #}
-					{% if exchange_of and not order.is_cancelled %}
+					{% if is_exchanged and not order.is_cancelled %}
 					<p class="text-sm font-medium text-ink-gray-9" data-nothing-to-pay>{{ _("Nothing to pay") }}</p>
 					{% elif v.payment_summary.state_key == "refunded" %}
 					<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-green-8">
@@ -399,7 +399,7 @@
 					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ _("Partly paid") }}{% if v.payment_summary.method %} · <bdi class="font-normal text-ink-gray-7">{{ v.payment_summary.method | e }}</bdi>{% endif %}</p>
 					<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("{0} paid · {1} remaining").format("<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html(v.payment_summary.paid_amount, order.currency) ~ "</bdi>", "<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html(v.payment_summary.left_to_pay, order.currency) ~ "</bdi>") }}</p>
 					{% else %}
-					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ v.payment_summary.label | e }}</p>
+					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ v.payment_summary.label | e }}{% if exchange_of and v.payment_summary.left_to_pay %} · <bdi class="tabular" data-left-to-pay>{{ commera.format.money_html(v.payment_summary.left_to_pay, order.currency) }}</bdi>{% endif %}</p>
 					{% endif %}
 					{# //// Neoffice — « 2 % at 10 days »: what settles the order from the buyer's bank, and until when #}
 					{% set early = v.payment_summary.early_discount %}
@@ -431,7 +431,7 @@
 					{% endif %}
 				</div>
 
-				{{ papers_under_the_total(papers, None if exchange_of else v.order_to_pay_url) }}{# //// Neoffice — its invoice, its delivery note, or the order with its payment slip #}
+				{{ papers_under_the_total(papers, None if is_exchanged else v.order_to_pay_url) }}{# //// Neoffice — its invoice, its delivery note, or the order with its payment slip #}
 				{% if documents.print_url or order_export_url %}
 				<p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-gray-7">
 					{% if documents.print_url %}<a href="{{ documents.print_url | e }}" target="_blank" rel="noopener" class="inline-flex min-h-8 items-center link hover:text-ink-gray-9">{{ _("Print the order") }}</a>{% endif %}

@@ -25,7 +25,7 @@ from commera.compat import (
 )
 from commera.invoice_payments import get_credited, get_pay_urls
 from commera.neo_order_access import get_part_to_bill, read_what_it_asks
-from commera.orders import exchanges, store_returns
+from commera.orders import exchanges, return_requests, store_returns
 from commera.orders.cancellation import get_cancel_block_reason
 from commera.orders.invoicing import get_order_due
 from commera.orders.queries import is_webshop_order
@@ -34,6 +34,7 @@ from commera.orders.store_returns import describe_requests, read_row_states
 from commera.refunds import require_credit, require_whole_credit
 from commera.roles import COMMERA_ADMIN
 from commera.shop_themes.orders_view import build_order_detail_view
+from commera.tests.test_account_menu import render_starter_page
 from commera.tests.test_account_papers import bill, pay
 from commera.tests.test_admin_orders import ITEM_RATE, acting_as
 from commera.tests.test_desk_return_window import WindowCase
@@ -191,6 +192,27 @@ class TestWhatIsOffered(ExchangeCase):
 		for wanted in (stranger, empty, "ZZ-NO-SUCH-ITEM"):
 			with self.subTest(wanted=wanted), self.assertRaises(frappe.ValidationError):
 				self.ask_for_another(wanted=wanted)
+
+	def test_a_size_sold_out_meanwhile_is_named_as_it_is_sold(self):
+		"""« Veste-M-DNV is sold out: choose another size » was read by the merchant, whose window offers none."""
+		wanted = self.make_twin(is_stock_item=0)
+		self.sell_in_sizes({"M": self.item_code, "L": wanted})
+		bill(self.order)
+		self.ask_for_another(wanted=wanted)
+		sold = "commera.orders.exchanges.name_as_sold"
+		with (
+			patch.object(exchanges, "is_held", return_value=False),
+			patch(sold, return_value={wanted: "Apron"}),
+		):
+			with self.assertRaisesRegex(
+				frappe.ValidationError, "^Apron, size L is sold out. Offer a refund instead."
+			):
+				self.accept()
+			frappe.set_user(self.shopper)
+			with self.assertRaisesRegex(
+				frappe.ValidationError, "^Apron, size L is sold out: choose another size"
+			):
+				exchanges.require_stock({wanted: 1})
 
 
 class TestTheOrderOfTheNewItem(ExchangeCase):
@@ -483,6 +505,32 @@ class TestAtOnce(ExchangeCase):
 		self.assertEqual(get_order_due(self.new_order), ITEM_RATE)
 		invoice = bill(self.new_order)
 		self.assertEqual(get_credited([invoice.name]), set())
+
+	def test_what_an_added_item_leaves_to_pay_is_said_on_its_page(self):
+		"""The credit note paid a part of it: the page said « Nothing to pay », then the total of the whole order."""
+		self.send(self.new_order.name)
+		answer_request(self.request.name, False)
+		frappe.set_user(self.shopper)
+		view = build_order_detail_view(self.new_order.name)
+		self.assertEqual(view["payment_summary"]["left_to_pay"], ITEM_RATE)
+		frappe.local.form_dict = frappe._dict(order_id=self.new_order.name)
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe._dict())
+		page = render_starter_page("account/orders/detail")
+		self.assertIn("data-left-to-pay", page)
+		self.assertNotIn("data-nothing-to-pay", page)
+
+	def test_its_buyer_reads_that_the_new_item_is_to_be_paid(self):
+		self.assertFalse(exchanges.read_first_order(self.new_order.name)["is_owed"])
+		self.send(self.new_order.name)
+		[request] = return_requests.read_requests([self.order.name])
+		self.assertTrue(request.exchange["is_under_way"])
+		self.assertEqual(request.exchange["due"], 0)
+
+		answer_request(self.request.name, False)
+
+		[request] = return_requests.read_requests([self.order.name])
+		self.assertEqual(request.exchange["due"], ITEM_RATE)
+		self.assertTrue(exchanges.read_first_order(self.new_order.name)["is_owed"])
 
 	def test_a_credit_note_written_beside_it_leaves_a_way_out(self):
 		"""The new item is gone, the first one is back, and its credit note paid nobody: the buyer owes the new one."""

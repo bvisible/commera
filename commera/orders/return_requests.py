@@ -138,9 +138,22 @@ def add_first_reasons(settings) -> bool:
 
 def keep_reasons_with_the_delay(doc, method=None):
 	"""Commera Settings validate: a first delay brings them wherever it is typed; a list emptied later stays empty."""
+	for row in doc.reason_for_return:
+		row.display_name = clean_reason(row.display_name)
 	before = doc.get_doc_before_save()
 	if not cint(before and before.return_period):
 		add_first_reasons(doc)
+
+
+def clean_reason(label) -> str:
+	"""A reason is words: the ERP cleans a name that holds a tag as if it were a page, and « & » became « &amp; »."""
+	return " ".join(strip_html(cstr(label)).split())[:140].strip()
+
+
+def was_closed(request) -> bool:
+	"""Accepted, then refused: nothing came back, only a part did, or what came back was worn. The store's words say which. Only
+	what was accepted has a last day to be sent back."""
+	return request.status == REFUSED and bool(request.get("send_back_by"))
 
 
 # ---- what the buyer does ----

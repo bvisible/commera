@@ -66,12 +66,12 @@
 							</div>
 
 							<fieldset x-show="back.reasons.length" :data-return-missing="back.lacks(item.item_code, 'reason')" :aria-describedby="'return-no-reason-' + index">
-								<legend class="text-base font-medium text-ink-gray-9">{{ _("Why?") }}<span class="sr-only" x-text="' ' + item.title"></span></legend>
+								<legend class="text-base font-medium text-ink-gray-9">{{ _("Why?") }}<bdi class="sr-only" x-text="' ' + item.title"></bdi></legend>
 								<div class="mt-2 flex flex-wrap gap-2">
 									<template x-for="reason in back.reasons" :key="reason.name">
-										<label class="relative inline-flex min-h-[38px] cursor-pointer items-center rounded-full border border-outline-gray-3 px-[15px] text-base font-medium text-ink-gray-9 hover:border-outline-gray-5 {{ chosen }} {{ focus_ring }}">
+										<label class="relative inline-flex min-h-[38px] max-w-full cursor-pointer items-center rounded-[19px] border border-outline-gray-3 px-[15px] py-1.5 text-base font-medium text-ink-gray-9 hover:border-outline-gray-5 {{ chosen }} {{ focus_ring }}">
 											<input type="radio" :name="'return-reason-' + index" :value="reason.name" :checked="back.answers[item.item_code].reason === reason.name" @change="back.choose_reason(item.item_code, reason.name)" class="sr-only">
-											<span x-text="reason.label"></span>
+											<span class="min-w-0 [overflow-wrap:anywhere]" x-text="reason.label"></span>
 										</label>
 									</template>
 								</div>
@@ -79,7 +79,7 @@
 							</fieldset>
 
 							<fieldset x-cloak x-show="back.get_offer(item.item_code)?.exchange" :data-return-missing="back.lacks(item.item_code, 'wish')" :aria-describedby="'return-no-wish-' + index">
-								<legend class="text-base font-medium text-ink-gray-9">{{ _("What would you like?", context="After a return") }}<span class="sr-only" x-text="' ' + item.title"></span></legend>
+								<legend class="text-base font-medium text-ink-gray-9">{{ _("What would you like?", context="After a return") }}<bdi class="sr-only" x-text="' ' + item.title"></bdi></legend>
 								<div class="mt-2 flex flex-col gap-2">
 									<div class="rounded-xl border border-outline-gray-3 {{ chosen }}" data-return-exchange>
 										<label class="flex cursor-pointer items-start gap-3 px-3.5 py-3">
@@ -243,7 +243,7 @@
 	</ol>
 	{% if request.answer %}<p class="mt-4 rounded-xl bg-surface-gray-2 px-4 py-3 text-base text-ink-gray-8 [overflow-wrap:anywhere]"><bdi class="whitespace-pre-line">{{ request.answer | e }}</bdi></p>{% endif %}
 	{% if request.exchange_order %}
-	{% call return_end(request.exchange_order.url, request.exchange_order.name, _("The order of your exchange, nothing to pay"), ("package", "right"), "rtl:rotate-180") %}data-return-exchange-order{% endcall %}
+	{% call return_end(request.exchange_order.url, request.exchange_order.name, request.exchange_order.detail, ("package", "right"), "rtl:rotate-180") %}data-return-exchange-order{% endcall %}
 	{% endif %}
 	{% if request.credit_note %}
 	{% call return_end(request.credit_note.url, _("Credit note {0}").format(request.credit_note.name), request.credit_note.amount, ("file", "download")) %}data-return-credit-note{% endcall %}

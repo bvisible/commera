@@ -2184,9 +2184,10 @@ label.neo-help,
 
 .neo-reasons__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 219px 115px 28px;
+  /* « Échange ou remboursement » and « La boutique » whole, and « Ne correspond pas » on one line */
+  grid-template-columns: minmax(0, 1fr) 224px 118px 28px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 8px 12px;
 }
 

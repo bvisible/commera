@@ -23,6 +23,7 @@ from commera.orders.return_requests import (
 	SHOP,
 	SWITCH,
 	add_first_reasons,
+	clean_reason,
 	get_reasons,
 	get_rules,
 	takes_requests,
@@ -143,7 +144,7 @@ def write_reasons(settings, reasons: list):
 	# « Too small » and « too small » are one reason: the ERP refuses the second, and the whole list with it.
 	found = {}
 	for reason in reasons:
-		if label := " ".join(cstr(reason.get("label")).split())[:140]:
+		if label := clean_reason(reason.get("label")):
 			found.setdefault(label.casefold(), {**reason, "label": label})
 	if len(found) > MAX_REASONS:
 		frappe.throw(_("{0} reasons at most.").format(MAX_REASONS))

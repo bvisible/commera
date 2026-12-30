@@ -46957,3 +46957,74 @@ msgstr "Buongiorno {0},"
 #: commera/checkout/recipients.py
 msgid "Hello,"
 msgstr "Buongiorno,"
+
+#: commera/orders/exchanges.py
+#, python-brace-format
+msgid "{0} is sold out. Offer a refund instead."
+msgstr "{0} è esaurito. Proponga invece il rimborso."
+
+#: commera/shop_themes/returns_view.py
+msgctxt "Return"
+msgid "Closed"
+msgstr "Chiuso"
+
+#: commera/shop_themes/returns_view.py
+msgid "The order of your exchange, now to pay"
+msgstr "L'ordine del Suo cambio, ora da pagare"
+
+#: commera/shop_themes/returns_view.py
+msgid "The order of your exchange"
+msgstr "L'ordine del Suo cambio"
+
+#: commera/themes/commera_standard/components/neo/order_returns.html
+msgid "You can ask for the rest once this request is settled."
+msgstr "Potrà richiedere il resto una volta conclusa questa richiesta."
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "Your exchange for order {0} is closed."
+msgstr "Il Suo cambio per l'ordine {0} è chiuso."
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Your exchange is closed."
+msgstr "Il Suo cambio è chiuso."
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "Your return for order {0} is closed."
+msgstr "Il Suo reso per l'ordine {0} è chiuso."
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Your return is closed."
+msgstr "Il Suo reso è chiuso."
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "View order {0}"
+msgstr "Veda l'ordine {0}"
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "What you were to send back"
+msgstr "Ciò che avrebbe dovuto restituire"
+
+#: commera/shop_themes/returns_view.py
+msgid "Closed by the shop"
+msgstr "Chiuso dal negozio"
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "We have not received everything you were to send back. You keep what we sent you, and order {0} is now to be paid: {1}."
+msgstr "Non abbiamo ricevuto tutto ciò che avrebbe dovuto restituire. Lei tiene ciò che Le abbiamo inviato, e l'ordine {0} è ora da pagare: {1}."
+
+#: commera/templates/emails/commera_return_refused.html
+#, python-brace-format
+msgid "We have not received everything you were to send back. Nothing is left to pay for order {0}."
+msgstr "Non abbiamo ricevuto tutto ciò che avrebbe dovuto restituire. Per l'ordine {0} non resta nulla da pagare."
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "What you were to receive in exchange is not sent."
+msgstr "Ciò che avrebbe dovuto ricevere in cambio non Le viene inviato."
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Nothing is refunded for it."
+msgstr "Per questo reso non viene effettuato alcun rimborso."

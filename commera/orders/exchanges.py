@@ -23,12 +23,13 @@ from commera.neo_order_access import (
 	WHOLE,
 	get_account_rate,
 	get_part_to_bill,
+	read_exchange_dues,
 	read_exchange_invoices,
 	read_what_it_asks,
 )
 from commera.order_access import set_order_access_key
 from commera.orders.invoicing import read_order_invoices
-from commera.orders.neo_lifecycle import say_size
+from commera.orders.neo_lifecycle import name_as_sold, say_size
 from commera.paid_checkout import keep_accepted_addresses
 from commera.product_detail import get_option_label, get_option_names
 from commera.refunds import order_money_lock, set_against
@@ -175,12 +176,25 @@ def require_choice(order, lines: list[dict]):
 	require_stock(wanted)
 
 
-def require_stock(wanted: dict[str, float]):
+def require_stock(wanted: dict[str, float], by_the_store: bool = False):
+	"""`by_the_store`: the window of the merchant who answers offers no other size, only a refund."""
 	stocks = get_available_stocks(list(wanted), get_shop_warehouse())
 	for code, qty in wanted.items():
-		if not is_held(stocks, code, qty):
-			name = frappe.get_cached_value("Item", code, "item_name") or code
-			frappe.throw(_("{0} is sold out: choose another size, or a refund.").format(name))
+		if is_held(stocks, code, qty):
+			continue
+		if by_the_store:
+			frappe.throw(_("{0} is sold out. Offer a refund instead.").format(name_new_item(code)))
+		frappe.throw(_("{0} is sold out: choose another size, or a refund.").format(name_new_item(code)))
+
+
+def name_new_item(code: str) -> str:
+	"""« Work jacket, size M », where the ERP names it « Work jacket-M-NVY »."""
+	name = name_as_sold([code]).get(code) or frappe.get_cached_value("Item", code, "item_name") or code
+	label, page = read_labels([code]).get(code), read_pages([code]).get(code)
+	if not label:
+		return name
+	is_size = read_option_names([page]).get(page) == _("Size")
+	return f"{name}, {_('size {0}').format(label) if is_size else label}"
 
 
 def is_offered_by_the_store(request, order) -> bool:
@@ -209,7 +223,7 @@ def open_order(request, first, worth: float):
 	wanted = {}
 	for row in request.items:
 		wanted[row.exchange_item] = wanted.get(row.exchange_item, 0) + flt(row.qty)
-	require_stock(wanted)
+	require_stock(wanted, by_the_store=True)
 	with system_user_session(), skip_auto_item_price():
 		order = make_order(request, first)
 		order.insert()
@@ -748,7 +762,7 @@ def describe(requests: list) -> dict[str, dict | None]:
 		)
 	}
 	standing = [name for name, order in orders.items() if order.docstatus == 1]
-	lifecycles = read_order_lifecycles(standing)
+	lifecycles, dues = read_order_lifecycles(standing), read_dues(standing)
 	lines = [line for request in asked for line in request.lines]
 	codes = [cstr(code) for line in lines for code in (line.item_code, line.exchange_item) if code]
 	labels, pages = read_labels(codes), read_pages(codes)
@@ -776,8 +790,33 @@ def describe(requests: list) -> dict[str, dict | None]:
 			"delivered_on": lifecycle.get("delivered_on"),
 			"is_settled": bool(name) and is_settled(name),
 			"is_sent": bool(name) and flt(orders[name].per_delivered) >= 100,
+			"is_under_way": request.status == "Accepted" and bool(name) and is_under_way(name),
+			"due": dues.get(name, 0.0),
 		}
 	return told
+
+
+def is_under_way(name: str) -> bool:
+	"""The new item is being prepared, has left or is billed: its buyer can no longer take the exchange back (get_hold)."""
+	live = {"against_sales_order": name, "docstatus": ["<", 2]}
+	return bool(frappe.db.exists("Delivery Note Item", live) or read_order_invoices(name))
+
+
+def read_dues(names: list[str]) -> dict[str, float]:
+	"""What the buyer owes for each new item, read for a page: get_order_due, which the payments go by, locks the order."""
+	from commera.orders.neo_payments import read_credited_off
+	from commera.orders.packages import payable_total
+	from commera.orders.payments import read_order_payments_detail
+
+	dues = read_exchange_dues(names)
+	fields = ["name", "grand_total", "rounded_total", "rounding_adjustment", "disable_rounded_total"]
+	given_up = [name for name in names if name not in dues]
+	for order in frappe.get_all(ORDER, {"name": ["in", given_up]}, fields) if given_up else []:
+		name = cstr(order.name)
+		paid = sum(flt(row["amount"]) for row in read_order_payments_detail(name))
+		credited = read_credited_off([name]).get(name, 0.0)
+		dues[name] = max(flt(payable_total(order) - credited - paid, 2), 0.0)
+	return dues
 
 
 def get_order_page(name: str, **query) -> str:
@@ -799,9 +838,17 @@ def describe_line(line, labels: dict, stocks: dict, sized: set) -> dict:
 
 
 def read_first_order(name: str) -> dict | None:
-	"""For the page of the new item: the order it comes from."""
+	"""For the page of the new item: the order it comes from. `is_owed`: its buyer pays it as any other, the exchange was given
+	up once it had left, or the credit note of the first item left some of it to pay."""
 	found = read_exchanges([name]).get(cstr(name))
-	return {"name": found.order, "url": get_order_page(found.order)} if found else None
+	if not found:
+		return None
+	due = read_exchange_dues([name]).get(cstr(name))
+	return {
+		"name": found.order,
+		"url": get_order_page(found.order),
+		"is_owed": due is None or due >= CENT,
+	}
 
 
 def read_exchanged_order(name: str) -> dict | None:

@@ -15,10 +15,23 @@ from commera.core import system_user_session
 from commera.localization import Language
 from commera.localization.formatter import Formatter
 from commera.localization.street import get_address_lines
-from commera.order_access import FULL_ACCESS, LIMITED_ACCESS, OWNER_ACCESS, get_order_access
+from commera.order_access import (
+	FULL_ACCESS,
+	LIMITED_ACCESS,
+	OWNER_ACCESS,
+	get_order_access,
+	get_order_link,
+)
 from commera.orders.exchanges import AT_ONCE, EXCHANGE
 from commera.orders.neo_lifecycle import name_as_sold
-from commera.orders.return_requests import ACCEPTED, DOCTYPE, RECEIVED, REFUSED, read_requests
+from commera.orders.return_requests import (
+	ACCEPTED,
+	DOCTYPE,
+	RECEIVED,
+	REFUSED,
+	read_requests,
+	was_closed,
+)
 from commera.shipping import swiss_post
 from commera.store_config import get_store_company
 from commera.storefront_access import get_store_name
@@ -263,9 +276,21 @@ def tell_answer(name: str, sales_order, context: dict, get_parcel_items) -> dict
 	items = rename(get_parcel_items(sales_order, context["order"]["line_items"], lines))
 	told = {"name": asked.name, "answer": asked.answer, "items": items, "greeting": greet(sales_order)}
 	if asked.status == REFUSED:
-		return told
+		return told | {"closed": describe_closing(asked)}
 	key, origin = sales_order.get("custom_order_access_key"), context["brand"]["url"]
 	return told | describe_answer(asked, items, key=key, origin=origin)
+
+
+def describe_closing(request) -> dict | None:
+	"""What the store ends once it had said yes: no refusal. `order`: the one of the new item, that had left, and what its buyer
+	now owes for it."""
+	if not was_closed(request):
+		return None
+	exchange, order = request.get("exchange") or {}, None
+	if exchange.get("order"):
+		new = frappe.get_doc("Sales Order", exchange["order"])
+		order = {"name": new.name, "due": flt(exchange["due"]), "link": get_order_link(new)}
+	return {"is_exchange": request.get("wish") == EXCHANGE, "order": order}
 
 
 def rename(items: list[dict]) -> list[dict]:

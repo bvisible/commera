@@ -9456,6 +9456,7 @@ We refund you {0} as soon as we have received your return.,نسترد لك {0} �
 We send you a new item as soon as the other one is back.,نرسل إليك منتجًا جديدًا فور عودة الآخر.
 We send you the new items as soon as the others are back.,نرسل إليك المنتجات الجديدة فور عودة الباقي.
 What would you like?,ماذا تودّ؟
+What would you like?,ماذا تودّ؟,After a return
 "What your customers can send back, and how.",ما يمكن لعملائك إرجاعه، وكيفية ذلك.
 When the first is back,عند عودة الأول
 "When you pay for the return, the customer receives it with your answer.",عندما تدفع تكلفة الإرجاع، يتسلّمه العميل مع ردّك.
@@ -9497,3 +9498,20 @@ your current choice,اختيارك الحالي
 A button in the order and on the after-sales page. You accept or refuse each request.,زر في الطلب وفي صفحة طلباتك لدى العميل. تقبل كل طلب أو ترفضه.
 Optional. Paste the courier's tracking page.,اختياري. الصق صفحة التتبع الخاصة بشركة الشحن.
 "Invoice {0} is for the new item of an exchange, and the credit note of the first one will pay it: cancel this invoice instead of crediting it.",الفاتورة {0} تخص المنتج الجديد للاستبدال، وإشعار الدائن الخاص بالمنتج الأول، الذي يعود، هو الذي سيسدّدها: ألغِ هذه الفاتورة بدلًا من إصدار إشعار دائن لها.
+{0} is sold out. Offer a refund instead.,نفد {0}. اقترح الاسترداد بدلًا من ذلك.
+Closed,مغلق,Return
+"The order of your exchange, now to pay",طلب استبدالك، المطلوب دفعه الآن
+The order of your exchange,طلب استبدالك
+You can ask for the rest once this request is settled.,يمكنك طلب الباقي بعد تسوية هذا الطلب.
+Your exchange for order {0} is closed.,تم إغلاق استبدالك للطلب {0}.
+Your exchange is closed.,تم إغلاق استبدالك.
+Your return for order {0} is closed.,تم إغلاق إرجاعك للطلب {0}.
+Your return is closed.,تم إغلاق إرجاعك.
+View order {0},عرض الطلب {0}
+What you were to send back,ما كان عليك إرجاعه
+Closed by the shop,أغلقه المتجر
+"We have not received everything you were to send back. You keep what we sent you, and order {0} is now to be paid: {1}.",لم نستلم كل ما كان عليك إرجاعه. تحتفظ بما أرسلناه إليك، والطلب {0} أصبح مستحق الدفع الآن: {1}.
+We have not received everything you were to send back. Nothing is left to pay for order {0}.,لم نستلم كل ما كان عليك إرجاعه. لا يبقى شيء للدفع للطلب {0}.
+What you were to receive in exchange is not sent.,لم يُرسل إليك ما كان من المفترض أن تستلمه في مقابله.
+Nothing is refunded for it.,لا يترتب عليه أي استرداد.
+"Hello,",مرحبًا،

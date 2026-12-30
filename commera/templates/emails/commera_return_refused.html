@@ -1,19 +1,44 @@
-{#- //// Neoffice — added file (no upstream equivalent): the store refuses a return request -#}
+{#- //// Neoffice — added file (no upstream equivalent): the store refuses a return request, or closes one it had accepted
+  (orders/return_papers.py, describe_closing) -#}
 {%- import "commera/templates/emails/macros.html" as email -%}
 {%- import "commera/templates/emails/neo_macros.html" as neo_email -%}
 {%- set asked = asked or {} -%}
-{%- call email.layout(_("Your return request for order {0}.").format(order.name), language) -%}
+{%- set closed = asked.closed or {} -%}
+{%- set preview = _("Your return request for order {0}.").format(order.name) -%}
+{%- set title = _("We cannot accept this return.") -%}
+{%- set intro = asked.answer or _("Your request does not meet our return conditions. Please keep the item.") -%}
+{%- if closed.is_exchange -%}
+{%- set preview = _("Your exchange for order {0} is closed.").format(order.name) -%}
+{%- set title = _("Your exchange is closed.") -%}
+{%- if closed.order and closed.order.due -%}
+{%- set intro = _("We have not received everything you were to send back. You keep what we sent you, and order {0} is now to be paid: {1}.").format(closed.order.name, email_money(closed.order.due, order.currency)) -%}
+{%- elif closed.order -%}
+{%- set intro = _("We have not received everything you were to send back. Nothing is left to pay for order {0}.").format(closed.order.name) -%}
+{%- else -%}
+{%- set intro = _("What you were to receive in exchange is not sent.") -%}
+{%- endif -%}
+{%- elif closed -%}
+{%- set preview = _("Your return for order {0} is closed.").format(order.name) -%}
+{%- set title = _("Your return is closed.") -%}
+{%- set intro = _("Nothing is refunded for it.") -%}
+{%- endif -%}
+{%- call email.layout(preview, language) -%}
 {{ email.header(brand, _("Order {0}").format(order.name)) }}
 {%- call email.card(first=True) %}
-{{ email.heading(_("We cannot accept this return.")) }}
-{{ neo_email.greeted(asked.greeting, asked.answer or _("Your request does not meet our return conditions. Please keep the item.")) }}
-{%- if order.link %}
+{{ email.heading(title) }}
+{{ neo_email.greeted(asked.greeting, intro) }}
+{%- if closed and asked.answer %}
+{{ email.paragraph(asked.answer) }}
+{%- endif %}
+{%- if closed.order and closed.order.link %}
+{{ email.button(closed.order.link, _("View order {0}").format(closed.order.name)) }}
+{%- elif order.link %}
 {{ email.button(order.link, _("View your order")) }}
 {%- endif %}
 {%- endcall %}
 {%- if asked["items"] %}
 {%- call email.card() %}
-{{ email.item_list(_("What you asked to return"), asked["items"], order.currency) }}
+{{ email.item_list(_("What you were to send back") if closed else _("What you asked to return"), asked["items"], order.currency) }}
 {%- endcall %}
 {%- endif %}
 {{ email.footer(brand, _("You're receiving this because you asked {0} to return an item.").format(brand.name), _("A question about your return? Reply to this email and we'll help."), order.links) }}

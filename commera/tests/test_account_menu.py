@@ -225,6 +225,25 @@ class TestThePortalPagesKeepTheMenu(AccountCase):
 		self.assertEqual(context.sidebar_closing_items[0].documents_route, "/me")
 		self.assertNotIn(url("/account/profile"), [row.route for row in context.sidebar_items])
 
+	def test_the_office_reads_the_same_menu_from_one_page_of_the_account_to_the_next(self):
+		"""Eleven entries on the shop's pages, three beside its requests: a colleague lost the way back to the orders."""
+		frappe.set_user("Administrator")
+		context = frappe._dict(account_shell=1, show_sidebar=1, sidebar_items=portal_rows())
+
+		account_menu.update_website_context(context)
+
+		drawn = [row.route for row in (*context.sidebar_items, *(context.sidebar_closing_items or []))]
+		self.assertEqual(drawn, [*[entry.route for entry in account_menu.get_account_menu()], "/logout"])
+
+	def test_a_page_with_a_menu_of_its_own_keeps_it_for_the_office(self):
+		frappe.set_user("Administrator")
+		rows = [frappe._dict(title="Handbook", route="/handbook")]
+		context = frappe._dict(show_sidebar=1, sidebar_items=rows)
+
+		account_menu.update_website_context(context)
+
+		self.assertEqual(context.sidebar_items, rows)
+
 	def test_the_page_of_one_invoice_can_mark_the_entry_of_the_list(self):
 		# The list is the shop's, an invoice opens on the portal's page: the menu there marked nothing.
 		frappe.set_user(self.shopper)

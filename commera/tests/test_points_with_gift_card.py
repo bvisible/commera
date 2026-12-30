@@ -113,7 +113,7 @@ class TogetherCase(PointsOrderCase):
 		frappe.db.set_value("Sales Taxes and Charges", fee, "commera_cart_charge", "delivery")
 		note = make_sales_return(invoice.name)
 		note.items[0].qty = -qty
-		shop = ShopReturn(None, order)
+		shop = ShopReturn(frappe._dict(name=None), order)  # nothing was shipped here
 		shop.count_credit_note(note, delivery=True)
 		shop.write_credit_note(note)
 		return frappe.get_doc("Sales Invoice", note.name)

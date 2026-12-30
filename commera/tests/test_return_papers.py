@@ -12,14 +12,14 @@ from frappe.utils import add_days, add_to_date, getdate
 from pypdf import PdfReader
 
 from commera import notifications
-from commera.order_access import set_order_access_key
+from commera.order_access import get_order_link, set_order_access_key
 from commera.orders import return_papers
 from commera.orders.return_requests import ACCEPTED, DOCTYPE, REFUSED
 from commera.orders.store_returns import describe_requests
 from commera.shipping import swiss_post
 from commera.store_config import get_store_company
 from commera.storefront_access import get_store_name
-from commera.tests.test_admin_orders import COMPANY
+from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
 from commera.tests.test_return_requests import ReturnCase
 from commera.tests.test_swiss_post_label import IDENT_CODE, FakeSwissPost, make_pdf
 
@@ -458,16 +458,55 @@ class TestTheEmail(PaperCase):
 		button = self.write(self.accept()).split("Download the return slip")[0].rsplit("<a ", 1)[1]
 		self.assertIn("display:block", button)
 
-	def test_a_refusal_says_why_after_the_same_greeting(self):
-		request = self.accept(answer="The seal is broken.")
-		request.db_set("status", REFUSED)
+	def write_a_refusal(self, request, exchange=None, **values):
+		request.update({"status": REFUSED, **values})
 		order = frappe.get_doc("Sales Order", self.order.name)
 		order.contact_person = None
+		asked = frappe._dict(request.as_dict(), lines=request.items, exchange=exchange)
 		context = notifications.get_order_context(order)
-		notifications.add_answered_return_context(context, order, {"return_request": request.name})
-		html = notifications.render_customer_email("return_refused", {**context, "language": "en"})["html"]
+		with patch("commera.orders.return_papers.read_requests", return_value=[asked]):
+			notifications.add_answered_return_context(context, order, {"return_request": request.name})
+		return notifications.render_customer_email("return_refused", {**context, "language": "en"})["html"]
+
+	def test_a_refusal_says_why_after_the_same_greeting(self):
+		html = self.write_a_refusal(self.accept(answer="The seal is broken."), send_back_by=None)
 		self.assertIn("We cannot accept this return.", html)
 		self.assertIn("Hello,<br>The seal is broken.", html)
+
+	def test_a_return_accepted_then_refused_is_closed_and_does_not_say_why_by_itself(self):
+		"""Nothing came back, or it came back worn: only the store's words say which."""
+		html = self.write_a_refusal(self.accept(answer="The item was worn."))
+		self.assertIn("Your return is closed.", html)
+		self.assertIn("Nothing is refunded for it.", html)
+		self.assertIn("The item was worn.", html)
+		self.assertIn("What you were to send back", html)
+		for untrue in ("We cannot accept", "return conditions", "not received"):
+			self.assertNotIn(untrue, html)
+
+	def test_a_closed_exchange_asks_for_the_money_of_the_new_item(self):  # role-check: ok the scenery
+		"""It said « we cannot accept this return, please keep the item », and not a word of the order to pay."""
+		new = make_test_sales_order("Shopping Cart")
+		set_order_access_key(new)
+		request = self.accept(wish="Exchange", answer="We waited a month.")
+		html = self.write_a_refusal(request, self.make_swap() | {"order": new.name, "due": 64.85})
+		self.assertIn("Your exchange is closed.", html)
+		self.assertIn(f"order {new.name} is now to be paid", html)
+		self.assertIn("64.85", html)
+		self.assertIn("We waited a month.", html)
+		self.assertIn(get_order_link(new).replace("&", "&amp;"), html)
+
+	def test_an_exchange_closed_before_the_new_item_left_asks_for_nothing(self):
+		html = self.write_a_refusal(self.accept(wish="Exchange"))
+		self.assertIn("What you were to receive in exchange is not sent.", html)
+		self.assertNotIn("to be paid", html)
+
+	def test_a_closed_exchange_already_paid_asks_for_nothing(self):  # role-check: ok the scenery
+		new = make_test_sales_order("Shopping Cart")
+		html = self.write_a_refusal(
+			self.accept(wish="Exchange"), self.make_swap() | {"order": new.name, "due": 0.0}
+		)
+		self.assertIn(f"Nothing is left to pay for order {new.name}.", html)
+		self.assertNotIn("is not sent", html)
 
 	def test_the_words_of_the_store_are_text(self):
 		request = self.accept(answer="Sorry for the <b>cup</b>.")
@@ -483,9 +522,10 @@ class TestTheEmail(PaperCase):
 
 	def test_a_refusal_shows_no_paper(self):
 		request = self.accept()
-		request.db_set("status", REFUSED)
+		request.db_set({"status": REFUSED, "send_back_by": None})
 		order = frappe.get_doc("Sales Order", self.order.name)
 		context = notifications.get_order_context(order)
 		notifications.add_answered_return_context(context, order, {"return_request": request.name})
-		self.assertEqual(set(context["asked"]), {"name", "answer", "items", "greeting"})
+		self.assertEqual(set(context["asked"]), {"name", "answer", "items", "greeting", "closed"})
+		self.assertIsNone(context["asked"]["closed"])
 		self.assertEqual(len(context["asked"]["items"]), 1)

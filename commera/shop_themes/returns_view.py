@@ -7,7 +7,15 @@ from frappe.utils import cstr, flt, getdate
 from commera.account_papers import INVOICE, get_pdf_url, may_read_paper
 from commera.localization.formatter import Formatter
 from commera.orders import return_requests
-from commera.orders.return_requests import ACCEPTED, CANCELLED, OPEN, RECEIVED, REFUSED, REQUESTED
+from commera.orders.return_requests import (
+	ACCEPTED,
+	CANCELLED,
+	OPEN,
+	RECEIVED,
+	REFUSED,
+	REQUESTED,
+	was_closed,
+)
 from commera.orders.return_window import get_next_return_by, get_return_coverage
 
 # What one date can say of the units left to return: see get_return_coverage.
@@ -43,6 +51,7 @@ def build_return_cards(order: dict) -> list[dict]:
 def describe_request(request, titles: dict, currency: str) -> dict:
 	money, exchange = request.money, read_exchange(request)
 	is_refunded = not exchange and bool(money["credit_note"]) and money["refunded"] >= money["amount"] - CENT
+	is_open = request.status in OPEN
 	title = _("Exchange: {0}") if exchange else _("Return: {0}")
 	return {
 		"name": request.name,
@@ -55,7 +64,8 @@ def describe_request(request, titles: dict, currency: str) -> dict:
 		if exchange
 		else get_refund_steps(request, money, is_refunded, currency),
 		"answer": request.answer,
-		"can_cancel": request.status in OPEN,
+		"is_open": is_open,
+		"can_cancel": is_open and not (exchange and exchange["is_under_way"]),
 		"credit_note": None if exchange else describe_credit_note(money, currency),
 		"exchange_order": describe_exchange_order(request, exchange),
 	}
@@ -99,6 +109,8 @@ def get_state(request, exchange: dict | None, is_refunded: bool) -> dict:
 		return {"key": "refunded", "label": _("Refunded", context="Return")}
 	if exchange and exchange["shipped_on"] and request.status == RECEIVED:
 		return {"key": "exchanged", "label": _("Exchanged", context="Return")}
+	if was_closed(request):
+		return {"key": "refused", "label": _("Closed", context="Return")}
 	labels = {
 		REQUESTED: ("requested", _("Requested", context="Return")),
 		ACCEPTED: ("accepted", _("To send back", context="Return")),
@@ -115,7 +127,7 @@ def get_state(request, exchange: dict | None, is_refunded: bool) -> dict:
 def get_refund_steps(request, money: dict, is_refunded: bool, currency: str) -> list[dict]:
 	steps = get_answer_steps(request)
 	if request.status == REFUSED:
-		return steps
+		return [*steps, *get_closing_steps(request)]
 	if request.status == RECEIVED:
 		steps.append(make_step(_("Received at the shop"), "done", say_moment(request.received_on)))
 	else:
@@ -126,11 +138,14 @@ def get_refund_steps(request, money: dict, is_refunded: bool, currency: str) -> 
 def get_exchange_steps(request, exchange: dict) -> list[dict]:
 	"""The new item leaves last, or first when the store sends it at once."""
 	steps = get_answer_steps(request)
-	if request.status == REFUSED:
-		return steps
 	[size, *others] = exchange["items"]
 	# One size against another is named; several items, or a colour, are « the item ».
 	size = size if size.get("is_size") and not size["is_same"] and not others else None
+	sent = _("Size {0} sent").format(size["to_label"]) if size else _("New item sent")
+	if request.status == REFUSED:
+		# its order stands: the new item had left
+		left = [make_step(sent, "done", say_parcel(exchange))] if exchange["order"] else []
+		return [*steps, *left, *get_closing_steps(request)]
 	if request.status == RECEIVED:
 		label = _("Size {0} received at the shop").format(size["from_label"]) if size else None
 		back = [make_step(label or _("Received at the shop"), "done", say_moment(request.received_on))]
@@ -138,8 +153,7 @@ def get_exchange_steps(request, exchange: dict) -> list[dict]:
 		back = [get_sending_step(request), make_step(_("We receive the item"), "to_come")]
 	is_early = exchange["leaves_at_once"] and request.status == ACCEPTED
 	if exchange["shipped_on"]:
-		label = _("Size {0} sent").format(size["to_label"]) if size else _("New item sent")
-		leaving = make_step(label, "done", say_parcel(exchange))
+		leaving = make_step(sent, "done", say_parcel(exchange))
 	else:
 		is_next = is_early or request.status == RECEIVED
 		leaving = make_step(_("The new item leaves for you"), "current" if is_next else "to_come")
@@ -151,6 +165,9 @@ def get_answer_steps(request) -> list[dict]:
 	steps = [make_step(_("Request sent"), "done", say_moment(request.creation))]
 	if request.status == REQUESTED:
 		steps.append(make_step(_("The shop answers you"), "current", _("Within one working day")))
+	elif was_closed(request):
+		# the day it was accepted is no longer known: the store has answered again since
+		steps.append(make_step(_("Accepted", context="Step of a return"), "done"))
 	elif request.status == REFUSED:
 		steps.append(
 			make_step(_("Refused", context="Step of a return"), "done", say_moment(request.answered_on))
@@ -160,6 +177,12 @@ def get_answer_steps(request) -> list[dict]:
 			make_step(_("Accepted", context="Step of a return"), "done", say_moment(request.answered_on))
 		)
 	return steps
+
+
+def get_closing_steps(request) -> list[dict]:
+	if not was_closed(request):
+		return []
+	return [make_step(_("Closed by the shop"), "done", say_moment(request.answered_on))]
 
 
 def get_sending_step(request) -> dict:
@@ -199,9 +222,15 @@ def describe_exchange_order(request, exchange: dict | None) -> dict | None:
 	"""The order of the new item, once the first is back or the new one is on its way."""
 	if not exchange or not exchange["url"]:
 		return None
-	if request.status != RECEIVED and not exchange["shipped_on"]:
+	if request.status in OPEN and not exchange["shipped_on"]:
 		return None
-	return {"name": exchange["order"], "url": exchange["url"]}
+	if exchange["due"] >= CENT:
+		detail = _("The order of your exchange, now to pay")
+	elif request.status == REFUSED:
+		detail = _("The order of your exchange")
+	else:
+		detail = _("The order of your exchange, nothing to pay")
+	return {"name": exchange["order"], "url": exchange["url"], "detail": detail}
 
 
 def describe_credit_note(money: dict, currency: str) -> dict | None:

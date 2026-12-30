@@ -54,7 +54,8 @@ def make_request(status="Requested", **fields):
 		"wish": "Refund",
 		"paid_by": "Customer",
 		"label_kind": "None",
-		"send_back_by": None if status == "Requested" else LAST_DAY,
+		# only what was accepted has a last day: a refusal at first sight has none
+		"send_back_by": None if status in ("Requested", "Refused") else LAST_DAY,
 		"exchange": None,
 		"lines": [make_line()],
 		"money": make_money(),
@@ -80,6 +81,8 @@ def make_exchange(status="Requested", *, items=None, lines=None, order="SO-2", *
 		"shipped_on": None,
 		"delivered_on": None,
 		"is_settled": False,
+		"is_under_way": False,
+		"due": 0.0,
 	}
 	return make_request(
 		status, wish="Exchange", exchange={**told, **exchange}, **({"lines": lines} if lines else {})
@@ -231,7 +234,12 @@ class TestAnExchange(ViewCase):
 		self.assertEqual((last["label"], last["state"]), ("Size L sent", "done"))
 		self.assertEqual(last["detail"], say_day(BACK, short_year=True))
 		self.assertEqual(
-			card["exchange_order"], {"name": "SO-2", "url": "/account/orders/detail?order_id=SO-2"}
+			card["exchange_order"],
+			{
+				"name": "SO-2",
+				"url": "/account/orders/detail?order_id=SO-2",
+				"detail": "The order of your exchange, nothing to pay",
+			},
 		)
 
 	def test_the_new_item_delivered_says_its_day(self):
@@ -279,6 +287,37 @@ class TestAnExchange(ViewCase):
 		card = self.describe(make_exchange("Refused", order=None))
 		self.assertEqual(card["state"]["key"], "refused")
 		self.assertEqual(len(card["steps"]), 2)
+
+	def test_an_exchange_closed_without_the_first_item_says_what_is_owed(self):
+		"""The card said « Refused », and « nothing to pay » beside an order the buyer now owes."""
+		request = make_size_exchange("Refused", shipped_on=BACK, leaves_at_once=True, due=64.85)
+		request.send_back_by = LAST_DAY
+		card = self.describe(request)
+		self.assertEqual(card["state"], {"key": "refused", "label": "Closed"})
+		self.assertEqual(
+			[step[:2] for step in self.steps(request)],
+			[
+				("Request sent", "done"),
+				("Accepted", "done"),
+				("Size L sent", "done"),
+				("Closed by the shop", "done"),
+			],
+		)
+		self.assertEqual(card["exchange_order"]["detail"], "The order of your exchange, now to pay")
+		request.exchange["due"] = 0
+		self.assertEqual(self.describe(request)["exchange_order"]["detail"], "The order of your exchange")
+
+	def test_a_return_closed_without_the_item_does_not_say_refused(self):
+		card = self.describe(make_request("Refused", send_back_by=LAST_DAY))
+		self.assertEqual(card["state"]["label"], "Closed")
+		self.assertEqual([step["label"] for step in card["steps"]][1:], ["Accepted", "Closed by the shop"])
+
+	def test_it_is_not_taken_back_once_the_new_item_is_being_prepared(self):
+		"""The button was there, and only answered no."""
+		for is_under_way in (False, True):
+			card = self.describe(make_exchange("Accepted", is_under_way=is_under_way))
+			self.assertEqual((card["is_open"], card["can_cancel"]), (True, not is_under_way))
+		self.assertFalse(self.describe(make_exchange("Received"))["is_open"])
 
 
 class TestThePaper(ViewCase):

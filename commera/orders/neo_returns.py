@@ -56,6 +56,22 @@ def allocate_return(sales_order_id: str, items: list | str) -> dict:
 	return allocations  # upstream goes on to write the notes here: see return_items
 
 
+def waits_for_a_request(order_name: str) -> bool:
+	"""Some units of an item can still come back, once the request under way for the others is settled: one at a time."""
+	rows = upstream.return_rows(order_name)
+	asked = {row.dn_detail: row.item_code for row in rows if row.get("return_request")}
+	if not asked:
+		return False
+	settled = []
+	for row in rows:
+		if row.get("return_request"):
+			# as if it were settled already: its units are gone, and its item no longer waits
+			settled.append(frappe._dict(row, docstatus=1))
+		elif row.docstatus or row.qty > 0 or row.dn_detail not in asked:
+			settled.append(row)  # not the draft note an accepted request has written: the same units
+	return any(code in asked.values() for code in upstream.remaining_lines(settled))
+
+
 def share_the_discount(return_note, original, with_delivery=False):
 	"""In place of upstream's share_order_discount, for a note whose lines are chosen and whose charges are off, or given
 	back `with_delivery`. A gift card kept with the discounts may have paid the delivery too, which does not come back: its

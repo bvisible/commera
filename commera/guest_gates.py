@@ -62,6 +62,8 @@ API_CLASSES = {
 		"api.storefront.account.get_order",
 		"api.storefront.orders.get_order_tracking",
 		"api.storefront.orders.send_order_link",
+		# and the label or the slip of its return, by that same link
+		"api.storefront.papers.download_return_paper",
 		"api.shipping.get_order_tracking",
 		"api.order_link.send_order_link",
 		"api.utils.get_order_detail",

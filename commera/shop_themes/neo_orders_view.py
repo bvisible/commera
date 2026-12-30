@@ -27,12 +27,14 @@ from commera.order_documents import get_order_documents
 from commera.orders.early_discount import tell_buyer
 from commera.orders.neo_lifecycle import owes_no_delivery
 from commera.orders.neo_payments import read_credited_off
+from commera.orders.neo_returns import waits_for_a_request
 from commera.orders.packages import is_number_early
 from commera.orders.payments import (
 	describe_payment_state,
 	read_orders_payments_batch,
 	read_paid_orders,
 )
+from commera.orders.return_requests import takes_requests
 from commera.orders.returns import read_return_windows
 from commera.orders.till import was_taken_at_the_counter
 from commera.shop_contact import get_contact, get_contact_link
@@ -223,7 +225,7 @@ class OrderPage:
 		self.is_pickup = bool(cint(so_doc.get("custom_is_store_pickup")))
 		self.returns = build_return_cards(order) if order["access"] == OWNER_ACCESS else []
 		# a request has its own card, which says where it is: only a return begun by the office marks the line
-		self.requested = {code for card in self.returns if card["can_cancel"] for code in card["item_codes"]}
+		self.requested = {code for card in self.returns if card["is_open"] for code in card["item_codes"]}
 		for package in packages:
 			if is_number_early(package["status"], package["label"]):
 				package["tracking"] = None
@@ -283,6 +285,9 @@ class OrderPage:
 			documents=documents,
 			returns=self.returns,
 			return_label=get_window_label(view["return_info"]["windows"]) if view["can_return"] else "",
+			return_waits=bool(self.requested)
+			and takes_requests()
+			and waits_for_a_request(cstr(order["name"])),
 			# upstream's page writes "City, State, PIN" and the country in English itself
 			address_lines=street.get_address_lines(order["shipping_address"])
 			if order.get("shipping_address")

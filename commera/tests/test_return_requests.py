@@ -130,6 +130,12 @@ class ReturnCase(IntegrationTestCase):
 		note.submit()
 		return note
 
+	def render(self, user=None):
+		frappe.set_user(user or self.shopper)
+		frappe.local.form_dict = frappe._dict(order_id=self.order.name)
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe._dict())
+		return render_starter_page("account/orders/detail")
+
 
 class TestWhoMayAsk(ReturnCase):
 	def test_the_buyer_asks_and_nothing_moves_in_the_books(self):
@@ -150,7 +156,26 @@ class TestWhoMayAsk(ReturnCase):
 
 		with self.assertRaises(frappe.ValidationError):
 			self.ask(qty=1)
-		self.assertFalse(self.view()["can_return"])
+		view = self.view()
+		self.assertFalse(view["can_return"])
+		self.assertTrue(view["return_waits"], "the other piece can be asked once this one is settled")
+		self.assertIn("You can ask for the rest once this request is settled.", self.render())
+
+		self.set_store(custom_online_returns_off=1)
+		self.assertFalse(self.view()["return_waits"], "the store takes no request any more")
+
+	def test_the_draft_note_of_an_accepted_request_hides_nothing(self):
+		self.ask(qty=1)
+		frappe.set_user("Administrator")
+		draft = make_delivery_note_return(self.note.name)
+		draft.items[0].qty = -1
+		draft.insert(ignore_permissions=True)
+		self.assertTrue(self.view()["return_waits"])
+
+	def test_nothing_is_left_to_ask_once_all_of_it_is_asked(self):
+		self.assertFalse(self.view()["return_waits"])
+		self.ask(qty=2)
+		self.assertFalse(self.view()["return_waits"])
 
 	def test_another_account_asks_reads_and_cancels_nothing(self):
 		self.ask(photos=[make_photo()])
@@ -412,12 +437,6 @@ class TestTheSteps(ReturnCase):
 
 
 class TestTheOrderPage(ReturnCase):
-	def render(self, user=None):
-		frappe.set_user(user or self.shopper)
-		frappe.local.form_dict = frappe._dict(order_id=self.order.name)
-		self.addCleanup(setattr, frappe.local, "form_dict", frappe._dict())
-		return render_starter_page("account/orders/detail")
-
 	def test_a_cash_on_delivery_order_sent_back_asks_for_nothing_more(self):
 		self.order.db_set("custom_ecommerce_payment_mode", "COD")
 		view, asks = self.view(), "Pay when your package arrives"

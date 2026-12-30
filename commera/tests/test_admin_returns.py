@@ -292,6 +292,20 @@ class TestTheSettings(StoreCase):
 		saved = self.as_the_store(save_return_settings, reasons=as_rows("Too heavy", "TOO HEAVY", None))
 		self.assertEqual([row["label"] for row in saved["reasons"]], ["Too heavy"])
 
+	def test_a_reason_written_with_tags_is_kept_in_plain_words(self):
+		"""« Too <b>small</b> & tight » was read « Too small &amp; tight » by every buyer."""
+		self.as_the_store(save_return_settings, accepts=1, days=14)
+		saved = self.as_the_store(
+			save_return_settings, reasons=as_rows("Too <b>small</b> & tight", "Too small & tight", "<br>")
+		)
+		self.assertEqual([row["label"] for row in saved["reasons"]], ["Too small & tight"])
+		settings = frappe.get_doc("Commera Settings")
+		settings.reason_for_return[0].display_name = "Worn <i>out</i> & faded"
+		settings.save()
+		self.assertEqual(
+			frappe.get_doc("Commera Settings").reason_for_return[0].display_name, "Worn out & faded"
+		)
+
 	def test_a_reason_read_in_french_keeps_its_english_words(self):
 		self.as_the_store(save_return_settings, accepts=1, days=14)
 		french = {"Wrong size": "Mauvaise taille"}

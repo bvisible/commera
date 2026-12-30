@@ -246,9 +246,14 @@ def get_replacement(path: str) -> str | None:
 	return page[1] if page else None
 
 
+def wears_the_shops_menu(context) -> bool:
+	"""A customer's pages, and for the office those of the account alone: a page with a menu of its own keeps it."""
+	return is_portal_customer() or (frappe.session.user != "Guest" and bool(context.get("account_shell")))
+
+
 def update_website_context(context):
-	"""The portal's pages draw the same menu as the shop's account, so a customer never loses their way back."""
-	if not is_portal_customer() or not shop_account_is_on():
+	"""The portal's pages draw the same menu as the shop's account, so nobody loses their way back."""
+	if not wears_the_shops_menu(context) or not shop_account_is_on():
 		return
 
 	request = getattr(frappe.local, "request", None)
