@@ -82,7 +82,13 @@ class SalesTermsPage:
 		self.http_status_code = http_status_code
 
 	def can_render(self):
-		return is_terms_page_asked(self.path) and bool(get_checkout_terms() or get_site_page())
+		# While the former shop serves, its own page answers: its buyers accept that text, not the one a takeover under way
+		# has already written here.
+		return (
+			is_terms_page_asked(self.path)
+			and not takeover.is_serving()
+			and bool(get_checkout_terms() or get_site_page())
+		)
 
 	def render(self):
 		if get_checkout_terms():

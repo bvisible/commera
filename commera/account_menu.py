@@ -61,6 +61,10 @@ PAPER_PAGES = {
 	"shipments": ("/shipments", "/account/shipments", "pages/account/shipments.html"),
 }
 
+# The portal's pages that stay beside a page of the shop, and wear its entry of the menu: one invoice, one parcel, the
+# account's own page (its password, its connected apps).
+PORTAL_ROUTES = {"profile": "/me", **{key: route for key, (route, _address, _page) in PAPER_PAGES.items()}}
+
 
 def shop_account_is_on() -> bool:
 	"""Whether the shop's theme draws an account of its own, which is where the portal's pages move."""
@@ -254,14 +258,17 @@ def update_website_context(context):
 		return
 
 	if context.get("sidebar_items") or context.get("show_sidebar"):
-		# "Profile" is left to Frappe's own "My account" link, which closes its sidebar.
 		# An invoice still opens on the portal's page: the frame marks the entry there by `documents_route`.
-		context["sidebar_items"] = [
-			frappe._dict(
+		rows = {
+			entry.key: frappe._dict(
 				title=entry.title,
 				route=entry.route,
-				documents_route=PAPER_PAGES[entry.key][0] if entry.key in PAPER_PAGES else None,
+				documents_route=PORTAL_ROUTES.get(entry.key),
 			)
 			for entry in get_account_menu()
-			if entry.key != "profile"
-		]
+		}
+		# As the shop's pages end theirs (components/account_shell.html). Given apart: a frame that does not know them keeps
+		# Frappe's "My account" link, which closes its menu. "/logout" is Frappe's page that signs out.
+		closing = [rows.pop("profile", None), frappe._dict(title=_("Log out"), route="/logout")]
+		context["sidebar_items"] = list(rows.values())
+		context["sidebar_closing_items"] = [row for row in closing if row]

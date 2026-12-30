@@ -242,6 +242,16 @@ class TestAShopWithoutATextHasNoTerms(TermsCase):
 			self.write(TEXT)
 			self.assertEqual(self.ask().status_code, 200)
 
+	def test_the_former_shops_page_answers_while_it_serves(self):
+		"""A takeover writes the terms here first: the buyers of the former shop read a text its checkout does not ask."""
+		renderer = terms.SalesTermsPage(terms.ROUTE)
+		self.assertTrue(renderer.can_render())
+		with patch.object(takeover, "is_serving", return_value=True):
+			self.assertFalse(renderer.can_render())
+			self.write("")
+			self.write_page()
+			self.assertFalse(renderer.can_render())
+
 	def test_a_page_the_site_wrote_at_the_address_answers_there(self):
 		self.write_page()
 		self.assertIn("We deliver on Fridays.", self.ask().get_data(as_text=True))

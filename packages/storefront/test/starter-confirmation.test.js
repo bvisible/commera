@@ -695,3 +695,30 @@ test('the legacy confirmation keeps a refund on screen without recording a purch
 		assert.equal(confirmation.payment.receipt, 'ABC123');
 	}
 });
+
+//// Neoffice — added test: the site's header kept the number of the cart just paid, on the page that thanks for the order.
+test('the header is told the cart is empty once its order is placed', async () => {
+	const told = [];
+	const store = {};
+	const empty = { lines: [], total_quantity: 0 };
+	const { confirmation, context } = make_confirmation_env(
+		'?reference_id=PR-1',
+		async () => ({ status: 'Paid', order: null }),
+		{},
+		{
+			Alpine: { store: () => store },
+			CustomEvent: class {
+				constructor(name, { detail }) {
+					Object.assign(this, { name, detail });
+				}
+			},
+			dispatchEvent: ({ name, detail }) => told.push([name, detail]),
+		},
+	);
+	context.commera.cart.get = async () => empty;
+
+	await confirmation.init();
+
+	assert.equal(store.cart, empty);
+	assert.deepEqual(told, [['commera:cart-updated', empty]]);
+});

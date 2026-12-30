@@ -1645,6 +1645,11 @@ function order_confirmation(config = {}) {
 			]);
 			if (cart) {
 				Alpine.store('cart').cart = cart;
+				// //// Neoffice — the site's header counts the cart when the page loads and when this is said: it kept the
+				// //// number of the cart just paid, on the page that thanks for the order.
+				globalThis.dispatchEvent?.(
+					new CustomEvent('commera:cart-updated', { detail: cart }),
+				);
 			}
 			this.order = result.order;
 			this.details = details;

@@ -4,6 +4,7 @@ import re
 from unittest.mock import patch
 
 import frappe
+from frappe import _
 from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
@@ -208,8 +209,21 @@ class TestThePortalPagesKeepTheMenu(AccountCase):
 		self.assertIn(url("/account/orders"), routes)
 		self.assertIn("/quotations", routes)
 		self.assertNotIn("/orders", routes)
-		# Frappe's own "My account" link closes the sidebar already.
-		self.assertNotIn(url("/account/profile"), routes)
+
+	def test_a_portal_page_ends_its_menu_as_the_shops_pages_do(self):
+		"""It ended with Frappe's "My account" link, and offered no way to sign out."""
+		frappe.set_user(self.shopper)
+		context = frappe._dict(show_sidebar=1, sidebar_items=portal_rows())
+
+		account_menu.update_website_context(context)
+
+		portal = [row.route for row in (*context.sidebar_items, *context.sidebar_closing_items)]
+		shop = [entry.route for entry in account_menu.get_account_menu()]
+		self.assertEqual(portal, [*shop, "/logout"])
+		self.assertEqual([row.title for row in context.sidebar_closing_items], [_("Profile"), _("Log out")])
+		# "/me" is the portal's still, and wears the shop's entry. A frame older than these two draws the rows alone.
+		self.assertEqual(context.sidebar_closing_items[0].documents_route, "/me")
+		self.assertNotIn(url("/account/profile"), [row.route for row in context.sidebar_items])
 
 	def test_the_page_of_one_invoice_can_mark_the_entry_of_the_list(self):
 		# The list is the shop's, an invoice opens on the portal's page: the menu there marked nothing.
