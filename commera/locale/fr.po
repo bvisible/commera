@@ -46480,3 +46480,7 @@ msgstr "Ce que vous deviez recevoir en échange ne vous est pas envoyé."
 #: commera/templates/emails/commera_return_refused.html
 msgid "Nothing is refunded for it."
 msgstr "Il ne donne lieu à aucun remboursement."
+
+#: commera/shop_themes/returns_view.py
+msgid "You send the item back"
+msgstr "Vous renvoyez l'article"

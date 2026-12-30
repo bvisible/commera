@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.contacts.doctype.address.address import get_default_address
 from frappe.translate import print_language
-from frappe.utils import cint, cstr, flt, getdate
+from frappe.utils import cstr, flt, getdate
 
 from commera.checkout.recipients import greet, name_contact
 from commera.core import system_user_session
@@ -30,6 +30,7 @@ from commera.orders.return_requests import (
 	RECEIVED,
 	REFUSED,
 	read_requests,
+	takes_items_in_store,
 	was_closed,
 )
 from commera.shipping import swiss_post
@@ -198,9 +199,7 @@ def read_store_address(company: str | None = None) -> str | None:
 
 def get_in_store_address(company: str | None = None) -> str | None:
 	"""Where the store takes goods back over the counter, None when it does not."""
-	if cint(frappe.get_cached_doc("Commera Settings").get("custom_no_return_in_store")):
-		return None
-	return read_store_address(company)
+	return read_store_address(company) if takes_items_in_store() else None
 
 
 # ---- what the page and the e-mail show ----

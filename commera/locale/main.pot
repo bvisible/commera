@@ -51141,3 +51141,7 @@ msgstr ""
 #: commera/templates/emails/commera_return_refused.html
 msgid "Nothing is refunded for it."
 msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "You send the item back"
+msgstr ""

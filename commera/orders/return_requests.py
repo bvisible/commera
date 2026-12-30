@@ -75,6 +75,10 @@ def takes_requests() -> bool:
 	return get_return_period() > 0 and not cint(settings.get(SWITCH))
 
 
+def takes_items_in_store() -> bool:
+	return not cint(frappe.get_cached_doc("Commera Settings").get(NOT_IN_STORE))
+
+
 def get_reasons() -> list[dict]:
 	rows = frappe.get_cached_doc("Commera Settings").reason_for_return
 	return [

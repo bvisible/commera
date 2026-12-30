@@ -47028,3 +47028,7 @@ msgstr "Ciò che avrebbe dovuto ricevere in cambio non Le viene inviato."
 #: commera/templates/emails/commera_return_refused.html
 msgid "Nothing is refunded for it."
 msgstr "Per questo reso non viene effettuato alcun rimborso."
+
+#: commera/shop_themes/returns_view.py
+msgid "You send the item back"
+msgstr "Lei rispedisce l'articolo"

@@ -14,6 +14,7 @@ from commera.orders.return_requests import (
 	RECEIVED,
 	REFUSED,
 	REQUESTED,
+	takes_items_in_store,
 	was_closed,
 )
 from commera.orders.return_window import get_next_return_by, get_return_coverage
@@ -185,9 +186,14 @@ def get_closing_steps(request) -> list[dict]:
 	return [make_step(_("Closed by the shop"), "done", say_moment(request.answered_on))]
 
 
+def say_the_way_back(request) -> str:
+	if request.get("label_kind") == SWISS_POST:
+		return _("Drop the parcel at Swiss Post")
+	return _("You bring or send the item back") if takes_items_in_store() else _("You send the item back")
+
+
 def get_sending_step(request) -> dict:
-	by_post = request.get("label_kind") == SWISS_POST
-	label = _("Drop the parcel at Swiss Post") if by_post else _("You bring or send the item back")
+	label = say_the_way_back(request)
 	if request.status != ACCEPTED:
 		return make_step(label, "to_come")
 	last_day = request.get("send_back_by")

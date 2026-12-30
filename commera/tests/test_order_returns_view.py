@@ -112,6 +112,7 @@ class ViewCase(UnitTestCase):
 		for name, answer in (
 			("read_paper", lambda _request: self.paper),
 			("may_read_paper", lambda *_paper: True),
+			("takes_items_in_store", lambda: True),
 			("get_pdf_url", lambda _kind, name: f"/{name}.pdf"),
 		):
 			patcher = patch.object(returns_view, name, side_effect=answer)

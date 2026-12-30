@@ -301,6 +301,12 @@ class TestTheSteps(ReturnCase):
 		frappe.set_user(merchant)
 		return answer_request(self.get_request().name, accepted, word)
 
+	def test_a_store_that_takes_nothing_back_over_the_counter_never_says_bring(self):
+		self.ask()
+		self.assertIn(("You bring or send the item back", "to_come"), self.steps())
+		self.set_store(custom_no_return_in_store=1)
+		self.assertIn(("You send the item back", "to_come"), self.steps())
+
 	def test_the_page_follows_the_request_to_the_money(self):
 		invoice = bill(self.order)
 		pay(invoice)

@@ -46982,3 +46982,7 @@ msgstr "Was Sie im Austausch erhalten sollten, wird nicht gesendet."
 #: commera/templates/emails/commera_return_refused.html
 msgid "Nothing is refunded for it."
 msgstr "Dafür wird nichts erstattet."
+
+#: commera/shop_themes/returns_view.py
+msgid "You send the item back"
+msgstr "Sie senden den Artikel zurück"
