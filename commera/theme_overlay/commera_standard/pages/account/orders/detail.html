@@ -40,6 +40,7 @@
 		"refund_method": v.return_info.refund_method | default(None),
 		"exchange": v.return_info.exchange | default({}),
 		"refunds": v.return_info.refunds | default({}),
+		"coin": v.return_info.coin | default(0),
 	},
 } %}
 {# //// Neoffice — the lines « Buy again » puts back in the cart #}

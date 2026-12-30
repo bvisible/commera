@@ -4,6 +4,8 @@ books before the goods do. Every act is made by the account that makes it."""
 
 import base64
 import json
+import re
+from html import unescape
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -450,6 +452,16 @@ class TestTheOrderPage(ReturnCase):
 		html = self.render()
 		self.assertIn("data-return-drawer", html)
 		self.assertIn("data-order-return", html)
+
+	def test_the_drawer_reads_all_the_shop_works_out_for_it(self):
+		"""The coin the refund is rounded to stayed on the server: the drawer said 64.86 for a credit note of 64.85."""
+		html = self.render()
+		[given] = re.findall(r"x-data='order_detail\((.*?)\)'", html)
+		drawer = json.loads(unescape(given))["returns"]
+		frappe.set_user(self.shopper)
+		told = return_requests.describe_options(self.order.name, [self.item_code])
+		for key in ("refund_method", "exchange", "refunds", "coin"):
+			self.assertEqual(drawer.get(key), told[key], key)
 
 	def test_a_store_without_returns_draws_no_button(self):
 		self.set_store(custom_online_returns_off=1)
