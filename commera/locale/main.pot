@@ -51723,3 +51723,23 @@ msgstr ""
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue
 msgid "Your administrator changes them there."
 msgstr ""
+
+#: commera/builder_themes/recipe_markup.py
+msgid "You may also like"
+msgstr ""
+
+#: commera/builder_themes/recipe_markup.py
+msgid "Proceed to Checkout"
+msgstr ""
+
+#: commera/builder_themes/recipe_markup.py
+msgid "Gift Card Journal Entry"
+msgstr ""
+
+#: commera/builder_themes/recipe_markup.py
+msgid "This gift card no longer covers this amount. Remove it from the cart and apply it again."
+msgstr ""
+
+#: commera/builder_themes/recipe_markup.py
+msgid "<p>The sitemap is automatically generated and cached for 6 hours. You can access it at:</p><ul><li><a href=\"/sitemap_index.xml\" target=\"_blank\">/sitemap_index.xml</a> - Main sitemap index</li><li><a href=\"/sitemap.xml\" target=\"_blank\">/sitemap.xml</a> - All content</li><li><a href=\"/sitemap_products.xml\" target=\"_blank\">/sitemap_products.xml</a> - Products only</li><li><a href=\"/sitemap_categories.xml\" target=\"_blank\">/sitemap_categories.xml</a> - Categories only</li><li><a href=\"/sitemap_brands.xml\" target=\"_blank\">/sitemap_brands.xml</a> - Brands only</li><li><a href=\"/sitemap_blog.xml\" target=\"_blank\">/sitemap_blog.xml</a> - Blog posts only</li><li><a href=\"/sitemap_pages.xml\" target=\"_blank\">/sitemap_pages.xml</a> - Pages only</li></ul>"
+msgstr ""

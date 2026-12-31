@@ -48719,3 +48719,15 @@ msgstr "Può usare qualsiasi markup Bootstrap 4 valido in questo campo. Sarà vi
 #, python-brace-format
 msgid "{0} item(s) updated"
 msgstr "{0} articolo/i aggiornato/i"
+
+#: commera/builder_themes/recipe_markup.py
+msgid "You may also like"
+msgstr "Potrebbero interessarle anche"
+
+#: commera/builder_themes/recipe_markup.py
+msgid "Proceed to Checkout"
+msgstr "Procedi al check-out"
+
+#: commera/builder_themes/recipe_markup.py
+msgid "<p>The sitemap is automatically generated and cached for 6 hours. You can access it at:</p><ul><li><a href=\"/sitemap_index.xml\" target=\"_blank\">/sitemap_index.xml</a> - Main sitemap index</li><li><a href=\"/sitemap.xml\" target=\"_blank\">/sitemap.xml</a> - All content</li><li><a href=\"/sitemap_products.xml\" target=\"_blank\">/sitemap_products.xml</a> - Products only</li><li><a href=\"/sitemap_categories.xml\" target=\"_blank\">/sitemap_categories.xml</a> - Categories only</li><li><a href=\"/sitemap_brands.xml\" target=\"_blank\">/sitemap_brands.xml</a> - Brands only</li><li><a href=\"/sitemap_blog.xml\" target=\"_blank\">/sitemap_blog.xml</a> - Blog posts only</li><li><a href=\"/sitemap_pages.xml\" target=\"_blank\">/sitemap_pages.xml</a> - Pages only</li></ul>"
+msgstr "<p>La sitemap viene generata automaticamente e messa in cache per 6 ore. È disponibile qui:</p><ul><li><a href=\"/sitemap_index.xml\" target=\"_blank\">/sitemap_index.xml</a> - Indice principale delle sitemap</li><li><a href=\"/sitemap.xml\" target=\"_blank\">/sitemap.xml</a> - Tutti i contenuti</li><li><a href=\"/sitemap_products.xml\" target=\"_blank\">/sitemap_products.xml</a> - Solo prodotti</li><li><a href=\"/sitemap_categories.xml\" target=\"_blank\">/sitemap_categories.xml</a> - Solo categorie</li><li><a href=\"/sitemap_brands.xml\" target=\"_blank\">/sitemap_brands.xml</a> - Solo marche</li><li><a href=\"/sitemap_blog.xml\" target=\"_blank\">/sitemap_blog.xml</a> - Solo articoli del blog</li><li><a href=\"/sitemap_pages.xml\" target=\"_blank\">/sitemap_pages.xml</a> - Solo pagine</li></ul>"

@@ -48661,3 +48661,15 @@ msgstr "Sie können in diesem Feld jedes gültige Bootstrap-4-Markup verwenden. 
 #, python-brace-format
 msgid "{0} item(s) updated"
 msgstr "{0} Artikel aktualisiert"
+
+#: commera/builder_themes/recipe_markup.py
+msgid "You may also like"
+msgstr "Das könnte Ihnen auch gefallen"
+
+#: commera/builder_themes/recipe_markup.py
+msgid "Proceed to Checkout"
+msgstr "Zur Kasse"
+
+#: commera/builder_themes/recipe_markup.py
+msgid "<p>The sitemap is automatically generated and cached for 6 hours. You can access it at:</p><ul><li><a href=\"/sitemap_index.xml\" target=\"_blank\">/sitemap_index.xml</a> - Main sitemap index</li><li><a href=\"/sitemap.xml\" target=\"_blank\">/sitemap.xml</a> - All content</li><li><a href=\"/sitemap_products.xml\" target=\"_blank\">/sitemap_products.xml</a> - Products only</li><li><a href=\"/sitemap_categories.xml\" target=\"_blank\">/sitemap_categories.xml</a> - Categories only</li><li><a href=\"/sitemap_brands.xml\" target=\"_blank\">/sitemap_brands.xml</a> - Brands only</li><li><a href=\"/sitemap_blog.xml\" target=\"_blank\">/sitemap_blog.xml</a> - Blog posts only</li><li><a href=\"/sitemap_pages.xml\" target=\"_blank\">/sitemap_pages.xml</a> - Pages only</li></ul>"
+msgstr "<p>Die Sitemap wird automatisch erstellt und 6 Stunden zwischengespeichert. Sie erreichen sie unter:</p><ul><li><a href=\"/sitemap_index.xml\" target=\"_blank\">/sitemap_index.xml</a> - Hauptindex der Sitemaps</li><li><a href=\"/sitemap.xml\" target=\"_blank\">/sitemap.xml</a> - Gesamter Inhalt</li><li><a href=\"/sitemap_products.xml\" target=\"_blank\">/sitemap_products.xml</a> - Nur Produkte</li><li><a href=\"/sitemap_categories.xml\" target=\"_blank\">/sitemap_categories.xml</a> - Nur Kategorien</li><li><a href=\"/sitemap_brands.xml\" target=\"_blank\">/sitemap_brands.xml</a> - Nur Marken</li><li><a href=\"/sitemap_blog.xml\" target=\"_blank\">/sitemap_blog.xml</a> - Nur Blogbeiträge</li><li><a href=\"/sitemap_pages.xml\" target=\"_blank\">/sitemap_pages.xml</a> - Nur Seiten</li></ul>"
