@@ -47564,3 +47564,1100 @@ msgstr "Ihr Administrator schaltet sie ein und aus. Den Rest können Sie selbst 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue
 msgid "Your administrator changes them there."
 msgstr "Ihr Administrator ändert sie dort."
+
+msgid "1 to 28."
+msgstr "1 bis 28."
+
+msgid "<b>Online</b>: the shopper is handed to the gateway and the order follows the payment.<br><b>Transfer before shipping</b>: the order is placed and waits. A payment request carrying the QR bill is raised on it; no invoice is issued until the money arrives.<br><b>On account</b>: the order is placed and shipped, and invoiced on the terms above."
+msgstr "<b>Online</b>: Der Kunde wird an das Zahlungsgateway weitergeleitet, und die Bestellung folgt der Zahlung.<br><b>Vorauszahlung vor Versand</b>: Die Bestellung wird aufgenommen und wartet. Darauf wird eine Zahlungsaufforderung mit der QR-Rechnung erstellt; bis das Geld eingeht, wird keine Rechnung ausgestellt.<br><b>Auf Rechnung</b>: Die Bestellung wird aufgenommen und versandt und gemäss den oben genannten Zahlungsbedingungen in Rechnung gestellt."
+
+msgid "A chat bubble on every page of the shop: products at their selling price, opening hours, and the signed-in customer's orders, invoices and quotations"
+msgstr "Eine Chatblase auf jeder Seite des Shops: Produkte zum Verkaufspreis, Öffnungszeiten sowie Bestellungen, Rechnungen und Offerten des angemeldeten Kunden"
+
+msgid "A customer who creates an account in the shop is signed in straight away and can order. The welcome email then confirms the address; an order paid on account is held until then. An address the shop already knows, and a site for business accounts only, keep the confirmation first."
+msgstr "Ein Kunde, der im Shop ein Konto erstellt, wird sofort angemeldet und kann bestellen. Die Willkommens-E-Mail bestätigt danach die Adresse; eine auf Rechnung bezahlte Bestellung wird bis dahin zurückgehalten. Eine dem Shop bereits bekannte Adresse sowie eine Seite nur für Geschäftskunden verlangen die Bestätigung weiterhin zuerst."
+
+msgid "A customer who types a supplier's reference whole, in the site's search or in the quick order, finds the product. The reference is never shown, nor sent to Google."
+msgstr "Ein Kunde, der die Lieferantenreferenz eines Produkts vollständig eingibt, in der Suche der Website oder in der Schnellbestellung, findet das Produkt. Die Referenz wird nie angezeigt und nie an Google gesendet."
+
+msgid "Abandoned Carts"
+msgstr "Abgebrochene Warenkörbe"
+
+msgid "About 160 characters show in Google's results. Empty: the start of the product's description."
+msgstr "Etwa 160 Zeichen erscheinen in den Google-Ergebnissen. Leer: der Anfang der Produktbeschreibung."
+
+msgid "About 60 characters show in Google's results. Empty: the product's name and brand."
+msgstr "Etwa 60 Zeichen erscheinen in den Google-Ergebnissen. Leer: Produktname und Marke."
+
+msgid "Activate B2B checkout"
+msgstr "B2B-Kasse aktivieren"
+
+msgid "Add Section with Tabs"
+msgstr "Abschnitt mit Registerkarten hinzufügen"
+
+msgid "Additional Warehouse Sources"
+msgstr "Zusätzliche Lagerquellen"
+
+msgid "Adds a button to each product page that gives the visitor a PDF sheet of the product: photographs, price, availability, the shop's promises, characteristics and a QR code to the page. It says what the page says. Off, the page is unchanged."
+msgstr "Fügt jeder Produktseite eine Schaltfläche hinzu, mit der der Besucher ein PDF-Datenblatt des Produkts erhält: Fotos, Preis, Verfügbarkeit, die Versprechen des Shops, Merkmale und einen QR-Code zur Seite. Es sagt, was die Seite sagt. Ausgeschaltet bleibt die Seite unverändert."
+
+msgid "Advanced Display Content"
+msgstr "Erweiterte Anzeigeinhalte"
+
+msgid "After payment completion redirect user to selected page."
+msgstr "Nach Abschluss der Zahlung wird der Benutzer auf die gewählte Seite weitergeleitet."
+
+msgid "All customers"
+msgstr "Alle Kunden"
+
+msgid "All customers: orders and invoices from the counter or the desk enrol too, when the follow-up itself allows it"
+msgstr "Alle Kunden: Bestellungen und Rechnungen aus dem Verkauf am Schalter oder über den Desk werden ebenfalls erfasst, wenn die Nachverfolgung dies selbst zulässt"
+
+msgid "Allow customers to enter a custom amount for gift cards"
+msgstr "Kunden erlauben, für Geschenkkarten einen frei gewählten Betrag einzugeben"
+
+msgid "Allow customers to purchase gift cards"
+msgstr "Kunden erlauben, Geschenkkarten zu kaufen"
+
+msgid "Allow items not in stock to be added to cart"
+msgstr "Artikel, die nicht auf Lager sind, in den Warenkorb legen erlauben"
+
+msgid "Allow Non Website Items in Cart Quotation"
+msgstr "Nicht-Webshop-Artikel in der Warenkorb-Offerte zulassen"
+
+msgid "Allow non-logged users to create cart"
+msgstr "Nicht angemeldeten Benutzern erlauben, einen Warenkorb anzulegen"
+
+msgid "Allow System Users During Maintenance"
+msgstr "Systembenutzer während der Wartung zulassen"
+
+msgid "Allow users with System Manager or Website Manager roles to access the site during maintenance"
+msgstr "Benutzern mit der Rolle Systemmanager oder Website-Manager erlauben, während der Wartung auf die Website zuzugreifen"
+
+msgid "An MP4 (H.264) or WebM file attached to this site; keep it short, it is served by the shop itself"
+msgstr "Eine MP4- (H.264) oder WebM-Datei, die auf dieser Website hinterlegt ist; halten Sie sie kurz, sie wird vom Shop selbst ausgeliefert"
+
+msgid "Answers at the same moment"
+msgstr "Gleichzeitige Antworten"
+
+msgid "Answers the assistant gives at the same moment, whoever asks. Each one holds one of the shop's web workers while the model answers. Empty: what the web workers can spare, keeping more than half of them for the shop (1 on a bench with 3 workers)."
+msgstr "Antworten, die der Assistent gleichzeitig gibt, wer auch immer fragt. Jede belegt einen der Webworker des Shops, solange das Modell antwortet. Leer: was die Webworker entbehren können, wobei mehr als die Hälfte dem Shop vorbehalten bleibt (1 bei einem Bench mit 3 Workern)."
+
+msgid "API base URL"
+msgstr "Basis-URL der API"
+
+msgid "API key"
+msgstr "API-Schlüssel"
+
+msgid "As it should read on the opening-hours page and in the assistant's answers"
+msgstr "So, wie es auf der Seite mit den Öffnungszeiten und in den Antworten des Assistenten erscheinen soll"
+
+msgid "As the customer reads it, e.g. 2-4 working days."
+msgstr "So, wie der Kunde es liest, z. B. 2–4 Werktage."
+
+msgid "Aspect ratio (width/height) of product cards. Only applied when fit is Cover. Examples: 1/1 (square), 3/4 (portrait), 4/3 (landscape)."
+msgstr "Seitenverhältnis (Breite/Höhe) der Produktkarten. Nur angewendet, wenn die Bildeinpassung Cover ist. Beispiele: 1/1 (quadratisch), 3/4 (Hochformat), 4/3 (Querformat)."
+
+msgid "Assistant name"
+msgstr "Name des Assistenten"
+
+msgid "Auto-enable when in stock"
+msgstr "Automatisch aktivieren, sobald auf Lager"
+
+msgid "Automatically set when this item is selected as gift card template in Webshop Settings"
+msgstr "Wird automatisch gesetzt, wenn dieser Artikel in den Webshop-Einstellungen als Vorlage für Geschenkkarten gewählt wird"
+
+msgid "Available Amounts"
+msgstr "Verfügbare Beträge"
+
+msgid "B2B Customer Group"
+msgstr "B2B-Kundengruppe"
+
+#: commera/public/js/extends/payment_request.js:15
+msgid "Book this payment and raise the invoice?"
+msgstr "Diese Zahlung verbuchen und die Rechnung erstellen?"
+
+msgid "Bubble colour"
+msgstr "Farbe der Sprechblase"
+
+msgid "Business days between the supplier order departure and the goods arriving."
+msgstr "Werktage zwischen der Abfahrt der Lieferantenbestellung und dem Eintreffen der Ware."
+
+msgid "Business days to prepare and ship after the goods arrived."
+msgstr "Werktage für Vorbereitung und Versand nach Eintreffen der Ware."
+
+msgid "Cantonal holidays differ: Valais closes on Saint Joseph's day, Geneva does not. Leave empty to keep only the nationwide ones."
+msgstr "Die kantonalen Feiertage unterscheiden sich: Das Wallis schliesst am Josefstag, Genf nicht. Leer lassen, um nur die landesweiten Feiertage zu behalten."
+
+msgid "Cart & Checkout"
+msgstr "Warenkorb & Kasse"
+
+msgid "Category Display Order"
+msgstr "Anzeigereihenfolge der Kategorien"
+
+msgid "Category Order"
+msgstr "Reihenfolge der Kategorien"
+
+msgid "Channel name or id that receives the requests; empty when Raven is not used"
+msgstr "Name oder ID des Kanals, der die Anfragen empfängt; leer, wenn Raven nicht verwendet wird"
+
+msgid "Checkout Settings"
+msgstr "Kasseneinstellungen"
+
+msgid "Choose the default display type for products"
+msgstr "Wählen Sie die Standardanzeige für Produkte"
+
+msgid "Choose the default sort order for products"
+msgstr "Wählen Sie die Standardsortierung für Produkte"
+
+msgid "Closes the shop automatically on the public holidays where it stands. Fetched from openholidaysapi.org and kept in a Holiday List."
+msgstr "Der Shop schliesst automatisch an den gesetzlichen Feiertagen seines Standorts. Die Daten stammen von openholidaysapi.org und werden in einer Feiertagsliste gespeichert."
+
+msgid "Comma-separated provider codes, e.g. <code>twint</code> or <code>visa,mastercard</code>. Leave empty to offer everything the account allows. Lets one gateway serve several tiles: name a second Payment Gateway Account after the same provider and restrict it here, and the shopper gets a TWINT tile and a card tile that both settle through it. Ignored by gateways that cannot filter."
+msgstr "Durch Kommas getrennte Anbieter-Codes, z. B. <code>twint</code> oder <code>visa,mastercard</code>. Leer lassen, um alles anzubieten, was das Konto erlaubt. So kann ein Zahlungsgateway mehrere Kacheln bedienen: Ein zweites Zahlungsgateway-Konto erhält denselben Anbieter und wird hier eingeschränkt. Die Kundschaft sieht dann eine TWINT-Kachel und eine Kartenkachel, die beide über dasselbe Gateway abgewickelt werden. Gateways, die nicht filtern können, ignorieren dieses Feld."
+
+msgid "Control currency symbol display in the webshop. If empty, uses the global ERPNext setting. 'Yes' hides the symbol, 'No' shows it."
+msgstr "Steuert die Anzeige des Währungssymbols im Webshop. Ist das Feld leer, gilt die allgemeine ERPNext-Einstellung. «Ja» blendet das Symbol aus, «Nein» zeigt es an."
+
+msgid "Copy From Item Group"
+msgstr "Aus Artikelgruppe kopieren"
+
+msgid "Core Features"
+msgstr "Kernfunktionen"
+
+msgid "Coupon discount (%)"
+msgstr "Gutschein-Rabatt (%)"
+
+msgid "Coupon valid for (days)"
+msgstr "Gutschein gültig für (Tage)"
+
+msgid "Credit Line on Reseller Catalogues"
+msgstr "Kreditlimite in Händlerkatalogen"
+
+msgid "Customer Groups Allowed"
+msgstr "Zugelassene Kundengruppen"
+
+msgid "Day of Month"
+msgstr "Tag des Monats"
+
+msgid "Default customer used for guest cart"
+msgstr "Standardkunde für den Gast-Warenkorb"
+
+msgid "Default Product Sort Order"
+msgstr "Standard-Sortierung der Produkte"
+
+msgid "Default Terms and Conditions for all quotations generated from the webshop"
+msgstr "Standard-Geschäftsbedingungen für alle Angebote aus dem Webshop"
+
+msgid "Default View Type"
+msgstr "Standard-Ansichtstyp"
+
+msgid "Define the available amounts for gift cards"
+msgstr "Verfügbare Beträge für Geschenkkarten festlegen"
+
+msgid "Delivery Holiday List"
+msgstr "Feiertagsliste für Lieferungen"
+
+msgid "Delivery Lead Time"
+msgstr "Lieferfrist"
+
+msgid "Delivery, returns, payment, warranty, anything the assistant must be able to answer. Plain text; it is read by the model, not shown as is."
+msgstr "Lieferung, Rücksendungen, Zahlung, Garantie und alles, worauf der Assistent antworten können muss. Reiner Text; er wird vom Modell gelesen und nicht unverändert angezeigt."
+
+msgid "Description written with AI assistance"
+msgstr "Beschreibung mit KI-Unterstützung verfasst"
+
+msgid "Display Additional Information"
+msgstr "Zusatzinformationen anzeigen"
+
+msgid "Display Images"
+msgstr "Bilder anzeigen"
+
+msgid "Display Information"
+msgstr "Informationen anzeigen"
+
+msgid "Display Label"
+msgstr "Anzeigebezeichnung"
+
+msgid "Display Settings"
+msgstr "Anzeigeeinstellungen"
+
+msgid "Each site's product feed for Google Merchant Center, written every night and served at /feeds/google.xml?token=… on the site's domain. A site that hides its prices from visitors, or serves business accounts only, has none."
+msgstr "Der Produkt-Feed jedes Standorts für das Google Merchant Center wird jede Nacht geschrieben und unter /feeds/google.xml?token=… auf der Domain des Standorts bereitgestellt. Ein Standort, der seine Preise vor Besuchern verbirgt oder nur Geschäftskunden bedient, hat keinen Feed."
+
+msgid "Empty or 0: not sent. For a model shared with the team's own use that serves requests by priority (vLLM): the higher the number, the later the visitors are served. An endpoint without that scheduling refuses the field."
+msgstr "Leer oder 0: nicht gesendet. Für ein mit dem Team geteiltes Modell, das Anfragen nach Priorität bedient (vLLM): je höher die Zahl, desto später werden die Besucher bedient. Ein Endpunkt ohne diese Planung lehnt das Feld ab."
+
+msgid "Empty: 3,000,000 tokens a month. Beyond it the assistant asks the visitor to write to the team."
+msgstr "Leer: 3’000’000 Tokens pro Monat. Darüber hinaus bittet der Assistent den Besucher, dem Team zu schreiben."
+
+msgid "Empty: 365 days"
+msgstr "Leer: 365 Tage"
+
+msgid "Empty: 730 days (two years). The conversations handed to the team are never purged."
+msgstr "Leer: 730 Tage (zwei Jahre). Die an das Team übergebenen Unterhaltungen werden nie gelöscht."
+
+msgid "Empty: a default greeting, with the customer's first name when signed in"
+msgstr "Leer: eine Standardbegrüssung; bei angemeldeter Kundschaft mit dem Vornamen"
+
+msgid "Empty: no coupon, ever. The literature says not before the second email; your call."
+msgstr "Leer: nie ein Gutschein. Die Fachliteratur empfiehlt nicht vor der zweiten E-Mail; Sie entscheiden."
+
+msgid "Empty: the default model of the endpoint"
+msgstr "Leer: das Standardmodell des Endpunkts"
+
+msgid "Empty: the theme's primary colour"
+msgstr "Leer: die Hauptfarbe des Designs"
+
+msgid "Empty: the website's email"
+msgstr "Leer: die E-Mail-Adresse der Website"
+
+msgid "Enable Attribute Filters"
+msgstr "Attributfilter aktivieren"
+
+msgid "Enable Checkout"
+msgstr "Kasse aktivieren"
+
+msgid "Enable Checkout Page"
+msgstr "Kassenseite aktivieren"
+
+msgid "Enable Custom Amount"
+msgstr "Freien Betrag aktivieren"
+
+msgid "Enable Field Filters (Categories)"
+msgstr "Feldfilter (Kategorien) aktivieren"
+
+msgid "Enable Frequently Bought Together"
+msgstr "Häufig zusammen gekauft aktivieren"
+
+msgid "Enable Gift Cards"
+msgstr "Geschenkkarten aktivieren"
+
+msgid "Enable Guest Cart"
+msgstr "Gast-Warenkorb aktivieren"
+
+msgid "Enable Infinite Scroll"
+msgstr "Endloses Scrollen aktivieren"
+
+msgid "Enable maintenance mode for the entire website"
+msgstr "Wartungsmodus für die gesamte Website aktivieren"
+
+msgid "Enable maintenance mode for webshop features only (requires Website maintenance to be enabled)"
+msgstr "Wartungsmodus nur für Webshop-Funktionen aktivieren (setzt voraus, dass die Website-Wartung aktiviert ist)"
+
+msgid "Enable Multi-Warehouse Stock"
+msgstr "Mehrlager-Bestand aktivieren"
+
+msgid "Enable Price Filter"
+msgstr "Preisfilter aktivieren"
+
+msgid "Enable Recommendations"
+msgstr "Empfehlungen aktivieren"
+
+msgid "Enable Reviews and Ratings"
+msgstr "Bewertungen aktivieren"
+
+msgid "Enable Shopping Cart"
+msgstr "Warenkorb aktivieren"
+
+msgid "Enable Stock Filter"
+msgstr "Lagerfilter aktivieren"
+
+msgid "Enable Tag Filters"
+msgstr "Schlagwortfilter aktivieren"
+
+msgid "Enable the Reseller Catalogue"
+msgstr "Händlerkatalog aktivieren"
+
+msgid "Enable the shop assistant"
+msgstr "Shop-Assistenten aktivieren"
+
+msgid "Enable Variant Selection"
+msgstr "Variantenauswahl aktivieren"
+
+msgid "Enable Wishlist"
+msgstr "Wunschliste aktivieren"
+
+msgid "End of Month"
+msgstr "Monatsende"
+
+msgid "Every published Website Item with stock in this source displays it automatically (no per-item setup). Uncheck to only show it on items that list this source explicitly."
+msgstr "Jeder veröffentlichte Webshop-Artikel mit Bestand an dieser Quelle zeigt sie automatisch an (keine Einrichtung pro Artikel). Deaktivieren, um sie nur bei Artikeln anzuzeigen, die diese Quelle ausdrücklich aufführen."
+
+msgid "Every ten minutes, the pages of the products published, withdrawn or repriced since the last run are sent, for each site open to search engines."
+msgstr "Alle zehn Minuten werden die Seiten der Produkte, die seit dem letzten Lauf veröffentlicht, zurückgezogen oder neu bepreist wurden, an jeden Standort gesendet, der für Suchmaschinen offen ist."
+
+msgid "Exceptional Closures"
+msgstr "Ausnahmsweise Schliessungen"
+
+msgid "Expected End Time"
+msgstr "Voraussichtliches Ende"
+
+msgid "Extra Promise"
+msgstr "Zusätzliches Versprechen"
+
+msgid "Fieldname on Item holding the quantity, e.g. neo_supplier_stock."
+msgstr "Feldname am Artikel, der die Menge enthält, z. B. neo_supplier_stock."
+
+msgid "Filter Options"
+msgstr "Filteroptionen"
+
+msgid "Filters & Categories"
+msgstr "Filter & Kategorien"
+
+msgid "Filters in a Drawer on Every Screen"
+msgstr "Filter auf jedem Bildschirm in einer Schublade"
+
+msgid "Find a Product by its Supplier's Reference"
+msgstr "Ein Produkt über die Lieferantenreferenz finden"
+
+msgid "Fixed: constant number of business days. Periodic: supplier orders leave on a schedule (e.g. end of month), the estimate accounts for the next departure."
+msgstr "Fest: konstante Anzahl Werktage. Periodisch: Lieferantenbestellungen gehen nach Zeitplan ab (z. B. Monatsende); die Schätzung berücksichtigt die nächste Abfahrt."
+
+msgid "For the estimated cost on the usage report; what the service is billed at"
+msgstr "Für die geschätzten Kosten im Nutzungsbericht; wozu der Dienst verrechnet wird"
+
+msgid "Free Shipping From"
+msgstr "Gratis Versand ab"
+
+msgid "General Terms and Conditions (GTC) to be displayed on the checkout page"
+msgstr "Allgemeine Geschäftsbedingungen (AGB), die auf der Kassenseite angezeigt werden"
+
+msgid "Gift card notification"
+msgstr "Benachrichtigung zur Geschenkkarte"
+
+msgid "Gift Cards"
+msgstr "Geschenkkarten"
+
+msgid "Google preview"
+msgstr "Google-Vorschau"
+
+msgid "Google Shopping status"
+msgstr "Google-Shopping-Status"
+
+msgid "Guest Customer"
+msgstr "Gastkunde"
+
+msgid "Guest Display Settings"
+msgstr "Anzeigeeinstellungen für Gäste"
+
+msgid "Handing over to the team"
+msgstr "Übergabe an das Team"
+
+msgid "Handling (business days)"
+msgstr "Bearbeitung (Werktage)"
+
+msgid "Has Video"
+msgstr "Hat Video"
+
+msgid "HD Team that gets the tickets; needs the Helpdesk app"
+msgstr "HD-Team, das die Tickets erhält; benötigt die Helpdesk-App"
+
+msgid "Helpdesk team"
+msgstr "Helpdesk-Team"
+
+msgid "Hide Currency Symbol in Shop"
+msgstr "Währungssymbol im Laden ausblenden"
+
+msgid "Hide the filter sidebar on wide screens too: the products take the whole width and a Filters button opens the sidebar as a drawer, as on a phone."
+msgstr "Auch auf breiten Bildschirmen die Filterspalte ausblenden: Die Produkte nutzen die ganze Breite, und eine Schaltfläche «Filter» öffnet die Spalte als Schublade, wie auf dem Telefon."
+
+msgid "Hide Variants"
+msgstr "Varianten ausblenden"
+
+msgid "Hosted file"
+msgstr "Hochgeladene Datei"
+
+msgid "How the image fills the product card. 'Cover' crops to fill without distortion; 'Contain' keeps the whole image visible with padding."
+msgstr "Wie das Bild die Produktkarte füllt. «Füllen» beschneidet das Bild ohne Verzerrung, «Vollständig» zeigt das ganze Bild mit Rand."
+
+msgid "If 0, no expiry date"
+msgstr "Bei 0 kein Ablaufdatum"
+
+msgid "If enabled, customers will be redirected to a dedicated checkout page instead of showing address and terms in cart"
+msgstr "Wenn aktiviert, werden Kunden auf eine eigene Kassenseite weitergeleitet, statt Adresse und Bedingungen im Warenkorb zu zeigen"
+
+msgid "Image Alternative Text"
+msgstr "Alternativtext des Bildes"
+
+msgid "Image Description"
+msgstr "Bildbeschreibung"
+
+msgid "Improving the service"
+msgstr "Verbesserung des Dienstes"
+
+msgid "In the product page's characteristics. A search for a code only finds a page whose text says it; switch it off if you would rather not make price comparison easy."
+msgstr "In den Merkmalen der Produktseite. Eine Suche nach einem Code findet nur eine Seite, deren Text ihn nennt; schalten Sie dies aus, wenn Sie Preisvergleiche nicht erleichtern möchten."
+
+msgid "IndexNow tells Bing, Yandex, Seznam, Naver and a few other engines which product pages changed, instead of waiting for their next visit. Google does not take part."
+msgstr "IndexNow teilt Bing, Yandex, Seznam, Naver und einigen anderen Suchmaschinen mit, welche Produktseiten sich geändert haben, statt auf deren nächsten Besuch zu warten. Google macht nicht mit."
+
+msgid "Indicate that Item is available on backorder and not usually pre-stocked"
+msgstr "Angeben, dass der Artikel auf Bestellung erhältlich ist und üblicherweise nicht vorrätig gehalten wird"
+
+msgid "Is Gift Card"
+msgstr "Ist Geschenkkarte"
+
+msgid "Item Code is required"
+msgstr "Artikelcode ist erforderlich"
+
+msgid "Item Field"
+msgstr "Artikelfeld"
+
+msgid "Item Stock Field"
+msgstr "Artikel-Lagerfeld"
+
+msgid "Items with higher ranking will be shown higher"
+msgstr "Artikel mit höherem Rang werden weiter oben angezeigt"
+
+msgid "Keep conversations (days)"
+msgstr "Unterhaltungen behalten (Tage)"
+
+msgid "Keep conversations while the history is kept (days)"
+msgstr "Unterhaltungen behalten, solange der Verlauf aufbewahrt wird (Tage)"
+
+msgid "Keep samples (days)"
+msgstr "Beispiele aufbewahren (Tage)"
+
+msgid "Keep the history and anonymised samples of conversations"
+msgstr "Verlauf und anonymisierte Beispiele der Unterhaltungen aufbewahren"
+
+msgid "Keeps this product out of the Google Merchant Center feed."
+msgstr "Schliesst dieses Produkt vom Google-Merchant-Center-Feed aus."
+
+msgid "Knowledge"
+msgstr "Wissen"
+
+msgid "Language model"
+msgstr "Sprachmodell"
+
+msgid "Last Feed"
+msgstr "Letzter Feed"
+
+msgid "Last Generated"
+msgstr "Zuletzt erzeugt"
+
+msgid "Lead Time (business days)"
+msgstr "Vorlaufzeit (Werktage)"
+
+msgid "Lead Time Mode"
+msgstr "Vorlaufzeit-Modus"
+
+msgid "Leave unchecked until this method has been proven on this site. Unchecked, it takes exactly the path it has always taken."
+msgstr "Bis diese Methode auf diesem Laden erprobt wurde, deaktiviert lassen. Deaktiviert folgt sie genau dem Weg, den sie immer gegangen ist."
+
+msgid "Lets the customers of the groups below set up their brand (logo, colours, contact details, markup) and make catalogues and product sheets in their own name. Off, nothing is offered to anyone and nothing changes on this site."
+msgstr "Erlaubt den Kunden der untenstehenden Gruppen, ihre Marke (Logo, Farben, Kontaktdaten, Aufschlag) einzurichten und Kataloge und Produktblätter in ihrem eigenen Namen zu erstellen. Ausgeschaltet wird niemandem etwas angeboten und auf diesem Laden ändert sich nichts."
+
+msgid "Limits and usage"
+msgstr "Grenzen und Nutzung"
+
+msgid "Link to redirect Guest on actions that need login such as add to cart, wishlist, etc. <b>E.g.: /login</b>"
+msgstr "Link, auf den Gäste bei Aktionen weitergeleitet werden, die eine Anmeldung brauchen, etwa In den Warenkorb, Merkliste usw. <b>Z. B.: /login</b>"
+
+msgid "List this Item in multiple groups on the website."
+msgstr "Diesen Artikel auf der Webseite in mehreren Gruppen auflisten."
+
+msgid "Login Required to View Products"
+msgstr "Anmeldung erforderlich, um Produkte anzusehen"
+
+msgid "Mail the unanswered questions every week"
+msgstr "Unbeantwortete Fragen jede Woche per E-Mail senden"
+
+msgid "Maintenance Mode"
+msgstr "Wartungsmodus"
+
+msgid "Maintenance Mode - Webshop"
+msgstr "Wartungsmodus - Webshop"
+
+msgid "Maintenance Mode - Website"
+msgstr "Wartungsmodus - Webseite"
+
+msgid "Messages per day, signed-in customer"
+msgstr "Nachrichten pro Tag, angemeldeter Kunde"
+
+msgid "Messages per day, visitor"
+msgstr "Nachrichten pro Tag, Besucher"
+
+msgid "Model Gift Card"
+msgstr "Modell-Geschenkkarte"
+
+msgid "Monthly token cap"
+msgstr "Monatliche Token-Obergrenze"
+
+msgid "Multi-site: restrict this source to B2B (reseller) sites or to public sites. Single-site instances always show it."
+msgstr "Mehrere Seiten: diese Quelle auf B2B-Seiten (Wiederverkäufer) oder auf öffentliche Seiten beschränken. Einzelseiten-Installationen zeigen sie immer an."
+
+msgid "Multi-warehouse feature: expose several stock sources per product, with labels, lead times and supplier procurement."
+msgstr "Mehrlager-Funktion: mehrere Lagerquellen pro Produkt anzeigen, mit Bezeichnungen, Vorlaufzeiten und Lieferantenbeschaffung."
+
+msgid "Multi-Warehouse Stock"
+msgstr "Mehrlager-Bestand"
+
+msgid "Multi-warehouse: Auto follows Webshop Settings (auto-enabled sources with stock), Custom lists sources below, Off keeps this item single-warehouse."
+msgstr "Mehrlager: Automatisch folgt den Webshop-Einstellungen (automatisch aktivierte Quellen mit Bestand), Benutzerdefiniert listet unten die Quellen auf, Aus belässt diesen Artikel im Einzellager."
+
+#, python-brace-format
+msgid "Multi-warehouse: enabled \"Allow Item to Be Added Multiple Times in a Transaction\" in {0}"
+msgstr "Mehrlager: «Artikel darf mehrfach in einer Transaktion hinzugefügt werden» in {0} aktiviert"
+
+#, python-brace-format
+msgid "Multi-warehouse: enabled {0} in Stock Settings"
+msgstr "Mehrlager: {0} in den Lagereinstellungen aktiviert"
+
+msgid "Must be listed as a Warehouse Source in Webshop Settings."
+msgstr "Muss in den Webshop-Einstellungen als Lagerquelle aufgeführt sein."
+
+msgid "new_arrivals"
+msgstr "Neuheiten"
+
+msgid "No barcode exists for this product"
+msgstr "Für dieses Produkt existiert kein Barcode"
+
+msgid "No warehouse source is configured in Webshop Settings"
+msgstr "In den Webshop-Einstellungen ist keine Lagerquelle konfiguriert"
+
+msgid "Not called customer_group on purpose: Frappe fills a Link field of that name with the session default at insert time, which would allow a group nobody chose."
+msgstr "Absichtlich nicht customer_group genannt: Frappe füllt ein Link-Feld dieses Namens beim Einfügen mit dem Sitzungsstandard, was eine Gruppe zuliesse, die niemand gewählt hat."
+
+msgid "Nothing is enrolled and nothing goes out while this is off"
+msgstr "Solange dies ausgeschaltet ist, wird niemand eingeschrieben und nichts versendet"
+
+msgid "Notify Search Engines of Changes"
+msgstr "Suchmaschinen über Änderungen informieren"
+
+msgid "Number of valid months"
+msgstr "Anzahl gültiger Monate"
+
+msgid "Off by default, and nothing is kept longer while it is off. When on, the full conversations are kept for the time set below instead of the retention of the Limits section, and anonymised pairs of question and answer from visitors who were not signed in are kept to improve the service. You read the history in Shop Assistant Conversation. Switch it on only once your privacy policy says so; the visitors are told by the sentence below."
+msgstr "Standardmässig ausgeschaltet: Solange dies aus ist, wird nichts länger aufbewahrt. Wenn eingeschaltet, werden die vollständigen Gespräche für die unten festgelegte Dauer statt der Aufbewahrungsfrist des Abschnitts „Limits“ aufbewahrt, und anonymisierte Frage-Antwort-Paare von Besuchern, die nicht angemeldet waren, werden zur Verbesserung des Dienstes aufbewahrt. Den Verlauf lesen Sie unter Shop Assistant Conversation. Schalten Sie es erst ein, wenn Ihre Datenschutzerklärung dies vorsieht; die Besucher werden durch den untenstehenden Satz informiert."
+
+msgid "Off by default: nothing is sent until you switch it on. Once a week, the questions visitors asked that the assistant could not answer, to the support email."
+msgstr "Standardmässig ausgeschaltet: Es wird nichts versendet, bis Sie es einschalten. Einmal pro Woche werden die Fragen, die der Assistent nicht beantworten konnte, an die Support-E-Mail-Adresse gesendet."
+
+msgid "Offer a coupon from email number"
+msgstr "Gutschein ab E-Mail-Nummer anbieten"
+
+msgid "Offer Details"
+msgstr "Angebotsdetails"
+
+msgid "Offer Subtitle"
+msgstr "Angebotsuntertitel"
+
+msgid "Offer the Product Sheet"
+msgstr "Produktdatenblatt anbieten"
+
+msgid "Offer this method only to that customer group <b>and its sub-groups</b>. Leave empty to offer it to everyone. Add the same gateway on several rows, one per group, when a group must get its own payment terms — a group buying on account at 30 days and another at 2% within 10 days are two rows of the same method.<br><br>The field is <b>not</b> called customer_group on purpose: Frappe fills a Link field of that name with the session default at insert time, so \"empty means everyone\" could never happen."
+msgstr "Diese Methode nur dieser Kundengruppe <b>und ihren Untergruppen</b> anbieten. Leer lassen, um sie allen anzubieten. Dieselbe Zahlungsart in mehreren Zeilen erfassen, eine pro Gruppe, wenn eine Gruppe eigene Zahlungsbedingungen erhalten muss – eine Gruppe, die auf Rechnung zu 30 Tagen kauft, und eine andere mit 2 % Skonto innerhalb von 10 Tagen sind zwei Zeilen derselben Methode.<br><br>Das Feld heisst <b>absichtlich nicht</b> customer_group: Frappe füllt ein Link-Feld dieses Namens beim Einfügen mit dem Sitzungsstandard, sodass „leer bedeutet alle“ nie eintreten könnte."
+
+msgid "Offer Title"
+msgstr "Angebotstitel"
+
+msgid "Offered To"
+msgstr "Angeboten an"
+
+msgid "Offers to Display"
+msgstr "Anzuzeigende Angebote"
+
+msgid "Older closed conversations are deleted by the nightly job"
+msgstr "Ältere abgeschlossene Gespräche werden durch den nächtlichen Auftrag gelöscht"
+
+msgid "On Backorder"
+msgstr "Auf Nachbestellung"
+
+msgid "One email per delay, comma separated"
+msgstr "Eine E-Mail pro Verzögerung, durch Komma getrennt"
+
+msgid "One more line, e.g. pick-up in store within the hour."
+msgstr "Eine weitere Zeile, z. B. Abholung im Laden innerhalb einer Stunde."
+
+msgid "One per line, \"attribute = color\": color, size, material, pattern, gender or age_group. The common names (Couleur, Taille, Farbe, Size…) are recognised without it."
+msgstr "Eine pro Zeile, „attribute = color“: color, size, material, pattern, gender oder age_group. Die gängigen Namen (Couleur, Taille, Farbe, Size…) werden ohne diese Angabe erkannt."
+
+msgid "One row per opening period: a day with a lunch break has two rows. Shown on /store-hours, in the opening-hours block, and told by the assistant."
+msgstr "Eine Zeile pro Öffnungszeitraum: Ein Tag mit Mittagspause hat zwei Zeilen. Wird auf /store-hours, im Block der Öffnungszeiten und vom Assistenten angezeigt."
+
+msgid "Open a new account at once"
+msgstr "Neues Konto sofort eröffnen"
+
+msgid "OpenAI-compatible endpoint, e.g. https://host/v1. Empty: Nora's model of this instance."
+msgstr "OpenAI-kompatibler Endpunkt, z. B. https://host/v1. Leer: das Modell von Nora für diese Instanz."
+
+msgid "Opening Hours"
+msgstr "Öffnungszeiten"
+
+msgid "Optional. The list a struck-through \"was\" price is compared against, e.g. an MRP. Leave empty to show discounts from Pricing Rules only."
+msgstr "Optional. Die Liste, mit der der durchgestrichene „frühere“ Preis verglichen wird, z. B. eine UVP. Leer lassen, um nur Rabatte aus Preisregeln anzuzeigen."
+
+msgid "Optional: When maintenance is expected to end"
+msgstr "Optional: Wann die Wartung voraussichtlich endet"
+
+msgid "Order Day of Month"
+msgstr "Bestelltag im Monat"
+
+msgid "Order lines sourced from a supplier warehouse prepare a draft Purchase Order (stacked per supplier) or a Material Request on order submission."
+msgstr "Bestellpositionen, die aus einem Lieferantenlager stammen, erstellen bei der Bestellbuchung einen Bestellentwurf (je Lieferant gebündelt) oder eine Materialanfrage."
+
+msgid "Order matters: first source that covers the requested quantity is preselected. The item's own Website Warehouse is always shown first."
+msgstr "Die Reihenfolge zählt: Die erste Quelle, die die gewünschte Menge abdeckt, wird vorausgewählt. Das eigene Webseiten-Lager des Artikels wird immer zuerst angezeigt."
+
+msgid "Order Weekday"
+msgstr "Wochentag der Bestellung"
+
+msgid "Ordered quantities from this source feed the supplier procurement flow (draft Purchase Order or Material Request)."
+msgstr "Bestellte Mengen aus dieser Quelle fliessen in den Lieferanten-Beschaffungsprozess ein (Bestellentwurf oder Materialanfrage)."
+
+msgid "Own manufacture, made to measure, one of a kind: no barcode exists for it. Google asks no GTIN of such a product, and the SEO score does not count it."
+msgstr "Eigenfertigung, massgefertigt, Einzelstück: Dafür existiert kein Barcode. Google verlangt für ein solches Produkt keine GTIN, und der SEO-Wert zählt es nicht."
+
+msgid "Part of the feed's address: whoever does not know it gets nothing."
+msgstr "Bestandteil der Feed-Adresse: Wer sie nicht kennt, erhält nichts."
+
+msgid "Path to the payment template. If left empty, the default template in webshop/templates/payments will be used. To use a template from another app, specify the path starting with 'apps/myapp/...' (e.g., apps/myapp/templates/payments/custom.html)"
+msgstr "Pfad zur Zahlungsvorlage. Bleibt das Feld leer, wird die Standardvorlage in webshop/templates/payments verwendet. Um eine Vorlage aus einer anderen App zu verwenden, geben Sie den Pfad an, der mit „apps/myapp/...“ beginnt (z. B. apps/myapp/templates/payments/custom.html)"
+
+msgid "Payment Success Url"
+msgstr "Erfolgs-URL der Zahlung"
+
+msgid "Periodic"
+msgstr "Periodisch"
+
+msgid "Picture descriptions written with AI assistance"
+msgstr "Bildbeschreibungen mit KI-Unterstützung verfasst"
+
+msgid "Played from the gallery: a YouTube or Vimeo address, or a file the shop hosts. The catalogue tile shows a play badge."
+msgstr "Wird aus der Galerie abgespielt: eine YouTube- oder Vimeo-Adresse oder eine vom Shop gehostete Datei. Die Katalogkachel zeigt ein Play-Symbol."
+
+msgid "Please select at least one Website Item"
+msgstr "Bitte wählen Sie mindestens ein Webseiten-Element aus"
+
+msgid "Points Conversion Text"
+msgstr "Text zur Punkteumrechnung"
+
+msgid "Points Earned Text"
+msgstr "Text zu erhaltenen Punkten"
+
+msgid "Poster Image"
+msgstr "Vorschaubild"
+
+msgid "Prepare Supplier Orders"
+msgstr "Lieferantenbestellungen vorbereiten"
+
+msgid "Price per 1,000 tokens"
+msgstr "Preis pro 1000 Tokens"
+
+msgid "Prices will not be shown if Price List is not set"
+msgstr "Preise werden nicht angezeigt, wenn keine Preisliste festgelegt ist"
+
+msgid "Printed on every catalogue a reseller makes, and the reseller cannot remove it. Leave empty for none: the catalogue is then entirely the reseller's own."
+msgstr "Wird auf jedem Katalog gedruckt, den ein Wiederverkäufer erstellt; der Wiederverkäufer kann ihn nicht entfernen. Leer lassen für keinen Vermerk: Der Katalog gehört dann vollständig dem Wiederverkäufer."
+
+msgid "Printed on every product page under the buy button. A Website Profile can override them for its site."
+msgstr "Wird auf jeder Produktseite unter dem Kaufbutton gedruckt. Ein Webseitenprofil kann sie für seine Website überschreiben."
+
+msgid "Priority of the visitors' requests"
+msgstr "Priorität der Anfragen der Besucher"
+
+msgid "Procurement Mode"
+msgstr "Beschaffungsart"
+
+msgid "Product Card Aspect Ratio"
+msgstr "Seitenverhältnis der Produktkarte"
+
+msgid "Product Feed"
+msgstr "Produkt-Feed"
+
+msgid "Product Identifiers"
+msgstr "Produktkennzeichen"
+
+msgid "Product Image Display"
+msgstr "Produktbildanzeige"
+
+msgid "Product Image Fit"
+msgstr "Bildanpassung der Produkte"
+
+msgid "Product Sheet"
+msgstr "Produktdatenblatt"
+
+msgid "Products can display and sell from several stock sources (below). Off: historical single-warehouse behaviour."
+msgstr "Produkte können aus mehreren Lagerquellen (unten) angezeigt und verkauft werden. Aus: bisheriges Verhalten mit einem einzigen Lager."
+
+msgid "Products per Page"
+msgstr "Produkte pro Seite"
+
+msgid "Public Holidays"
+msgstr "Öffentliche Feiertage"
+
+msgid "Public holidays skipped when counting business days for delivery estimates. Empty: Saturdays and Sundays only."
+msgstr "Öffentliche Feiertage werden bei der Berechnung der Lieferfrist in Werktagen übersprungen. Leer: nur Samstage und Sonntage."
+
+msgid "Purchase Follow-ups"
+msgstr "Nachbetreuung nach dem Kauf"
+
+msgid "Purchase Order: one draft per supplier, new webshop orders stack into it. Material Request: submitted requests, consolidate them into Purchase Orders with the native \"Get Items From\" button."
+msgstr "Bestellung: ein Entwurf pro Lieferant, neue Webshop-Bestellungen werden darin gesammelt. Materialanfrage: eingereichte Anfragen, die Sie mit der Schaltfläche „Elemente holen aus“ zu Bestellungen zusammenfassen."
+
+msgid "Purchase Orders are grouped under this supplier. Falls back to the item's default supplier when empty."
+msgstr "Bestellungen werden unter diesem Lieferanten gesammelt. Ist das Feld leer, gilt der Standardlieferant des Artikels."
+
+msgid "Quotation Series"
+msgstr "Angebotsnummernkreis"
+
+msgid "rating"
+msgstr "Bewertung"
+
+msgid "Raven channel"
+msgstr "Raven-Kanal"
+
+msgid "Receipt Lead (business days)"
+msgstr "Vorlaufzeit bis zum Eingang (Werktage)"
+
+msgid "Receiving Warehouse"
+msgstr "Eingangslager"
+
+msgid "Recommended/Similar Items"
+msgstr "Empfohlene / ähnliche Artikel"
+
+msgid "Redirect directly to login page instead of showing maintenance page"
+msgstr "Direkt zur Anmeldeseite weiterleiten statt die Wartungsseite anzuzeigen"
+
+msgid "Redirect on Action"
+msgstr "Weiterleitung bei Aktion"
+
+msgid "Redirect to Login"
+msgstr "Zur Anmeldung weiterleiten"
+
+msgid "Regenerate Sitemap Now"
+msgstr "Sitemap jetzt neu erstellen"
+
+msgid "relevance"
+msgstr "Relevanz"
+
+msgid "Remind customers of an abandoned cart"
+msgstr "Kunden an einen abgebrochenen Warenkorb erinnern"
+
+msgid "Reminders (hours after the last change)"
+msgstr "Erinnerungen (Stunden nach der letzten Änderung)"
+
+msgid "Render Payment Page Inline"
+msgstr "Zahlungsseite direkt im Bestellvorgang anzeigen"
+
+msgid "Replace pagination with infinite scroll - automatically load more products when scrolling"
+msgstr "Seitennummerierung durch endloses Scrollen ersetzen – beim Scrollen werden automatisch weitere Artikel geladen"
+
+msgid "Reseller Catalogue"
+msgstr "Wiederverkäufer-Katalog"
+
+msgid "Reserve Received Goods for the Customer Order"
+msgstr "Eingegangene Ware für die Kundenbestellung reservieren"
+
+msgid "Restrict Payment Methods"
+msgstr "Zahlungsarten einschränken"
+
+msgid "Return Period (days)"
+msgstr "Rückgabefrist (Tage)"
+
+msgid "Save Quotations as Draft"
+msgstr "Angebote als Entwurf speichern"
+
+msgid "Search and SEO"
+msgstr "Suche und SEO"
+
+msgid "Search Engine Notifications"
+msgstr "Benachrichtigungen an Suchmaschinen"
+
+msgid "Send follow-up emails after a purchase"
+msgstr "Nachfass-E-Mails nach einem Kauf senden"
+
+msgid "Sentence shown to the visitor"
+msgstr "Dem Besucher angezeigter Satz"
+
+msgid "SEO criteria missing"
+msgstr "Fehlende SEO-Kriterien"
+
+msgid "SEO score"
+msgstr "SEO-Wert"
+
+msgid "SEO score checked on"
+msgstr "SEO-Wert geprüft am"
+
+msgid "SEO score details"
+msgstr "Details zum SEO-Wert"
+
+msgid "Served at the root of every site, in a file named after it: the engines read it before trusting a notification."
+msgstr "Wird im Hauptverzeichnis jeder Website in einer nach ihr benannten Datei bereitgestellt: Die Suchmaschinen lesen sie, bevor sie einer Benachrichtigung vertrauen."
+
+msgid "Set when a proposal from Nora filled these fields: the merchant decides, the document remembers."
+msgstr "Gesetzt, wenn ein Vorschlag von Nora diese Felder ausgefüllt hat: Der Händler entscheidet, das Dokument merkt es sich."
+
+msgid "Set when Nora's proposal filled the description: Google Shopping is told so (structured_description, trained_algorithmic_media)."
+msgstr "Gesetzt, wenn der Vorschlag von Nora die Beschreibung ausgefüllt hat: Google Shopping wird das mitgeteilt (structured_description, trained_algorithmic_media)."
+
+msgid "Set when Nora's proposals filled the pictures' descriptions: the merchant read and kept each one."
+msgstr "Gesetzt, wenn die Vorschläge von Nora die Bildbeschreibungen ausgefüllt haben: Der Händler hat jede einzeln gelesen und behalten."
+
+msgid "Sets the items to \"Custom\" mode: they display exactly the sources listed on them, ignoring the auto-enable switch."
+msgstr "Setzt die Artikel auf den Modus „Benutzerdefiniert“: Sie zeigen genau die darauf aufgeführten Quellen an und ignorieren den Schalter für die automatische Aktivierung."
+
+msgid "Settlement"
+msgstr "Abrechnung"
+
+msgid "Shop Assistant"
+msgstr "Shop-Assistent"
+
+msgid "Shop by Category"
+msgstr "Nach Kategorie einkaufen"
+
+msgid "Shopping Promises"
+msgstr "Unsere Versprechen"
+
+msgid "Short Description for List View"
+msgstr "Kurzbeschreibung für die Listenansicht"
+
+msgid "Short Website Description"
+msgstr "Kurze Beschreibung für die Website"
+
+msgid "Show a slideshow at the top of the page"
+msgstr "Eine Diashow oben auf der Seite anzeigen"
+
+msgid "Show Apply Coupon Code"
+msgstr "Gutscheincode-Feld anzeigen"
+
+msgid "Show Contact Us Button"
+msgstr "Schaltfläche „Kontakt“ anzeigen"
+
+msgid "Show Loyalty Points for Guests"
+msgstr "Treuepunkte für Gäste anzeigen"
+
+msgid "Show Loyalty Points on Shop"
+msgstr "Treuepunkte im Shop anzeigen"
+
+msgid "Show Price"
+msgstr "Preis anzeigen"
+
+msgid "Show Price in Quotation"
+msgstr "Preis im Angebot anzeigen"
+
+msgid "Show Public Attachments"
+msgstr "Öffentliche Anhänge anzeigen"
+
+msgid "Show Stock Availability"
+msgstr "Verfügbarkeit anzeigen"
+
+msgid "Show Stock availability based on this warehouse."
+msgstr "Verfügbarkeit auf Basis dieses Lagers anzeigen."
+
+msgid "Show Stock Quantity"
+msgstr "Lagermenge anzeigen"
+
+msgid "Show the EAN and the Manufacturer's Reference on the Product Page"
+msgstr "EAN und Herstellerreferenz auf der Artikelseite anzeigen"
+
+msgid "Show the payment page inside the checkout instead of sending the shopper away. Suits card entry, which is a form. Leave off for methods that hand over to an app — TWINT switches to the phone, and it cannot do that from inside a frame."
+msgstr "Die Zahlungsseite direkt im Bestellvorgang anzeigen, statt den Kunden wegzuschicken. Geeignet für die Eingabe von Karten, denn das ist ein Formular. Für Methoden, die an eine App übergeben, ausgeschaltet lassen: TWINT wechselt aufs Telefon, und das kann es nicht aus einem Rahmen heraus."
+
+msgid "Show this source on the selected items"
+msgstr "Diese Quelle bei den ausgewählten Artikeln anzeigen"
+
+msgid "Shown in the gallery before the video plays. Empty: YouTube's own thumbnail, the first frame of a hosted file"
+msgstr "Wird in der Galerie angezeigt, bevor das Video startet. Leer: die Vorschau von YouTube selbst, das erste Bild einer gehosteten Datei"
+
+msgid "Shown in the product page buy box, under the Add to Cart button. Icon defaults to a check mark."
+msgstr "Wird im Kaufbereich der Artikelseite unter der Schaltfläche „In den Warenkorb“ angezeigt. Das Symbol ist standardmässig ein Häkchen."
+
+msgid "Shown to shoppers instead of the warehouse name (e.g. \"Store\", \"Supplier stock\"). Translatable through the Translation doctype."
+msgstr "Den Kunden statt des Lagernamens angezeigt (z. B. „Laden“, „Lagerbestand Lieferant“). Lässt sich über das DocType Translation übersetzen."
+
+msgid "Shown to visitors under the message field. Empty: \"Conversations are kept, and anonymised excerpts may be used to improve the service.\""
+msgstr "Den Besuchern unter dem Nachrichtenfeld angezeigt. Leer: „Gespräche werden aufbewahrt, und anonymisierte Auszüge dürfen zur Verbesserung des Dienstes verwendet werden.“"
+
+msgid "Shown when the assistant cannot answer: model unreachable, daily limit or monthly cap reached. The store's opening status and a form to leave a message to the team follow it. Empty: a default sentence."
+msgstr "Angezeigt, wenn der Assistent nicht antworten kann: Modell nicht erreichbar, Tageslimit oder Monatslimit erreicht. Es folgen der Öffnungsstatus des Ladens und ein Formular, um dem Team eine Nachricht zu hinterlassen. Leer: ein Standardsatz."
+
+msgid "Signed-in customers only: a guest cart has no address to write to"
+msgstr "Nur angemeldete Kunden: Ein Gast-Warenkorb hat keine Adresse, an die geschrieben werden könnte"
+
+msgid "Sitemap Settings"
+msgstr "Sitemap-Einstellungen"
+
+msgid "So far"
+msgstr "Bisher"
+
+msgid "Stock Basis"
+msgstr "Lagerbasis"
+
+msgid "Stock Filter Checked by Default"
+msgstr "Lagerfilter standardmässig aktiviert"
+
+msgid "Stock Information"
+msgstr "Lagerinformationen"
+
+msgid "Stock reservation is not available in this ERPNext version; received goods will not be reserved."
+msgstr "Die Lagerreservierung ist in dieser ERPNext-Version nicht verfügbar; eingegangene Ware wird nicht reserviert."
+
+msgid "Stop showing it on the selected items"
+msgstr "Bei den ausgewählten Artikeln nicht mehr anzeigen"
+
+msgid "Supplier Order Leaves"
+msgstr "Lieferantenbestellung wird ausgelöst"
+
+msgid "Supplier Source"
+msgstr "Lieferantenquelle"
+
+msgid "Support email"
+msgstr "Support-E-Mail"
+
+msgid "Terms and conditions for Checkout"
+msgstr "Geschäftsbedingungen für den Bestellvorgang"
+
+msgid "Terms and Conditions for Quotations"
+msgstr "Geschäftsbedingungen für Angebote"
+
+msgid "The EAN (GTIN) and the manufacturer's reference are always sent to Google Shopping and declared in the product page's structured data: Google needs them to recognise the product."
+msgstr "EAN (GTIN) und Herstellernummer werden immer an Google Shopping übermittelt und in den strukturierten Daten der Produktseite angegeben: Google braucht sie, um das Produkt zu erkennen."
+
+msgid "The field filters will also work as categories in the <b>Shop by Category</b> page."
+msgstr "Die Feldfilter funktionieren auch als Kategorien auf der Seite <b>Nach Kategorie einkaufen</b>."
+
+msgid "The order amount from which delivery is free. Empty: no such promise."
+msgstr "Ab diesem Bestellbetrag ist die Lieferung gratis. Leer lassen: keine solche Zusage."
+
+msgid "The page's address as copied from the browser (watch, youtu.be, shorts, vimeo.com/...)"
+msgstr "Die Adresse der Seite, wie sie aus dem Browser kopiert wird (watch, youtu.be, shorts, vimeo.com/...)"
+
+msgid "Transfer before shipping"
+msgstr "Vorauszahlung vor Versand"
+
+msgid "Trust Badges"
+msgstr "Vertrauenssiegel"
+
+msgid "Unavailable message"
+msgstr "Meldung bei Nichtverfügbarkeit"
+
+msgid "Updating stock sources..."
+msgstr "Lagerquellen werden aktualisiert..."
+
+msgid "Use Payment Intent"
+msgstr "Payment Intent verwenden"
+
+#, python-brace-format
+msgid "Use {points} for points count and {value} for monetary value"
+msgstr "{points} für die Anzahl Punkte und {value} für den Geldwert verwenden"
+
+msgid "Uses ERPNext stock reservation: when the Purchase Receipt is submitted, the goods are reserved for the customer order that triggered the purchase. Enabling this sets the two matching Stock Settings. Note: a Sales Order holding reserved stock cannot be picked through a Pick List — deliver it with a Delivery Note (or release the reservation)."
+msgstr "ERPNext-Lagerreservierung nutzen: Wird der Eingangsbeleg gebucht, werden die Waren für den Kundenauftrag reserviert, der den Einkauf ausgelöst hat. Die Aktivierung setzt die beiden entsprechenden Lagereinstellungen. Hinweis: Ein Auftrag mit reservierter Ware kann nicht über eine Auswahlliste kommissioniert werden: Liefern Sie ihn mit einem Lieferschein aus (oder heben Sie die Reservierung auf)."
+
+msgid "Visible On"
+msgstr "Sichtbar auf"
+
+msgid "Warehouse Bin"
+msgstr "Lagerfach"
+
+msgid "Warehouse Bin reads real ERPNext stock. Item Field reads a numeric custom field on Item (e.g. a synced supplier stock) without creating any valued stock."
+msgstr "Lagerfach liest den echten Lagerbestand von ERPNext. Artikelfeld liest ein numerisches Zusatzfeld des Artikels (z. B. ein synchronisierter Lieferantenbestand), ohne bewerteten Lagerbestand zu erstellen."
+
+msgid "Warehouse Source"
+msgstr "Lagerquelle"
+
+#, python-brace-format
+msgid "Warehouse Source row #{0}: field {1} does not exist on Item"
+msgstr "Lagerquellen-Zeile #{0}: Das Feld {1} existiert nicht auf dem Artikel"
+
+#, python-brace-format
+msgid "Warehouse Source row #{0}: field {1} must be numeric (Int or Float), not {2}"
+msgstr "Lagerquellen-Zeile #{0}: Das Feld {1} muss numerisch sein (Ganzzahl oder Dezimalzahl), nicht {2}"
+
+#, python-brace-format
+msgid "Warehouse Source row #{0}: Order Day of Month must be between 1 and 28"
+msgstr "Lagerquellen-Zeile #{0}: Der Bestelltag des Monats muss zwischen 1 und 28 liegen"
+
+#, python-brace-format
+msgid "Warehouse Source row #{0}: warehouse {1} is listed twice"
+msgstr "Lagerquellen-Zeile #{0}: Das Lager {1} ist doppelt aufgeführt"
+
+msgid "Warehouse Sources"
+msgstr "Lagerquellen"
+
+msgid "Warehouse Sources Mode"
+msgstr "Modus der Lagerquellen"
+
+msgid "Webshop customers only"
+msgstr "Nur Webshop-Kunden"
+
+msgid "Website Content"
+msgstr "Website-Inhalt"
+
+msgid "Website display name"
+msgstr "Anzeigename auf der Website"
+
+msgid "Website Image should be a public file or website URL"
+msgstr "Das Website-Bild muss eine öffentliche Datei oder eine Website-URL sein"
+
+#, python-brace-format
+msgid "Website Image {0} attached to Item {1} cannot be found"
+msgstr "Das Website-Bild {0} des Artikels {1} kann nicht gefunden werden"
+
+#, python-brace-format
+msgid "Website Item already exists against Item {0}"
+msgstr "Für den Artikel {0} existiert bereits ein Website Item"
+
+msgid "Website Item Fields"
+msgstr "Felder von Website Item"
+
+msgid "Website Item Groups"
+msgstr "Gruppen von Website Item"
+
+msgid "Website Item Image"
+msgstr "Bild des Website Items"
+
+msgid "Website Item Name"
+msgstr "Name des Website Items"
+
+msgid "Website Item Thumbnail"
+msgstr "Thumbnail des Website Items"
+
+msgid "Website Offer"
+msgstr "Website-Angebot"
+
+msgid "Website Warehouse"
+msgstr "Website-Lager"
+
+msgid "Welcome message"
+msgstr "Willkommensnachricht"
+
+msgid "What the assistant should know"
+msgstr "Was der Assistent wissen sollte"
+
+msgid "Where the fetched holidays are stored. Edit it on the desk to add or remove a day."
+msgstr "Hier werden die abgerufenen Feiertage gespeichert. Bearbeiten Sie die Liste im Desk, um einen Tag hinzuzufügen oder zu entfernen."
+
+msgid "Where the goods physically arrive (target warehouse of the Purchase Order). Defaults to the item's website warehouse."
+msgstr "Wo die Ware physisch eintrifft (Ziellager der Lieferantenbestellung). Standardmässig das Website-Lager des Artikels."
+
+msgid "Where the image anchors when 'Product Image Fit' is set to Cover in Webshop Settings. Pick the area that must stay visible when the image is cropped."
+msgstr "Woran sich das Bild ausrichtet, wenn „Bildanpassung Produkt“ in den Webshop-Einstellungen auf Cover gesetzt ist. Wählen Sie den Bereich, der beim Zuschneiden sichtbar bleiben muss."
+
+msgid "Where the store is"
+msgstr "Wo sich das Geschäft befindet"
+
+msgid "Who receives them"
+msgstr "Wer sie erhält"
+
+msgid "Written On"
+msgstr "Geschrieben am"
+
+msgid "Written on the payment request raised for an offline settlement, so the payment entry lands on the right account. Bank transfer, for instance."
+msgstr "Wird auf der Zahlungsanforderung für eine Offline-Abwicklung eingetragen, damit die Zahlungsbuchung auf dem richtigen Konto landet. Zum Beispiel Banküberweisung."
+
+msgid "Written with AI assistance"
+msgstr "Mit KI-Unterstützung verfasst"
+
+msgid "Written with AI assistance on"
+msgstr "Mit KI-Unterstützung verfasst am"
+
+msgid "You can use any valid Bootstrap 4 markup in this field. It will be shown on your Item Page."
+msgstr "Sie können in diesem Feld jedes gültige Bootstrap-4-Markup verwenden. Es wird auf Ihrer Artikelseite angezeigt."
+
+#, python-brace-format
+msgid "{0} item(s) updated"
+msgstr "{0} Artikel aktualisiert"

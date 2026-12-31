@@ -47062,3 +47062,7 @@ msgstr "Votre administrateur l'active ou le désactive. Le reste, vous pouvez le
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue
 msgid "Your administrator changes them there."
 msgstr "Votre administrateur les modifie dans Neoffice."
+
+#: commera/public/js/extends/payment_request.js:15
+msgid "Book this payment and raise the invoice?"
+msgstr "Enregistrer ce paiement et émettre la facture ?"
