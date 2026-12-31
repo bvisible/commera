@@ -324,7 +324,7 @@ CUSTOM_FIELDS = {
 		{
 			"fieldname": "custom_displayname",
 			"fieldtype": "Data",
-			"label": "DisplayName",
+			"label": "Name Shown in the Shop",  # //// Neoffice — the label was the field's code name, on the ERP's form
 			"insert_after": "item_group_name",
 			"allow_in_quick_entry": 1,
 			"in_list_view": 1,

@@ -23362,6 +23362,10 @@ msgid "Order"
 msgstr "Bestellung"
 
 #: commera/commera_ecommerce/customizations.py
+msgid "Name Shown in the Shop"
+msgstr "Im Shop angezeigter Name"
+
+#: commera/commera_ecommerce/customizations.py
 msgid "Made by a Guest Checkout"
 msgstr "Durch eine Gastbestellung erstellt"
 

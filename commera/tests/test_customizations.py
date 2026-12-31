@@ -1,3 +1,5 @@
+import re
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -97,3 +99,16 @@ class TestBillingFieldsStayTextColumns(IntegrationTestCase):
 				fieldname,
 			)[0][0]
 			self.assertIn(data_type, ("text", "tinytext", "mediumtext", "longtext"), fieldname)
+
+
+# //// Neoffice — added test (31.12.2026): « DisplayName » stood on the ERP's form of an item group, where no one could translate it.
+class TestAFieldIsNamedInWords(IntegrationTestCase):
+	def test_no_visible_field_is_labelled_with_its_code_name(self):
+		glued = [
+			(doctype, field["fieldname"], field["label"])
+			for module in MODULES
+			for doctype, fields in get_fields_by_doctype(module.CUSTOM_FIELDS).items()
+			for field in fields
+			if not field.get("hidden") and re.search(r"[a-z][A-Z]|_", field.get("label") or "")
+		]
+		self.assertEqual(glued, [])
