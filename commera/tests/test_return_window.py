@@ -17,7 +17,11 @@ from commera.orders.returns import read_return_windows, return_items
 from commera.sdk.account import get_return_options
 from commera.shipping.testing import insert_shipment_record
 from commera.shop_themes.orders_view import build_order_detail_view, build_order_list_view
-from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order  # //// Neoffice — ITEM_RATE
+from commera.tests.test_admin_orders import (  # //// Neoffice — ITEM_RATE, ensure_fiscal_year
+	ITEM_RATE,
+	ensure_fiscal_year,
+	make_test_sales_order,
+)
 from commera.tests.test_order_access import make_website_user
 from commera.utils import can_return
 
@@ -33,6 +37,8 @@ class TestReturnWindow(IntegrationTestCase):
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.set_return_period(7)
+		# //// Neoffice — these dates stay in 2026, while a test site only has the years around today.
+		ensure_fiscal_year(DISPATCHED)
 		self.shopper = make_website_user()
 		self.order = make_test_sales_order()
 		self.order.db_set("owner", self.shopper)

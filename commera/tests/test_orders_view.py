@@ -170,7 +170,9 @@ class TestOrdersView(IntegrationTestCase):
 				"delivered_at": None,
 			},
 		]
-		steps = _build_stepper("partly_delivered", "2026-12-07 11:20:00", split_packages, [{"qty": 1}])
+		# //// Neoffice — read in 2026, the year of these dates: from 1 January 2027 on, the page rightly adds « , 2026 » to them.
+		with self.freeze_time("2026-12-11 12:00:00"):
+			steps = _build_stepper("partly_delivered", "2026-12-07 11:20:00", split_packages, [{"qty": 1}])
 		self.assertEqual([s["key"] for s in steps], ["placed", "preparing", "shipped", "delivered"])
 		self.assertEqual([s["state"] for s in steps], ["done", "done", "partial", "current"])
 		self.assertEqual(steps[1]["date"], "Dec 8")

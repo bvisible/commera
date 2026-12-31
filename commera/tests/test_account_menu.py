@@ -11,7 +11,7 @@ from werkzeug.wrappers import Request
 
 from commera import account_menu, quick_order
 from commera.api.storefront import account, orders
-from commera.commera_b2b.offline import TRANSFER, get_method_name
+from commera.commera_b2b.offline import OFFLINE_METHODS, TRANSFER, get_method_name
 from commera.localization import url
 from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS, get_order_access
 from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
@@ -421,7 +421,8 @@ class TestTheCustomersOfficeOrders(IntegrationTestCase):
 	def test_the_page_after_the_payment_names_the_method_as_the_checkout_did(self):
 		"""It said « Stripe », the company that moves the money, to a buyer who had chosen « Credit Card »."""
 		field = "custom_ecommerce_payment_mode"
-		names = {"Stripe": "Credit Card", TRANSFER: get_method_name(TRANSFER), "COD": "Cash on Delivery"}
+		names = {"Stripe": "Credit Card", "COD": "Cash on Delivery"}
+		names |= {method: get_method_name(method) for method in OFFLINE_METHODS}
 		for method, name in names.items():
 			with self.subTest(method=method):
 				frappe.db.set_value("Sales Order", self.order, {"owner": self.shopper, field: method})

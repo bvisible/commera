@@ -2,15 +2,25 @@
 """What the test shop of upstream's commera/install.py needs here, seeded after it (hook `before_tests`)."""
 
 import frappe
+from frappe.utils import add_years, getdate
 
 from commera.install import TEST_COMPANY
 
 
 def before_tests():
+	seed_last_fiscal_year()
 	seed_store_shipping_rule()
 	# A site built from scratch closes signups; the sign-up suites open accounts.
 	frappe.db.set_single_value("Website Settings", "disable_signup", 0)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persist seed data before the test run begins
+
+
+def seed_last_fiscal_year():
+	"""Upstream seeds the year of today alone: in the first weeks of January, a test that dates a paper some days back met
+	« not in any active Fiscal Year » (1 January 2027). A real shop has its last year too."""
+	from commera.tests.test_admin_orders import ensure_fiscal_year
+
+	ensure_fiscal_year(add_years(getdate(), -1))
 
 
 def get_test_rule_vat(company: str) -> dict:
