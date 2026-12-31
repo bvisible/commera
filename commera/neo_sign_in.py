@@ -18,6 +18,7 @@ from commera import shop
 from commera.core import OTP_EXPIRY_SECONDS, get_otp_attempts_key, get_otp_key, get_user_by_email
 from commera.neo_core import count_otp_send
 from commera.order_access import get_order_email_origin
+from commera.shop_name import write_sender
 
 REQUEST_PAGE = "/b2b/request"
 
@@ -78,6 +79,7 @@ def send_the_way_in(email: str, user: str | None, door: dict, origin: str) -> No
 	said = describe_the_way_in(user, door, origin)
 	frappe.sendmail(
 		recipients=[email],
+		sender=write_sender(brand["name"]),
 		subject=said["title"],
 		template="commera_no_code",
 		args={**said, "brand": brand, "language": frappe.local.lang},

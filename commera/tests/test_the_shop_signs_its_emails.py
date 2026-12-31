@@ -2,16 +2,18 @@
 """An e-mail of the shop left under the name of the company, beside the logo and the words of a shop that may be called
 otherwise (31.12.2026). It leaves under the shop's name, at the address the site already writes from."""
 
+import ast
 from email.utils import parseaddr
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import notifications, shop_name, shop_notices
+from commera import neo_sign_in, notifications, shop_name, shop_notices
 from commera.automation.actions import SendStoreEmailTemplate
 from commera.b2b import visitor_request
 from commera.tests import test_customer_emails  # the module: a class named here would be played twice
+from commera.tests.test_no_email_by_role import MAILER, our_code
 
 SHOP = "Fleurs, Fruits & Tilleuls"
 ADDRESS = "boutique@example.com"
@@ -51,6 +53,10 @@ class TestTheShopSignsItsEmails(IntegrationTestCase):
 		notifications.send_account_exists_email(BUYER, "https://shop.example.com/login")
 		self.assert_signed()
 
+	def test_a_sign_in_that_no_code_opens(self):
+		neo_sign_in.send_the_way_in(BUYER, None, neo_sign_in.read_door(), "https://shop.example.com")
+		self.assert_signed()
+
 	def test_words_in_the_frame_of_the_shop(self):
 		notifications.send_in_shop_frame(BUYER, "Your access is open", "<p>Words</p>")
 		self.assert_signed()
@@ -74,8 +80,10 @@ class TestTheShopSignsItsEmails(IntegrationTestCase):
 		self.assert_signed()
 
 	def test_a_notice_to_the_merchant(self):
-		with patch.object(visitor_request, "read_contact_address", return_value="contact@example.com"):
-			shop_notices.send("Company", frappe.db.get_value("Company", {}), "A subject", "<p>Words</p>")
+		about = ("Company", frappe.db.get_value("Company", {}), "A quote is asked for", "<p>Words</p>")
+		contact = patch.object(visitor_request, "read_contact_address", return_value="contact@example.com")
+		with contact, self.set_user("Guest"):  # a visitor asks for a quote
+			shop_notices.send(*about)
 		self.assert_signed()
 
 	def test_a_shop_without_a_name_of_its_own_signs_as_its_company(self):
@@ -89,3 +97,18 @@ class TestTheShopSignsItsEmails(IntegrationTestCase):
 	def test_a_site_that_cannot_send_names_nobody(self):
 		frappe.db.set_value("Email Account", {"default_outgoing": 1}, "enable_outgoing", 0)
 		self.assertIsNone(shop_name.write_sender())
+
+	def test_every_email_we_write_says_who_it_comes_from(self):
+		unsigned = [
+			f"{module}.{function.name}"
+			for module, text in our_code().items()
+			for function in ast.walk(ast.parse(text))
+			if isinstance(function, ast.FunctionDef)
+			and any(
+				isinstance(node, ast.Call) and ast.unparse(node.func) == MAILER for node in ast.walk(function)
+			)
+			and not any(
+				isinstance(node, ast.Name) and node.id == "write_sender" for node in ast.walk(function)
+			)
+		]
+		self.assertEqual(unsigned, [])
