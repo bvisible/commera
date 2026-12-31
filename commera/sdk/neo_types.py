@@ -105,6 +105,8 @@ class NeoShopperOrder(TypedDict):
 	nothing_to_ship: bool  # no parcel carries this order: gift cards, a course
 	# what the points and a gift card took off (commera_loyalty)
 	deductions: list[dict]
+	# `discounts` as a page adds them up: the one no code names too, before the VAT where the prices leave it out.
+	order_discounts: list[dict]
 
 
 class NeoShopperOrderDetail(TypedDict):

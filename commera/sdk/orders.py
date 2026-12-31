@@ -8,6 +8,7 @@ from commera.commera_loyalty.cart import get_gift_card_rows  # //// Neoffice
 from commera.commera_loyalty.points import get_points_discount_rows  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_allocations
+from commera.discounts.neo_allocations import get_confirmed_discounts  # //// Neoffice
 from commera.orders import neo_lifecycle  # //// Neoffice
 from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
@@ -92,7 +93,7 @@ def get_order_result(
 	products: LineProducts,
 	gateway: dict,
 ) -> Order:
-	charge_lines = get_charge_lines(taxes, order.shipping_rule)
+	charge_lines = get_charge_lines(taxes, order.shipping_rule, order=order)  # //// Neoffice — `order`
 	payment_state = describe_payment_state(order, paid_orders)["key"]
 	# Use the order ledger for split payments. Older orders may only have a gateway record.
 	# //// Neoffice — an unpaid order whose goods all came back is in there too: nothing is due, nobody paid.
@@ -152,6 +153,7 @@ def get_order_result(
 			for line in order.lines
 		],
 		"discounts": get_allocations(order),
+		"order_discounts": get_confirmed_discounts(priced),  # //// Neoffice — see neo_types.py
 		# //// Neoffice — what the points and a gift card took off, which no allocation holds (commera_loyalty).
 		"deductions": [*get_points_discount_rows(priced), *get_gift_card_rows(priced)],
 		"attributes": frappe.parse_json(order.custom_cart_attributes or "{}"),

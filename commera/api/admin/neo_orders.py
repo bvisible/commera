@@ -5,11 +5,13 @@ import frappe
 from babel.dates import format_skeleton
 from frappe import _
 from frappe.query_builder.functions import Count
-from frappe.utils.data import cint, flt, getdate
+from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera import shop
 from commera.api.admin import neo_carts
 from commera.api.admin import orders as upstream
+from commera.cart_charges import read_order_taxes
+from commera.commera_loyalty.points import KIND, MARKER
 from commera.compat import make_delivery_note
 from commera.list_query import parse_list_conditions
 from commera.orders import labels, return_sheet, store_returns
@@ -152,3 +154,10 @@ def write_short_day(day, today) -> str:
 	"""24 nov. or Nov 24, with its year when it is not this one."""
 	day = getdate(day)
 	return format_skeleton("MMMd" if day.year == today.year else "yMMMd", day, locale=get_reader_locale())
+
+
+def read_with_its_taxes(order) -> frappe._dict:
+	"""An order read without its tax rows, with them: its discount is said before the tax they add. The points, a row of
+	them too, are listed apart by the screen."""
+	rows = read_order_taxes([order.name]).get(cstr(order.name), [])
+	return frappe._dict(order, taxes=[row for row in rows if row.get(MARKER) != KIND])

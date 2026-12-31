@@ -7,7 +7,7 @@ from frappe.utils.data import cstr, flt
 
 from commera import neo_cart_charges  # //// Neoffice
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_price_discount_rows
-from commera.discounts.neo_allocations import get_discount_as_read  # //// Neoffice
+from commera.discounts.neo_allocations import get_discount_as_read, get_tax_as_read  # //// Neoffice
 from commera.shipping.base_class import RateItem
 from commera.shipping.coverage import (
 	get_store_shipping_rule,  # //// Neoffice — `delivers` replaces ships_to_address
@@ -271,7 +271,8 @@ def get_charge_summary(quotation) -> dict:
 	}
 
 
-def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
+# //// Neoffice — `order`: whose taxes they are when no cart is read, for what its gift card pays
+def get_charge_lines(taxes, shipping_rule: str | None, quotation=None, order=None) -> dict:
 	"""Use cart provenance for checkout and retain the historical order fallback without a quotation."""
 	rule = get_shipping_rule_accounts(shipping_rule)
 	charge_lines = {"shipping": 0.0, "cod_charge": 0.0, "plugin_fees": [], "taxes": []}
@@ -315,18 +316,15 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 			# //// Neoffice — the buyer reads the rate alone here too: "VAT 8.1% - Due" is the account's name
 			label = neo_cart_charges.tax_label(get_tax_label(description, row.get("account_head"), abbr))
 			included = bool(row.get("included_in_print_rate"))
-			if included:
-				after_discount = row.get("tax_amount_after_discount_amount")
-				# //// Neoffice — an order is read without its cart, and its discount counts all the same
-				if after_discount is not None and (quotation is None or flt(quotation.discount_amount)):
-					amount = flt(after_discount)
+			# //// Neoffice — after the discount on top of the prices too, as on the invoice: upstream, for an included tax
+			if quotation is None or flt(quotation.discount_amount):
+				amount = get_tax_as_read(row, order if quotation is None else quotation)
 			tax_lines.append({"label": label, "amount": amount, "included": included})
 			goods_labels.setdefault(
 				row.get("account_head"), (label, neo_cart_charges.tax_label(description))
 			)  # //// Neoffice
-			# //// Neoffice — the buyer reads the rate alone in `taxes`: no "(included)", no account suffix, no
-			# empty line, one line per rate. Upstream lists each row under its own label with "(included)" and
-			# keeps the buyer-facing grouping in `tax_summary`; both are returned.
+			# //// Neoffice — the rate alone in `taxes`: no "(included)", no account suffix, no empty line, one line per
+			# rate. Upstream lists each row under its own label there, and groups them in `tax_summary` only.
 			neo_cart_charges.add_tax_line(
 				charge_lines["taxes"], neo_cart_charges.tax_label(description), amount, included
 			)

@@ -87,6 +87,18 @@ def add_tax_line(lines: list[dict], label: str, amount: float, included: bool) -
 	lines.append({"description": label, "amount": amount, **({"included": True} if included else {})})
 
 
+def read_tax_lines(order, included: bool) -> list[dict]:
+	"""The taxes and fees of an order, as its letter and its sheet list them: a VAT that takes nothing is not one of them."""
+	from commera.discounts.neo_allocations import get_tax_as_read
+
+	return [
+		{"label": tax_label(row.description or row.account_head), "amount": get_tax_as_read(row, order)}
+		for row in order.taxes
+		if bool(row.included_in_print_rate) == included
+		and (row.charge_type == "Actual" or flt(row.tax_amount_after_discount_amount, 2))
+	]
+
+
 # A fee for paying on delivery waits for the VAT of a Shipping Rule.
 def is_cod_chargeable(quotation) -> bool:
 	if not quotation or has_fee_vat():

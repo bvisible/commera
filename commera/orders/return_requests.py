@@ -282,7 +282,7 @@ def get_unit_refunds(order) -> dict[str, float]:
 	if subtotal <= 0:
 		return {row.name: flt(row.rate) for row in order.items}
 	discount = sum(flt(row["amount"]) for row in get_order_discount_rows(order))
-	taxes = get_charge_lines(order.taxes, order.shipping_rule)["taxes"]
+	taxes = get_charge_lines(order.taxes, order.shipping_rule, order=order)["taxes"]
 	tax = sum(flt(row["amount"]) for row in taxes if not row.get("included"))
 	taxed = {row.name: flt(row.amount) * get_line_tax_rate(row, order.taxes) for row in order.items}
 	base = sum(taxed.values())

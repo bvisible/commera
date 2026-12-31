@@ -27,7 +27,7 @@ from commera.discounts.allocations import get_price_discount_rows
 from commera.localization import Language, StorefrontLanguages
 from commera.localization.formatter import Formatter
 from commera.localization.market_prices import MarketPrices
-from commera.neo_cart_charges import get_first_words, has_nothing_to_ship, tax_label  # //// Neoffice
+from commera.neo_cart_charges import get_first_words, has_nothing_to_ship, read_tax_lines  # //// Neoffice
 from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
 from commera.orders.early_discount import list_early_payment  # //// Neoffice
 from commera.shop_name import write_sender  # //// Neoffice
@@ -786,34 +786,13 @@ def get_variant_labels(item_codes: list[str]) -> dict:
 
 
 def get_order_totals(sales_order, items: list[dict], total: float) -> dict:
-	# //// Neoffice — a VAT row that takes nothing is not listed, the others read their rate alone
-	# //// Neoffice — a discount on the order lowers its VAT: the figure after it is the one owed.
-	rows = [
-		tax
-		for tax in sales_order.taxes
-		if tax.charge_type == "Actual" or flt(tax.tax_amount_after_discount_amount, 2)
-	]
-	charges = [tax for tax in rows if not tax.included_in_print_rate]
-	included = [tax for tax in rows if tax.included_in_print_rate]
+	# //// Neoffice — the taxes as the buyer owes them: `read_tax_lines` below, in place of the rows as they are held
 	return {
 		"subtotal": sum(item["amount"] for item in items),
 		"discounts": get_price_discount_rows(sales_order),
-		# //// Neoffice — a VAT line reads its rate alone
-		"charges": [
-			{
-				"label": tax_label(tax.description or tax.account_head),
-				"amount": flt(tax.tax_amount_after_discount_amount),
-			}
-			for tax in charges
-		],
-		# //// Neoffice — a VAT line reads its rate alone
-		"included_taxes": [
-			{
-				"label": tax_label(tax.description or tax.account_head),
-				"amount": flt(tax.tax_amount_after_discount_amount),
-			}
-			for tax in included
-		],
+		# //// Neoffice — after the discount, by their rate alone, none that takes nothing
+		"charges": read_tax_lines(sales_order, included=False),
+		"included_taxes": read_tax_lines(sales_order, included=True),
 		"total": total,
 	}
 

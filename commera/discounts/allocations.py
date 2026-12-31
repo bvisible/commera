@@ -42,7 +42,8 @@ def get_discount_rows(allocations: list[dict], classes: tuple = (), line: int | 
 
 
 def get_order_discount_rows(doc) -> list[dict]:
-	rows = get_discount_rows(get_allocations(doc), ("Order",))
+	# //// Neoffice — `say_the_codes`: before the tax, where the prices leave it out and the discount holds it
+	rows = neo_allocations.say_the_codes(doc, get_discount_rows(get_allocations(doc), ("Order",)))
 	card = get_gift_card_rows(doc)  # //// Neoffice — the card's own line (commera_loyalty)
 	# A discount ERPNext gave on its own, such as a Pricing Rule, has no allocation to name it.
 	# //// Neoffice — `get_discount_as_read`: upstream takes the field, which holds the code without its tax

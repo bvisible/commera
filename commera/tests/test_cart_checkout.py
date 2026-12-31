@@ -412,7 +412,9 @@ class TestCartCheckout(IntegrationTestCase):
 		summary = get_checkout_summary(get_cart_quotation())
 
 		self.assertEqual(summary["subtotal"], 270)
-		self.assertEqual(summary["discount_amount"], 50)
+		# //// Neoffice — upstream reads the 50 with the 18 % they hold, beside the 48.60 of tax before them. The buyer reads
+		# //// what the invoice says: 42.37 without the tax, and the tax after it.
+		self.assertEqual((summary["discount_amount"], summary["taxes"][0]["amount"]), (42.37, 40.97))
 		self.assertEqual(summary["total"], round(270 + 48.6 + summary["shipping"] - 50))
 		self.assert_summary_adds_up(summary)
 

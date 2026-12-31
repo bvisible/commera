@@ -62,7 +62,8 @@ def get_owned_order_summary(order_id):
 			for item in raw["items"]
 		],
 		"total": raw["total"],
-		"discounts": raw["discounts"],
+		# //// Neoffice — the one of no code too, and before the VAT where the prices are
+		"discounts": raw.get("order_discounts", raw["discounts"]),
 		"shipping": raw["shipping"],
 		"plugin_fees": raw["plugin_fees"],
 		"taxes": raw["taxes"],

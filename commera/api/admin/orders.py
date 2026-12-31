@@ -21,6 +21,7 @@ from commera.commera_b2b.offline import PICKUP  # //// Neoffice — see is_await
 from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
+from commera.discounts.neo_allocations import get_tax_paid_by_card  # //// Neoffice
 from commera.list_query import get_list_order_by  # //// Neoffice — two imports left with neo_orders.py
 from commera.neo_order_access import is_no_exchange, is_waiting_exchange, read_exchange_dues  # //// Neoffice
 from commera.notifications import get_invoice_print_format
@@ -366,6 +367,8 @@ def get_order(sales_order: str):
 	order_key = cstr(order.name)
 	lifecycle = order.lifecycle
 	charges = get_order_charges(order)
+	# //// Neoffice — its discount is said before the tax its rows add
+	taxed = neo_orders.read_with_its_taxes(order)
 	permitted_payments = payment_read_scope()
 	invoices_by_order: dict[str, list[str]] = {}
 	allocated_by_order = read_orders_payments_batch(
@@ -449,7 +452,7 @@ def get_order(sales_order: str):
 		"shipping": charges["shipping"],
 		# //// Neoffice — the order read here has no tax rows: the points come from its charges, before the gift card
 		"order_discounts": sorted(
-			[*get_order_discount_rows(order), *as_discount_rows(-charges["loyalty"])],
+			[*get_order_discount_rows(taxed), *as_discount_rows(-charges["loyalty"])],
 			key=lambda row: row.get("kind") == "gift_card",
 		),
 		"shipping_discounts": get_discount_rows(allocations, ("Shipping",)),
@@ -458,7 +461,8 @@ def get_order(sales_order: str):
 		"delivery_option": order.custom_delivery_option,
 		"cod_charge": charges["cod_charge"],
 		"plugin_fees": charges["plugin_fees"],
-		"tax": charges["tax"],
+		# //// Neoffice — the line of a gift card says the whole sum it takes, the tax it pays with it
+		"tax": charges["tax"] + get_tax_paid_by_card(taxed),
 		"total_taxes_and_charges": flt(order.total_taxes_and_charges),
 		"grand_total": flt(order.grand_total),
 		"payable_total": payable_total(order),
