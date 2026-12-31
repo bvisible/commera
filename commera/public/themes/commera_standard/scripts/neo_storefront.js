@@ -67,6 +67,14 @@ function cart_line_gone(store) {
 	return store.cart === store.cart_read_again;
 }
 
+// What is bought, in one text to compare: each article and how many of it, whatever the order.
+function list_articles(lines) {
+	return lines
+		.map(({ item_code, qty }) => `${item_code} ${qty}`)
+		.sort()
+		.join();
+}
+
 // What the payment waits for is told apart: a price that is asked for, a market that does not sell.
 function is_blocked_by_a_price(store) {
 	return (store.cart?.lines ?? []).some(
@@ -814,6 +822,7 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 	// Stripe's own objects for the fields drawn in the page: { stripe, elements, element, box, ways, drawn }.
 	let card = null;
 	let last_drawing = 0;
+	let last_read = 0;
 	// Who hears the provider's page framed in ours.
 	let page_listener = null;
 	// Where the buyer goes once that page has said it took the money.
@@ -846,11 +855,15 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 
 		async init() {
 			// The cart changed beside the page: what is left has no delivery any more, or has one again.
-			this.$watch('nothing_to_ship', () => this.state && this.restore_state());
+			// (A cart read again without that change tells it too, and what the buyer was typing was lost.)
+			this.$watch('nothing_to_ship', (now, before) => {
+				if (now !== before && this.state) this.restore_state();
+			});
 			// The total moves while the page is busy with what moved it: read again once it is over.
 			for (const moved of ['total', 'busy']) {
 				this.$watch(moved, () => this.follow_the_total());
 			}
+			this.$watch('state', () => this.follow_the_cart());
 			await upstream.call('init', this);
 		},
 
@@ -1047,7 +1060,8 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 
 		// TWINT has a least and a most: a code or another delivery may bring it in, or take it away.
 		async follow_the_total() {
-			if (!this.card_fields_ready || this.busy) return;
+			// Another method was just chosen: its own fields, or none, are on their way.
+			if (!this.provider_fields || !this.card_fields_ready || this.busy) return;
 			const ways = this.card_ways(this.provider_fields);
 			if (ways.join() !== card.ways.join())
 				await this.prepare_card_fields(ways);
@@ -1411,9 +1425,33 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		// The server took a code off by itself: its tag is the cart's, and stayed under the words « We removed the code ».
 		async refresh_with_the_cart() {
 			await this.refresh();
+			await this.read_the_cart();
+		},
+
+		async read_the_cart() {
 			try {
-				this.$store.cart.cart = await commera.cart.get();
+				const { cart: store } = this.$store;
+				const shown = store.cart;
+				last_read += 1;
+				const mine = last_read;
+				const read = await commera.cart.get();
+				// A change answered meanwhile, or a read asked after this one: its cart is the newer one.
+				if (mine === last_read && store.cart === shown) store.cart = read;
 			} catch {} // The page keeps what it shows.
+		},
+
+		// The cart changed in another tab: the totals come with the checkout, its lines stayed the old ones beside them. Its
+		// articles are held against those it had, not against the cart (one given by a rule is not in it) but the first time.
+		articles: null,
+		async follow_the_cart() {
+			if (!this.state) return;
+			const { cart } = this.$store.cart;
+			const shown = cart?.lines?.filter(({ selected }) => selected !== false);
+			const before = this.articles ?? (shown && list_articles(shown));
+			this.articles = list_articles(this.state.items ?? []);
+			if (before !== undefined && before !== this.articles) {
+				await this.read_the_cart();
+			}
 		},
 
 		// The window was closed, or PayPal failed: the buyer is back on the checkout, free to try again.
@@ -1614,10 +1652,9 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		},
 
 		// An order collected in store, paid there: the button places it, it charges nothing.
-		get is_paid_in_store() {
+		get is_paid_later() {
 			return this.payment_methods.some(
-				(method) =>
-					method.id === this.payment_method && method.is_paid_in_store,
+				(method) => method.id === this.payment_method && method.is_paid_later,
 			);
 		},
 

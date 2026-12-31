@@ -185,7 +185,7 @@ def describe_integration(integration):
 			"can_test_connection": False if read_only else can_test_connection(integration),
 		}
 	)
-	description.update(accounts.describe_connection(settings, read_only))  # //// Neoffice — see above
+	description.update(accounts.describe_connection(settings))  # //// Neoffice — see above
 	if get_activity := integration.get("activity"):
 		description.update(get_activity())
 	if get_readiness := integration.get("readiness"):

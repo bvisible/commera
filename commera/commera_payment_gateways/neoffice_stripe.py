@@ -75,12 +75,14 @@ def read_missing(settings, missing: list[str]) -> list[str]:
 def describe_connection(settings) -> dict:
 	"""For the merchant's card: the keys have one place, Neoffice's page of Stripe, so the card holds none of their fields.
 
-	Left as upstream draws it where that page is missing, or where only the shop has keys."""
+	Left as upstream draws it where that page is missing, or where only the shop has keys. The way to that page is for whoever
+	may open it."""
 	is_connected = bool(find_connected_keys())
 	if not frappe.db.exists("Page", SETUP_PAGE) or (not is_connected and has_keys(settings)):
 		return {}
+	may_open = frappe.get_doc("Page", SETUP_PAGE).is_permitted()
 	return {
-		"connection": {"is_connected": is_connected, "url": f"/app/{SETUP_PAGE}"},
+		"connection": {"is_connected": is_connected, "url": f"/app/{SETUP_PAGE}" if may_open else None},
 		"groups": [],
 		"webhook_url": None,
 	}

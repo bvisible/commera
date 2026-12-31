@@ -47,7 +47,7 @@ class TestTheBuyerCollects(test_sdk_checkout.TestSdkCheckout):
 
 			checkout_api.set_store_pickup(self.place)
 			method = next(row for row in checkout.list_payment_methods() if row["id"] == PICKUP)
-			self.assertTrue(method["is_paid_in_store"])
+			self.assertTrue(method["is_paid_later"])
 
 			checkout.set_addresses(test_sdk_checkout.BILLING_ADDRESS)
 			self.assertNotIn(PICKUP, self.offered())

@@ -9652,3 +9652,6 @@ Open the payment page in the whole window,فتح صفحة الدفع في الن
 Online payment,الدفع عبر الإنترنت
 No pickup location yet: nobody sees it,لا يوجد موقع استلام بعد: لا يراها أحد
 Only a buyer who collects the order in store sees it.,لا يراها إلا مشترٍ يستلم طلبه من المتجر.
+Another method has the same name: the buyer cannot tell them apart,توجد طريقة دفع أخرى بالاسم نفسه: لا يستطيع المشتري التمييز بينهما
+Your administrator switches it on and off. The rest is yours to change.,يتولى المسؤول تفعيل هذه الطريقة أو إيقافها. أما بقية الإعدادات فيمكنك تعديلها.
+Your administrator changes them there.,يغيّرها المسؤول هناك.

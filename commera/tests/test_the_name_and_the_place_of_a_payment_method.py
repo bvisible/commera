@@ -35,6 +35,10 @@ class PaymentMethodDisplayCase(IntegrationTestCase):
 		for settings_doctype in SETTINGS.values():
 			self.forget(settings_doctype)
 			self.addCleanup(frappe.clear_document_cache, settings_doctype, settings_doctype)
+		# No method is connected, whatever the site has: each test turns on the ones it is about.
+		for label in frappe.get_all(PROFILE_DOCTYPE, pluck="name"):
+			frappe.db.delete(PROFILE_DOCTYPE, {"name": label})
+			frappe.clear_document_cache(PROFILE_DOCTYPE, label)
 		# Whatever the site's own Stripe account takes, a test answers for itself.
 		patcher = patch.object(neoffice_stripe, "find_twint", return_value=None)
 		patcher.start()
@@ -64,6 +68,8 @@ class PaymentMethodDisplayCase(IntegrationTestCase):
 			doc = frappe.get_doc(profile)
 			doc.flags.name_set = True
 			doc.db_insert()
+			frappe.clear_document_cache(PROFILE_DOCTYPE, label)
+			self.addCleanup(frappe.clear_document_cache, PROFILE_DOCTYPE, label)
 		get_available_payment_modes.clear_cache()
 		self.addCleanup(get_available_payment_modes.clear_cache)
 
@@ -124,7 +130,19 @@ class TestTheNameOfAMethod(PaymentMethodDisplayCase):
 				self.assertTrue(saved["first_name"])
 				self.forget(settings_doctype)
 
+	def test_the_button_says_pay_only_where_something_is_paid_now(self):
+		"""A transfer and an invoice are paid later: « Pay CHF 47 » had a buyer look for where to pay."""
+		for method, later in {
+			TRANSFER: True,
+			ACCOUNT: True,
+			PICKUP: True,
+			"Stripe": False,
+			"TWINT": False,
+		}.items():
+			self.assertEqual(describe_method(method, None)["is_paid_later"], later, method)
+
 	def test_a_name_taken_away_gives_ours_back(self):
+		self.turn_on("Stripe")
 		self.save("stripe", {"name": "ZZ Carte"})
 
 		saved = self.save("stripe", {"name": "   "})
@@ -133,6 +151,7 @@ class TestTheNameOfAMethod(PaymentMethodDisplayCase):
 		self.assertEqual(get_method_name("Stripe"), _("Credit Card"))
 
 	def test_a_name_is_plain_words(self):
+		self.turn_on("Stripe")
 		saved = self.save("stripe", {"name": " <b>Carte</b>  de crédit\n"})
 
 		self.assertEqual(saved["name"], "Carte de crédit")
@@ -143,6 +162,7 @@ class TestTheNameOfAMethod(PaymentMethodDisplayCase):
 	def test_a_buyer_reads_it_on_the_checkout(self):
 		from commera.sdk import checkout
 
+		self.turn_on("Stripe", TRANSFER)
 		self.save("stripe", {"name": "ZZ Carte"})
 		with (
 			patch.object(checkout, "get_checkout_payment_methods", return_value=["Stripe", TRANSFER, "COD"]),
@@ -190,6 +210,7 @@ class TestThePlaceOfAMethod(PaymentMethodDisplayCase):
 		self.assertEqual(cards[:2], ["paypal", "stripe"])
 
 	def test_a_method_that_came_since_stands_after_them(self):
+		self.turn_on("Stripe", TRANSFER, ACCOUNT)
 		self.order("on_account", "transfer_before_shipping")
 
 		self.assertEqual(

@@ -47050,3 +47050,15 @@ msgstr "Aucun lieu de retrait pour le moment : personne ne le voit"
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue
 msgid "Only a buyer who collects the order in store sees it."
 msgstr "Seul un acheteur qui retire sa commande en magasin le voit."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Another method has the same name: the buyer cannot tell them apart"
+msgstr "Un autre moyen de paiement porte le même nom : l'acheteur ne peut pas les distinguer"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Your administrator switches it on and off. The rest is yours to change."
+msgstr "Votre administrateur l'active ou le désactive. Le reste, vous pouvez le modifier vous-même."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Your administrator changes them there."
+msgstr "Votre administrateur les modifie dans Neoffice."

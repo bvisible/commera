@@ -99,9 +99,10 @@ def get_method_name(method: str | None, order=None) -> str:
 
 
 def describe_method(method: str, cart) -> dict:
-	"""What the checkout says of a method beside upstream's words: its name for a buyer, how one pays at the counter."""
+	"""What the checkout says of a method beside upstream's words: its name for a buyer, whether its button places an order that
+	is paid later, how one pays at the counter."""
 	return {
-		"is_paid_in_store": method == PICKUP,
+		"is_paid_later": is_offline(method),
 		"note": get_payment_detail(PICKUP) if method == PICKUP else None,
 		**({} if method == COD_PAYMENT_MODE else {"title": get_method_name(method, cart)}),
 	}

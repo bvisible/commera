@@ -59,7 +59,10 @@ class TestOrderActivityLanguage(IntegrationTestCase):
 			order.update(custom_ecommerce_payment_mode=mode, disable_rounded_total=1)
 			with (
 				self.subTest(mode=mode),
-				patch("commera.orders.packages._", lambda text, *args, **kwargs: french.get(text, text)),
+				patch(
+					"commera.commera_b2b.method_display._",
+					lambda text, *args, **kwargs: french.get(text, text),
+				),
 			):
 				events = read_fulfilment_events("SO-1", order, [payment], [], logged_rows=[])
 				told = next(event["text"] for event in events if event["id"] == "pay:PE-1")

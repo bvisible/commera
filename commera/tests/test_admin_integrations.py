@@ -414,7 +414,8 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 		offline = ["transfer_before_shipping", "on_account", "pay_at_pickup"]
 		# //// Neoffice — and the PayPal line
 		expected = ["razorpay", "stripe", "telr", "tabby", "m_pesa", "paypal", *swiss, *offline]
-		self.assertEqual([card["slug"] for card in cards], expected)
+		# //// Neoffice — here and below: they stand where the merchant put them, no longer in the registry's order
+		self.assertCountEqual([card["slug"] for card in cards], expected)
 		for card in cards:
 			self.assertTrue(card["available"], f"{card['slug']} settings doctype is missing")
 			# //// Neoffice — the Swiss and offline methods have no webhook of their own
@@ -444,7 +445,7 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 	def test_the_cards_come_from_the_connector_classes_in_registry_order(self):
 		cards = get_payment_integrations()
 
-		self.assertEqual(
+		self.assertCountEqual(  # //// Neoffice — see above
 			[(card["slug"], card["label"], card["blurb"], card["docs_url"]) for card in cards],
 			BUILT_IN_CARDS,
 		)
@@ -459,8 +460,11 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 		with patch("commera.plugins.providers.get_controller", get_plugin_controller):
 			cards = get_payment_integrations()
 
-		self.assertEqual([card["slug"] for card in cards[:-1]], [card[0] for card in BUILT_IN_CARDS])
-		plugin_card = cards[-1]
+		# //// Neoffice — see above
+		self.assertCountEqual(
+			[card["slug"] for card in cards], [*(card[0] for card in BUILT_IN_CARDS), "acme_pay"]
+		)
+		plugin_card = next(card for card in cards if card["slug"] == "acme_pay")
 		self.assertEqual(plugin_card["slug"], "acme_pay")
 		self.assertEqual(plugin_card["label"], "Acme Pay")
 		self.assertEqual(plugin_card["blurb"], "A gateway from a plugin app.")

@@ -68,7 +68,7 @@ def verify_login_otp(email: str, otp: str):
 # new, shopper, disabled, and staff emails, so checkout never tells a stranger who has an account here.
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=30, seconds=60 * 60)
-def send_checkout_otp(email: str):
+def send_checkout_otp(email: str):  # //// Neoffice — permission-check: ok a buyer asks before he signs in
 	email = cstr(email).strip().lower()
 	validate_single_email(email)
 	# //// Neoffice — upstream sent the others nothing; the limit on the codes of one address counts their e-mail too

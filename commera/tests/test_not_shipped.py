@@ -155,7 +155,10 @@ class TestTheTransfer(OtherApp, IntegrationTestCase):
 		for item_code, name in {self.course: "Bank Transfer", self.shirt: "Transfer Before Shipping"}.items():
 			cart = fill_cart(item_code)
 			self.assertEqual(offline.describe_method(offline.TRANSFER, cart)["title"], name)
-		self.assertNotIn("title", offline.describe_method("Stripe", fill_cart(self.course)))
+		card = {
+			offline.describe_method("Stripe", fill_cart(item))["title"] for item in (self.course, self.shirt)
+		}
+		self.assertEqual(len(card), 1, "a card is a card, whatever is bought")
 
 	def test_a_visitors_cart_is_read_from_its_lines(self):
 		"""The checkout reads a visitor's cart as a summary, which has no lines."""

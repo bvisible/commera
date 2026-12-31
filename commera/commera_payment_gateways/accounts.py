@@ -43,14 +43,17 @@ def read_missing(settings, missing: list[str]) -> list[str]:
 	return neoffice_stripe.read_missing(settings, missing) if settings.doctype == STRIPE_SETTINGS else missing
 
 
-def describe_connection(settings, read_only: bool) -> dict:
-	"""What the card of Stripe says instead of its keys: whether they are test keys, and where they are typed."""
+def describe_connection(settings) -> dict:
+	"""What the card of Stripe says instead of its keys: whether they are test keys, and where they are typed. Whoever cannot
+	change them reads it too."""
 	from commera.commera_payment_gateways import neoffice_stripe
 
 	if settings.doctype != STRIPE_SETTINGS:
 		return {}
-	connection = {} if read_only else neoffice_stripe.describe_connection(settings)
-	return {"test_mode": neoffice_stripe.is_test_mode(settings), **connection}
+	return {
+		"test_mode": neoffice_stripe.is_test_mode(settings),
+		**neoffice_stripe.describe_connection(settings),
+	}
 
 
 def get_settings(gateway: str):

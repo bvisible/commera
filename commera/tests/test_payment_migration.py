@@ -87,7 +87,12 @@ class PaymentMigrationCase(IntegrationTestCase):
 			):
 				if meta.has_field(fieldname):
 					frappe.db.set_single_value(doctype, fieldname, None)
-			for fieldname in (method_rules.TERMS_FIELD, method_rules.MIN_AGE_FIELD):
+			for fieldname in (
+				method_rules.TERMS_FIELD,
+				method_rules.MIN_AGE_FIELD,
+				method_rules.NAME_FIELD,
+				method_rules.POSITION_FIELD,
+			):
 				frappe.db.set_single_value(doctype, fieldname, None)
 			if meta.has_field("webhook_secret"):
 				remove_encrypted_password(doctype, doctype, "webhook_secret")

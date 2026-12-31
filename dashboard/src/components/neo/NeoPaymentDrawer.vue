@@ -25,6 +25,8 @@ const props = defineProps({
   store: { type: Object, required: true },
   // The switch was flipped on a method that lacks its keys: the keys come first.
   turningOn: { type: Boolean, default: false },
+  // Another method offered to the same buyers reads the same.
+  hasTwin: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['toggle'])
@@ -150,7 +152,7 @@ async function leaveKeys() {
         <span class="neo-pill" :class="isOffered(card) ? 'neo-pill--success' : 'neo-pill--muted'">
           {{ isOffered(card) ? __('Offered at checkout') : __('Not offered') }}
         </span>
-        <span class="neo-help">{{ __('Read only. Your administrator changes these.') }}</span>
+        <span class="neo-help">{{ __('Your administrator switches it on and off. The rest is yours to change.') }}</span>
       </p>
 
       <!-- An account connected in Neoffice: its keys are typed there, once, and never asked here. -->
@@ -162,8 +164,12 @@ async function leaveKeys() {
           </span>
           <span v-if="card.connection.is_connected && card.test_mode" class="neo-pill neo-pill--warn">{{ __('Test mode: no real payment') }}</span>
         </p>
-        <p class="neo-help mb-3 mt-2">{{ __('The keys are typed once, in Neoffice. The shop uses the same account.') }}</p>
+        <p class="neo-help mb-3 mt-2">
+          {{ __('The keys are typed once, in Neoffice. The shop uses the same account.') }}
+          <template v-if="!card.connection.url">{{ __('Your administrator changes them there.') }}</template>
+        </p>
         <Button
+          v-if="card.connection.url"
           :variant="card.connection.is_connected ? 'outline' : 'solid'"
           theme="gray"
           :label="card.connection.is_connected ? __('Manage the connection') : __('Connect {0}', [card.label])"
@@ -184,6 +190,7 @@ async function leaveKeys() {
             @change="saveName($event.target.value)"
           />
           <p class="neo-help mb-0 mt-1.5">{{ __('At the checkout, on the order, in the e-mails and on the invoice. Empty: « {0} ».', [rules.first_name]) }}</p>
+          <p v-if="hasTwin" class="neo-note mt-3">{{ __('Another method has the same name: the buyer cannot tell them apart') }}</p>
         </div>
 
         <NeoRulesFields :options="rules.options" :shops="rules.shops" :groups="rules.customer_groups" @change="save" />

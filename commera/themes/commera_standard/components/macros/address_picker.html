@@ -60,7 +60,8 @@
 		{% call select('x-model="forms.' ~ kind ~ '.state" autocomplete="' ~ kind ~ ' address-level1" required') %}
 			<option value="">{{ _("Select") }}</option>
 			<template x-for="state in address_format(`{{ kind }}`).states" :key="state">
-				<option :value="state" x-text="state"></option>
+				{# //// Neoffice — `selected`: drawn after the model, on the way back from « Pickup », the list lost the canton #}
+				<option :value="state" :selected="state === forms.{{ kind }}.state" x-text="state"></option>
 			</template>
 		{% endcall %}
 	</template>

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { getBuyerName, hasKeys, isOffered, lacksPickupPlace, listOwnFields, putInOrder } from '../../src/utils/neoPaymentState.js'
+import { getBuyerName, hasKeys, isOffered, lacksPickupPlace, listOwnFields, putInOrder, sharesName } from '../../src/utils/neoPaymentState.js'
 
 test('a method left on without its account is not offered', () => {
   assert.equal(isOffered({ enabled: true, missing: ['provider_account'] }), false)
@@ -42,6 +42,26 @@ test('the buyer reads the name of the merchant, else ours, never the brand of a 
   assert.equal(getBuyerName(stripe, { name: 'Carte', first_name: 'Credit Card' }), 'Carte')
   assert.equal(getBuyerName(stripe, { name: '', first_name: 'Credit Card' }), 'Credit Card')
   assert.equal(getBuyerName(stripe, undefined), 'Stripe')
+})
+
+test('two methods under one name are told to the merchant, when one buyer can be offered both', () => {
+  const [stripe, payrexx, transfer] = ['stripe', 'payrexx', 'transfer'].map((slug) => ({ slug, label: slug, enabled: true, missing: [] }))
+  const everywhere = { shops: [], customer_groups: [] }
+  const rules = {
+    stripe: { ...everywhere, first_name: 'Credit Card' },
+    payrexx: { ...everywhere, first_name: 'Credit Card' },
+    transfer: { ...everywhere, first_name: 'Bank Transfer' },
+  }
+  const cards = [stripe, payrexx, transfer]
+  assert.deepEqual(cards.map((one) => sharesName(one, cards, rules)), [true, true, false])
+  const renamed = { ...rules, transfer: { ...rules.transfer, name: ' credit card' } }
+  assert.equal(sharesName(transfer, cards, renamed), true)
+
+  const off = [stripe, { ...payrexx, enabled: false }]
+  assert.deepEqual(off.map((one) => sharesName(one, off, rules)), [false, false], 'nobody reads one that is off')
+  const apart = { ...rules, stripe: { ...rules.stripe, shops: ['Sion'] }, payrexx: { ...rules.payrexx, shops: ['Paris'] } }
+  assert.equal(sharesName(stripe, cards, apart), false, 'no shop offers both')
+  assert.equal(sharesName(stripe, cards, {}), false, 'the names are not read yet')
 })
 
 test('the list shows the order just chosen, a method it does not name last', () => {

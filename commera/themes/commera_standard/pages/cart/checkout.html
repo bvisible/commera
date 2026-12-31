@@ -231,9 +231,9 @@
 				{% include "components/payment_frame.html" %}
 				{# //// Neoffice — the pay button hides while a payment form is shown, or behind PayPal's button; upstream's phone check is kept. #}
 				<button type="submit" x-show="!payment_form && !shows_provider_button" :disabled="busy || needs_shipping_option || delivery_unavailable || needs_payment_method || $store.cart.has_unavailable || is_payment_phone_missing || provider_button_loading" :aria-busy="busy === 'pay'" class="button-primary relative w-full">
-					{# //// Neoffice — paid_in_store: nothing is paid by this button #}
-					<span x-show="no_payment_due || !payment_method || is_cash_on_delivery || is_paid_in_store">{{ _("Place order") }}</span>
-					<span x-show="!no_payment_due && payment_method && !is_cash_on_delivery && !is_paid_in_store">{{ _("Pay") }}<span x-show="!delivery_unavailable">&nbsp;<span x-html="money(total)"></span></span></span>
+					{# //// Neoffice — is_paid_later: nothing is paid by this button #}
+					<span x-show="no_payment_due || !payment_method || is_cash_on_delivery || is_paid_later">{{ _("Place order") }}</span>
+					<span x-show="!no_payment_due && payment_method && !is_cash_on_delivery && !is_paid_later">{{ _("Pay") }}<span x-show="!delivery_unavailable">&nbsp;<span x-html="money(total)"></span></span></span>
 					{{ spinner("busy === 'pay'", "size-5 text-on-brand") }}
 				</button>
 			</form>

@@ -4,6 +4,7 @@ import {
 	type Response, // //// Neoffice
 	test as base,
 } from '@playwright/test';
+import { payOnTheProvidersPage } from './neoPayments'; // //// Neoffice
 
 export const openedContexts = new Set<BrowserContext>();
 
@@ -11,6 +12,7 @@ export async function blockTelemetry(context: BrowserContext) {
 	await context.route(/^https:\/\/pulse\.m\.frappe\.cloud\//, (route) =>
 		route.fulfill({ contentType: 'text/javascript', body: '' }),
 	);
+	await payOnTheProvidersPage(context); // //// Neoffice — no journey reaches Stripe's own form of the card
 }
 
 // //// Neoffice — added function: a page drawn in a frame (the picture of a shop) asks beside the page under test.

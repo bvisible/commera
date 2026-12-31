@@ -758,7 +758,7 @@ class PaymentMethod(TypedDict):
 	is_cash_on_delivery: bool
 	# The checkout asks for the phone number to charge, such as for M-Pesa.
 	collects_phone: bool
-	is_paid_in_store: bool  # //// Neoffice — an order collected in store, paid there
+	is_paid_later: bool  # //// Neoffice — by a transfer, on an invoice, in store
 	note: str | None  # //// Neoffice — how it is paid, in words
 
 

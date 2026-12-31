@@ -3,7 +3,7 @@ import { Api } from '../lib/api';
 import { newContext } from '../lib/auth';
 import { useCleanup } from '../lib/data';
 import { expect, realProblems, test, watchPage } from '../lib/fixtures';
-import { CARD, payOnTheProvidersPage } from '../lib/neoPayments'; // //// Neoffice
+import { CARD } from '../lib/neoPayments'; // //// Neoffice
 import {
 	createShopper,
 	disableShopper,
@@ -82,7 +82,6 @@ test.describe('shopper pays with Stripe', () => {
 		await openCheckout(page);
 		await saveAddress(page, makeAddress(email));
 		await chooseDelivery(page);
-		await payOnTheProvidersPage(page); // //// Neoffice — the card is typed in the checkout otherwise
 		await choosePayment(page, CARD);
 		const total = await getShownTotal(page);
 		await placeOrder(page);

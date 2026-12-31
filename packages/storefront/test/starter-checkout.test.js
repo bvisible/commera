@@ -178,11 +178,12 @@ test('the page follows a cart whose last article to carry is taken out', async (
 	await form.init();
 
 	form.$store.cart.cart = { lines: [{}] };
-	watchers.nothing_to_ship();
+	// //// Neoffice — here and below: told as Alpine tells it, the value and the one before
+	watchers.nothing_to_ship(true, false);
 	assert.equal(form.state, null, 'nothing is saved yet: what is typed stays');
 	form.state = { is_store_pickup: true, store: 'Store - CO' };
 	form.delivery_method = 'pickup';
-	watchers.nothing_to_ship();
+	watchers.nothing_to_ship(true, false); // //// Neoffice — see above
 	assert.equal(form.delivery_method, 'ship');
 });
 

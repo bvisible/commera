@@ -23,6 +23,7 @@ function make_checkout({
 	answers = [{ paymentIntent: { status: 'succeeded' } }],
 	embed = {},
 	start_payment,
+	read_cart = async () => ({}),
 } = {}) {
 	const seen = { scripts: [], drawn: [], asked: [], calls: [], confirmed: [] };
 	const boxes = { card: { box: 'the line of the card' } };
@@ -52,7 +53,7 @@ function make_checkout({
 					return { currency, summary: { total: total + 1 } };
 				},
 			},
-			cart: { get: async () => ({}) },
+			cart: { get: () => read_cart() },
 		},
 		URL,
 		getComputedStyle: () => ({
@@ -506,6 +507,148 @@ test('another delivery moves the total while the page is busy: the fields follow
 		[...seen.drawn[1].options.paymentMethodTypes].join(),
 		'card,twint',
 	);
+});
+
+test('the total moves right after another method is chosen: the fields left behind ask for nothing', async () => {
+	const { form, seen } = make_checkout({ twint: TWINT });
+	await choose_card(form);
+
+	form.payment_method = TRANSFER.id;
+	form.state = { ...form.state, summary: { total: 0 } };
+	await form.follow_the_total();
+
+	assert.equal(seen.drawn.length, 1);
+});
+
+test('the button says « Pay » only for a method that is paid now', () => {
+	const { form } = make_checkout();
+	form.show_payment_methods([CARD, { ...TRANSFER, is_paid_later: true }]);
+	assert.equal(form.is_paid_later, false);
+
+	form.payment_method = TRANSFER.id;
+
+	assert.equal(form.is_paid_later, true);
+});
+
+// What the page watches, as Alpine tells it: every watcher of a name, with the value and the one before.
+async function watch(form) {
+	const watched = {};
+	form.$watch = (name, told) => (watched[name] ??= []).push(told);
+	form.refresh = async () => {};
+	await form.init();
+	return async (name, now, before) => {
+		for (const told of watched[name]) await told(now, before);
+	};
+}
+
+test('a cart changed in another tab: its lines follow the total beside them', async () => {
+	const line = (item_code, qty = 1) => ({ item_code, qty });
+	let reads = 0;
+	const { form } = make_checkout({
+		read_cart: async () => ({ lines: [line('SHIRT-L')], reads: ++reads }),
+	});
+	const tell = await watch(form);
+	form.$store.cart.cart = { lines: [line('SHIRT-M')] };
+	const receive = async (...items) => {
+		form.state = { ...form.state, items };
+		await tell('state');
+	};
+
+	// An article given by a rule is in the checkout, never in the cart: read once, then known.
+	await receive(line('SHIRT-M'), line('GIFT'));
+	await receive(line('SHIRT-M'), line('GIFT'));
+	assert.equal(reads, 1, 'the same articles are not read again');
+	form.$store.cart.cart = { lines: [line('SHIRT-M')] };
+
+	await receive(line('SHIRT-L'), line('GIFT')); // as many, of another size
+	assert.equal(form.$store.cart.cart.lines[0].item_code, 'SHIRT-L');
+	assert.equal(reads, 2);
+});
+
+test('a cart changed in another tab before the first address is saved: its lines follow', async () => {
+	const line = (item_code, qty = 1, more = {}) => ({ item_code, qty, ...more });
+	const elsewhere = { lines: [line('SHIRT', 2), line('CAP')] };
+	let reads = 0;
+	const { form } = make_checkout({
+		read_cart: async () => {
+			reads += 1;
+			return elsewhere;
+		},
+	});
+	const tell = await watch(form);
+	const receive = async (shown, ...items) => {
+		form.articles = null; // the first checkout of this buyer
+		form.$store.cart.cart = shown;
+		form.state = { ...form.state, items };
+		await tell('state');
+	};
+
+	const kept = {
+		lines: [
+			line('CAP'),
+			line('SHIRT', 2),
+			line('SOCKS', 1, { selected: false }),
+		],
+	};
+	await receive(kept, line('SHIRT', 2), line('CAP'));
+	assert.equal(
+		reads,
+		0,
+		'the same articles, whatever their order; the one unticked waits',
+	);
+
+	await receive({ lines: [line('SHIRT', 2)] }, line('SHIRT', 2), line('CAP'));
+	assert.equal(form.$store.cart.cart, elsewhere);
+	assert.equal(reads, 1);
+});
+
+test('a slow read of the cart never covers a newer one', async () => {
+	let answer;
+	const { form } = make_checkout({
+		read_cart: () =>
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+	});
+	const reading = form.read_the_cart();
+	const newer = { lines: [], coupon_code: 'NOEL' };
+	form.$store.cart.cart = newer;
+	answer({ lines: [] });
+	await reading;
+
+	assert.equal(form.$store.cart.cart, newer);
+});
+
+test('of two reads of the cart, the last one asked is kept', async () => {
+	const answers = [];
+	const { form } = make_checkout({
+		read_cart: () => new Promise((resolve) => answers.push(resolve)),
+	});
+	const reading = [form.read_the_cart(), form.read_the_cart()];
+	const [older, newer] = [
+		{ lines: [], size: 'L' },
+		{ lines: [], size: 'XL' },
+	];
+	answers[0](older);
+	answers[1](newer);
+	await Promise.all(reading);
+
+	assert.equal(form.$store.cart.cart, newer);
+});
+
+test('the cart is read again while an address is typed: the form stays as it is', async () => {
+	const { form } = make_checkout();
+	const tell = await watch(form);
+	let restored = 0;
+	form.restore_state = () => {
+		restored += 1;
+	};
+
+	await tell('nothing_to_ship', false, false);
+	assert.equal(restored, 0);
+
+	await tell('nothing_to_ship', true, false);
+	assert.equal(restored, 1, 'nothing left to ship: the page is another one');
 });
 
 test('a buyer who leaves the card and comes back while it is drawn finds one set of fields, and keeps it', async () => {

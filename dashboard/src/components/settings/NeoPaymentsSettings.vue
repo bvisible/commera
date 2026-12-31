@@ -14,7 +14,7 @@ import { chosenOrder, loadAllRules, methodRules, saveOrder } from '../../data/me
 import { pickupLocations } from '../../data/pickupLocations'
 import { moveOptionRow } from '../../data/optionSizes'
 import { __ } from '../../data/translation'
-import { getBuyerName, isConnected, isOffered, lacksPickupPlace, putInOrder } from '../../utils/neoPaymentState'
+import { getBuyerName, isConnected, isOffered, lacksPickupPlace, putInOrder, sharesName } from '../../utils/neoPaymentState'
 
 const ACCOUNT = 'on_account'
 
@@ -57,6 +57,7 @@ const cards = computed({
 })
 
 const buyerName = (card) => getBuyerName(card, methodRules[card.slug])
+const hasTwin = (card) => sharesName(card, cards.value, methodRules)
 
 // By the keyboard, the line moves by one and its handle keeps the focus.
 const handles = {}
@@ -107,6 +108,7 @@ function meta(card) {
     return card.read_only ? __('Not connected') : __('Not connected: switching it on opens « Configure »')
   }
   if (lacksPickupPlace(card, pickupLocations.placeCount.value)) return __('No pickup location yet: nobody sees it')
+  if (hasTwin(card)) return __('Another method has the same name: the buyer cannot tell them apart')
   const rules = methodRules[card.slug]
   const parts = []
   if (rules?.fee_percent) parts.push(__('Fee {0}%', [rules.fee_percent]))
@@ -166,7 +168,8 @@ function where(card) {
               {{ buyerName(card) }}
               <span v-if="buyerName(card) !== card.label" class="neo-help font-normal">{{ card.label }}</span>
               <span v-if="card.slug === ACCOUNT" class="neo-pill neo-pill--ink">{{ __('B2B only') }}</span>
-              <span v-if="card.test_mode && isConnected(card)" class="neo-pill neo-pill--warn">{{ __('Test mode: no real payment') }}</span>
+              <!-- Two words: the whole sentence, in its window, went under the buttons at the end of the line. -->
+              <span v-if="card.test_mode && isConnected(card)" class="neo-pill neo-pill--warn">{{ __('Test mode') }}</span>
             </p>
             <p class="neo-line__meta m-0">{{ meta(card) }}</p>
             <p v-if="isConnected(card) && methodRules[card.slug]" class="neo-set__where">{{ where(card) }}</p>
@@ -204,6 +207,7 @@ function where(card) {
     :card="configuring"
     :store="store"
     :turning-on="turningOn"
+    :has-twin="Boolean(configuring) && hasTwin(configuring)"
     @toggle="toggle"
   />
 </template>

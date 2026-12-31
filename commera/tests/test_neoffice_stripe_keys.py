@@ -11,6 +11,7 @@ from commera.api.admin.payments import get_payment_integration, save_payment_int
 from commera.commera_payment_gateways import neoffice_stripe
 from commera.commera_payment_gateways.accounts import list_ready
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE
+from commera.tests.test_admin_markets import make_user
 from commera.tests.test_market_payment_methods import make_gateway
 from commera.tests.test_payment_migration import (
 	LIVE_PUBLIC,
@@ -203,6 +204,22 @@ class TestNeofficeStripeKeys(PaymentMigrationCase):
 			self.assertEqual(card["connection"], CONNECTED)
 			self.assertEqual((card["groups"], card["webhook_url"], card["test_mode"]), ([], None, True))
 		self.assertNotIn(SECRET, json.dumps([before, after], default=str))
+
+	def test_whoever_runs_the_shop_reads_that_the_card_comes_from_neoffice(self):
+		"""He read « your administrator changes these » and nothing of where. The way there is for whoever may take it."""
+		self.connect_in_neoffice()
+		save_payment_integration("stripe", 1, {})
+		admin, accountant = make_user("Commera Admin"), make_user("Commera Admin")
+		frappe.get_doc("User", accountant).add_roles("Accounts Manager")
+
+		with patch.dict(frappe.local.flags, {"in_test": False}):
+			with self.set_user(admin):
+				card = self.card()
+				self.assertEqual(card["connection"], {"is_connected": True, "url": None})
+				self.assertEqual((card["groups"], card["webhook_url"], card["test_mode"]), ([], None, True))
+				self.assertNotIn(SECRET, json.dumps(card, default=str))
+			with self.set_user(accountant):
+				self.assertEqual(self.card()["connection"], CONNECTED)
 
 	def test_without_stripe_anywhere_the_card_leads_to_neoffices_page(self):
 		self.leave_first_letters()

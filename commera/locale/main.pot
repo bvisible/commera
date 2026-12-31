@@ -51711,3 +51711,15 @@ msgstr ""
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue
 msgid "Only a buyer who collects the order in store sees it."
 msgstr ""
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Another method has the same name: the buyer cannot tell them apart"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Your administrator switches it on and off. The rest is yours to change."
+msgstr ""
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Your administrator changes them there."
+msgstr ""

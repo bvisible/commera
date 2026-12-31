@@ -11,6 +11,19 @@ export const lacksPickupPlace = (card, places) => card.slug === PICKUP && isOffe
 // What the buyer reads: the merchant's name, else ours. Until the rules are read, the brand.
 export const getBuyerName = (card, rules) => rules?.name || rules?.first_name || card.label
 
+// Whether one buyer can read this name twice: each gateway starts as « Credit Card », and the merchant names them as they like.
+const meets = (one, other) => !one.length || !other.length || one.some((name) => other.includes(name))
+export function sharesName(card, cards, rulesOf) {
+  const own = rulesOf[card.slug]
+  if (!own || !isOffered(card)) return false
+  const read = (one) => getBuyerName(one, rulesOf[one.slug]).trim().toLowerCase()
+  return cards.some((other) => {
+    const rules = rulesOf[other.slug]
+    if (!rules || other.slug === card.slug || !isOffered(other) || read(other) !== read(card)) return false
+    return meets(own.shops, rules.shops) && meets(own.customer_groups, rules.customer_groups)
+  })
+}
+
 // The cards in the order just chosen here, before the server's list is read again; one that it does not name keeps its place last.
 export function putInOrder(cards, slugs) {
   const place = (card) => (slugs.includes(card.slug) ? slugs.indexOf(card.slug) : slugs.length)

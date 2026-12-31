@@ -278,6 +278,9 @@ class TestSwissAddress(IntegrationTestCase):
 		html = render_account_address(SWISS_FORM)
 
 		self.assertIn(':selected="name === form.state"', html)
+		# The checkout draws its list again when the buyer comes back from « Collect in store »: the canton was lost.
+		checkout = render_checkout_address(SWISS_FORM)
+		self.assertIn(':selected="state === forms.shipping.state"', checkout)
 
 	def test_a_site_without_the_number_field_asks_for_one_street_and_number_line(self):
 		html = render_account_address({**SWISS_FORM, "house_number": False})

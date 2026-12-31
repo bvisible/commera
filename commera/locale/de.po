@@ -47552,3 +47552,15 @@ msgstr "Noch kein Abholort: Niemand sieht es"
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue
 msgid "Only a buyer who collects the order in store sees it."
 msgstr "Nur ein Käufer, der die Bestellung im Laden abholt, sieht es."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Another method has the same name: the buyer cannot tell them apart"
+msgstr "Eine andere Zahlungsmethode hat denselben Namen: Die Kundschaft kann sie nicht unterscheiden"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Your administrator switches it on and off. The rest is yours to change."
+msgstr "Ihr Administrator schaltet sie ein und aus. Den Rest können Sie selbst ändern."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Your administrator changes them there."
+msgstr "Ihr Administrator ändert sie dort."
