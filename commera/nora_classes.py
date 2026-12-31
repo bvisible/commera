@@ -277,6 +277,7 @@ CLASSES = {
 	"loyalty.save_loyalty_settings": "C",
 	# //// Neoffice — who may pay by what, at what surcharge and on which terms changes what every buyer pays: Nora prepares it, the click is the merchant's.
 	"payments.save_payment_method_rules": "C",
+	"neo_payment_order.save_payment_order": "C",
 	"settings.save_pay_at_pickup": "C",  # //// Neoffice — the same: an order collected in store, paid there
 	# //// Neoffice — La Poste charges a label or a stamp, and a cancelled one is asked for again: the click is the merchant's.
 	"swiss_post.cancel_label": "C",

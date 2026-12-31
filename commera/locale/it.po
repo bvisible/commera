@@ -45668,11 +45668,6 @@ msgstr "{0}: i piani di pagamento rateale del vecchio negozio non sono stati man
 msgid "{0}: the choice of cards and wallets made in the former shop does not come over."
 msgstr "{0}: la scelta di carte e wallet fatta nel vecchio negozio non viene ripresa."
 
-#: commera/webshop_catalog/left_behind.py:75
-#, python-brace-format
-msgid "{0}: the title, text, and logo given in the former shop do not come over."
-msgstr "{0}: titolo, testo e logo del vecchio negozio non vengono ripresi."
-
 #: commera/webshop_catalog/left_behind.py:76
 #, python-brace-format
 msgid "{0} is already on here and keeps the settings it has here."
@@ -47547,3 +47542,51 @@ msgstr "Gestire la connessione"
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue
 msgid "Connect {0}"
 msgstr "Collegare {0}"
+
+#: commera/commera_b2b/method_display.py
+msgid "Credit card or TWINT"
+msgstr "Carta di credito o TWINT"
+
+#: commera/commera_b2b/method_display.py
+msgid "The name of a payment method has {0} characters at most."
+msgstr "Il nome di un metodo di pagamento può avere al massimo {0} caratteri."
+
+#: commera/webshop_catalog/left_behind.py
+msgid "{0}: its place in the former shop's list could not be kept."
+msgstr "{0}: non è stato possibile conservare la sua posizione nell'elenco del vecchio negozio."
+
+#: commera/webshop_catalog/left_behind.py
+msgid "{0}: the name the former shop gave it could not be kept. Type it again."
+msgstr "{0}: non è stato possibile conservare il nome dato dal vecchio negozio. Lo digiti di nuovo."
+
+#: commera/webshop_catalog/left_behind.py
+msgid "{0}: the text and logo given in the former shop do not come over."
+msgstr "{0}: il testo e il logo inseriti nel vecchio negozio non vengono trasferiti."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Name the buyer reads"
+msgstr "Nome letto dall'acquirente"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "At the checkout, on the order, in the e-mails and on the invoice. Empty: « {0} »."
+msgstr "Visibile al checkout, sull'ordine, nelle e-mail e sulla fattura. Vuoto: « {0} »."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "The buyer reads them in this order: drag a line to move it. On each line: in which shops, and for whom."
+msgstr "L'acquirente le legge in quest'ordine: trascini una riga per spostarla. Su ogni riga: in quali negozi e per chi."
+
+#: commera/themes/commera_standard/components/payment_frame.html
+msgid "Open the payment page in the whole window"
+msgstr "Apri la pagina di pagamento nell'intera finestra"
+
+#: commera/commera_b2b/method_display.py
+msgid "Online payment"
+msgstr "Pagamento online"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "No pickup location yet: nobody sees it"
+msgstr "Nessun punto di ritiro al momento: nessuno lo vede"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Only a buyer who collects the order in store sees it."
+msgstr "Solo un acquirente che ritira l'ordine in negozio lo vede."

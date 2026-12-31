@@ -12,8 +12,9 @@ from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _, _lt
 from frappe.utils.data import cint, cstr, flt, getdate
 
+from commera.commera_b2b.method_display import get_first_name, get_own_name
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
-from commera.core import system_user_session
+from commera.core import COD_PAYMENT_MODE, system_user_session
 from commera.roles import COMMERA_ADMIN
 
 TRANSFER = "Transfer Before Shipping"
@@ -88,19 +89,22 @@ def is_carried(order) -> bool:
 
 
 def get_method_name(method: str | None, order=None) -> str:
-	"""The name the buyer reads. A transfer is awaited « before shipping » only where something ships: not for a course."""
+	"""The name the buyer reads: the merchant's, else ours. A transfer is awaited « before shipping » only where something ships:
+	not for a course."""
+	if name := method and get_own_name(get_method_settings(method)):
+		return name
 	if method == TRANSFER and not is_carried(order):
 		return _("Bank Transfer")
-	return _(method) if method else ""
+	return get_first_name(method)
 
 
 def describe_method(method: str, cart) -> dict:
-	"""What the checkout says of a method beside upstream's words: the name of a transfer, how one pays at the counter."""
-	described = {
+	"""What the checkout says of a method beside upstream's words: its name for a buyer, how one pays at the counter."""
+	return {
 		"is_paid_in_store": method == PICKUP,
 		"note": get_payment_detail(PICKUP) if method == PICKUP else None,
+		**({} if method == COD_PAYMENT_MODE else {"title": get_method_name(method, cart)}),
 	}
-	return {**described, "title": get_method_name(method, cart)} if method == TRANSFER else described
 
 
 def get_payment_detail(method: str | None, order=None) -> str | None:
@@ -163,7 +167,10 @@ def count_still_owed(order) -> float:
 
 def get_method_settings(method: str):
 	settings_doctype = frappe.get_cached_value(PROFILE_DOCTYPE, method, "gateway_settings")
-	return frappe.get_cached_doc(settings_doctype) if settings_doctype else None
+	# The profile of a connector that is gone is kept: the orders it paid are still read.
+	if not settings_doctype or not frappe.db.exists("DocType", settings_doctype, cache=True):
+		return None
+	return frappe.get_cached_doc(settings_doctype)
 
 
 def remember_offline_choice(quotation, method: str | None):

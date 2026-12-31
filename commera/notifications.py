@@ -511,7 +511,7 @@ def add_refunded_context(context: dict, sales_order, event_data: dict):
 	context["refund"] = {
 		"amount": flt(event_data.get("amount")),
 		"refunded_on": formatdate(payment_entry.posting_date) if payment_entry else None,
-		"method": payment_entry.mode_of_payment if payment_entry else None,
+		"method": get_method_name(payment_entry.mode_of_payment) if payment_entry else None,  # //// Neoffice
 	}
 
 
@@ -616,7 +616,10 @@ def get_payment_failed_context(quotation, payment_request) -> dict:
 		"first_name": read_first_name(quotation),  # //// Neoffice
 		# //// Neoffice — several shops: back to the cart of its shop.
 		"cart_url": shop.get_url(f"/{language.code.lower()}/cart", quotation.get(shop.STAMP_FIELD)),
-		"payment": {"amount": flt(payment_request.amount), "method": payment_request.gateway},
+		"payment": {
+			"amount": flt(payment_request.amount),
+			"method": get_method_name(payment_request.gateway),
+		},
 		"order": {
 			"name": quotation.name,
 			"currency": quotation.currency,

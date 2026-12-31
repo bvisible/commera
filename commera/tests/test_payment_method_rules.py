@@ -338,6 +338,9 @@ class TestMethodRulesApi(MethodRulesCase):
 		self.assertEqual(
 			set(saved),
 			{
+				"name",
+				"first_name",
+				"position",
 				"shops",
 				"customer_groups",
 				"fee_percent",

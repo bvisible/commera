@@ -24,7 +24,7 @@ from commera.checkout.neo_payments import ask_again
 from commera.checkout.payments import sync_pending_request
 from commera.checkout_state import CheckoutPriceChangedError, get_current_cart_payment_requests
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD, is_offered
-from commera.commera_b2b.offline import PICKUP, get_method_settings, is_offline
+from commera.commera_b2b.offline import PICKUP, get_method_name, get_method_settings, is_offline
 from commera.commera_payment_gateways.connectors import (
 	get_payment_modes_for_currency,
 	is_phone_collected,
@@ -236,7 +236,9 @@ def describe_invoice(name: str) -> dict:
 		"is_payable": payable,
 		"is_unbooked": unbooked,
 		"is_credited": credited,
-		"payment_methods": [{"id": method, "title": _(method)} for method in get_methods(invoice)]
+		"payment_methods": [
+			{"id": method, "title": get_method_name(method)} for method in get_methods(invoice)
+		]
 		if takes_money and not unbooked and not credited
 		else [],
 		"pdf_url": get_pdf_url(INVOICE, invoice.name),

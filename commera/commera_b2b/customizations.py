@@ -16,6 +16,7 @@ from commera.b2b.quote_settings import (
 	VALIDITY_FIELD,
 )
 from commera.b2b.visitor_request import ADDRESSES_FIELD
+from commera.commera_b2b.method_display import NAME_FIELD, POSITION_FIELD
 from commera.commera_b2b.method_rules import (
 	ACCOUNT_SETTINGS,
 	BIRTHDAY_FIELD,
@@ -86,6 +87,8 @@ METHOD_RULE_FIELDS = [
 		"label": "Terms of This Method",
 	},
 	{"fieldname": MIN_AGE_FIELD, "fieldtype": "Int", "label": "Minimum Age"},
+	{"fieldname": NAME_FIELD, "fieldtype": "Data", "label": "Name at the Checkout"},
+	{"fieldname": POSITION_FIELD, "fieldtype": "Int", "label": "Position at the Checkout"},
 ]
 
 

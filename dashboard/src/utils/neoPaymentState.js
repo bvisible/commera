@@ -3,6 +3,20 @@
 export const isConnected = (card) => !card.missing?.length
 export const isOffered = (card) => Boolean(card.enabled) && isConnected(card)
 
+// Paid on the spot: only an order collected in store can be. Switched on with no place to collect from, nobody is offered it, and
+// nothing said so. `places` is how many the checkout offers, null while they are not read.
+export const PICKUP = 'pay_at_pickup'
+export const lacksPickupPlace = (card, places) => card.slug === PICKUP && isOffered(card) && places === 0
+
+// What the buyer reads: the merchant's name, else ours. Until the rules are read, the brand.
+export const getBuyerName = (card, rules) => rules?.name || rules?.first_name || card.label
+
+// The cards in the order just chosen here, before the server's list is read again; one that it does not name keeps its place last.
+export function putInOrder(cards, slugs) {
+  const place = (card) => (slugs.includes(card.slug) ? slugs.indexOf(card.slug) : slugs.length)
+  return [...cards].sort((one, other) => place(one) - place(other))
+}
+
 const listFields = (card) => card.groups.flatMap((group) => group.fields)
 const RULES = ['custom_only_customer_group', 'only_customer_group'] // set above, with the shops
 

@@ -15,6 +15,7 @@ from commera.api.admin.integrations import (
 	save_integration,
 	test_integration,
 )
+from commera.commera_b2b.method_display import sort_integrations  # //// Neoffice
 from commera.commera_b2b.method_rules import read_method_rules, write_method_rules  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.commera_payment_gateways.readiness import get_gateway_activity, get_mpesa_readiness
@@ -158,7 +159,7 @@ def get_payment_integrations():
 	# //// Neoffice — the shop's admin reads them too (describe_integration hands them no setting).
 	frappe.only_for(("System Manager", COMMERA_ADMIN))
 
-	return [describe_integration(integration) for integration in get_payment_registry()]
+	return [describe_integration(one) for one in sort_integrations(get_payment_registry())]  # //// Neoffice
 
 
 @frappe.whitelist(methods=["POST"])

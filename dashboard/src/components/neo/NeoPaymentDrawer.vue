@@ -1,5 +1,5 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
-     « Configure » a payment method (design board 07d): offered at checkout or not, where and to whom, what it costs, its
+     « Configure » a payment method (design board 07d): the name the buyer reads, offered at checkout or not, where and to whom, what it costs, its
      terms and minimum age, and beside it what the buyer sees. Every change is saved as it is made: nothing to lose on close.
      The gateway keys stay the system manager's, behind « Keys and connection » (upstream's own screen). -->
 <script setup>
@@ -13,9 +13,10 @@ import { b2bEnabled } from '../../data/boot'
 import { erpnextLink } from '../../data/erpnext'
 import { fullMoney } from '../../data/format'
 import { methodRules, saveRules } from '../../data/methodRules'
+import { pickupLocations } from '../../data/pickupLocations'
 import { __ } from '../../data/translation'
 import { settings } from '../../ia/settings'
-import { hasKeys, isOffered, listOwnFields } from '../../utils/neoPaymentState'
+import { getBuyerName, hasKeys, isOffered, lacksPickupPlace, listOwnFields, PICKUP } from '../../utils/neoPaymentState'
 
 const ACCOUNT = 'on_account'
 
@@ -65,6 +66,13 @@ async function saveKeys(values) {
   if (saved) isKeysView.value = false
 }
 
+const NAME_LENGTH = 60 // method_display.py
+const buyerName = computed(() => (props.card ? getBuyerName(props.card, rules.value) : ''))
+function saveName(raw) {
+  const name = raw.trim()
+  if (name !== rules.value.name) save({ name })
+}
+
 // What a number box holds, sent only when it says something else than what is stored.
 function saveNumber(key, raw) {
   const value = raw === '' ? 0 : Number(raw)
@@ -83,8 +91,10 @@ const termsOptions = computed(() => [
 
 const groupsText = computed(() => rules.value?.customer_groups.join(', ') ?? '')
 const shopsText = computed(() => rules.value?.shops.join(', ') ?? '')
+const lacksPlace = computed(() => Boolean(props.card) && lacksPickupPlace(props.card, pickupLocations.placeCount.value))
 const whoSees = computed(() => {
   if (!rules.value) return ''
+  if (props.card.slug === PICKUP) return __('Only a buyer who collects the order in store sees it.')
   const shops = rules.value.shops.length ? __('in {0}', [shopsText.value]) : __('in every shop')
   if (isAccount.value) {
     return rules.value.customer_groups.length
@@ -96,9 +106,9 @@ const whoSees = computed(() => {
     : __('Every buyer sees it, {0}.', [shops])
 })
 
-function openWholesale() {
+function openTab(tab) {
   open.value = false
-  settings.tab = 'b2b'
+  settings.tab = tab
 }
 
 // In this tab: a page left open behind would still say the account is not connected.
@@ -162,6 +172,20 @@ async function leaveKeys() {
       </div>
 
       <template v-if="rules">
+        <div class="mb-5">
+          <label class="neo-eyebrow neo-section block" :for="`name-${card.slug}`">{{ __('Name the buyer reads') }}</label>
+          <TextInput
+            :id="`name-${card.slug}`"
+            class="w-full"
+            type="text"
+            :maxlength="NAME_LENGTH"
+            :placeholder="rules.first_name"
+            :model-value="rules.name"
+            @change="saveName($event.target.value)"
+          />
+          <p class="neo-help mb-0 mt-1.5">{{ __('At the checkout, on the order, in the e-mails and on the invoice. Empty: « {0} ».', [rules.first_name]) }}</p>
+        </div>
+
         <NeoRulesFields :options="rules.options" :shops="rules.shops" :groups="rules.customer_groups" @change="save" />
         <p class="neo-help mt-3">
           <template v-if="isAccount">
@@ -237,7 +261,7 @@ async function leaveKeys() {
           <p class="neo-eyebrow neo-section">{{ __('Set on the group') }}</p>
           <p class="neo-row m-0 flex-wrap gap-x-1.5">
             {{ __('The time to pay and the first order.') }}
-            <button type="button" class="neo-textlink" @click="openWholesale">{{ __('Open Wholesale') }} →</button>
+            <button type="button" class="neo-textlink" @click="openTab('wholesale')">{{ __('Open Wholesale') }} →</button>
           </p>
         </template>
       </template>
@@ -267,7 +291,7 @@ async function leaveKeys() {
       <div class="neo-preview">
         <p class="m-0 flex items-center gap-2.5 font-bold">
           <span class="neo-preview__radio" aria-hidden="true" />
-          {{ card.label }}
+          {{ buyerName }}
         </p>
         <p v-if="rules?.fee_percent" class="neo-preview__line mb-0" :title="__('For an order of {0}', [fullMoney(SAMPLE_ORDER)])">
           <span class="text-ink-gray-5">{{ __('Payment fee {0}%', [rules.fee_percent]) }}</span>
@@ -280,6 +304,10 @@ async function leaveKeys() {
         </div>
       </div>
       <p v-if="whoSees" class="neo-note mt-3">{{ whoSees }}</p>
+      <p v-if="lacksPlace" class="neo-note mt-3 flex-wrap">
+        <span>{{ __('No pickup location yet: nobody sees it') }}</span>
+        <button type="button" class="neo-textlink" @click="openTab('pickup')">{{ __('Pickup locations') }} →</button>
+      </p>
       <p v-if="state" class="mt-auto pt-3" aria-live="polite">
         <span class="neo-pill" :class="state === 'saved' ? 'neo-pill--success' : 'neo-pill--muted'">
           {{ state === 'saved' ? __('Saved') : __('Saving…') }}

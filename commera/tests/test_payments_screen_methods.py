@@ -11,8 +11,10 @@ from frappe.tests import IntegrationTestCase
 from commera.api.admin.payments import (
 	get_payment_integration,
 	get_payment_integrations,
+	get_payment_registry,
 	save_payment_integration,
 )
+from commera.commera_b2b.method_rules import write_method_rules
 from commera.tests.test_admin_markets import make_user
 
 METHODS = [
@@ -43,6 +45,8 @@ class TestPaymentsScreenMethods(IntegrationTestCase):
 			return get_payment_integrations()
 
 	def test_the_screen_lists_every_method_in_order(self):
+		for integration in get_payment_registry():  # a site may have put them in its own
+			write_method_rules(integration["settings_doctype"], {"position": 0})
 		self.assertEqual([card["slug"] for card in self.cards()], METHODS)
 
 	def test_a_customer_group_or_terms_that_do_not_exist_are_refused(self):

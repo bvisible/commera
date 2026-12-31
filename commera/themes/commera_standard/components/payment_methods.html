@@ -3,10 +3,22 @@
 <!-- //// Neoffice — hidden while the gateway's form is open below. -->
 <div x-show="!needs_shipping_option && !no_payment_due && !payment_form" role="radiogroup" class="flex flex-col gap-2">
 	<template x-for="method in payment_methods" :key="method.id">
-		<label class="choice-card items-center text-md">
+		<div class="choice-card !cursor-default flex-col !gap-0 !p-0">{# //// Neoffice — the line holds the fields of the card under its name. #}
+		<label class="flex cursor-pointer items-center gap-3 p-4 text-md">
 			<input type="radio" name="payment_method" :value="method.id" x-model="payment_method" @change="error = ''" class="size-4"><!-- //// Neoffice — the other method's refusal leaves with it -->
 			<span><bdi x-text="method.title"></bdi>{# //// Neoffice — PayPal also takes a card, without an account. #}<span x-show="provider_cards.includes(method.id)">&nbsp;{{ _("or card") }}</span><span x-show="method.note" x-text="method.note" class="block text-base text-ink-gray-6"></span></span>{# //// Neoffice — note: an order paid where it is collected #}
 		</label>
+		<template x-if="config.provider_fields?.[method.id]">
+			<div x-show="payment_method === method.id && (card_fields_ready || provider_button_loading)" class="relative px-4 pb-4" :aria-busy="!card_fields_ready">
+				<div data-card-fields class="transition-opacity" :class="!card_fields_ready && 'h-60 overflow-hidden opacity-0 sm:h-18'"></div>
+				<div x-show="!card_fields_ready" class="absolute inset-x-4 top-0 grid gap-3 sm:grid-cols-4" aria-hidden="true">
+					<span class="h-16 sm:col-span-2 animate-pulse rounded-lg bg-surface-gray-2"></span>
+					<span class="h-16 animate-pulse rounded-lg bg-surface-gray-2"></span>
+					<span class="h-16 animate-pulse rounded-lg bg-surface-gray-2"></span>
+				</div>
+			</div>
+		</template>
+		</div>
 	</template>
 	<p x-show="!payment_methods.length" class="text-md text-ink-gray-6">{{ _("No payment methods are available. Please contact the store.") }}</p>
 </div>

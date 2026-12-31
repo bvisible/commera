@@ -8,7 +8,7 @@
 	<paypal-basic-card-button x-ref="provider_card" x-show="shows_provider_card" @click="provider_choice = 'card'; $el.closest('form').requestSubmit()" :inert="Boolean(busy)" class="block h-12 w-full" style="--paypal-button-border-radius: var(--radius-lg)"></paypal-basic-card-button>
 </paypal-basic-card-container>
 {%- endif %}
-<!-- //// Neoffice — Stripe and Wallee draw their form here (storefront.js, open_payment_form). -->
+<!-- //// Neoffice — Wallee draws its form here, and Payrexx's page opens here (neo_storefront.js, open_payment_form); Stripe, in the line of the method. -->
 <div x-cloak x-show="payment_form" class="flex flex-col gap-3">
 	<template x-if="payment_form?.methods?.length > 1">
 		<div class="flex flex-wrap gap-2">
@@ -19,9 +19,10 @@
 	</template>
 </div>
 <!-- //// Neoffice — takes no room until a form is drawn in it. -->
-<div id="commera-payment-frame" x-ref="payment_frame" x-cloak x-show="payment_form" data-unreadable="{{ _('The payment form could not be loaded. Please try again or choose another method.') | e }}"></div>
+<div id="commera-payment-frame" x-ref="payment_frame" x-cloak x-show="payment_form" data-title="{{ _('Payment') | e }}" data-unreadable="{{ _('The payment form could not be loaded. Please try again or choose another method.') | e }}"></div>
 <div x-cloak x-show="payment_form" class="flex flex-col gap-3">
 	<button type="button" x-show="payment_form?.mode === 'iframe'" @click="send_payment_form()" :disabled="payment_sending" :aria-busy="payment_sending" class="button-primary w-full">{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></button>
 	<button type="button" x-show="payment_form?.mode === 'lightbox'" @click="open_lightbox()" class="button-primary w-full">{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></button>
+	<a x-show="payment_page" :href="payment_page" class="inline-flex h-10 items-center justify-center text-base text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Open the payment page in the whole window") }}</a>
 	<button type="button" @click="close_payment_form()" class="inline-flex h-10 items-center justify-center text-base text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Choose another payment method") }}</button>
 </div>

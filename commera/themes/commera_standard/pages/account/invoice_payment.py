@@ -28,5 +28,6 @@ def get_context(context):
 		"invoice": context.invoice,
 		"reference_id": reference_id,
 		"provider_buttons": context.provider_buttons,
+		"provider_fields": actions.get_provider_fields() if is_open else {},
 	}
 	return context

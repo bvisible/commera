@@ -8,6 +8,7 @@ import frappe
 from frappe.utils.data import add_days, cint, flt, formatdate, getdate
 
 from commera.checkout.recipients import greet
+from commera.commera_b2b.offline import get_method_name
 from commera.localization import StorefrontLanguages
 from commera.notifications import EMAIL_CONTEXT
 from commera.orders.return_papers import rename
@@ -28,13 +29,13 @@ def add_event_sample(email: str, args: dict, sales_order):
 		args["refund"] = {
 			"amount": args["order"]["totals"]["total"],
 			"refunded_on": formatdate(),
-			"method": sales_order.custom_ecommerce_payment_mode,
+			"method": get_method_name(sales_order.custom_ecommerce_payment_mode, sales_order),
 		}
 		return
 	if email == "payment_failed":
 		args["payment"] = {
 			"amount": args["order"]["totals"]["total"],
-			"method": sales_order.custom_ecommerce_payment_mode,
+			"method": get_method_name(sales_order.custom_ecommerce_payment_mode, sales_order),
 		}
 		args["cart_url"] = get_cart_url(sales_order)
 		return

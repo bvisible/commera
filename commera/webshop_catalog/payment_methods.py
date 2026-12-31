@@ -51,6 +51,8 @@ PUBLIC_KEY_MODES = {"pk_live_": "Live", "pk_test_": "Test"}
 SECRET_KEY_MODES = {"sk_live_": "Live", "rk_live_": "Live", "sk_test_": "Test", "rk_test_": "Test"}
 # Each rule of a method, as it reads once taken away again.
 NO_RULE = {
+	"name": "",
+	"position": 0,
 	"customer_groups": [],
 	"terms": "",
 	"minimum_age": 0,
@@ -58,8 +60,9 @@ NO_RULE = {
 	"installment_plans": [],
 }
 PLAN_COLUMNS = ("title", "payment_terms_template", "minimum_amount", "maximum_amount", "description")
-# What the old checkout said of a way to pay, which Commera words itself.
-DISPLAY_FIELDS = ("checkout_title", "checkout_description", "logo")
+# The name the old checkout gave a way to pay, and what else it said of it, which Commera words itself.
+TITLE_FIELD = "checkout_title"
+DISPLAY_FIELDS = ("checkout_description", "logo")
 # What an old row can set on a method that has the field.
 FIELD_ROWS = ("payment_terms_template", "mode_of_payment")
 
@@ -79,8 +82,8 @@ def get_old_rows() -> list[dict]:
 	)
 	# A transfer or an invoice moves the money without a gateway: its row may name no account.
 	return [
-		{**row, **get_gateway(row.payment_gateway_account)}
-		for row in rows
+		{**row, **get_gateway(row.payment_gateway_account), "place": place}
+		for place, row in enumerate(rows, 1)
 		if row.payment_gateway_account or row.get("settlement") in SETTLEMENTS
 	]
 
@@ -266,11 +269,21 @@ def get_row_rules(rows: list[dict]) -> tuple[dict, dict]:
 	groups = [row.get("only_customer_group") for row in rows]
 	# A row for everybody opens the method to everybody, whatever the other rows say.
 	rules = {"customer_groups": list(dict.fromkeys(groups))} if groups and all(groups) else {}
+	# The buyers find the ways to pay under the names and in the order they know.
+	rules["position"] = min(row["place"] for row in rows)
+	if name := next(filter(None, map(get_title, rows)), None):
+		rules["name"] = name
 	fields = {}
 	for fieldname in FIELD_ROWS:
 		if value := next((row[fieldname] for row in rows if row.get(fieldname)), None):
 			fields[fieldname] = value
 	return rules, fields
+
+
+def get_title(row: dict) -> str | None:
+	if not (row["account"] and frappe.get_meta("Payment Gateway Account").has_field(TITLE_FIELD)):
+		return None
+	return cstr(frappe.db.get_value("Payment Gateway Account", row["account"], TITLE_FIELD)).strip() or None
 
 
 def name_it(report: dict, key: str, name: str, code: str):

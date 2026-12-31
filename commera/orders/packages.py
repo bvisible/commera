@@ -12,7 +12,7 @@ from frappe.contacts.doctype.address.address import get_company_address
 from frappe.utils.data import cint, cstr, flt, get_time, getdate, now_datetime
 
 from commera.checkout.recipients import describe_recipient  # //// Neoffice
-from commera.commera_b2b.offline import OFFLINE_METHODS  # //// Neoffice
+from commera.commera_b2b.offline import OFFLINE_METHODS, get_method_name  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads
 from commera.localization import street  # //// Neoffice
 from commera.localization.formatter import Formatter
@@ -641,9 +641,9 @@ def read_fulfilment_events(
 				)
 
 	for payment in payments:
-		# //// Neoffice — the way of paying in the language of the merchant, not as it is stored.
+		# //// Neoffice — the way of paying as its buyer read it, not as it is stored.
 		method = payment["method"]
-		payment = {**payment, "method": _(method)}
+		payment = {**payment, "method": get_method_name(method)}
 		# //// Neoffice — a transfer or account payment was received, not paid online.
 		is_online = order.custom_ecommerce_payment_mode not in (COD_PAYMENT_MODE, *OFFLINE_METHODS)
 		label = (

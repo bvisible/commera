@@ -52,11 +52,11 @@ class TestNeofficeStripeKeys(PaymentMigrationCase):
 			patch.object(frappe, "in_test", False),
 			patch.object(neoffice_stripe, "LiveStripeClient") as client,
 			patch("bwh_payments_core.connectors.stripe.gateway.LiveStripeClient", client),
-			patch.object(neoffice_stripe.EmbeddedStripeClient, "get_client_secret", return_value="cs_zz"),
 		):
-			form = settings.get_embedded_form("cs_zz")
+			settings.get_client()
+			fields = settings.get_checkout_fields()
 		self.assertTrue(client.call_args.args == (secret,), "another secret key")
-		self.assertTrue(form["publishable_key"] == public, "another public key")
+		self.assertTrue(fields["publishable_key"] == public, "another public key")
 
 	def test_keys_connected_after_the_takeover_are_enough_to_switch_the_card_on(self):
 		self.leave_first_letters()
@@ -151,8 +151,10 @@ class TestNeofficeStripeKeys(PaymentMigrationCase):
 			self.assertEqual(settings.get_payment_status("cs_test_zz"), "Expired")
 			self.assertEqual(settings.get_payment_status("cs_live_zz"), "Pending")
 
-	def open_payment(self, name, amount, currency="CHF"):
+	def open_payment(self, name, amount, currency="CHF", order_ref=None):
+		"""On Stripe's own page, unless it is one typed in the shop's (`pi_…`)."""
 		values = {"doctype": REQUEST_DOCTYPE, "gateway": "Stripe", "status": "Pending"}
+		values["order_ref"] = order_ref or f"cs_zz_{name}"
 		values |= {"name": name, "amount": amount, "currency_code": currency}
 		frappe.get_doc(values).db_insert()
 
@@ -170,12 +172,20 @@ class TestNeofficeStripeKeys(PaymentMigrationCase):
 		self.open_payment("ZZ-GPR-47", 47)
 		self.open_payment("ZZ-GPR-48", 48)
 		self.open_payment("ZZ-GPR-JPY", 4700, "JPY")
-		paid = {"amount": 4700, "currency": "chf"}
+		paid = {"id": "pi_zz", "amount": 4700, "currency": "chf"}
 
 		self.assertEqual(self.hear_from_stripe(**paid), ["ZZ-GPR-47"])
-		self.assertEqual(self.hear_from_stripe(amount=4700, currency="jpy"), ["ZZ-GPR-JPY"])
+		self.assertEqual(self.hear_from_stripe(id="pi_zz", amount=4700, currency="jpy"), ["ZZ-GPR-JPY"])
 		self.assertEqual(self.hear_from_stripe("payment_intent.created", **paid), [])
 		self.assertEqual(self.hear_from_stripe(signed=0, **paid), [])
+
+	def test_a_payment_typed_in_the_page_is_read_alone(self):
+		self.open_payment("ZZ-GPR-A", 53, order_ref="pi_zz_a")
+		self.open_payment("ZZ-GPR-B", 53, order_ref="pi_zz_b")
+		self.open_payment("ZZ-GPR-C", 53)
+
+		self.assertEqual(self.hear_from_stripe(id="pi_zz_b", amount=5300, currency="chf"), ["ZZ-GPR-B"])
+		self.assertEqual(self.hear_from_stripe(id="pi_zz_c", amount=5300, currency="chf"), ["ZZ-GPR-C"])
 
 	def test_an_event_of_stripe_is_kept_whatever_the_shop_makes_of_it(self):
 		"""The tills are paid by it too."""

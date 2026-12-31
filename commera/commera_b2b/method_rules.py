@@ -19,10 +19,18 @@ from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera import shop
 from commera.cart_charges import get_charge_amount, get_charge_summary, reindex_taxes
+from commera.commera_b2b.method_display import (
+	NAME_FIELD,
+	POSITION_FIELD,
+	clean_name,
+	get_first_name,
+)
 from commera.commera_b2b.offline import ACCOUNT, get_method_settings
 from commera.commera_payment_gateways.connectors import (
 	PROFILE_DOCTYPE,
+	clear_available_payment_modes,
 	get_available_payment_modes,
+	get_connector_class,
 )
 from commera.core import system_user_session
 
@@ -504,7 +512,7 @@ def check_plans(doc):
 # The merchant's screen: the rules alone, never a setting of the gateway.
 
 # The rules a merchant may set, and the old single-group fields that a saved list replaces.
-RULE_KEYS = ("shops", "customer_groups", "fee_percent", "terms", "minimum_age")
+RULE_KEYS = ("name", "position", "shops", "customer_groups", "fee_percent", "terms", "minimum_age")
 # Paying on an invoice alone: the plans and the countries it is open to.
 ACCOUNT_RULE_KEYS = ("installment_plans", "allowed_countries")
 PLAN_COLUMNS = (
@@ -522,6 +530,9 @@ def read_method_rules(settings_doctype: str) -> dict:
 	"""What a method is offered to, costs and asks, and what there is to choose from. Names only."""
 	settings = frappe.get_cached_doc(settings_doctype)
 	rules = {
+		"name": settings.get(NAME_FIELD) or "",
+		"first_name": get_first_name(get_connector_class(settings_doctype).label),
+		"position": cint(settings.get(POSITION_FIELD)),
 		"shops": [row.website_profile for row in settings.get(SHOPS_FIELD) or []],
 		"customer_groups": get_method_groups(settings),
 		"fee_percent": flt(settings.get(FEE_FIELD)),
@@ -575,6 +586,10 @@ def write_method_rules(settings_doctype: str, rules: dict):
 	if "fee_percent" in rules:
 		values[FEE_FIELD] = flt(rules["fee_percent"])
 		validate_method_rules(frappe._dict(values))
+	if "name" in rules:
+		values[NAME_FIELD] = clean_name(rules["name"])
+	if "position" in rules:
+		values[POSITION_FIELD] = max(cint(rules["position"]), 0)
 	if "terms" in rules:
 		check_exist("Terms and Conditions", [rules["terms"]] if rules["terms"] else [])
 		values[TERMS_FIELD] = rules["terms"] or None
@@ -599,6 +614,8 @@ def write_method_rules(settings_doctype: str, rules: dict):
 	for fieldname, value in values.items():
 		frappe.db.set_single_value(settings_doctype, fieldname, value)
 	frappe.clear_document_cache(settings_doctype, settings_doctype)
+	if "position" in rules:
+		clear_available_payment_modes()
 
 
 def replace_plans(settings_doctype: str, plans: list[dict]):

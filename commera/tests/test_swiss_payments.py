@@ -268,6 +268,34 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		account = next(row.default_account for row in rows if row.company == hooks.COMPANY)
 		self.assertEqual(frappe.db.get_value("Account", account, "account_name"), "Payrexx clearing account")
 
+	def test_a_payment_the_bank_has_authorised_is_not_taken_back(self):
+		"""Payrexx says « authorized »: closed now, it could be taken together with the next one."""
+		_quotation, request = self.make_quotation_and_request()
+		gateway = request.get_gateway_settings()
+		frappe.db.set_value("Payment Intent", request.order_ref, "status", "processing")
+
+		for said in ("processing", "succeeded", None, RuntimeError("no answer")):
+			with (
+				self.subTest(said=said),
+				patch.object(type(gateway), "ask_provider", side_effect=[said]),
+				patch("payments.api.intent.cancel_intent") as cancel_intent,
+			):
+				self.assertFalse(gateway.cancel_session(request.order_ref))
+				cancel_intent.assert_not_called()
+
+	def test_an_authorisation_the_bank_let_go_does_not_hold_the_cart(self):
+		"""Payrexx waits for a payment again: the one kept as authorised here is closed, and the buyer can pay."""
+		_quotation, request = self.make_quotation_and_request()
+		gateway = request.get_gateway_settings()
+		frappe.db.set_value("Payment Intent", request.order_ref, "status", "processing")
+
+		with (
+			patch.object(type(gateway), "ask_provider", return_value="requires_action"),
+			patch("payments.api.intent.cancel_intent", return_value={"status": "canceled"}) as cancel_intent,
+		):
+			self.assertTrue(gateway.cancel_session(request.order_ref))
+		cancel_intent.assert_called_once()
+
 	def test_a_checkout_opens_a_payment_intent_and_sends_the_buyer_to_the_provider(self):
 		_quotation, request = self.make_quotation_and_request()
 

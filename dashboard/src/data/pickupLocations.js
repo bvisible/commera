@@ -32,6 +32,9 @@ const activeCount = computed(() =>
     : 0,
 )
 
+//// Neoffice — null until the places are read: Settings → Payments says that nobody can pay in store without one.
+const placeCount = computed(() => (screen.value ? activeCount.value : null))
+
 async function load() {
   const { data, error } = await attempt('get_locations')
   // A newer read of the same endpoint aborted this one, and its answer settles the state.
@@ -62,6 +65,7 @@ export const pickupLocations = {
   paysAtPickup, //// Neoffice
   warehouses,
   activeCount,
+  placeCount, //// Neoffice
   load,
   loadOnce,
   mutate,

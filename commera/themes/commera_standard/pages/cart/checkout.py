@@ -81,6 +81,7 @@ def get_context(context):
 		"pickup_titles": {location["id"]: location["title"] for location in context.pickup_locations},
 		"prefill": get_starter_checkout_prefill(),
 		"provider_buttons": actions.get_provider_buttons(),  # //// Neoffice — the methods paid by their own button
+		"provider_fields": actions.get_provider_fields(),  # //// Neoffice — the methods whose card is typed in the page
 		# //// Neoffice — the shop writes to its buyers after the order: the page says it, and that they may refuse
 		"follow_up_notice": follow_ups.are_on(),
 		"sign_in_url": f"{url('/account/login')}?redirect-to={url('/cart/checkout')}",

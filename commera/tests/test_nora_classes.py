@@ -85,6 +85,7 @@ class TestNoraClasses(unittest.TestCase):
 				"gift_cards.save_gift_card",
 				"gift_cards.set_gift_card_enabled",
 				"loyalty.save_loyalty_settings",
+				"neo_payment_order.save_payment_order",  # //// Neoffice — what a buyer reads first
 				# //// Neoffice — the goods and the money at the counter
 				"neo_pickup.hand_over_pickup",
 				"neo_pickup.undo_pickup_handover",

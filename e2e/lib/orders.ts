@@ -184,7 +184,7 @@ export async function placePaidOrder(
 }
 
 // //// Neoffice — Stripe, offered to a Swiss shop, with its in-process stub: Razorpay is off the offered list.
-export const TEST_GATEWAY = 'Stripe';
+export { CARD as TEST_GATEWAY } from './neoPayments';
 
 export function setTestGateway(enabled: boolean) {
 	return bench('set_test_gateway', { enabled: enabled ? 1 : 0 });

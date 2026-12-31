@@ -202,7 +202,7 @@ class TestKeys(PaymentMigrationCase):
 
 		self.assertTrue(self.is_on("stripe"))
 		self.assert_reads(PUBLIC, SECRET)
-		self.assertEqual(report["carried"]["stripe"], {"on": True, "rules": []})
+		self.assertEqual(report["carried"]["stripe"], {"on": True, "rules": ["position"]})
 		self.assertEqual(report["to_enter"]["stripe"], ["webhook_secret"])
 		for shown in (report, self.journal):
 			self.assertNotIn(SECRET, json.dumps(shown, default=str))
@@ -420,8 +420,20 @@ class TestWhatTheRowsSay(PaymentMigrationCase):
 		self.assertTrue(self.is_on("on_account"))
 		self.assertEqual(
 			sorted(report["carried"]["on_account"]["rules"]),
-			["allowed_countries", "installment_plans", "minimum_age", "terms"],
+			["allowed_countries", "installment_plans", "minimum_age", "position", "terms"],
 		)
+
+	def test_the_buyers_find_the_names_and_the_order_they_know(self):
+		self.old_invoice(countries=["Switzerland"])
+		account = self.old_stripe()
+		frappe.db.set_value("Payment Gateway Account", account, payment_methods.TITLE_FIELD, "ZZ Carte")
+
+		self.run_step()
+
+		stripe = method_rules.read_method_rules(METHODS["stripe"][0])
+		invoice = method_rules.read_method_rules(METHODS["on_account"][0])
+		self.assertEqual((stripe["name"], invoice["name"]), ("ZZ Carte", ""))
+		self.assertTrue(stripe["position"] > invoice["position"] > 0)
 
 	def test_a_plan_with_a_fee_the_site_cannot_charge_is_named_and_the_rest_comes_over(self):
 		plans = [{"title": "ZZ Fee", "payment_terms_template": self.terms, "fee_percentage": 2}]

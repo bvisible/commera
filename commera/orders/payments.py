@@ -12,7 +12,7 @@ from pypika import Table
 from pypika.terms import ExistsCriterion, Function, Term  # //// Neoffice — Criterion: see any_of
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
-from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, PICKUP  # //// Neoffice — describe_payment_state
+from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, PICKUP, get_method_name  # //// Neoffice
 from commera.commera_loyalty.orders import get_card_receipts, read_given_back  # //// Neoffice
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	read_gateway_refunds,
@@ -263,9 +263,8 @@ def read_orders_payments_batch(
 		detached_query = detached_query.for_update()
 	if permitted_payments is not None:
 		detached_query = detached_query.where(detached.name.isin(permitted_payments))
-	for row in reconciled.put_refunds_back(
-		detached_query.run(as_dict=True), per_order_entries
-	):  # //// Neoffice
+	detached = detached_query.run(as_dict=True)  # //// Neoffice
+	for row in reconciled.put_refunds_back(detached, per_order_entries):
 		so_name = cstr(row.get(SALES_ORDER_FIELD))
 		order_row = orders_by_name.get(so_name)
 		if not order_row or flt(row.unallocated_amount) <= 0:
@@ -548,7 +547,7 @@ def describe_payment_method(payment_mode: str | None) -> str | None:
 	"""The shopper's way of paying in the owner's words: COD is spelled out."""
 	if payment_mode == "COD":
 		return _("Cash on delivery")
-	return _(payment_mode) if payment_mode else None
+	return get_method_name(payment_mode) or None  # //// Neoffice — its name for a buyer
 
 
 def describe_payment(order) -> dict:

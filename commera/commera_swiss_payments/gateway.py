@@ -31,6 +31,24 @@ READ_INTENT_STATUSES = ("processing", "succeeded", "failed", "canceled")
 REQUEST_STATUS = {"succeeded": "Paid", "refunded": "Cancelled", "failed": "Not Paid", "canceled": "Cancelled"}
 
 
+# What a buyer pays on Payrexx's page itself. Any other (PayPal, a bank's own page) refuses to open in a frame.
+PAID_ON_THE_PAGE = frozenset(
+	(
+		"visa",
+		"mastercard",
+		"maestro",
+		"american-express",
+		"diners-club",
+		"discover",
+		"jcb",
+		"apple-pay",
+		"google-pay",
+		"samsung-pay",
+		"twint",
+		"bank-transfer",
+	)
+)
+
 # How Payrexx's and Wallee's drivers word an answer they did get: too slow, asked twice or too often is not a no.
 PROVIDER_SAID_NO = re.compile(r"\bHTTP (?:200|4(?!08|09|29)\d\d)\b|\bstate=FAILED\b")
 
@@ -239,6 +257,30 @@ class PayrexxGateway(IntentGateway):
 			metadata["payment_methods"] = methods
 		return metadata
 
+	def get_embedded_form(self, session_id: str) -> dict | None:
+		"""Payrexx's own page, in a frame of the checkout: it refuses none (read on 31.12.2026). None for the whole window.
+		`returns_to`: where a buyer who paid goes, and the address of the shop the driver sends him back to."""
+		methods = set(self.read_methods())
+		if is_paypal_line_on():
+			methods.discard("paypal")
+		if not methods or methods - PAID_ON_THE_PAGE:
+			return None
+		return {"provider": "payrexx", "mode": "page", "returns_to": confirmation_url(session_id)}
+
+	def cancel_session(self, session_id: str) -> bool:
+		# Authorised and not settled yet: deleted there now, it could be taken together with the next one. A bank can let an
+		# authorisation go, and the payments app keeps « processing » then: Payrexx itself says that it waits for a payment again.
+		intent = frappe.get_doc("Payment Intent", session_id)
+		if intent.status == "processing":
+			try:
+				is_open_again = self.ask_provider(intent) == "requires_action"
+			except Exception:
+				frappe.log_error(title="The payment could not be read at the provider", defer_insert=True)
+				return False
+			if not is_open_again:
+				return False
+		return super().cancel_session(session_id)
+
 	def methods_without_paypal(self) -> list[str] | None:
 		"""The account's own list less PayPal, or None when PayPal is not on it."""
 		methods = self.account_methods()
@@ -248,8 +290,11 @@ class PayrexxGateway(IntentGateway):
 
 	def takes_cards(self) -> bool:
 		"""Many accounts are for TWINT alone. One whose list cannot be read is taken as selling cards."""
-		methods = self.account_methods() if has_payments() else []
+		methods = self.read_methods()
 		return not methods or bool({"visa", "mastercard"}.intersection(methods))
+
+	def read_methods(self) -> list[str]:
+		return self.account_methods() if has_payments() else []
 
 	def account_methods(self) -> list[str]:
 		"""What the site's Payrexx page offers: the channel's own choice, else what the account answered."""

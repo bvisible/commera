@@ -5,6 +5,7 @@ import { newContext } from '../lib/auth';
 import { markPaymentPaid } from '../lib/bench';
 import { PREFIX, useCleanup } from '../lib/data';
 import { expect, realProblems, test, watchPage } from '../lib/fixtures';
+import { payOnTheProvidersPage } from '../lib/neoPayments'; // //// Neoffice
 import {
 	TEST_GATEWAY,
 	// //// Neoffice — transfer before shipping: no cash on delivery.
@@ -240,6 +241,7 @@ test.describe('shopper buys', () => {
 		await openCheckout(page);
 		await saveAddress(page, makeAddress(email));
 		await chooseDelivery(page);
+		await payOnTheProvidersPage(page); // //// Neoffice — the card is typed in the checkout otherwise
 		await choosePayment(page, TEST_GATEWAY);
 		const total = await getShownTotal(page);
 

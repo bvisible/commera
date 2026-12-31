@@ -64,6 +64,8 @@ def get_sentences() -> dict[str, str]:
 			"{0}: no customer can pay this way, except a reseller, until you choose in its settings who may."
 		),
 		INSTALMENTS: _("{0}: paying in several instalments does not come over."),
+		"name:refused": _("{0}: the name the former shop gave it could not be kept. Type it again."),
+		"position:refused": _("{0}: its place in the former shop's list could not be kept."),
 		"customer_groups:refused": _(
 			"{0}: the former shop's customer groups could not be kept. Choose them again."
 		),
@@ -76,7 +78,7 @@ def get_sentences() -> dict[str, str]:
 		"tile_restriction": _(
 			"{0}: the choice of cards and wallets made in the former shop does not come over."
 		),
-		"checkout_display": _("{0}: the title, text, and logo given in the former shop do not come over."),
+		"checkout_display": _("{0}: the text and logo given in the former shop do not come over."),
 		"kept": _("{0} is already on here and keeps the settings it has here."),
 		"payment_terms_template:no_equivalent": _("{0}: the former shop's payment terms do not come over."),
 		"mode_of_payment:no_equivalent": _("{0}: the former shop's mode of payment does not come over."),

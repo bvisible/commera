@@ -1,17 +1,20 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
      Settings → Payments, one list for every shop (design board 07c): each line says in which shops and for whom the method
-     is offered; « Configure » opens the window at the right (board 07d). A shop's admin changes the offering and the rules
+     is offered; « Configure » opens the window at the right (board 07d). The lines stand in the order the buyer reads them in. A shop's admin changes the offering and the rules
      of every method; the keys of a gateway stay the system manager's, so his gateway lines show a state, not a dead switch. -->
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
+import Draggable from 'vuedraggable'
 import IntegrationLogo from '../integrations/IntegrationLogo.vue'
 import NeoPaymentDrawer from '../neo/NeoPaymentDrawer.vue'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
-import { loadAllRules, methodRules } from '../../data/methodRules'
+import { chosenOrder, loadAllRules, methodRules, saveOrder } from '../../data/methodRules'
+import { pickupLocations } from '../../data/pickupLocations'
+import { moveOptionRow } from '../../data/optionSizes'
 import { __ } from '../../data/translation'
-import { isConnected, isOffered } from '../../utils/neoPaymentState'
+import { getBuyerName, isConnected, isOffered, lacksPickupPlace, putInOrder } from '../../utils/neoPaymentState'
 
 const ACCOUNT = 'on_account'
 
@@ -31,7 +34,15 @@ const props = defineProps({
   active: { type: Boolean, default: false },
 })
 
-watch(() => props.active, (isActive) => isActive && props.store.loadOnce(), { immediate: true })
+watch(
+  () => props.active,
+  (isActive) => {
+    if (!isActive) return
+    props.store.loadOnce()
+    pickupLocations.loadOnce()
+  },
+  { immediate: true },
+)
 
 // Each line's shops and groups, in one read for the whole list.
 watch(
@@ -40,7 +51,23 @@ watch(
   { immediate: true },
 )
 
-const cards = computed(() => props.store.cards.value.filter((card) => card.available))
+const cards = computed({
+  get: () => putInOrder(props.store.cards.value.filter((card) => card.available), chosenOrder.value),
+  set: (moved) => saveOrder(moved.map((card) => card.slug)),
+})
+
+const buyerName = (card) => getBuyerName(card, methodRules[card.slug])
+
+// By the keyboard, the line moves by one and its handle keeps the focus.
+const handles = {}
+async function shift(index, offset) {
+  const { slug } = cards.value[index]
+  const moved = moveOptionRow(cards.value, index, index + offset)
+  if (moved === cards.value) return
+  cards.value = moved
+  await nextTick()
+  handles[slug]?.$el?.focus()
+}
 
 const configuringSlug = ref('')
 const turningOn = ref(false)
@@ -79,6 +106,7 @@ function meta(card) {
   if (!isConnected(card)) {
     return card.read_only ? __('Not connected') : __('Not connected: switching it on opens « Configure »')
   }
+  if (lacksPickupPlace(card, pickupLocations.placeCount.value)) return __('No pickup location yet: nobody sees it')
   const rules = methodRules[card.slug]
   const parts = []
   if (rules?.fee_percent) parts.push(__('Fee {0}%', [rules.fee_percent]))
@@ -98,7 +126,7 @@ function where(card) {
 <template>
   <NeoSettingsPane
     :title="__('Payments')"
-    :sentence="__('One list for all the shops. On each line: in which shops, and for whom.')"
+    :sentence="__('The buyer reads them in this order: drag a line to move it. On each line: in which shops, and for whom.')"
   >
     <!-- A refused read must not read as « this store has no payment method ». -->
     <p v-if="store.loadError.value" class="neo-note">
@@ -109,34 +137,57 @@ function where(card) {
       <Skeleton v-for="row in 4" :key="row" class="h-16 w-full rounded-lg" />
     </div>
 
-    <div v-else class="neo-set" role="list">
-      <div v-for="card in cards" :key="card.slug" class="neo-set__row" role="listitem">
-        <IntegrationLogo :slug="card.slug" :label="card.label" :logo="card.logo ?? ''" />
-        <div class="neo-set__text">
-          <p class="neo-line__name m-0 flex flex-wrap items-center gap-2">
-            {{ card.label }}
-            <span v-if="card.slug === ACCOUNT" class="neo-pill neo-pill--ink">{{ __('B2B only') }}</span>
-            <span v-if="card.test_mode && isConnected(card)" class="neo-pill neo-pill--warn">{{ __('Test mode: no real payment') }}</span>
-          </p>
-          <p class="neo-line__meta m-0">{{ meta(card) }}</p>
-          <p v-if="isConnected(card) && methodRules[card.slug]" class="neo-set__where">{{ where(card) }}</p>
-        </div>
-        <div class="neo-set__acts">
-          <Button v-if="isConnected(card)" variant="outline" theme="gray" size="sm" :label="__('Configure')" @click="configure(card)" />
-          <Switch
-            v-if="!card.read_only"
-            size="sm"
-            :aria-label="__('Offer {0} at checkout', [card.label])"
-            :model-value="isOffered(card)"
-            :disabled="store.loading.value"
-            @update:model-value="toggle(card, $event)"
+    <Draggable
+      v-else
+      v-model="cards"
+      item-key="slug"
+      class="neo-set"
+      role="list"
+      handle="[data-drag-handle]"
+      ghost-class="opacity-50"
+      :animation="150"
+    >
+      <template #item="{ element: card, index }">
+        <div class="neo-set__row" role="listitem">
+          <Button
+            :ref="(handle) => (handles[card.slug] = handle)"
+            data-drag-handle
+            class="-ms-2 -me-2 cursor-grab touch-none"
+            variant="ghost"
+            icon="lucide-grip-vertical"
+            :aria-label="__('Move {0}', [buyerName(card)])"
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+            @keydown.alt.up.prevent="shift(index, -1)"
+            @keydown.alt.down.prevent="shift(index, 1)"
           />
-          <span v-else class="neo-pill" :class="isOffered(card) ? 'neo-pill--success' : 'neo-pill--muted'">
-            {{ isOffered(card) ? __('Offered', null, 'Payment method') : __('Not offered', null, 'Payment method') }}
-          </span>
+          <IntegrationLogo :slug="card.slug" :label="card.label" :logo="card.logo ?? ''" />
+          <div class="neo-set__text">
+            <p class="neo-line__name m-0 flex flex-wrap items-center gap-2">
+              {{ buyerName(card) }}
+              <span v-if="buyerName(card) !== card.label" class="neo-help font-normal">{{ card.label }}</span>
+              <span v-if="card.slug === ACCOUNT" class="neo-pill neo-pill--ink">{{ __('B2B only') }}</span>
+              <span v-if="card.test_mode && isConnected(card)" class="neo-pill neo-pill--warn">{{ __('Test mode: no real payment') }}</span>
+            </p>
+            <p class="neo-line__meta m-0">{{ meta(card) }}</p>
+            <p v-if="isConnected(card) && methodRules[card.slug]" class="neo-set__where">{{ where(card) }}</p>
+          </div>
+          <div class="neo-set__acts">
+            <Button v-if="isConnected(card)" variant="outline" theme="gray" size="sm" :label="__('Configure')" @click="configure(card)" />
+            <Switch
+              v-if="!card.read_only"
+              size="sm"
+              :aria-label="__('Offer {0} at checkout', [card.label])"
+              :model-value="isOffered(card)"
+              :disabled="store.loading.value"
+              @update:model-value="toggle(card, $event)"
+            />
+            <span v-else class="neo-pill" :class="isOffered(card) ? 'neo-pill--success' : 'neo-pill--muted'">
+              {{ isOffered(card) ? __('Offered', null, 'Payment method') : __('Not offered', null, 'Payment method') }}
+            </span>
+          </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </Draggable>
 
     <p class="neo-note">
       <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />

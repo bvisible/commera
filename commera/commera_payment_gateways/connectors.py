@@ -56,8 +56,10 @@ def get_available_payment_modes() -> list[str]:
 # //// Neoffice — redis_cache, not site_cache: the one list every web worker reads (see the import).
 @redis_cache(ttl=60 * 60)
 def _get_enabled_payment_modes() -> list[str]:
+	from commera.commera_b2b.method_display import put_in_order  # //// Neoffice — it reads this module
+
 	filters = accounts.get_filters(get_connector_doctypes())
-	return frappe.get_all(PROFILE_DOCTYPE, filters=filters, pluck="name")
+	return put_in_order(frappe.get_all(PROFILE_DOCTYPE, filters=filters, pluck="name"))  # //// Neoffice
 
 
 get_available_payment_modes.clear_cache = _get_enabled_payment_modes.clear_cache

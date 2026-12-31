@@ -37,18 +37,27 @@ def payment_label(label: str):
 
 
 def get_embedded_form(gateway: str, order_ref: str) -> dict | None:
-	"""What the checkout draws for a gateway that is paid inside it (Stripe, Wallee, TWINT, PayPal)."""
+	"""What the checkout draws for a gateway that is paid inside it (Stripe, Payrexx, Wallee, TWINT, PayPal)."""
 	draw = getattr(get_connector_settings(gateway), "get_embedded_form", None)
 	return draw(order_ref) if draw else None
 
 
 def get_provider_buttons() -> dict[str, dict]:
 	"""The methods paid by the provider's own button (PayPal), with what the checkout needs to draw it."""
+	return ask_connectors("get_checkout_button")
+
+
+def get_provider_fields() -> dict[str, dict]:
+	"""The methods whose card is typed in the page (Stripe), with what the checkout needs to draw the provider's fields."""
+	return ask_connectors("get_checkout_fields")
+
+
+def ask_connectors(what: str) -> dict[str, dict]:
 	connectors = {method: get_connector_settings(method) for method in get_available_payment_modes()}
 	return {
-		method: connector.get_checkout_button()
-		for method, connector in connectors.items()
-		if hasattr(connector, "get_checkout_button")
+		method: getattr(settings, what)()
+		for method, settings in connectors.items()
+		if hasattr(settings, what)
 	}
 
 

@@ -8,6 +8,7 @@ from frappe.utils import cint, flt
 
 from commera.account_papers import CENT, read_refunded_notes
 from commera.checkout.recipients import describe_recipient, is_same
+from commera.commera_b2b.offline import get_method_name
 from commera.orders.neo_payments import read_credited_whole, read_note_journals
 
 
@@ -16,6 +17,11 @@ from commera.orders.neo_payments import read_credited_whole, read_note_journals
 # sides. This page says them again, after the site's style, then draws the paper.
 def keep_margins(template: str) -> dict:
 	return {"template": "commera/templates/print/neo_margins.html", "paper": template}
+
+
+def name_method(sales_order) -> str | None:
+	"""How the order was paid, as its buyer read it on the checkout."""
+	return get_method_name(sales_order.custom_ecommerce_payment_mode, sales_order) if sales_order else None
 
 
 # One address for both carries the name typed for the delivery, and the invoice is the customer's.

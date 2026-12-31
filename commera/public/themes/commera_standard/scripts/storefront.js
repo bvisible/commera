@@ -1327,7 +1327,7 @@ function checkout(config, wholesale = {}) {
 								payment_method: method,
 								expected_total: total,
 							});
-							// //// Neoffice — Stripe and Wallee draw their form here.
+							// //// Neoffice — Wallee draws its form here.
 							if (session.action === 'embed') {
 								await this.open_payment_form(session);
 								return;

@@ -92,6 +92,11 @@ class OfflineCase(IntegrationTestCase):
 		)
 		hooks.set_sale_price_list(hooks.PRICE_LIST)
 		ensure_bank_account()
+		# The mode a site chose for its QR bill holds the account of its own company, not of the one these tests sell for.
+		frappe.db.set_single_value("Transfer Before Shipping Payment Settings", "mode_of_payment", None)
+		# Nor are the terms of its shop asked for here: they have their own tests.
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		frappe.db.set_single_value("Commera Settings", "custom_checkout_terms", None)
 		# Frappe 15 rolls back after the class, not after each test: nothing is inherited from the last one.
 		for settings_doctype in METHODS:
 			self.set_method(settings_doctype, only_customer_group="", payment_terms_template="")
@@ -657,6 +662,8 @@ class TestOfflineOrderPapers(OfflineCase):
 		if with_account:
 			mode.append("accounts", {"company": hooks.COMPANY, "default_account": hooks.DEFAULT_CASH_ACCOUNT})
 		mode.insert(ignore_permissions=True)
+		# Neoffice's theme reads the box from the bank account of the mode, and this one has none.
+		frappe.db.set_value("Mode of Payment", name, "is_swiss_iban", 1)
 		self.addCleanup(self.drop_swiss_mode, name)
 		return name
 

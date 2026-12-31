@@ -498,6 +498,14 @@ function geo_enter(geo, swiss, form, event) {
 // The gateways that draw their form in the page (commera_swiss_payments/actions.py).
 const STRIPE_SCRIPT = 'https://js.stripe.com/v3/';
 const payment_scripts = new Map();
+// What Payrexx calls a payment that took nothing.
+const NOT_PAID = new Set([
+	'declined',
+	'error',
+	'cancelled',
+	'expired',
+	'uncaptured',
+]);
 const PROVIDER_WAIT = 8000; // Past it a provider's button is given up: ours pays on its own page.
 
 function load_payment_script(src) {
@@ -516,6 +524,56 @@ function load_payment_script(src) {
 		payment_scripts.set(src, loaded);
 	}
 	return payment_scripts.get(src);
+}
+
+function within(delay, answer) {
+	return Promise.race([
+		answer,
+		new Promise((_resolve, reject) =>
+			setTimeout(() => reject(new Error('too slow')), delay),
+		),
+	]);
+}
+
+// An amount as Stripe counts it: 47.00 CHF is 4700, 1000 JPY is 1000.
+function in_smallest_unit(amount, currency) {
+	const { maximumFractionDigits } = new Intl.NumberFormat('en', {
+		style: 'currency',
+		currency,
+	}).resolvedOptions();
+	return Math.round(amount * 10 ** maximumFractionDigits);
+}
+
+// Stripe draws its fields in a frame of its own, which no sheet of ours reaches: they take the look of the shop's from here.
+function stripe_look() {
+	const styles = getComputedStyle(document.documentElement);
+	const token = (name, fallback) =>
+		styles.getPropertyValue(name).trim() || fallback;
+	const ink = token('--ink-gray-9', '#171717');
+	const line = token('--outline-gray-3', '#e2e2e2');
+	return {
+		theme: 'stripe',
+		variables: {
+			colorPrimary: ink,
+			colorText: ink,
+			colorTextSecondary: token('--ink-gray-6', '#525252'),
+			colorTextPlaceholder: token('--ink-gray-4', '#999999'),
+			colorDanger: token('--ink-red-7', '#b52a2a'),
+			colorBackground: token('--surface-base', '#ffffff'),
+			fontFamily: getComputedStyle(document.body).fontFamily,
+			fontSizeBase: '16px',
+			borderRadius: token('--radius-lg', '10px'),
+		},
+		rules: {
+			'.Input': { border: `1px solid ${line}`, boxShadow: 'none' },
+			'.Input:focus': {
+				border: `1px solid ${ink}`,
+				boxShadow: `0 0 0 1px ${ink}`,
+			},
+			'.Label': { color: ink, fontWeight: '500' },
+			'.AccordionItem': { border: `1px solid ${line}`, boxShadow: 'none' },
+		},
+	};
 }
 
 // A product whose sizes do not cost the same says « from » before its lowest price, as its card does.
@@ -733,6 +791,15 @@ globalThis.order_summary = extend_component(order_summary, (state, refused) => {
 	};
 });
 
+// What Payrexx's page says to the one that frames it; {} for anything else.
+function read_payrexx(data) {
+	try {
+		return JSON.parse(data).payrexx ?? {};
+	} catch {
+		return {};
+	}
+}
+
 globalThis.checkout = extend_component(checkout, (state, config) => {
 	const upstream = inherited(state);
 	// PayPal's sessions and the refusal of our own server, kept out of Alpine: its proxies break the SDK's objects.
@@ -744,6 +811,13 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 	const provider_payments = new Map();
 	let provider_refusal = null;
 	let provider_approved = false;
+	// Stripe's own objects for the fields drawn in the page: { stripe, elements, element, box, ways, drawn }.
+	let card = null;
+	let last_drawing = 0;
+	// Who hears the provider's page framed in ours.
+	let page_listener = null;
+	// Where the buyer goes once that page has said it took the money.
+	let paid_at = null;
 	return {
 		// The shopper's preferred addresses first, else the first saved one.
 		choices: {
@@ -773,6 +847,10 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		async init() {
 			// The cart changed beside the page: what is left has no delivery any more, or has one again.
 			this.$watch('nothing_to_ship', () => this.state && this.restore_state());
+			// The total moves while the page is busy with what moved it: read again once it is over.
+			for (const moved of ['total', 'busy']) {
+				this.$watch(moved, () => this.follow_the_total());
+			}
 			await upstream.call('init', this);
 		},
 
@@ -855,7 +933,23 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 
 		show_payment_methods(payment_methods) {
 			upstream.call('show_payment_methods', this, payment_methods);
+			this.open_the_card();
 			this.offer_provider_cards();
+		},
+
+		// The merchant put the card first: its fields are there without a click. A method that costs more, or that asks for
+		// something else, waits for the choice of the buyer.
+		open_the_card() {
+			const [first] = this.payment_methods;
+			if (
+				first &&
+				!this.payment_method &&
+				!this.needs_shipping_option &&
+				!this.summary?.method_fees?.[first.id] &&
+				this.config.provider_fields?.[first.id]
+			) {
+				this.payment_method = first.id;
+			}
 		},
 
 		// An invoice of the account opens its own payment (invoice_payment).
@@ -882,7 +976,9 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 					Boolean(this.$refs.payment_frame) &&
 					!(
 						this.provider_button && !provider_sessions.has(this.payment_method)
-					),
+					) &&
+					// Without Stripe's fields, Stripe's own page takes the card.
+					!(this.provider_fields && !this.card_fields_ready),
 				payment_phone: this.collects_phone
 					? this.payment_phone.trim()
 					: undefined,
@@ -922,7 +1018,203 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			);
 		},
 
+		// A method whose card is typed in its own line, in Stripe's fields, drawn as soon as it is chosen.
+		card_fields_ready: false,
+
+		get provider_fields() {
+			return this.$refs.payment_frame
+				? this.config.provider_fields?.[this.payment_method] ?? null
+				: null;
+		},
+
+		// `ways`: what the server says the fields must take; else read here.
+		async prepare_card_fields(ways = this.card_ways(this.provider_fields)) {
+			const method = this.payment_method;
+			const drawing = ++last_drawing;
+			this.provider_button_loading = true;
+			const is_drawn = await this.draw_card_fields(
+				this.provider_fields,
+				ways,
+			).then(
+				() => true,
+				() => false, // a blocked script, a slow line: see payment_input
+			);
+			// The buyer may have picked another method meanwhile, or this one again.
+			if (method !== this.payment_method || drawing !== last_drawing) return;
+			this.provider_button_loading = false;
+			this.card_fields_ready = is_drawn;
+		},
+
+		// TWINT has a least and a most: a code or another delivery may bring it in, or take it away.
+		async follow_the_total() {
+			if (!this.card_fields_ready || this.busy) return;
+			const ways = this.card_ways(this.provider_fields);
+			if (ways.join() !== card.ways.join())
+				await this.prepare_card_fields(ways);
+		},
+
+		card_amount() {
+			const currency = this.state.currency;
+			return {
+				amount: Math.max(in_smallest_unit(this.total, currency), 1),
+				currency: currency.toLowerCase(),
+			};
+		},
+
+		// What the fields take: the server says the same of the same amount (neoffice_stripe.py, list_ways).
+		card_ways({ twint }) {
+			const { amount, currency } = this.card_amount();
+			const takes_twint =
+				twint?.currency.toLowerCase() === currency &&
+				amount >= twint.least &&
+				amount <= twint.most;
+			return takes_twint ? ['card', 'twint'] : ['card'];
+		},
+
+		async draw_card_fields(given, ways) {
+			await within(PROVIDER_WAIT, load_payment_script(STRIPE_SCRIPT));
+			await this.$nextTick(); // the line of the method, with its box
+			const box = this.$root.querySelector('[data-card-fields]');
+			// Back on the card: what was typed is still there, or its fields are on their way.
+			if (card?.box === box && card.ways.join() === ways.join()) {
+				return card.drawn;
+			}
+			card?.element.destroy();
+			card = null;
+			const stripe = globalThis.Stripe(given.publishable_key);
+			const elements = stripe.elements({
+				mode: 'payment',
+				...this.card_amount(),
+				paymentMethodTypes: ways,
+				locale: given.locale,
+				appearance: stripe_look(),
+			});
+			const element = elements.create('payment', {
+				layout:
+					ways.length > 1
+						? {
+								type: 'accordion',
+								radios: 'always',
+								spacedAccordionItems: false,
+						  }
+						: 'tabs',
+				paymentMethodOrder: ways,
+				// The checkout has asked for the address already: it goes with the payment.
+				fields: {
+					billingDetails: {
+						address: { country: 'never', postalCode: 'never' },
+					},
+				},
+				wallets: { link: 'never' },
+			});
+			const ready = new Promise((resolve, reject) => {
+				element.on('ready', resolve);
+				element.on('loaderror', () => reject(new Error('payment fields')));
+			});
+			const drawn = within(PROVIDER_WAIT, ready);
+			const fields = { stripe, elements, element, box, ways, drawn };
+			card = fields;
+			element.mount(box);
+			try {
+				await drawn;
+			} catch (error) {
+				if (card === fields) {
+					card = null;
+					element.destroy();
+				}
+				throw error;
+			}
+		},
+
+		async pay_with_card_fields() {
+			const { stripe, elements, ways } = card;
+			const given = this.provider_fields;
+			const method = this.payment_method;
+			const total = this.total;
+			this.step = 'payment';
+			let is_leaving = false;
+			let refusal = null;
+			const leave_for = (address) => {
+				is_leaving = true;
+				globalThis.location.assign(address);
+			};
+			await save_change_and_leave(
+				this,
+				async () => {
+					const shown = this.card_amount();
+					elements.update(shown);
+					// Read first, while the click still counts: a wallet opens its own window only from a click. What is missing is
+					// said in the fields.
+					const read = await elements.submit();
+					if (read.error) {
+						if (read.error.type === 'validation_error') return;
+						throw new Error(read.error.message);
+					}
+					const session = await this.queue(async () => {
+						await this.save_po_number();
+						return this.start_payment({
+							...this.payment_input(),
+							payment_method: method,
+							expected_total: total,
+							draws_payment_form: true,
+						});
+					}).catch((error) => {
+						refusal = error;
+						throw error;
+					});
+					if (session.action !== 'embed') {
+						leave_for(session.redirect_url);
+						return;
+					}
+					const { embed } = session;
+					if (embed.ways.join() !== ways.join()) {
+						// Stripe refuses a payment typed in fields that say otherwise. TWINT, which it takes no longer or takes again, is
+						// not offered here once it has said no, even where the settings still name it.
+						const is_refused =
+							!embed.ways.includes('twint') &&
+							this.card_ways(embed).includes('twint');
+						given.twint = is_refused ? null : embed.twint;
+						if (method === this.payment_method) {
+							await this.prepare_card_fields([...embed.ways]);
+						}
+						throw new Error(this.$refs.payment_frame.dataset.unreadable);
+					}
+					// A currency Stripe counts otherwise than the browser: the server's amount is the payment's.
+					if (embed.amount !== shown.amount) {
+						elements.update({ amount: embed.amount });
+						await elements.submit();
+					}
+					const answer = await stripe.confirmPayment({
+						elements,
+						clientSecret: embed.client_secret,
+						confirmParams: {
+							return_url: new URL(embed.confirmation_url, globalThis.location)
+								.href,
+							payment_method_data: { billing_details: embed.billing_details },
+						},
+						redirect: 'if_required',
+					});
+					const payment = answer.paymentIntent ?? answer.error?.payment_intent;
+					if (['succeeded', 'processing'].includes(payment?.status)) {
+						leave_for(embed.confirmation_url);
+						return;
+					}
+					throw new Error(
+						answer.error?.message ??
+							this.$refs.payment_frame.dataset.unreadable,
+					);
+				},
+				'pay',
+			);
+			if (!is_leaving) this.leave_provider_button();
+			if (refusal?.exc_type === 'CheckoutPriceChangedError') {
+				await this.refresh_with_the_cart();
+			}
+		},
+
 		async prepare_provider_button() {
+			this.card_fields_ready = false;
+			if (this.provider_fields) return this.prepare_card_fields();
 			const method = this.payment_method;
 			const button = this.provider_button;
 			this.provider_button_ready = provider_sessions.has(method);
@@ -960,12 +1252,10 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 				return Promise.resolve();
 			}
 			if (!provider_loads.has(method)) {
-				const load = Promise.race([
+				const load = within(
+					PROVIDER_WAIT,
 					this.open_provider_sessions(method, button),
-					new Promise((_resolve, reject) =>
-						setTimeout(() => reject(new Error('too slow')), PROVIDER_WAIT),
-					),
-				])
+				)
 					.then((sessions) => {
 						provider_sessions.set(method, sessions);
 						if (sessions.card) {
@@ -1144,6 +1434,8 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		waiting_for_twint: false,
 		payment_sending: false,
 		wallee_method: null,
+		// The provider's own page, framed in ours: its address, for the link that opens it whole.
+		payment_page: null,
 
 		async open_payment_form({ embed, redirect_url }) {
 			// TWINT is a dialog over the checkout (components/twint_dialog.html); a page without
@@ -1162,35 +1454,94 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 				globalThis.location.assign(redirect_url);
 				return;
 			}
-			const unreadable = this.$refs.payment_frame.dataset.unreadable;
+			// TWINT opens its app from Payrexx's page, never from a frame: a phone goes to the page itself. So does a shop
+			// open on another address than the one the buyer is sent back to: the frame's could not be read.
+			if (
+				embed.mode === 'page' &&
+				(globalThis.matchMedia('(pointer: coarse)').matches ||
+					new URL(embed.returns_to).origin !== globalThis.location.origin)
+			) {
+				globalThis.location.assign(redirect_url);
+				return;
+			}
 			this.payment_form = embed;
+			if (embed.mode === 'page') {
+				await this.$nextTick();
+				this.draw_payment_page(redirect_url, embed.returns_to);
+				return;
+			}
 			try {
-				await load_payment_script(embed.script_url ?? STRIPE_SCRIPT);
+				await load_payment_script(embed.script_url);
 				await this.$nextTick();
 				await this.draw_payment_form(embed);
 			} catch {
 				this.close_payment_form();
-				// Wallee's own page takes the same transaction; Stripe has none for an embedded form.
-				if (embed.provider === 'wallee') {
-					globalThis.location.assign(redirect_url);
-					return;
-				}
-				throw new Error(unreadable);
+				// The gateway's own page takes the same transaction.
+				globalThis.location.assign(redirect_url);
 			}
 		},
 
 		async draw_payment_form(embed) {
-			if (embed.provider === 'stripe') {
-				const stripe = globalThis.Stripe(embed.publishable_key);
-				this.stripe_form = await stripe.initEmbeddedCheckout({
-					clientSecret: embed.client_secret,
-				});
-				this.stripe_form.mount(this.$refs.payment_frame);
-			} else if (embed.mode === 'lightbox') {
+			if (embed.mode === 'lightbox') {
 				this.open_lightbox();
 			} else {
 				this.draw_wallee_method(embed.methods[0].id);
 			}
+		},
+
+		// Payrexx's page in a frame, by Payrexx's own way to be framed (its gateway.min.js): told who frames it, it says its
+		// height, the payment made and the click on its cross. Left untold, it would keep a buyer who paid on its « paid ».
+		draw_payment_page(address, returns_to) {
+			const frame = this.$refs.payment_frame;
+			const { origin } = globalThis.location;
+			const provider = new URL(address);
+			provider.searchParams.set('appview', '1');
+			const sheet = document.createElement('iframe');
+			sheet.src = provider.href;
+			sheet.title = frame.dataset.title;
+			sheet.allow = 'payment';
+			// Until it says its height; a bank's page never does, and scrolls in it.
+			sheet.style.cssText =
+				'display: block; width: 100%; height: clamp(35rem, 78vh, 56rem); border: 0';
+			sheet.addEventListener('load', () => {
+				let landed;
+				try {
+					landed = sheet.contentWindow.location.href;
+				} catch {
+					// Still at the provider, or at the bank: the browser gives this to the provider alone.
+					sheet.contentWindow.postMessage(
+						JSON.stringify({ origin, integrationMode: 'modal-gateway' }),
+						provider.origin,
+					);
+					return;
+				}
+				// Back at the shop, paid or not: the whole window goes where the frame was sent.
+				if (landed.startsWith(`${origin}/`)) globalThis.location.assign(landed);
+			});
+			paid_at = null;
+			const listen = (event) => {
+				if (
+					event.source !== sheet.contentWindow ||
+					event.origin !== provider.origin
+				) {
+					return;
+				}
+				const told = read_payrexx(event.data);
+				if (told.transaction) {
+					const status = String(told.transaction.status).toLowerCase();
+					paid_at = NOT_PAID.has(status) ? null : returns_to;
+				}
+				if (told.height) {
+					sheet.style.height = `${Number.parseInt(told.height, 10) + 10}px`;
+				}
+				if (told.closeModal !== undefined) this.close_payment_form();
+			};
+			page_listener?.abort();
+			page_listener = new AbortController();
+			const { signal } = page_listener;
+			globalThis.addEventListener('message', listen, { signal });
+			this.payment_page = address;
+			frame.replaceChildren(sheet);
 		},
 
 		open_lightbox() {
@@ -1232,22 +1583,26 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		},
 
 		close_payment_form() {
+			// Paid in Payrexx's page: whatever closes it, the buyer goes to the order. Where to is ours to say, not the frame's.
+			if (paid_at) globalThis.location.assign(paid_at);
+			paid_at = null;
 			// PayPal's card form: closed from here, the SDK leaves its button greyed (tried on 22.12.2026).
 			open_card?.cancel();
 			open_card = null;
 			this.$refs.provider_card?.removeAttribute('disabled');
-			this.stripe_form?.destroy();
-			this.stripe_form = null;
 			this.wallee_handler = null;
 			this.$refs.payment_frame.replaceChildren();
 			// The height of the form just removed would stay as a blank.
 			this.$refs.payment_frame.style.minHeight = '';
 			this.payment_form = null;
+			this.payment_page = null;
+			page_listener?.abort();
 			this.payment_sending = false;
 		},
 
-		// The click on PayPal's button, as pay() begins; nothing when the method is paid another way.
+		// A payment made in the page, as pay() begins: PayPal's button, Stripe's fields. Nothing when the method is paid another way.
 		pay_by_provider_button() {
+			if (this.card_fields_ready) return this.pay_with_card_fields();
 			const sessions =
 				this.provider_button && provider_sessions.get(this.payment_method);
 			if (!sessions) return null;
@@ -1275,9 +1630,15 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 
 // An invoice of the ERP paid from the account (commera/invoice_payments.py): the checkout's payment, its
 // provider buttons and forms, on an invoice in place of a cart.
-function invoice_payment({ invoice, reference_id, provider_buttons }) {
+function invoice_payment({
+	invoice,
+	reference_id,
+	provider_buttons,
+	provider_fields,
+}) {
 	const payment = checkout({
 		provider_buttons,
+		provider_fields,
 		saved_addresses: [],
 		phone_countries: [],
 	});

@@ -6,7 +6,7 @@ import * as Vue from 'vue'
 import { buildHomeTasks } from '../../src/data/home.js'
 import { groupLeftBehind, isLeftBehindOpen, settlingRoute, titleLeftBehind } from '../../src/data/leftBehind.js'
 import { sayDuration } from '../../src/data/takeover.js'
-import { isConnected, isOffered } from '../../src/utils/neoPaymentState.js'
+import { getBuyerName, isConnected, isOffered, lacksPickupPlace, putInOrder } from '../../src/utils/neoPaymentState.js'
 import { findNode, loadComponent, mount, shell } from '../helpers/mountVue.js'
 
 const { h, nextTick, reactive, ref } = Vue
@@ -117,7 +117,8 @@ test('the settings open the window of the method Home names, once, and never a d
     const store = { cards, loading: ref(false), loadError: ref(null), loadOnce() {}, load() {}, save: async () => null }
     const Settings = loadComponent('components/settings/NeoPaymentsSettings', {
       useRouter: () => ({ currentRoute: ref({ query }) }), Button: shell, Skeleton: shell, Switch: shell, toast: {}, IntegrationLogo: shell, NeoPaymentDrawer: drawer,
-      NeoSettingsPane: shell, loadAllRules() {}, methodRules: {}, __: words, isConnected, isOffered,
+      NeoSettingsPane: shell, loadAllRules() {}, methodRules: {}, __: words, isConnected, isOffered, lacksPickupPlace, getBuyerName, putInOrder,
+      pickupLocations: { loadOnce() {}, placeCount: ref(null) }, chosenOrder: ref([]), saveOrder() {}, moveOptionRow: (rows) => rows, Draggable: shell,
     })
     const view = mount({ render: () => h(Settings, { store, active: true }) })
     return { cards, drawer: () => findNode(view.root, (node) => node.type === 'drawer').props }

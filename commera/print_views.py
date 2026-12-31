@@ -74,7 +74,7 @@ def get_invoice_view(invoice) -> dict:
 			"number_label": _("Tax invoice number") if has_tax_id else _("Invoice number"),
 			"order_name": sales_order.name if sales_order else None,
 			"transaction_date": formatdate(sales_order.transaction_date) if sales_order else None,
-			"payment_method": sales_order.custom_ecommerce_payment_mode if sales_order else None,
+			"payment_method": neo_print_views.name_method(sales_order),  # //// Neoffice
 			# //// Neoffice — a context: ERPNext's own « Paid in full » speaks of several invoices.
 			"payment_status": neo_print_views.say_settled(invoice)
 			if outstanding <= 0
@@ -99,7 +99,7 @@ def get_credit_note_view(credit_note) -> dict:
 			)
 			if credit_note.return_against
 			else None,
-			"refund_method": sales_order.custom_ecommerce_payment_mode if sales_order else None,
+			"refund_method": neo_print_views.name_method(sales_order),  # //// Neoffice
 		},
 		"copy": {
 			"closing": _(

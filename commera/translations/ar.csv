@@ -9210,7 +9210,6 @@ Book {0},احجز {0},"A class, a room, a tent"
 {0}: the former shop's list of countries could not be kept.,{0}: تعذّر الاحتفاظ بقائمة الدول من المتجر القديم.,
 {0}: the former shop's instalment plans could not be kept.,{0}: تعذّر الاحتفاظ بخطط الدفع بالتقسيط من المتجر القديم.,
 {0}: the choice of cards and wallets made in the former shop does not come over.,{0}: اختيار البطاقات والمحافظ الإلكترونية الذي تم في المتجر القديم لن يُنقل.,
-"{0}: the title, text, and logo given in the former shop do not come over.",{0}: العنوان والنص والشعار المعطاة في المتجر القديم لن تُنقل.,
 {0} is already on here and keeps the settings it has here.,{0} مفعّل هنا بالفعل ويحتفظ بالإعدادات الحالية هنا.,
 {0}: the former shop's payment terms do not come over.,{0}: شروط الدفع في المتجر القديم لن تُنقل.,
 {0}: the former shop's mode of payment does not come over.,{0}: طريقة الدفع في المتجر القديم لن تُنقل.,
@@ -9639,3 +9638,15 @@ You have one day from the day it arrived.,لديك يوم واحد ابتداء�
 Receive the rest,استلام الباقي
 This parcel has already been received.,تم استلام هذا الطرد من قبل.
 "You pay the postage for every reason: the sheet bears your address, without a label to pay.",تتحمّل أنت رسوم البريد في كل الحالات: تحمل الورقة عنوانك، ولا يوجد ملصق يُدفع ثمنه.
+Credit card or TWINT,بطاقة ائتمان أو TWINT
+The name of a payment method has {0} characters at most.,لا يمكن أن يتجاوز اسم طريقة الدفع {0} حرفًا.
+{0}: its place in the former shop's list could not be kept.,{0}: تعذّر الحفاظ على ترتيبها في قائمة المتجر السابق.
+{0}: the name the former shop gave it could not be kept. Type it again.,{0}: تعذّر الحفاظ على الاسم الذي كان لها في المتجر السابق. أعِد إدخاله.
+{0}: the text and logo given in the former shop do not come over.,{0}: النص والشعار اللذان كانا في المتجر السابق لا يُنقلان.
+Name the buyer reads,الاسم الذي يقرؤه المشتري
+"At the checkout, on the order, in the e-mails and on the invoice. Empty: « {0} ».",يظهر عند الدفع، وفي الطلب، وفي رسائل البريد الإلكتروني، وفي الفاتورة. إذا تُرك فارغًا: « {0} ».
+"The buyer reads them in this order: drag a line to move it. On each line: in which shops, and for whom.",يقرؤها المشتري بهذا الترتيب: اسحب السطر لتغيير موضعه. في كل سطر: في أي متاجر، ولمن.
+Open the payment page in the whole window,فتح صفحة الدفع في النافذة بأكملها
+Online payment,الدفع عبر الإنترنت
+No pickup location yet: nobody sees it,لا يوجد موقع استلام بعد: لا يراها أحد
+Only a buyer who collects the order in store sees it.,لا يراها إلا مشترٍ يستلم طلبه من المتجر.

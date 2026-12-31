@@ -9,6 +9,7 @@ from commera.cart_charges import get_priced_checkout_summary
 from commera.cart_prices import is_priced_in
 from commera.checkout.payments import get_checkout_payment_methods
 from commera.checkout_state import cart_needs_refresh, rebuild_changed_checkout
+from commera.commera_b2b.offline import get_method_name  # //// Neoffice — « Credit card », not « Stripe »
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_code_states
 from commera.commera_payment_gateways.connectors import get_available_payment_modes
 from commera.core import COD_PAYMENT_MODE, get_cart_quotation
@@ -71,7 +72,9 @@ def get_context(context, allow_guest: bool = False):
 	context.payment_gateways = [method for method in payment_methods if method != COD_PAYMENT_MODE]
 	context.show_cod = int(COD_PAYMENT_MODE in payment_methods)
 	# The list refreshes in the browser after the address step, so label every enabled gateway.
-	context.payment_gateway_labels = {gateway: _(gateway) for gateway in get_available_payment_modes()}
+	context.payment_gateway_labels = {  # //// Neoffice — get_method_name
+		gateway: get_method_name(gateway) for gateway in get_available_payment_modes()
+	}
 	countries = AddressCountries.current()
 	context.phone_country_list = get_country_list()
 	context.country_list = countries.within(context.phone_country_list)
