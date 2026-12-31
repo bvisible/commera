@@ -40,6 +40,7 @@ from commera.shop_themes.doctype.shop_theme.shop_theme import resolve_active_the
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
 from commera.storefront_plugins import sync_storefront_apps
 from commera.webshop_catalog import shop_listing  # //// Neoffice — see after_migrate
+from commera.webshop_catalog.desk_space import keep_the_space_of_the_shop  # //// Neoffice — see after_migrate
 from commera.webshop_catalog.fields import install_active_fields  # //// Neoffice — see after_migrate
 from commera.webshop_migration import release_payment_gateways_module
 
@@ -135,6 +136,7 @@ def after_migrate():
 	# //// Neoffice — the custom fields the webshop migration needs.
 	install_active_fields()
 	shop_listing.backfill()  # //// Neoffice — several shops: the pages take their Website Items' shops
+	keep_the_space_of_the_shop()  # //// Neoffice — the desk space the theme's accesses name
 	adopt_old_shop_cards()  # //// Neoffice — see the function
 	ensure_performance_indexes()
 	sync_storefront_apps()
