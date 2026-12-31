@@ -182,6 +182,7 @@ class TestCustomerEmails(IntegrationTestCase):
 		self.assertFalse(email["cc"])
 
 	# //// Neoffice — upstream names the provider: « Back to Stripe. » to a buyer who paid by credit card.
+	# role-check: ok the order is the setting, a job of the queue sends the e-mail
 	def test_a_cancelled_order_is_refunded_to_the_method_the_buyer_knows(self):
 		sales_order = self.make_order()
 		sales_order.db_set({"custom_ecommerce_payment_mode": "Stripe", "advance_paid": 10})
