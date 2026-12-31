@@ -1,4 +1,4 @@
-import re
+import re  # //// Neoffice — read by the test of the labels, below
 
 import frappe
 from frappe.tests import IntegrationTestCase
