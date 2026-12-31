@@ -25,6 +25,8 @@ ALWAYS_VISIBLE = frozenset(
 		"neoffice_trade_footprint",
 		# //// Neoffice: a refusal given to the shop holds once the shop is switched off.
 		"neoffice_refuses_messages",
+		# //// Neoffice: the desk space the webshop leaves is looked after everywhere; the rest of it asks `is_active` first.
+		"after_migrate",
 	}
 )
 

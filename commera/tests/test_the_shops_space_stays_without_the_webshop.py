@@ -2,12 +2,12 @@
 """The space « Webshop » of the desk, which the theme's accesses name, outlives the webshop."""
 
 import json
-from unittest.mock import patch
+from unittest.mock import DEFAULT, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import migrate
+from commera import dormant, migrate
 from commera.webshop_catalog import desk_space
 from commera.webshop_catalog.desk_space import MODULE, SPACE, get_space_path, keep_the_space_of_the_shop
 
@@ -72,5 +72,21 @@ class TestTheShopsSpaceStaysWithoutTheWebshop(IntegrationTestCase):
 				self.play()
 		imported.assert_not_called()
 
-	def test_every_migrate_looks_after_it(self):
-		self.assertIn("keep_the_space_of_the_shop", migrate.after_migrate.__code__.co_names)
+	def test_the_migrate_of_a_sleeping_site_looks_after_it_and_does_nothing_else(self):
+		steps = {
+			name: DEFAULT
+			for name in migrate.after_migrate.__code__.co_names
+			if name != "is_active" and callable(getattr(migrate, name, None))
+		}
+		for awake in (False, True):
+			with (
+				self.subTest(awake=awake),
+				patch.object(dormant, "is_active", return_value=awake),
+				patch.object(migrate, "is_active", return_value=awake),
+				patch.object(migrate.frappe15, "import_shop_themes"),
+				patch.multiple(migrate, **steps) as mocks,
+			):
+				self.assertIn("after_migrate", dormant.visible_names(["after_migrate", "doc_events"]))
+				migrate.after_migrate()
+			mocks.pop("keep_the_space_of_the_shop").assert_called_once_with()
+			self.assertEqual({mock.called for mock in mocks.values()}, {awake})

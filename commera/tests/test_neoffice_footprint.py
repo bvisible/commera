@@ -4,8 +4,6 @@
 Written out by hand on purpose: derived from the install lists, a part the declaration forgot would pass.
 """
 
-from unittest.mock import patch
-
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -51,7 +49,6 @@ MODULES_OF_THE_SHOP = [
 	"Commera Swiss Payments",
 	"Commera B2B",
 	"Commera Loyalty",
-	"Commera Catalogue",
 ]
 
 
@@ -67,10 +64,7 @@ def _is_declared(owns, doctype, fieldname):
 
 class TestTheShopDeclaresEverythingItLeavesOnTheBase(IntegrationTestCase):
 	def setUp(self):
-		# The types the webshop shares with us are declared once it is gone (test_the_types_of_the_shop_are_commeras.py).
-		apps = [app for app in frappe.get_installed_apps() if app != "webshop"]
-		with patch.object(frappe, "get_installed_apps", return_value=apps):
-			(self.declaration,) = neoffice_footprint.footprint()
+		(self.declaration,) = neoffice_footprint.footprint()
 		self.owns = self.declaration["owns"]
 
 	def test_each_field_the_shop_put_on_a_form_of_the_base_is_declared(self):

@@ -211,12 +211,11 @@ class TestWhatASleepingCommeraHides(IntegrationTestCase):
 			[declared] = neoffice_footprint.footprint()
 		return declared["owns"]["modules"]
 
-	def test_the_products_the_webshop_sells_stay_on_the_desk(self):
-		self.assertNotIn(MODULE, self.get_modules("webshop"))
-		self.assertIn("Commera Ecommerce", self.get_modules("webshop"))
-
-	def test_without_it_they_are_the_shops_alone(self):
-		self.assertIn(MODULE, self.get_modules())
+	def test_the_products_and_the_ways_to_pay_stay_on_the_desk_with_or_without_the_webshop(self):
+		for apps in (("webshop",), ()):
+			with self.subTest(apps=apps):
+				self.assertNotIn(MODULE, self.get_modules(*apps))
+				self.assertIn("Commera Ecommerce", self.get_modules(*apps))
 
 
 class TestTheFormKnowsWhetherTheItemIsOnline(IntegrationTestCase):

@@ -4,7 +4,7 @@
 
 import frappe
 
-SHARED_WITH_WEBSHOP = "Commera Catalogue"
+CATALOGUE = "Commera Catalogue"
 
 
 def _own_fields():
@@ -23,12 +23,9 @@ def _own_fields():
 
 
 def _own_modules():
-	"""Every module of the app. The types of the Website Item are the webshop's too, as long as it is installed: a site it
-	serves while Commera sleeps goes on seeing its products and its settings."""
-	modules = frappe.get_module_list("commera")
-	if "webshop" in frappe.get_installed_apps():
-		modules.remove(SHARED_WITH_WEBSHOP)
-	return modules
+	"""Every module of the app but the catalogue's. A site without a shop reads those types too: a booking takes its ways of
+	paying from Webshop Settings. They came with the webshop, and stay on the desk when it leaves a site where Commera sleeps."""
+	return [module for module in frappe.get_module_list("commera") if module != CATALOGUE]
 
 
 def footprint():

@@ -129,6 +129,9 @@ def set_live_theme(theme: str):
 
 
 def after_migrate():
+	keep_the_space_of_the_shop()  # //// Neoffice — the desk space the theme's accesses name, a sleeping site's too
+	if not is_active():  # //// Neoffice — a sleeping site reads this hook for the line above alone
+		return
 	# //// Neoffice — same as after_install: Frappe 15 skips the importable_doctypes hook.
 	frappe15.import_shop_themes()
 	create_customizations()
@@ -136,7 +139,6 @@ def after_migrate():
 	# //// Neoffice — the custom fields the webshop migration needs.
 	install_active_fields()
 	shop_listing.backfill()  # //// Neoffice — several shops: the pages take their Website Items' shops
-	keep_the_space_of_the_shop()  # //// Neoffice — the desk space the theme's accesses name
 	adopt_old_shop_cards()  # //// Neoffice — see the function
 	ensure_performance_indexes()
 	sync_storefront_apps()
