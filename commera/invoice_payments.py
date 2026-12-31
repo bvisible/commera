@@ -34,6 +34,7 @@ from commera.commera_payment_gateways.shopper_payment import PAID_STATUSES
 from commera.commera_swiss_payments.actions import (
 	describe_action,
 	get_connector_settings,
+	open_provider_fields,
 	page_draws_forms,
 	payment_label,
 )
@@ -386,25 +387,41 @@ def is_unconfirmed(request, answer: str | None) -> bool:
 	return expired and answer not in CLOSED_STATUSES
 
 
+def open_fields(name: str, payment_method: str) -> dict | None:
+	"""The fields a provider draws before there is a payment (commera_swiss_payments/actions.py, open_provider_fields)."""
+	require_own_paper(INVOICE, name)
+	invoice = frappe.get_doc(INVOICE, name)
+	method = resolve_payment_mode(payment_method)
+	if not is_payable(invoice) or method not in get_methods(invoice):
+		return None
+	return open_provider_fields(describe_payment(invoice, method, get_amount_due(invoice)))
+
+
 def open_request(invoice, method: str, amount: float):
 	# Named here: the page the buyer comes back to is asked for with the payment itself.
 	name = frappe.generate_hash(length=10)
-	address = invoice.customer_address
 	return frappe.get_doc(
 		{
 			"doctype": REQUEST_DOCTYPE,
-			"gateway": method,
-			"amount": amount,
-			"currency_code": invoice.currency,
-			"company": invoice.company,
-			"ref_doctype": INVOICE,
-			"ref_docname": invoice.name,
 			"redirect_to": get_pay_url(invoice.name, name),
-			"customer_ref": invoice.customer,
-			"customer_address": address if address and frappe.db.exists("Address", address) else None,
-			**describe_payer(),
+			**describe_payment(invoice, method, amount),
 		}
 	).insert(ignore_permissions=True, set_name=name)
+
+
+def describe_payment(invoice, method: str, amount: float) -> dict:
+	address = invoice.customer_address
+	return {
+		"gateway": method,
+		"amount": amount,
+		"currency_code": invoice.currency,
+		"company": invoice.company,
+		"ref_doctype": INVOICE,
+		"ref_docname": invoice.name,
+		"customer_ref": invoice.customer,
+		"customer_address": address if address and frappe.db.exists("Address", address) else None,
+		**describe_payer(),
+	}
 
 
 def describe_payer() -> dict:

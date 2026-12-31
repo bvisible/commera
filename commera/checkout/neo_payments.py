@@ -9,6 +9,7 @@ from frappe.utils.data import cstr, flt
 from commera.cart_charges import get_charge_amount
 from commera.cart_prices import describe_items
 from commera.checkout import lines_at_zero
+from commera.checkout_state import refuse_paid_cart
 from commera.commera_b2b.customizations import VIA_API_FIELD
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart_meta
@@ -71,6 +72,25 @@ def get_settling_method(quotation) -> str | None:
 	if is_paid_by_gift_card(quotation):
 		return GIFT_CARD
 	return LOYALTY if is_paid_by_points(quotation) else None
+
+
+def take_up(requests, gateway: str, amount: float):
+	"""The payment this buyer left open, to be finished, where its provider has no way to close it (Wallee): the cart was held
+	until Wallee gave it up, 37 minutes later. The others close one, or keep it because the money may be on its way."""
+	from commera.commera_swiss_payments.actions import get_connector_settings
+
+	if not getattr(get_connector_settings(gateway), "closes_no_payment", False):
+		return None
+	for request in requests:
+		if (request.gateway, flt(request.amount, 2)) != (gateway, flt(amount, 2)):
+			continue
+		if request.release_if_unpaid() or request.status in ("Cancelled", "Expired", "Not Paid"):
+			continue
+		if request.status == "Pending" and not request.gateway_transaction_ref:
+			return request
+		# It was paid meanwhile: the order is kept past the refusal.
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+		refuse_paid_cart()
 
 
 # A guest who collects types no address: ERPNext then fills the cart with the one of an earlier

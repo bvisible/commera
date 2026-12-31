@@ -26,7 +26,7 @@ function make_checkout({
 	read_cart = async () => ({}),
 } = {}) {
 	const seen = { scripts: [], drawn: [], asked: [], calls: [], confirmed: [] };
-	const boxes = { card: { box: 'the line of the card' } };
+	const boxes = { card: { dataset: { cardFields: 'Stripe' } } };
 	const page = {
 		commera: {
 			checkout: {
@@ -150,7 +150,7 @@ function make_checkout({
 			replaceChildren() {},
 		},
 	};
-	form.$root = { querySelector: () => boxes.card };
+	form.$root = { querySelectorAll: () => [boxes.card] };
 	form.$nextTick = async () => {};
 	form.$store = { cart: { cart: { total }, has_unavailable: false } };
 	form.state = { currency, is_store_pickup: true, summary: { total } };
@@ -350,7 +350,7 @@ test('another method keeps our button, and the card typed before is still there'
 test('the line drawn again (another address) has its fields drawn again', async () => {
 	const { form, seen, boxes } = make_checkout();
 	await choose_card(form);
-	boxes.card = { box: 'a new line' };
+	boxes.card = { dataset: { cardFields: 'Stripe' } };
 
 	await form.prepare_provider_button();
 

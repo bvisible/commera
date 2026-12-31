@@ -30,7 +30,7 @@ from commera.tests import test_swiss_payments as swiss
 
 LIGHTBOX = "https://wallee.example.test/lightbox.js"
 IFRAME = "https://wallee.example.test/iframe.js"
-METHODS = [{"id": 7, "name": "Card"}]
+METHODS = [{"id": 7, "name": "Card (simulated)", "resolved_title": {"en-US": "Card", "fr-FR": "Carte"}}]
 
 
 class PaymentIntents:
@@ -378,7 +378,7 @@ class TestWalleeOnThePage(swiss.SwissGatewayCase):
 
 	def action_of(self, mode: str, draws_form: bool = True) -> dict:
 		self.set_mode(frappe.get_doc("Wallee Gateway Settings").find_provider(), mode)
-		quotation, _request = self.make_quotation_and_request("Wallee")
+		quotation, self.request = self.make_quotation_and_request("Wallee")
 		return get_payment_action(quotation.name, draws_form)
 
 	def test_a_lightbox_opens_over_the_checkout(self):
@@ -390,9 +390,16 @@ class TestWalleeOnThePage(swiss.SwissGatewayCase):
 	def test_an_iframe_is_drawn_in_the_checkout(self):
 		action = self.action_of("iFrame")
 
+		transaction = frappe.db.get_value("Payment Intent", self.request.order_ref, "provider_intent_id")
 		self.assertEqual(
 			action["embed"],
-			{"provider": "wallee", "mode": "iframe", "script_url": IFRAME, "methods": METHODS},
+			{
+				"provider": "wallee",
+				"mode": "iframe",
+				"transaction": transaction,
+				"script_url": IFRAME,
+				"methods": [{"id": 7, "name": "Card"}],
+			},
 		)
 
 	def test_a_caller_that_draws_no_form_is_sent_to_wallees_page(self):

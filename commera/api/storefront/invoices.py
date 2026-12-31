@@ -16,6 +16,13 @@ def get(name: str) -> dict:  # permission-check: ok require_own_paper
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=60, seconds=60 * 60, user_based=True)
 @retry_on_deadlock
+def open_fields(name: str, payment_method: str) -> dict | None:  # permission-check: ok require_own_paper
+	return invoice_payments.open_fields(cstr(name), cstr(payment_method))
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=60, seconds=60 * 60, user_based=True)
+@retry_on_deadlock
 def start_payment(
 	name: str, payment_method: str, expected_total: float, draws_payment_form: bool = False
 ) -> dict:  # permission-check: ok require_own_paper

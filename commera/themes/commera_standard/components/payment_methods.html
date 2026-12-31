@@ -10,7 +10,13 @@
 		</label>
 		<template x-if="config.provider_fields?.[method.id]">
 			<div x-show="payment_method === method.id && (card_fields_ready || provider_button_loading)" class="relative px-4 pb-4" :aria-busy="!card_fields_ready">
-				<div data-card-fields class="transition-opacity" :class="!card_fields_ready && 'h-60 overflow-hidden opacity-0 sm:h-18'"></div>
+				{# //// Neoffice — Wallee may take several methods, and draws one at a time. #}
+				<div x-show="card_fields_ready && config.provider_fields[method.id]?.provider === 'wallee' && wallee_choices.length > 1" role="group" class="flex flex-wrap gap-2 pb-4">
+					<template x-for="choice in wallee_choices" :key="choice.id">
+						<button type="button" @click="draw_wallee_choice(choice.id)" :disabled="Boolean(busy)" :aria-pressed="wallee_choice === choice.id" class="button-secondary" :class="wallee_choice === choice.id && 'border-ink-gray-9'"><bdi x-text="choice.name"></bdi></button>
+					</template>
+				</div>
+				<div :data-card-fields="method.id" class="transition-opacity" :class="!card_fields_ready && 'h-60 overflow-hidden opacity-0 sm:h-18'"></div>
 				<div x-show="!card_fields_ready" class="absolute inset-x-4 top-0 grid gap-3 sm:grid-cols-4" aria-hidden="true">
 					<span class="h-16 sm:col-span-2 animate-pulse rounded-lg bg-surface-gray-2"></span>
 					<span class="h-16 animate-pulse rounded-lg bg-surface-gray-2"></span>

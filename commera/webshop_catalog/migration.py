@@ -303,6 +303,7 @@ def run_steps(steps=None, codes=None) -> dict:
 				missing_products.note(missing)  # Home says why
 			elif takeover.mark_end():
 				report["notices"] = former_notices.stop(journal)
+				payment_methods.draw_wallee_in_the_page(journal)
 				save_journal(journal)
 				takeover.change_shop()
 			way_back.leave_it_selling()  # unless this one opens
@@ -2257,6 +2258,7 @@ def rollback(steps=None) -> dict:
 		journal.pop(step, None)
 	if not {takeover.FIRST_STEP, "products"} & journal.keys():  # as mark_undone reads it
 		former_notices.start_again(journal)  # //// Neoffice — the former shop sells again
+		payment_methods.send_to_wallees_page(journal)
 	save_journal(journal)
 	left_behind.forget(steps)  # //// Neoffice
 	takeover.mark_undone(journal, was_taken_over)  # //// Neoffice

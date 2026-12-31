@@ -12,6 +12,9 @@ STEP = "payments"
 OLD_ROWS = "Webshop Payment Method"
 OLD_INVOICE = "WebshopSI Settings"
 OLD_STRIPE = "Stripe Settings"
+OLD_WALLEE = "Wallee Settings"
+# In the journal of the takeover: the Wallee account whose card is typed on the checkout since this shop opened.
+DRAWN_IN_THE_PAGE = "wallee_drawn_in_the_page"
 PROFILE_DOCTYPE = "Payment Gateway Profile"
 PROVIDER_CHANNELS = "Provider Channel Settings"
 TRANSFER = "transfer_before_shipping"
@@ -33,7 +36,7 @@ SETTLEMENTS = {"Transfer before shipping": "transfer_before_shipping", "On accou
 BY_SETTINGS = {
 	OLD_STRIPE: "stripe",
 	"PayPal Settings": "paypal",
-	"Wallee Settings": "wallee",
+	OLD_WALLEE: "wallee",
 	"Twint Bridge Settings": "twint",
 	"Twint Settings": "twint",
 	OLD_INVOICE: "on_account",
@@ -493,6 +496,26 @@ def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> t
 	frappe.clear_document_cache(doctype, doctype)
 	named.update(write_rules(doctype, rules, undo))
 	return named, on
+
+
+def draw_wallee_in_the_page(journal: dict):
+	"""When this shop opens, and not before: the former one reads the same account, and draws the first of its methods alone.
+	The card is typed on the checkout, as Stripe's is, unless somebody had chosen the lightbox."""
+	from commera.commera_payment_gateways.neoffice_stripe import is_profile_on
+
+	if not is_profile_on("Wallee") or not has_payments():
+		return
+	provider = frappe.get_doc("Wallee Gateway Settings").find_provider()
+	if frappe.db.get_value(OLD_WALLEE, provider, "payment_mode") == "Redirect":
+		frappe.db.set_value(OLD_WALLEE, provider, "payment_mode", "iFrame")
+		journal[DRAWN_IN_THE_PAGE] = provider
+
+
+def send_to_wallees_page(journal: dict):
+	"""When the former shop sells again, as it did; not where somebody chose otherwise since."""
+	provider = journal.pop(DRAWN_IN_THE_PAGE, None)
+	if provider and frappe.db.get_value(OLD_WALLEE, provider, "payment_mode") == "iFrame":
+		frappe.db.set_value(OLD_WALLEE, provider, "payment_mode", "Redirect")
 
 
 def hears_of_payments(settings) -> bool:

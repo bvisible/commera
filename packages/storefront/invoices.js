@@ -5,6 +5,10 @@ export async function get(name) {
 	return get_request('invoices.get', { name });
 }
 
+export async function open_fields(name, payment_method) {
+	return post('invoices.open_fields', { name, payment_method });
+}
+
 export async function start_payment({
 	name,
 	payment_method,

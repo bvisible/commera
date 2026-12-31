@@ -514,6 +514,7 @@ const NOT_PAID = new Set([
 	'expired',
 	'uncaptured',
 ]);
+const LEAVING_WAIT = 30000; // A window that has not left by then stays: its button works again.
 const PROVIDER_WAIT = 8000; // Past it a provider's button is given up: ours pays on its own page.
 
 function load_payment_script(src) {
@@ -821,6 +822,8 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 	let provider_approved = false;
 	// Stripe's own objects for the fields drawn in the page: { stripe, elements, element, box, ways, drawn }.
 	let card = null;
+	let wallee = null; // Its fields, on the payment they were drawn for
+	let leaving = null; // The payment this window is being left for
 	let last_drawing = 0;
 	let last_read = 0;
 	// Who hears the provider's page framed in ours.
@@ -1031,8 +1034,10 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			);
 		},
 
-		// A method whose card is typed in its own line, in Stripe's fields, drawn as soon as it is chosen.
+		// A method whose card is typed in its own line, in Stripe's or Wallee's fields, drawn as soon as it is chosen.
 		card_fields_ready: false,
+		wallee_choices: [],
+		wallee_choice: null,
 
 		get provider_fields() {
 			return this.$refs.payment_frame
@@ -1040,15 +1045,17 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 				: null;
 		},
 
-		// `ways`: what the server says the fields must take; else read here.
-		async prepare_card_fields(ways = this.card_ways(this.provider_fields)) {
+		// `told`: what the server says the fields must be, what Stripe's take or Wallee's whole form; else read here.
+		async prepare_card_fields(told) {
 			const method = this.payment_method;
+			const given = this.provider_fields;
 			const drawing = ++last_drawing;
 			this.provider_button_loading = true;
-			const is_drawn = await this.draw_card_fields(
-				this.provider_fields,
-				ways,
-			).then(
+			const drawn =
+				given.provider === 'wallee'
+					? this.draw_wallee_fields(method, told)
+					: this.draw_card_fields(method, given, told ?? this.card_ways(given));
+			const is_drawn = await drawn.then(
 				() => true,
 				() => false, // a blocked script, a slow line: see payment_input
 			);
@@ -1062,6 +1069,7 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		async follow_the_total() {
 			// Another method was just chosen: its own fields, or none, are on their way.
 			if (!this.provider_fields || !this.card_fields_ready || this.busy) return;
+			if (this.provider_fields.provider !== 'stripe') return; // Wallee is told as it is paid
 			const ways = this.card_ways(this.provider_fields);
 			if (ways.join() !== card.ways.join())
 				await this.prepare_card_fields(ways);
@@ -1085,10 +1093,17 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			return takes_twint ? ['card', 'twint'] : ['card'];
 		},
 
-		async draw_card_fields(given, ways) {
+		// In the line of the method: Stripe and Wallee may both be offered.
+		async find_card_box(method) {
+			await this.$nextTick();
+			return [...this.$root.querySelectorAll('[data-card-fields]')].find(
+				(box) => box.dataset.cardFields === method,
+			);
+		},
+
+		async draw_card_fields(method, given, ways) {
 			await within(PROVIDER_WAIT, load_payment_script(STRIPE_SCRIPT));
-			await this.$nextTick(); // the line of the method, with its box
-			const box = this.$root.querySelector('[data-card-fields]');
+			const box = await this.find_card_box(method);
 			// Back on the card: what was typed is still there, or its fields are on their way.
 			if (card?.box === box && card.ways.join() === ways.join()) {
 				return card.drawn;
@@ -1140,6 +1155,131 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			}
 		},
 
+		// The transaction Wallee draws on: of the cart, opened by our server (wallee_fields.py).
+		open_fields(method) {
+			return commera.payment_fields.open(method);
+		},
+
+		// `form`: the payment's own, when it is not the one the fields were drawn on.
+		async draw_wallee_fields(method, form) {
+			const box = await this.find_card_box(method);
+			// Back on Wallee: what was typed is still there, or its fields are on their way.
+			if (!form && wallee?.box === box) return wallee.drawn;
+			const fields = { box };
+			wallee = fields;
+			const draw = async () => {
+				const given = form ?? (await this.open_fields(method));
+				if (!given) throw new Error('payment fields');
+				await load_payment_script(given.script_url);
+				fields.transaction = given.transaction;
+				fields.make = globalThis.IframeCheckoutHandler;
+				if (wallee !== fields) return; // Another drawing has begun
+				this.wallee_choices = given.methods;
+				await this.draw_wallee_choice(given.methods[0].id);
+			};
+			fields.drawn = within(PROVIDER_WAIT, draw());
+			try {
+				await fields.drawn;
+			} catch (error) {
+				if (wallee === fields) {
+					wallee = null;
+					box.replaceChildren();
+				}
+				throw error;
+			}
+		},
+
+		// Wallee draws one of its methods at a time. The height it tells says that its fields are there: a frame the browser
+		// blocks tells none. It tells 0 first, and nothing more to a window nobody looks at until they come back to it.
+		draw_wallee_choice(id) {
+			const fields = wallee;
+			this.wallee_choice = id;
+			fields.box.replaceChildren();
+			fields.handler = fields.make(id);
+			return new Promise((resolve) => {
+				fields.handler.setHeightChangeCallback((height) => {
+					if (Number(height) || document.hidden) resolve();
+				});
+				fields.handler.setValidationCallback((answer) =>
+					fields.answered?.(answer),
+				);
+				fields.handler.create(fields.box);
+			});
+		},
+
+		async pay_with_wallee_fields() {
+			const fields = wallee;
+			const { handler } = fields; // The one checked is the one sent
+			const method = this.payment_method;
+			const total = this.total;
+			this.step = 'payment';
+			let is_leaving = false;
+			let refusal = null;
+			await save_change_and_leave(
+				this,
+				async () => {
+					const answer = await within(
+						PROVIDER_WAIT,
+						new Promise((resolve) => {
+							fields.answered = resolve;
+							handler.validate();
+						}),
+					).catch(() => {
+						// Fields that no longer answer: the next click goes by Wallee's own page.
+						if (wallee === fields) {
+							wallee = null;
+							this.card_fields_ready = false;
+						}
+						throw new Error(this.$refs.payment_frame.dataset.unreadable);
+					});
+					// What is missing is said in the fields.
+					if (!answer.success) throw new Error(answer.errors?.join(' ') ?? '');
+					const session = await this.open_payment_of(method, total).catch(
+						(error) => {
+							refusal = error;
+							throw error;
+						},
+					);
+					if (session.action !== 'embed') {
+						is_leaving = true;
+						globalThis.location.assign(session.redirect_url);
+						return;
+					}
+					// Another window paid with these fields, or gave up: what was typed in them pays nothing any more.
+					if (session.embed.transaction !== fields.transaction) {
+						if (method === this.payment_method) {
+							await this.prepare_card_fields(session.embed);
+						}
+						throw new Error(this.$refs.payment_frame.dataset.unreadable);
+					}
+					is_leaving = true;
+					handler.submit(); // Wallee takes the whole window, then gives the buyer back
+					leaving = session;
+					setTimeout(() => {
+						if (leaving === session) this.leave_provider_button();
+					}, LEAVING_WAIT);
+				},
+				'pay',
+			);
+			if (!is_leaving) this.leave_provider_button();
+			if (refusal?.exc_type === 'CheckoutPriceChangedError') {
+				await this.refresh_with_the_cart();
+			}
+		},
+
+		// The payment behind fields already drawn. Its method is named: by now the buyer may have picked another.
+		open_payment_of(method, total) {
+			return this.queue(async () => {
+				await this.save_po_number();
+				return this.start_payment({
+					...this.payment_input(),
+					payment_method: method,
+					expected_total: total,
+					draws_payment_form: true,
+				});
+			});
+		},
+
 		async pay_with_card_fields() {
 			const { stripe, elements, ways } = card;
 			const given = this.provider_fields;
@@ -1164,18 +1304,12 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 						if (read.error.type === 'validation_error') return;
 						throw new Error(read.error.message);
 					}
-					const session = await this.queue(async () => {
-						await this.save_po_number();
-						return this.start_payment({
-							...this.payment_input(),
-							payment_method: method,
-							expected_total: total,
-							draws_payment_form: true,
-						});
-					}).catch((error) => {
-						refusal = error;
-						throw error;
-					});
+					const session = await this.open_payment_of(method, total).catch(
+						(error) => {
+							refusal = error;
+							throw error;
+						},
+					);
 					if (session.action !== 'embed') {
 						leave_for(session.redirect_url);
 						return;
@@ -1456,6 +1590,7 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 
 		// The window was closed, or PayPal failed: the buyer is back on the checkout, free to try again.
 		leave_provider_button() {
+			leaving = null;
 			this.busy = false;
 			leaving_states.delete(this);
 		},
@@ -1470,8 +1605,6 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		payment_form: null,
 		// The TWINT dialog is open over the page.
 		waiting_for_twint: false,
-		payment_sending: false,
-		wallee_method: null,
 		// The provider's own page, framed in ours: its address, for the link that opens it whole.
 		payment_page: null,
 
@@ -1510,20 +1643,11 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			}
 			try {
 				await load_payment_script(embed.script_url);
-				await this.$nextTick();
-				await this.draw_payment_form(embed);
+				this.open_lightbox();
 			} catch {
 				this.close_payment_form();
 				// The gateway's own page takes the same transaction.
 				globalThis.location.assign(redirect_url);
-			}
-		},
-
-		async draw_payment_form(embed) {
-			if (embed.mode === 'lightbox') {
-				this.open_lightbox();
-			} else {
-				this.draw_wallee_method(embed.methods[0].id);
 			}
 		},
 
@@ -1589,37 +1713,6 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			globalThis.LightboxCheckoutHandler.startPayment(undefined, failed);
 		},
 
-		draw_wallee_method(id) {
-			const frame = this.$refs.payment_frame;
-			frame.replaceChildren();
-			// The height of the form just removed would stay as a blank.
-			frame.style.minHeight = '';
-			this.wallee_method = id;
-			this.payment_sending = false;
-			const handler = globalThis.IframeCheckoutHandler(id);
-			handler.setValidationCallback((result) => {
-				if (result.success) {
-					handler.submit();
-					return;
-				}
-				this.payment_sending = false;
-				this.error = (result.errors ?? [result.message])
-					.filter(Boolean)
-					.join(' ');
-			});
-			handler.setHeightChangeCallback((height) => {
-				frame.style.minHeight = `${height}px`;
-			});
-			handler.create(frame.id);
-			this.wallee_handler = handler;
-		},
-
-		send_payment_form() {
-			this.error = '';
-			this.payment_sending = true;
-			this.wallee_handler.validate();
-		},
-
 		close_payment_form() {
 			// Paid in Payrexx's page: whatever closes it, the buyer goes to the order. Where to is ours to say, not the frame's.
 			if (paid_at) globalThis.location.assign(paid_at);
@@ -1628,19 +1721,21 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			open_card?.cancel();
 			open_card = null;
 			this.$refs.provider_card?.removeAttribute('disabled');
-			this.wallee_handler = null;
 			this.$refs.payment_frame.replaceChildren();
 			// The height of the form just removed would stay as a blank.
 			this.$refs.payment_frame.style.minHeight = '';
 			this.payment_form = null;
 			this.payment_page = null;
 			page_listener?.abort();
-			this.payment_sending = false;
 		},
 
 		// A payment made in the page, as pay() begins: PayPal's button, Stripe's fields. Nothing when the method is paid another way.
 		pay_by_provider_button() {
-			if (this.card_fields_ready) return this.pay_with_card_fields();
+			if (this.card_fields_ready) {
+				return this.provider_fields.provider === 'wallee'
+					? this.pay_with_wallee_fields()
+					: this.pay_with_card_fields();
+			}
 			const sessions =
 				this.provider_button && provider_sessions.get(this.payment_method);
 			if (!sessions) return null;
@@ -1719,6 +1814,10 @@ function invoice_payment({
 			const { is_payable, is_unbooked, is_credited } = this.invoice;
 			const held = is_unbooked ? 'unbooked' : is_credited ? 'credited' : '';
 			this.status = held || (is_payable ? 'ready' : 'settled');
+		},
+
+		open_fields(method) {
+			return commera.invoices.open_fields(this.invoice.name, method);
 		},
 
 		start_payment({ payment_method, expected_total, draws_payment_form }) {

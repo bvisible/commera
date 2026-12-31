@@ -17,12 +17,12 @@ from frappe.utils.data import flt
 from commera.checkout_state import get_opening_page
 from commera.commera_payment_gateways.lost_refunds import REFUND, UNANSWERED
 from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
+from commera.commera_swiss_payments import wallee_fields
 from commera.commera_swiss_payments.twint_account import find_merchant, get_paid_company, paid_to
+from commera.commera_swiss_payments.wallee_fields import CHECKOUT_PATH, REQUEST_DOCTYPE
 from commera.shop_name import get_shop_details
 
-REQUEST_DOCTYPE = "Gateway Payment Request"
 CONFIRMATION_PATH = "/account/orders/confirmation"
-CHECKOUT_PATH = "/cart/checkout"
 TWINT_PAGE_PATH = "/twint-pay"
 # A status the provider can still change. `failed` stays readable: a declined attempt can be followed by a paid one.
 CLOSED_INTENT_STATUSES = ("succeeded", "canceled", "refunded")
@@ -314,23 +314,20 @@ class WalleeGateway(IntentGateway):
 	description = "Cards, TWINT and other methods through your Wallee account."
 	docs_url = "/app/wallee-setup-wizard"
 	channel = "wallee_web"
+	closes_no_payment = (
+		True  # Wallee gives up a payment itself, 37 minutes later: checkout/neo_payments.py, take_up
+	)
 	driver_modules = "payments.drivers.wallee.%"
 
 	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
 		metadata = super().get_intent_metadata(reference, customer)
-		name = customer.get("name") or {}
-		address = customer.get("address") or {}
-		billing_address = {
-			"email_address": customer.get("email"),
-			"given_name": name.get("forenames"),
-			"family_name": name.get("surname"),
-			"street": address.get("line1"),
-			"city": address.get("city"),
-			"country": frappe.db.get_value("Country", address.get("country"), "code")
-			if address.get("country")
-			else None,
-		}
-		metadata["billing_address"] = {key: value for key, value in billing_address.items() if value}
+		request = frappe.flags.commera_opening_request
+		if request:
+			metadata |= wallee_fields.describe_buyer(request, customer)
+		if not reference:
+			return metadata | wallee_fields.get_return_addresses()
+		if request and frappe.flags.commera_draws_payment_form and self.draws_in_the_page():
+			metadata["transaction_id"] = wallee_fields.read_kept(self.find_provider(), request)
 		# Wallee sends the buyer where the transaction says; Commera's confirmation reads the request by name.
 		metadata["success_url"] = confirmation_url(reference)
 		metadata["failed_url"] = get_url(CHECKOUT_PATH)
@@ -339,17 +336,26 @@ class WalleeGateway(IntentGateway):
 	def get_return_metadata(self, return_url: str | None) -> dict:
 		return {"success_url": return_url, "failed_url": return_url} if return_url else {}
 
+	def draws_in_the_page(self) -> bool:
+		return has_payments() and read_payment_mode(self.find_provider()) == "iFrame"
+
+	def get_checkout_fields(self) -> dict | None:
+		"""For a page that draws Wallee's fields in the method's own line, as it draws Stripe's."""
+		return {"provider": "wallee"} if self.draws_in_the_page() else None
+
+	def open_checkout_fields(self, request) -> dict | None:
+		return wallee_fields.open_fields(self, request) if self.draws_in_the_page() else None
+
 	def get_embedded_form(self, session_id: str) -> dict | None:
 		"""Wallee's lightbox or iFrame, as `Wallee Settings` says; None to go to Wallee's own page."""
 		intent = frappe.db.get_value(
 			"Payment Intent", session_id, ["provider", "provider_intent_id"], as_dict=True
 		)
-		# One `Wallee Settings` per account, named by its provider: the one this payment was opened on.
-		mode = frappe.db.get_value("Wallee Settings", intent.provider, "payment_mode")
+		mode = read_payment_mode(intent.provider)
 		if mode not in ("Lightbox", "iFrame"):
 			return None
 		try:
-			return read_wallee_form(mode, intent.provider_intent_id, intent.provider)
+			return wallee_fields.read_form(mode, intent.provider_intent_id, intent.provider)
 		except Exception:
 			# The payment page Wallee gave with the transaction still takes the money.
 			frappe.log_error(title="Wallee's payment form could not be read", defer_insert=True)
@@ -367,22 +373,9 @@ class WalleeGateway(IntentGateway):
 		return _TX_STATE_TO_STATUS.get(_state_value(transaction.state) or "")
 
 
-def read_wallee_form(mode: str, transaction_id: str, provider: str) -> dict | None:
-	from payments.integrations.wallee import api
-
-	if mode == "Lightbox":
-		script = api._lightbox_javascript_url(transaction_id, provider)
-		return {"provider": "wallee", "mode": "lightbox", "script_url": script}
-	# The iFrame draws one payment method at a time.
-	methods = api._payment_method_configurations(transaction_id, "IFRAME", provider)
-	if not methods:
-		return None
-	return {
-		"provider": "wallee",
-		"mode": "iframe",
-		"script_url": api._iframe_javascript_url(transaction_id, provider),
-		"methods": [{"id": method["id"], "name": method.get("name")} for method in methods],
-	}
+def read_payment_mode(provider: str | None) -> str | None:
+	"""One `Wallee Settings` per account, named by its provider: the one the payment is, or will be, opened on."""
+	return frappe.db.get_value("Wallee Settings", provider, "payment_mode") if provider else None
 
 
 class TwintGateway(IntentGateway):

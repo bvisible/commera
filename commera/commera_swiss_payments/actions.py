@@ -3,11 +3,16 @@
 from contextlib import contextmanager
 
 import frappe
+from frappe.utils.data import flt
 
 from commera.checkout_state import (
 	get_open_gateway_payment_request,  # //// Neoffice — moved out of commera.api.payments
 )
-from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE, get_available_payment_modes
+from commera.commera_payment_gateways.connectors import (
+	PROFILE_DOCTYPE,
+	get_available_payment_modes,
+	resolve_payment_mode,
+)
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 
 QR_ACTION = "display_qr_payload"
@@ -48,17 +53,56 @@ def get_provider_buttons() -> dict[str, dict]:
 
 
 def get_provider_fields() -> dict[str, dict]:
-	"""The methods whose card is typed in the page (Stripe), with what the checkout needs to draw the provider's fields."""
+	"""The methods whose card is typed in the page (Stripe, Wallee), with what the checkout needs to draw the provider's fields."""
 	return ask_connectors("get_checkout_fields")
+
+
+def open_cart_fields(payment_method: str) -> dict | None:
+	"""For a provider that draws its fields on a payment of its own (Wallee): the visitor's cart as it stands."""
+	from commera.cart_charges import get_charge_amount
+	from commera.checkout.neo_payments import get_gateway_address
+	from commera.checkout.payments import get_checkout_payment_methods, get_gateway_customer
+	from commera.sdk.checkout import get_checkout_quotation
+
+	quotation = get_checkout_quotation()
+	method = resolve_payment_mode(payment_method)
+	if method not in get_checkout_payment_methods(quotation):
+		return None
+	return open_provider_fields(
+		{
+			"gateway": method,
+			"amount": get_charge_amount(quotation),
+			"currency_code": quotation.currency,
+			"company": quotation.company,
+			"ref_doctype": quotation.doctype,
+			"ref_docname": quotation.name,
+			"customer_ref": quotation.party_name,
+			"customer_address": get_gateway_address(quotation),
+			**get_gateway_customer(quotation),
+		}
+	)
+
+
+def open_provider_fields(payment: dict) -> dict | None:
+	"""None sends the buyer to the provider's own page, which takes the same payment."""
+	open_fields = getattr(get_connector_settings(payment["gateway"]), "open_checkout_fields", None)
+	if not open_fields or flt(payment["amount"]) <= 0:
+		return None
+	try:
+		return open_fields(frappe.get_doc({"doctype": REQUEST_DOCTYPE, **payment}))
+	except Exception:
+		frappe.log_error(title="The payment fields could not be opened", defer_insert=True)
+		return None
 
 
 def ask_connectors(what: str) -> dict[str, dict]:
 	connectors = {method: get_connector_settings(method) for method in get_available_payment_modes()}
-	return {
+	answers = {
 		method: getattr(settings, what)()
 		for method, settings in connectors.items()
 		if hasattr(settings, what)
 	}
+	return {method: answer for method, answer in answers.items() if answer}
 
 
 def get_connector_settings(gateway: str):

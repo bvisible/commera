@@ -142,6 +142,7 @@ API_CLASSES = {
 		"api.storefront.checkout.set_shipping_option",
 		"api.storefront.checkout.set_store_pickup",
 		"api.storefront.checkout.start_payment",
+		"api.storefront.payment_fields.open_fields",
 		"commera_b2b.terms.accept_terms",
 		# //// Neoffice — the shop's quick order (quick_order.py): its grid shows prices, its lines fill the cart.
 		"quick_order.add_lines",

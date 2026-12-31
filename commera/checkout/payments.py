@@ -228,8 +228,7 @@ def open_checkout(
 	# //// Neoffice — the minimum age and the terms of the chosen method (method_rules).
 	check_method_conditions(quotation, gateway, birth_date, accepted_method_terms)
 
-	# //// Neoffice — no gateway: the confirmation page places the order, as for cash on delivery. Before the
-	# gateway's charge, customer and phone checks below, which are about a provider this order does not use.
+	# //// Neoffice — no gateway: the confirmation page places the order, as for cash on delivery. The checks below are a provider's.
 	if is_offline(gateway):
 		save_replacement_checkout(quotation, pending_requests, gateway)
 		payable_total = get_payable_total(quotation, gateway)
@@ -244,6 +243,10 @@ def open_checkout(
 	customer = get_gateway_customer(quotation)
 	validate_mpesa_checkout(quotation, gateway, charge_amount, customer, payment_phone)
 
+	if left_open := neo_payments.take_up(
+		pending_requests, gateway, charge_amount
+	):  # //// Neoffice — see take_up
+		return {"order_url": left_open.order_url}
 	save_replacement_checkout(quotation, pending_requests, payment_mode)
 	payment_request = frappe.get_doc(
 		{

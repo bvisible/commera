@@ -11,7 +11,7 @@ from frappe.utils.file_lock import LockTimeoutError
 from frappe.utils.synchronization import filelock
 
 from commera import listed_addresses, unplaced_payments
-from commera.webshop_catalog import former_notices, left_behind, lots, takeover
+from commera.webshop_catalog import former_notices, left_behind, lots, payment_methods, takeover
 
 LOCK, GO_ON = "commera_takeover", "commera.webshop_catalog.way_back.go_on"
 # Seconds a way back waits for the takeover or the way back at work, and a takeover for the one at work.
@@ -115,6 +115,7 @@ def switch() -> dict:
 	frappe.db.set_global(takeover.PROGRESS, takeover.RETURNING)
 	report = {CODES: give_back_what_it_reads(journal)}
 	former_notices.start_again(journal)
+	payment_methods.send_to_wallees_page(journal)
 	migration.save_journal(journal)
 	left_behind.forget()
 	takeover.change_shop()
