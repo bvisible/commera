@@ -129,14 +129,19 @@ def get_payment_detail(method: str | None, order=None) -> str | None:
 
 
 def get_payment_help(sales_order: str, method: str | None) -> dict:
-	"""What the buyer of a transfer or account order reads: how to pay it, and the payment slip once due.
-	Nothing once it is cancelled or paid: such an order asked for the money again."""
+	"""What a buyer reads of the payment of their order: its method by name, and for a transfer or account order how to pay
+	it, with the payment slip once due. Nothing of these two once it is cancelled or paid: it asked for the money again."""
 	from commera.orders.early_discount import tell_buyer
 
-	help_ = {"payment_instructions": None, "payment_slip_url": None}
+	help_ = {
+		"payment_name": get_method_name(method) or None,
+		"payment_instructions": None,
+		"payment_slip_url": None,
+	}
 	if method not in (TRANSFER, ACCOUNT, PICKUP):
 		return help_
 	order = frappe.get_doc("Sales Order", sales_order)
+	help_["payment_name"] = get_method_name(method, order)
 	if count_still_owed(order):
 		help_["payment_instructions"] = get_payment_detail(method, order)
 		if early := tell_buyer(order):

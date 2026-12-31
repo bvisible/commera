@@ -5,6 +5,7 @@ from frappe import _, _lt
 from frappe.utils import cstr, flt, getdate
 
 from commera.account_papers import INVOICE, get_pdf_url, may_read_paper
+from commera.commera_b2b.offline import get_method_name
 from commera.localization.formatter import Formatter
 from commera.orders import return_requests
 from commera.orders.return_requests import (
@@ -221,7 +222,7 @@ def say_refund(money: dict) -> str:
 	day = say_day(money["refunded_on"], short_year=True)
 	if not money["method"]:
 		return _("On {0}").format(day)
-	return _("By {0}, on {1}").format(_(money["method"]), day)
+	return _("By {0}, on {1}").format(get_method_name(money["method"]), day)
 
 
 def describe_exchange_order(request, exchange: dict | None) -> dict | None:

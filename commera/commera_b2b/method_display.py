@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, strip_html
 
+from commera.core import COD_PAYMENT_MODE
+
 NAME_FIELD = "neo_label"
 POSITION_FIELD = "neo_position"
 NAME_LENGTH = 60
@@ -26,6 +28,8 @@ FIRST_ORDER = (
 
 def get_first_name(method: str | None) -> str:
 	"""The name of a method nobody renamed, in the language of whoever reads."""
+	if method == COD_PAYMENT_MODE:
+		return _("Cash on Delivery")
 	if method not in CARD_GATEWAYS:
 		return _(method) if method else ""
 	takes_cards, takes_twint = read_what_is_taken(method)

@@ -11,7 +11,7 @@ from werkzeug.wrappers import Request
 
 from commera import account_menu, quick_order
 from commera.api.storefront import account, orders
-from commera.commera_b2b.offline import TRANSFER
+from commera.commera_b2b.offline import TRANSFER, get_method_name
 from commera.localization import url
 from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS, get_order_access
 from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
@@ -417,6 +417,27 @@ class TestTheCustomersOfficeOrders(IntegrationTestCase):
 		self.assertIn("download_pdf", order.get("payment_slip_url") or "")
 		_order, details = confirmation.get_owned_order_summary(self.order)
 		self.assertEqual(details["payment_instructions"], order["payment_instructions"])
+
+	def test_the_page_after_the_payment_names_the_method_as_the_checkout_did(self):
+		"""It said « Stripe », the company that moves the money, to a buyer who had chosen « Credit Card »."""
+		field = "custom_ecommerce_payment_mode"
+		names = {"Stripe": "Credit Card", TRANSFER: get_method_name(TRANSFER), "COD": "Cash on Delivery"}
+		for method, name in names.items():
+			with self.subTest(method=method):
+				frappe.db.set_value("Sales Order", self.order, {"owner": self.shopper, field: method})
+				with self.set_user(self.shopper):
+					_order, details = confirmation.get_owned_order_summary(self.order)
+				self.assertEqual(details["payment_name"], _(name))
+		frappe.db.set_value("Sales Order", self.order, field, None)
+		with self.set_user(self.shopper):
+			self.assertIsNone(
+				account.get_order(self.order)["payment_name"], "a free order was paid by nothing"
+			)
+
+		frappe.set_user(self.shopper)
+		page = render_starter_page("account/orders/confirmation")
+		self.assertIn('x-text="details?.payment_name"', page)
+		self.assertNotIn("details?.payment_mode", page)
 
 	def test_an_order_on_hold_says_so_in_the_buyer_s_language(self):
 		frappe.db.set_value("Sales Order", self.order, {"owner": self.shopper, "status": "On Hold"})

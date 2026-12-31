@@ -179,6 +179,10 @@ class TestARefund(ViewCase):
 		self.assertEqual(card["credit_note"]["url"], "/CN-1.pdf")
 		self.assertIsNone(card["exchange_order"])
 
+	def test_a_refund_names_the_method_as_the_checkout_did(self):
+		money = make_money(refunded_on=datetime.date(2026, 12, 28), method="Stripe")
+		self.assertTrue(returns_view.say_refund(money).startswith("By Credit Card, on "))
+
 
 class TestAnExchange(ViewCase):
 	def test_the_same_item_is_said_new(self):

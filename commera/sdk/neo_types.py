@@ -108,6 +108,8 @@ class NeoShopperOrder(TypedDict):
 
 
 class NeoShopperOrderDetail(TypedDict):
+	# the method as the buyer reads it: « Credit Card », where `payment_mode` says « Stripe ».
+	payment_name: str | None
 	# how a transfer or account order is paid (commera_b2b/offline.py), None otherwise.
 	payment_instructions: str | None
 	payment_slip_url: str | None

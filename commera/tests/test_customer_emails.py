@@ -181,6 +181,17 @@ class TestCustomerEmails(IntegrationTestCase):
 		self.assertEqual(email["subject"], f"Order {sales_order.name} is cancelled")
 		self.assertFalse(email["cc"])
 
+	# //// Neoffice — upstream names the provider: « Back to Stripe. » to a buyer who paid by credit card.
+	def test_a_cancelled_order_is_refunded_to_the_method_the_buyer_knows(self):
+		sales_order = self.make_order()
+		sales_order.db_set({"custom_ecommerce_payment_mode": "Stripe", "advance_paid": 10})
+
+		self.send_event("order_cancelled", sales_order)
+
+		[email] = self.get_queued_emails(sales_order.name)
+		self.assertRegex(email["html"], r"Back to <b[^>]*>Credit Card</b>\.")
+		self.assertNotIn("Stripe", email["html"])
+
 	def test_cancellation_with_no_email_at_all_sends_nothing(self):
 		sales_order = self.make_order(contact_email=None)
 

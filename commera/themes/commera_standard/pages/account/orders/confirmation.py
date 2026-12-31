@@ -69,6 +69,7 @@ def get_owned_order_summary(order_id):
 		"cod_charge": raw["cod_charge"],
 		"rounding_adjustment": raw["rounding_adjustment"],
 		"payment_mode": raw["payment_mode"],
+		"payment_name": raw.get("payment_name"),  # //// Neoffice — « Credit Card », not « Stripe »
 		# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py).
 		"payment_instructions": raw.get("payment_instructions"),
 		"payment_slip_url": raw.get("payment_slip_url"),

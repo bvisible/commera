@@ -359,7 +359,7 @@ def release(requests: list, method: str, due: float):
 			if is_unconfirmed(request, answer):
 				frappe.throw(
 					_("Your payment by {0} is still being confirmed. Please do not pay again.").format(
-						_(request.gateway)
+						get_method_name(request.gateway)
 					)
 				)
 		elif not request.release_if_unpaid() and request.status == "Pending":
@@ -368,7 +368,7 @@ def release(requests: list, method: str, due: float):
 					_(
 						"A payment by {0} is already open on this invoice. Choose it again to finish it, or try"
 						" again later."
-					).format(_(request.gateway))
+					).format(get_method_name(request.gateway))
 				)
 			kept = request
 		if request.status == "Paid":

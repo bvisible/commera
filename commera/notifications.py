@@ -726,6 +726,8 @@ def get_order_context(sales_order) -> dict:
 			"totals": get_order_totals(sales_order, items, total),
 			"paid_amount": flt(sales_order.advance_paid),
 			"payment_mode": sales_order.custom_ecommerce_payment_mode,
+			# //// Neoffice — the refund of a cancelled order goes back to « Credit Card », not to « Stripe »
+			"payment_name": get_method_name(sales_order.custom_ecommerce_payment_mode, sales_order),
 			"contact_mobile": sales_order.contact_mobile,
 			"tax_id": sales_order.tax_id,
 			**get_order_addresses(sales_order),

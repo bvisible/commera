@@ -7,16 +7,11 @@ const theme = new URL('../../../commera/themes/commera_standard/', import.meta.u
 const ours = new URL('../../../commera/theme_overlay/commera_standard/', import.meta.url);
 const page = (path, folder = ours) => readFileSync(new URL(path, folder), 'utf8');
 
-test('the confirmation names cash on delivery, not its code', () => {
-	const tag = page('pages/account/orders/confirmation.html').match(/<bdi[^>]*x-text="([^"]*payment_mode[^"]*)"[^>]*>/);
-	// The template renders the names of the modes it knows into `data-names` (a JSON map); any other mode is shown as it is.
-	const names = JSON.stringify({ COD: 'Cash on delivery' });
-	const shown = (payment_mode) =>
-		new Function('details', '$el', `return ${tag[1]}`)({ payment_mode }, { dataset: { names } });
-
-	assert.equal(shown('COD'), 'Cash on delivery');
-	assert.equal(shown('TWINT'), 'TWINT');
-	assert.match(tag[0], /data-names="\{\{ \{'COD': _\('Cash on Delivery'\)/);
+test('the confirmation names the method the buyer chose, not the company that moves the money', () => {
+	const confirmation = page('pages/account/orders/confirmation.html');
+	// The server gives the name the checkout showed (sdk/account.py): « Credit Card », where `payment_mode` says « Stripe ».
+	assert.match(confirmation, /<bdi x-text="details\?\.payment_name"><\/bdi>/);
+	assert.ok(!confirmation.includes('payment_mode'));
 });
 
 test('a payment refusal leaves when another method is chosen', () => {

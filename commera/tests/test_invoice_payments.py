@@ -1052,7 +1052,7 @@ class TestSwissInvoicePayments(swiss.SwissGatewayCase):
 		with (
 			patch.object(invoice_payments, "get_methods", return_value=["Payrexx"]),
 			patch.object(invoice_payments, "resolve_payment_mode", return_value="Payrexx"),
-			self.assertRaisesRegex(frappe.ValidationError, "payment by Wallee is already open"),
+			self.assertRaisesRegex(frappe.ValidationError, "payment by Credit Card is already open"),
 		):
 			api.start_payment(self.invoice.name, "Payrexx", TOTAL)
 
