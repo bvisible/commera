@@ -341,12 +341,13 @@ class WalleeGateway(IntentGateway):
 
 	def get_embedded_form(self, session_id: str) -> dict | None:
 		"""Wallee's lightbox or iFrame, as `Wallee Settings` says; None to go to Wallee's own page."""
-		mode = frappe.db.get_single_value("Wallee Settings", "payment_mode")
-		if mode not in ("Lightbox", "iFrame"):
-			return None
 		intent = frappe.db.get_value(
 			"Payment Intent", session_id, ["provider", "provider_intent_id"], as_dict=True
 		)
+		# One `Wallee Settings` per account, named by its provider: the one this payment was opened on.
+		mode = frappe.db.get_value("Wallee Settings", intent.provider, "payment_mode")
+		if mode not in ("Lightbox", "iFrame"):
+			return None
 		try:
 			return read_wallee_form(mode, intent.provider_intent_id, intent.provider)
 		except Exception:

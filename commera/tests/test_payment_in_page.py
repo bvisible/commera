@@ -369,8 +369,15 @@ class TestWalleeOnThePage(swiss.SwissGatewayCase):
 			patcher.start()
 			self.addCleanup(patcher.stop)
 
+	def set_mode(self, provider: str, mode: str):
+		if not frappe.db.exists("Wallee Settings", provider):
+			frappe.get_doc({"doctype": "Wallee Settings", "provider": provider}).insert(
+				ignore_permissions=True
+			)
+		frappe.db.set_value("Wallee Settings", provider, "payment_mode", mode)
+
 	def action_of(self, mode: str, draws_form: bool = True) -> dict:
-		frappe.db.set_single_value("Wallee Settings", "payment_mode", mode)
+		self.set_mode(frappe.get_doc("Wallee Gateway Settings").find_provider(), mode)
 		quotation, _request = self.make_quotation_and_request("Wallee")
 		return get_payment_action(quotation.name, draws_form)
 
@@ -390,6 +397,23 @@ class TestWalleeOnThePage(swiss.SwissGatewayCase):
 
 	def test_a_caller_that_draws_no_form_is_sent_to_wallees_page(self):
 		self.assertEqual(self.action_of("Lightbox", draws_form=False)["action"], "redirect")
+
+	def test_the_mode_is_the_one_of_the_account_that_takes_the_payment(self):
+		"""The payments app has one `Wallee Settings` per account: read as a single, the mode stayed on « Redirect » for good."""
+		other = "zz_other_wallee"
+		account = {
+			"doctype": "Payment Provider",
+			"provider_name": other,
+			"display_label": other,
+			"mode": "test",
+		}
+		frappe.get_doc(account | {"driver_class": swiss.PROVIDERS["wallee_web"][1]}).insert(
+			ignore_permissions=True
+		)
+		self.set_mode(other, "iFrame")
+
+		self.assertEqual(self.action_of("Redirect")["action"], "redirect")
+		self.assertEqual(self.action_of("Lightbox")["embed"]["mode"], "lightbox")
 
 	def test_a_shop_on_redirect_stays_on_redirect(self):
 		self.assertEqual(self.action_of("Redirect")["action"], "redirect")
