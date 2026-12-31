@@ -40,6 +40,13 @@ class TestFreeCheckout(ShippingRuleTestCase):
 	def enable_gateway(self):
 		make_gateway(GATEWAY, "Stripe Gateway Settings")
 		self.set_stripe_success_url("https://example.com/paid")
+		# //// Neoffice — a card is offered only with real keys (accounts.list_ready), so the gateway is given a pair.
+		settings = frappe.get_single("Stripe Gateway Settings")
+		settings.update(
+			{"public_key": "pk_test_ZZ_free_public_value", "private_key": "sk_test_ZZ_free_secret_value"}
+		)
+		settings.flags.ignore_mandatory = True
+		settings.save()
 
 	def set_stripe_success_url(self, success_url: str):
 		self.addCleanup(frappe.clear_document_cache, "Stripe Gateway Settings", "Stripe Gateway Settings")

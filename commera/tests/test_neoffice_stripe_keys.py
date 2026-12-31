@@ -11,6 +11,7 @@ from commera.api.admin.payments import get_payment_integration, save_payment_int
 from commera.commera_payment_gateways import neoffice_stripe
 from commera.commera_payment_gateways.accounts import list_ready
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE
+from commera.tests.test_market_payment_methods import make_gateway
 from commera.tests.test_payment_migration import (
 	LIVE_PUBLIC,
 	LIVE_SECRET,
@@ -70,6 +71,7 @@ class TestNeofficeStripeKeys(PaymentMigrationCase):
 
 	def test_a_card_left_on_without_keys_is_not_offered_and_works_once_stripe_is_connected(self):
 		self.leave_first_letters()
+		make_gateway("Stripe", SETTINGS)  # the profile is made where the site has none
 		frappe.db.set_value("Payment Gateway Profile", "Stripe", "enabled", 1)
 
 		self.assertEqual(list_ready(["Stripe"]), [])
