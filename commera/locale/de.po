@@ -25999,6 +25999,14 @@ msgstr "Tarif und Abrechnung"
 msgid "Please log in with your password."
 msgstr "Bitte melden Sie sich mit Ihrem Passwort an."
 
+#: commera/neo_sign_in.py
+msgid "There is no account for this email address."
+msgstr "Zu dieser E-Mail-Adresse gibt es kein Konto."
+
+#: commera/neo_sign_in.py
+msgid "Please contact the shop to use it again."
+msgstr "Bitte wenden Sie sich an den Shop, um es erneut zu nutzen."
+
 #: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:294
 msgid "Please set the Business Shortcode in M-Pesa Gateway Settings"
 msgstr "Bitte legen Sie den Business Shortcode in den M-Pesa-Gateway-Einstellungen fest"

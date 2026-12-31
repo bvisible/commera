@@ -241,7 +241,10 @@ class TestOrderConfirmationAttachment(IntegrationTestCase):
 		[attachment] = self.get_attachments(sales_order)
 		self.assertEqual(attachment["doctype"], "Sales Invoice")
 		self.assertEqual(attachment["name"], invoice.name)
-		self.assertEqual(attachment["print_format"], INVOICE_PRINT_FORMAT)
+		# //// Neoffice — the ERP's own invoice where it has one (account_papers.py), not upstream's
+		erp_format = frappe.get_meta("Sales Invoice").default_print_format
+		self.assertEqual(attachment["print_format"], erp_format or INVOICE_PRINT_FORMAT)
+		self.assertTrue(attachment["print_letterhead"])
 
 	def test_a_cash_on_delivery_confirmation_carries_nothing(self):
 		sales_order = make_taxed_order(payment_mode=COD_PAYMENT_MODE)

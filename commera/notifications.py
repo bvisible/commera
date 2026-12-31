@@ -10,7 +10,7 @@ from frappe.translate import print_language
 from frappe.utils import add_to_date, flt, formatdate, get_url, now_datetime, strip_html  # //// Neoffice
 from frappe.utils.jinja import get_email_from_template
 
-from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera import account_papers, shop  # //// Neoffice — several shops (shop.py)
 from commera.branding import get_configured_brand_assets
 from commera.cart_charges import get_charge_amount
 from commera.checkout.recipients import (  # //// Neoffice — not « Shop Shipping Address - … », nor a family name for a first
@@ -20,7 +20,6 @@ from commera.checkout.recipients import (  # //// Neoffice — not « Shop Shipp
 from commera.commera_b2b.offline import (  # //// Neoffice
 	TRANSFER,
 	get_method_name,  # //// Neoffice — it knows our methods itself
-	get_order_print_format,
 	get_payment_detail,
 )
 from commera.core import COD_PAYMENT_MODE, get_user_email
@@ -273,6 +272,7 @@ def deliver_customer_email(
 			add_css=False,
 			add_unsubscribe_link=False,
 			attachments=attachments,
+			print_letterhead=bool(attachments),  # //// Neoffice — the header of an ERP format
 			reference_doctype=reference.doctype if reference else None,
 			reference_name=reference.name if reference else None,
 			now=now,
@@ -655,10 +655,7 @@ def send_quote_ready_email(quotation):
 
 
 def get_invoice_print_format() -> str:
-	return (
-		frappe.get_cached_value("Commera Settings", "Commera Settings", "print_format")
-		or INVOICE_PRINT_FORMAT
-	)
+	return account_papers.get_invoice_print_format()  # //// Neoffice — the ERP's own first
 
 
 def get_order_attachments(email: str, sales_order) -> list[dict]:
@@ -679,21 +676,13 @@ def get_order_attachments(email: str, sales_order) -> list[dict]:
 	)
 	# //// Neoffice — a transfer order has no invoice before the money: its buyer gets the order, with its QR bill.
 	if not invoices and not is_return and sales_order.custom_ecommerce_payment_mode == TRANSFER:
-		return [
-			{
-				"print_format_attachment": 1,
-				"doctype": "Sales Order",
-				"name": sales_order.name,
-				"print_format": get_order_print_format(),
-				"lang": frappe.local.lang,
-			}
-		]
+		return [account_papers.attach_order(sales_order.name)]
 	return [
 		{
 			"print_format_attachment": 1,
 			"doctype": "Sales Invoice",
 			"name": invoice,
-			"print_format": get_invoice_print_format(),
+			"print_format": account_papers.get_format_of_invoice(invoice),  # //// Neoffice
 			"lang": frappe.local.lang,
 		}
 		for invoice in invoices

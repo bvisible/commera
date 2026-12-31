@@ -26073,6 +26073,14 @@ msgstr "Piano e fatturazione"
 msgid "Please log in with your password."
 msgstr "Acceda con la sua password."
 
+#: commera/neo_sign_in.py
+msgid "There is no account for this email address."
+msgstr "Non esiste un account per questo indirizzo e-mail."
+
+#: commera/neo_sign_in.py
+msgid "Please contact the shop to use it again."
+msgstr "Contatti il negozio per poterlo utilizzare di nuovo."
+
 #: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:294
 msgid "Please set the Business Shortcode in M-Pesa Gateway Settings"
 msgstr "Imposti il Business Shortcode in M-Pesa Gateway Settings"

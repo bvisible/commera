@@ -24097,6 +24097,14 @@ msgstr "Forfait et facturation"
 msgid "Please log in with your password."
 msgstr "Veuillez vous connecter avec votre mot de passe."
 
+#: commera/neo_sign_in.py
+msgid "There is no account for this email address."
+msgstr "Il n'existe aucun compte pour cette adresse e-mail."
+
+#: commera/neo_sign_in.py
+msgid "Please contact the shop to use it again."
+msgstr "Veuillez contacter la boutique pour l'utiliser à nouveau."
+
 #: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:294
 msgid "Please set the Business Shortcode in M-Pesa Gateway Settings"
 msgstr "Renseignez le Business Shortcode dans M-Pesa Gateway Settings"

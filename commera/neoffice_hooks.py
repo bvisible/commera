@@ -477,6 +477,7 @@ jinja = {
 	"methods": [
 		"commera.account_menu.get_account_menu",  # the shop account's menu
 		"commera.shop_name.get_shop_details",  # a shop its merchant has not named has a name too
+		"commera.neo_sign_in.opens_accounts",  # whether every address gets a code (auth_form.html)
 		# The gift card's page and the account's list of cards (commera_loyalty).
 		"commera.commera_loyalty.product.get_gift_card_offer_of",
 		"commera.commera_loyalty.card_page.describe_gift_card_page",

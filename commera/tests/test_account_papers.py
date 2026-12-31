@@ -3,15 +3,16 @@
 
 import re
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, nowdate
 
-from commera import account_menu, account_papers, invoice_payments
+from commera import account_menu, account_papers, invoice_payments, notifications
 from commera.account_papers import DELIVERY, INVOICE
-from commera.api.storefront import papers
-from commera.commera_b2b.offline import PICKUP
+from commera.api.storefront import orders, papers
+from commera.commera_b2b.offline import PICKUP, TRANSFER
 from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
 from commera.localization import url
 from commera.orders.neo_payments import read_taken_off
@@ -24,6 +25,7 @@ from commera.shop_themes.papers_view import (
 	get_amount_due,
 	get_parcel_headline,
 )
+from commera.taxes import service
 from commera.tests.test_account_menu import render_starter_page
 from commera.tests.test_admin_orders import ITEM_RATE, acting_as, make_test_sales_order
 from commera.tests.test_order_access import make_staff_user, make_website_user
@@ -199,6 +201,61 @@ class TestThePrintFormat(PaperCase):
 		self.assertEqual(account_papers.get_print_format(invoice), "ZZ ERP")
 		pay(invoice)
 		self.assertEqual(account_papers.get_print_format(invoice), "ZZ Shop")
+
+	def test_a_paid_order_prints_the_erps_invoice(self):  # role-check: ok the office bills
+		"""Its migration writes « Commera Invoice » in the settings of every site: nobody chose it."""
+		self.order.db_set("order_type", "Shopping Cart")
+		invoice = bill(self.order)
+		pay(invoice)
+		for installed in ("Commera Invoice", "Standard", None):
+			with self.subTest(installed=installed):
+				self.formats("ZZ ERP", installed)
+				self.assertEqual(account_papers.get_print_format(invoice), "ZZ ERP")
+				self.assertEqual(notifications.get_invoice_print_format(), "ZZ ERP")
+
+	def test_an_erp_without_a_format_prints_the_shops(self):  # role-check: ok the office bills
+		self.order.db_set("order_type", "Shopping Cart")
+		invoice = bill(self.order)
+		for due in (True, False):
+			with self.subTest(due=due):
+				self.formats(None, "Commera Invoice")
+				self.assertEqual(account_papers.get_print_format(invoice), "Commera Invoice")
+			if due:
+				pay(invoice)
+
+	def test_the_link_of_an_order_gives_the_same_invoice(
+		self,
+	):  # role-check: ok the office's papers are the scene
+		self.order.db_set("owner", self.shopper)
+		invoice = bill(self.order)
+		pay(invoice)
+		self.formats("ZZ ERP", "Commera Invoice")
+		frappe.set_user(self.shopper)
+
+		link = parse_qs(urlsplit(orders.get_invoice_url(self.order.name)).query)
+
+		self.assertEqual((link["name"], link["format"]), ([invoice.name], ["ZZ ERP"]))
+
+	def test_a_transfer_order_is_mailed_with_its_order(self):  # role-check: ok the office bills
+		self.order.db_set({"order_type": "Shopping Cart", "custom_ecommerce_payment_mode": TRANSFER})
+		self.formats("ZZ ERP", "Commera Invoice")
+		self.enterContext(patch.object(frappe.get_meta("Sales Order"), "default_print_format", "ZZ Order"))
+
+		[paper] = notifications.get_order_attachments("order_confirmation", self.order)
+		self.assertEqual((paper["doctype"], paper["name"]), ("Sales Order", self.order.name))
+		self.assertEqual((paper["print_format"], paper["print_format_attachment"]), ("ZZ Order", 1))
+
+		invoice = bill(self.order)
+		[paper] = notifications.get_order_attachments("order_confirmation", self.order)
+		self.assertEqual((paper["name"], paper["print_format"]), (invoice.name, "ZZ ERP"))
+
+	def test_the_settings_name_the_invoice_that_is_printed(self):
+		self.formats("Standard", "Commera Invoice")
+
+		said = service.get_tax_settings()
+
+		self.assertEqual(said["invoice_format"], "Standard")
+		self.assertNotIn("Commera Invoice", [option["value"] for option in said["invoice_format_options"]])
 
 	def test_an_office_invoice_keeps_the_erps_format(
 		self,

@@ -1,0 +1,16 @@
+{#- //// Neoffice — added file (no upstream equivalent): in place of a sign-in code that would sign nobody in (neo_sign_in.py) -#}
+{%- import "commera/templates/emails/macros.html" as email -%}
+{%- call email.layout(title, language) -%}
+{{ email.header(brand) }}
+{%- call email.card(first=True) %}
+{{ email.heading(title) }}
+{{ email.intro(text) }}
+{%- if button_url %}
+{{ email.button(button_url, button_label) }}
+{%- endif %}
+{%- if has_account %}
+{{ email.paragraph(_("Didn't ask for a code? You can ignore this email. Your account is safe."), 24) }}
+{%- endif %}
+{%- endcall %}
+{{ email.footer(brand, _("You're receiving this because someone asked to sign in to {0} with this email address.").format(brand.name)) }}
+{%- endcall -%}

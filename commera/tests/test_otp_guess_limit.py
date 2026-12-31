@@ -135,12 +135,18 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 			auth.log_in(self.email, str(CODE))
 		self.login_manager.login_as.assert_not_called()
 
-	def test_a_code_never_signs_in_an_address_that_has_no_account(self):
-		self.set_code(LOGIN)
+	def test_a_code_opens_no_account_where_the_shop_opens_none(self):
+		"""Mailed before the merchant closed the accounts, or guessed: the address proves nothing more there."""
+		self.addCleanup(frappe.clear_document_cache, "Website Settings", "Website Settings")
+		frappe.db.set_single_value("Website Settings", "disable_signup", 1)
+		frappe.clear_document_cache("Website Settings", "Website Settings")
+		for sign_in in (verify_login_otp, auth.log_in):
+			with self.subTest(sign_in=sign_in.__module__):
+				self.set_code(LOGIN)
+				with self.assertRaisesRegex(frappe.ValidationError, "New accounts cannot be created"):
+					sign_in(self.email, str(CODE))
 
-		with self.assertRaisesRegex(frappe.ValidationError, "Invalid login ID"):
-			verify_login_otp(self.email, str(CODE))
-
+		self.assertFalse(frappe.db.exists("User", self.email))
 		self.login_manager.login_as.assert_not_called()
 
 	def test_an_address_is_sent_a_few_codes_an_hour_whatever_the_caller(self):

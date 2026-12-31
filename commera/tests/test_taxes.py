@@ -137,6 +137,8 @@ class TestTaxSettingsSave(StoreRateTestCase):
 			"prices_include_tax": "Yes",
 			"invoice_format": "Commera Invoice",
 		}
+		# //// Neoffice — an ERP with an invoice of its own prints that one (account_papers.py)
+		self.enterContext(patch.object(frappe.get_meta("Sales Invoice"), "default_print_format", None))
 		for size in range(1, len(SETTING_KEYS) + 1):
 			for keys in itertools.combinations(SETTING_KEYS, size):
 				with self.subTest(keys=keys):

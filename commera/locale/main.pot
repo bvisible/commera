@@ -18417,6 +18417,14 @@ msgstr ""
 msgid "Please log in with your password."
 msgstr ""
 
+#: commera/neo_sign_in.py
+msgid "There is no account for this email address."
+msgstr ""
+
+#: commera/neo_sign_in.py
+msgid "Please contact the shop to use it again."
+msgstr ""
+
 #: commera/b2b/quotes.py:1180 commera/checkout/payments.py:187
 msgid "Please select a valid payment mode."
 msgstr ""

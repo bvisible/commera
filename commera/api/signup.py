@@ -6,16 +6,14 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cstr
 
+from commera import neo_sign_in  # //// Neoffice
 from commera.core import get_user_by_email, send_otp
-from commera.neo_core import count_otp_send  # //// Neoffice
-from commera.shopper_auth import (
+from commera.shopper_auth import (  # //// Neoffice — not can_receive_otp: neo_sign_in answers for every address
 	CHECKOUT,
 	LOGIN,
 	SIGNUP,
-	can_receive_otp,
 	create_shopper_user,
-	enqueue_shopper_otp,
-	get_placeholder_first_name,
+	enqueue_shopper_otp,  # //// Neoffice — a new account is made in neo_sign_in.py
 	start_shopper_session,
 	validate_single_email,
 	validate_user_names,
@@ -73,10 +71,9 @@ def verify_login_otp(email: str, otp: str):
 def send_checkout_otp(email: str):
 	email = cstr(email).strip().lower()
 	validate_single_email(email)
-	if can_receive_otp(email):
+	# //// Neoffice — upstream sent the others nothing; the limit on the codes of one address counts their e-mail too
+	if neo_sign_in.is_answered_by_a_code(email, CHECKOUT):
 		send_otp(email, CHECKOUT)
-	else:  # //// Neoffice — our limit on the codes of one address answers for every address
-		count_otp_send(email)
 
 
 # Pre-login by definition; the OTP proves the caller owns the address.
@@ -88,7 +85,7 @@ def verify_checkout_otp(email: str, otp: str):
 
 	account = frappe.db.get_value("User", {"email": email}, ["name", "enabled"], as_dict=True)
 	if account is None:
-		user_name = create_shopper_user(email, get_placeholder_first_name(email))
+		user_name = neo_sign_in.create_account(email)  # //// Neoffice — under the name its orders gave
 	elif not account.enabled:
 		frappe.throw(_("This account is disabled."), frappe.AuthenticationError)
 	else:

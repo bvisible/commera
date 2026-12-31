@@ -155,18 +155,41 @@ def download_pdf(doctype: str, name: str) -> None:
 	frappe.local.response.type = "pdf"
 
 
+def get_invoice_print_format() -> str:
+	"""The layout of the shop's invoices: the ERP's own, the one the office prints. Upstream's « Commera Invoice » only
+	stands in where the ERP has none: its migration writes that name in the settings of every site, so there it is
+	nobody's choice. Another format is the merchant's, and stays."""
+	from commera.notifications import INVOICE_PRINT_FORMAT
+
+	chosen = frappe.get_cached_value("Commera Settings", "Commera Settings", "print_format")
+	if chosen and chosen not in ("Standard", INVOICE_PRINT_FORMAT):
+		return chosen
+	return frappe.get_meta(INVOICE).default_print_format or INVOICE_PRINT_FORMAT
+
+
+def attach_order(name: str) -> dict:
+	"""An order still to pay by transfer, as an attachment of its e-mail: its print carries the QR bill."""
+	from commera.commera_b2b.offline import get_order_print_format
+
+	paper = {"doctype": "Sales Order", "name": name, "print_format": get_order_print_format()}
+	return {"print_format_attachment": 1, **paper, "lang": frappe.local.lang}
+
+
+def get_format_of_invoice(name: str) -> str:
+	return get_print_format(frappe.get_doc(INVOICE, name))
+
+
 def get_print_format(doc) -> str:
-	"""An invoice with money due prints as the ERP prints it: on a Swiss site that format carries the QR bill. A paid
-	one of the shop's order prints in the shop's own."""
+	"""An invoice with money due prints as the ERP prints it, whatever the merchant chose for the paid ones: on a Swiss
+	site that format carries the QR bill."""
 	from commera.print_views import PACKING_SLIP_PRINT_FORMAT
 
 	erp_format = frappe.get_meta(doc.doctype).default_print_format
 	if doc.doctype == DELIVERY:
 		return erp_format or PACKING_SLIP_PRINT_FORMAT
-	shop_format = frappe.get_cached_value("Commera Settings", "Commera Settings", "print_format")
 	if erp_format and (flt(doc.outstanding_amount) > 0 or not is_of_the_shop(doc)):
 		return erp_format
-	return shop_format or erp_format or "Standard"
+	return get_invoice_print_format()
 
 
 def is_of_the_shop(doc) -> bool:

@@ -4151,6 +4151,8 @@ This order shares an invoice with another order. Contact the store to cancel it.
 A refund is pending for this order. Try cancelling again when it settles.,هناك عملية استرداد معلقة لهذا الطلب. حاول إلغاءه مرة أخرى بعد اكتمالها.
 This order cannot be fully refunded online. Contact the store to cancel it.,لا يمكن رد المبلغ الكامل لهذا الطلب عبر الإنترنت. تواصل مع المتجر لإلغائه.
 Please log in with your password.,يرجى تسجيل الدخول بكلمة المرور.
+There is no account for this email address.,لا يوجد حساب مرتبط بهذا البريد الإلكتروني.
+Please contact the shop to use it again.,يرجى الاتصال بالمتجر لاستخدامه مرة أخرى.
 Applies to the tax on the cart only; ERP templates stay as they are.,يُطبَّق على ضريبة السلة فقط، وتبقى قوالب ERP كما هي.
 As the tax rate says (prices include tax),حسب نسبة الضريبة (الأسعار تشمل الضريبة)
 As the tax rate says (tax added at checkout),حسب نسبة الضريبة (تُضاف الضريبة عند الدفع)

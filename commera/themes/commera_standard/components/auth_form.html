@@ -52,7 +52,8 @@
 
 	<form x-cloak x-show="step === 'code'" @submit.prevent="verify()" class="flex flex-col gap-5">
 		<p class="text-p-md text-ink-gray-7">
-			<span x-show="mode === 'login'">{{ _("If an account exists for this email, we have sent it a code.") }}</span>
+			{# //// Neoffice — where accounts open, a new address gets a code too (neo_sign_in.py). #}
+			<span x-show="mode === 'login'">{{ _("We have sent a code to this email.") if opens_accounts() else _("If an account exists for this email, we have sent it a code.") }}</span>
 			<span x-show="mode === 'signup'">{{ _("We have sent a code to this email.") }}</span>
 			<bdi class="text-ink-gray-9" x-text="email"></bdi>
 		</p>

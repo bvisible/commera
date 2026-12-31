@@ -62,9 +62,8 @@ class TestStorefrontAuth(IntegrationTestCase):
 
 	def test_login_answers_alike_when_outgoing_email_is_unavailable(self):
 		with patch("frappe.sendmail", side_effect=frappe.OutgoingEmailError) as sendmail:
-			unknown_answer, unknown_job = self.capture_delivery_job(auth.send_login_code, self.email)
-			unknown_job()
-			self.assertIsNone(self.get_code("login"))
+			# //// Neoffice — the job of an unknown address fails alike now: it has a mail to send
+			unknown_answer, _unknown_job = self.capture_delivery_job(auth.send_login_code, self.email)
 
 			self.create_user()
 			known_answer, known_job = self.capture_delivery_job(
@@ -146,8 +145,9 @@ class TestStorefrontAuth(IntegrationTestCase):
 		_, job = self.capture_delivery_job(auth.send_login_code, self.email)
 		with patch("frappe.sendmail") as sendmail:
 			job()
-		sendmail.assert_not_called()
-		self.assertIsNone(self.get_code("login"))
+		# //// Neoffice — told by mail to use the password (neo_sign_in.py), upstream says nothing
+		self.assertEqual(sendmail.call_args.kwargs["template"], "commera_no_code")
+		self.assertFalse(str(self.get_code("login")).isdigit())
 
 		for purpose, sign_in in (
 			("login", lambda: auth.log_in(self.email, CODE)),

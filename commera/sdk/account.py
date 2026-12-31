@@ -7,7 +7,7 @@ from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, cstr
 from pypika import Order
 
-from commera import neo_core, pickup_places  # //// Neoffice
+from commera import account_papers, neo_core, pickup_places  # //// Neoffice
 from commera.checkout.addresses import add_customer_address, delete_shopper_address
 from commera.commera_b2b.offline import get_payment_help  # //// Neoffice
 from commera.commera_loyalty.account import (  # //// Neoffice
@@ -283,8 +283,8 @@ def get_invoice_url(name: str) -> str | None:
 	invoices = read_order_invoices(get_own_order(name))
 	if not invoices:
 		return None
-	print_format = frappe.get_cached_value("Commera Settings", "Commera Settings", "print_format")
-	query = urlencode({"doctype": "Sales Invoice", "name": invoices[0], "format": print_format or "Standard"})
+	print_format = account_papers.get_format_of_invoice(invoices[0])  # //// Neoffice — the ERP's own invoice
+	query = urlencode({"doctype": "Sales Invoice", "name": invoices[0], "format": print_format})
 	return f"/api/method/frappe.utils.print_format.download_pdf?{query}"
 
 

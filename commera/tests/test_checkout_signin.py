@@ -78,8 +78,10 @@ class TestCheckoutSignin(IntegrationTestCase):
 					response = send_checkout_otp(self.email)
 
 				self.assertEqual(response, shopper_response)
-				sendmail.assert_not_called()
-				self.assertIsNone(frappe.cache.get_value(self.otp_key))
+				# //// Neoffice — a mail without a code says what to do (neo_sign_in.py), upstream sends none
+				self.assertEqual(sendmail.call_args.kwargs["template"], "commera_no_code")
+				# one nobody can type is awaited, so that the wrong tries say the same too
+				self.assertFalse(str(frappe.cache.get_value(self.otp_key)).isdigit())
 
 	# //// Neoffice — our limit on the codes of one address (core.send_otp) answers for each alike too
 	def test_asking_too_often_says_the_same_for_a_staff_account(self):
@@ -88,7 +90,11 @@ class TestCheckoutSignin(IntegrationTestCase):
 			frappe.cache.delete_value(get_otp_sends_key(self.email))
 			if account == "staff":
 				self.create_user("Zz").add_roles("System Manager")
-			with self.subTest(account=account), patch.dict(frappe.conf, {"developer_mode": 1}):
+			with (
+				self.subTest(account=account),
+				patch("frappe.sendmail"),  # //// Neoffice — the staff account is written to
+				patch.dict(frappe.conf, {"developer_mode": 1}),
+			):
 				for _send in range(MAX_OTP_SENDS_PER_HOUR):
 					send_checkout_otp(self.email)
 				self.assertRaises(frappe.RateLimitExceededError, send_checkout_otp, self.email)

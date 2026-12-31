@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from commera.account_papers import get_invoice_print_format  # //// Neoffice
 from commera.cart_taxes import count_store_tax_rules
 from commera.storefront_cache import get_epoch_cached
 from commera.taxes.regional import india
@@ -191,7 +192,7 @@ def get_tax_settings() -> dict:
 		and not any(row.charge_type == "Actual" for row in get_template_rows(effective)),
 		"price_basis_preview": get_price_basis_preview(sample_rate),
 		"erp_links": get_erp_links(company, status),
-		"invoice_format": settings.get("print_format") or "Commera Invoice",
+		"invoice_format": get_invoice_print_format(),  # //// Neoffice — the one that prints, the ERP's own first
 		"invoice_format_options": get_invoice_format_options(),
 		"india_compliance_installed": india.is_installed(),
 		"india": india.get_registration(company) if company else None,
@@ -260,6 +261,9 @@ def get_invoice_format_options() -> list[dict]:
 	formats = frappe.get_all(
 		"Print Format", filters={"doc_type": "Sales Invoice", "disabled": 0}, pluck="name", order_by="name"
 	)
+	if frappe.get_meta("Sales Invoice").default_print_format:
+		# //// Neoffice — never printed where the ERP has an invoice of its own (account_papers.py): not a choice there
+		formats = [name for name in formats if name != "Commera Invoice"]
 	ordered = [name for name in INVOICE_FORMATS if name in formats]
 	ordered += [name for name in formats if name not in INVOICE_FORMATS]
 	labels = {"Commera Invoice": _("Commera Invoice (branded)"), "GST Tax Invoice": _("GST Tax Invoice")}

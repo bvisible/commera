@@ -113,8 +113,10 @@ class TestSignup(IntegrationTestCase):
 					with self.assertRaisesRegex(RuntimeError, "Shopper OTP delivery failed") as failure:
 						job(**known.kwargs)
 					self.assertIsNone(failure.exception.__context__)
-					job(**unknown.kwargs)
-					sendmail.assert_called_once()
+					# //// Neoffice — a new address gets a code too (neo_sign_in.py), upstream sends it nothing
+					with self.assertRaisesRegex(RuntimeError, "Shopper OTP delivery failed"):
+						job(**unknown.kwargs)
+					self.assertEqual(sendmail.call_count, 2)
 				else:
 					with self.assertRaises(frappe.OutgoingEmailError):
 						job(**known.kwargs)
@@ -139,7 +141,8 @@ class TestSignup(IntegrationTestCase):
 		):
 			self.run_delivery_job(send_signup_otp, self.email, "Zz", "Shopper")
 
-		self.assertIsNone(self.get_cached_otp(SIGNUP))
+		# //// Neoffice — one nobody can type is awaited (neo_sign_in.await_no_code)
+		self.assertFalse(str(self.get_cached_otp(SIGNUP)).isdigit())
 		sendmail.assert_called_once()
 		self.assertEqual(sendmail.call_args.kwargs["recipients"], [self.email])
 		self.assertEqual(sendmail.call_args.kwargs["template"], "commera_account_exists")
@@ -180,8 +183,9 @@ class TestSignup(IntegrationTestCase):
 		self.create_user("System Manager")
 		login_manager = MagicMock()
 
-		self.run_delivery_job(send_login_otp, self.email)
-		self.assertIsNone(self.get_cached_otp())
+		with patch("frappe.sendmail"):  # //// Neoffice — a mail says to use the password (neo_sign_in.py)
+			self.run_delivery_job(send_login_otp, self.email)
+		self.assertFalse(str(self.get_cached_otp()).isdigit())  # one nobody can type
 
 		self.cache_otp()
 		with (

@@ -12,7 +12,7 @@ from frappe.utils import cint, cstr, validate_email_address
 from frappe.website.utils import is_signup_disabled  # //// Neoffice
 from redis.exceptions import WatchError
 
-from commera import shop  # //// Neoffice — see refuse_free_signup
+from commera import neo_sign_in, shop  # //// Neoffice — see neo_sign_in.py and refuse_free_signup
 from commera.core import (
 	get_otp_attempts_key,
 	get_otp_key,
@@ -61,6 +61,7 @@ def verify_otp(email: str, otp: str, purpose: str | None = None):
 			if matches or exhausted:
 				frappe.local.cache.pop(cache_key, None)
 			if matches:
+				neo_sign_in.open_new_account(email, purpose)  # //// Neoffice — the sign-in needs one
 				return
 			if exhausted:
 				frappe.throw(_("Too many wrong codes. Please ask for a new one."))
@@ -123,6 +124,7 @@ def enqueue_shopper_otp(
 		origin=get_order_email_origin(),
 		purpose=purpose,
 		sign_in_existing=sign_in_existing,
+		door=None if signup else neo_sign_in.read_door(),  # //// Neoffice
 	)
 
 
@@ -133,6 +135,7 @@ def deliver_shopper_otp(
 	origin: str,
 	purpose: str | None = None,
 	sign_in_existing: bool = False,
+	door: dict | None = None,  # //// Neoffice — what the shop does with a new address
 ):
 	# SDK signup can also sign in an existing shopper, so it sends that shopper a code.
 	user = None if signup and sign_in_existing else get_user_by_email(email)
@@ -140,9 +143,10 @@ def deliver_shopper_otp(
 		if signup and user:
 			from commera.notifications import send_account_exists_email
 
+			neo_sign_in.await_no_code(email, purpose)  # //// Neoffice — the tries and the limit tell nothing
 			login_url = urljoin(origin, "/storefront-login" if is_shopper_account(user) else "/login")
 			send_account_exists_email(email, login_url, origin=origin)
-		elif signup or (user and frappe.db.get_value("User", user, "enabled") and is_shopper_account(user)):
+		elif signup or neo_sign_in.is_answered_by_a_code(email, purpose, door, origin):  # //// Neoffice
 			try:
 				send_otp(email, purpose, send_in_developer_mode=True, origin=origin)
 				return
