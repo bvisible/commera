@@ -16,6 +16,7 @@ from frappe.translate import print_language
 from frappe.utils import cstr, validate_email_address
 
 from commera.b2b import visitor_request
+from commera.shop_name import write_sender
 from commera.side_jobs import leave_or_do
 
 NOTICES_FIELD = "custom_shop_notice_emails"
@@ -143,6 +144,7 @@ def send(doctype: str, name: str, subject: str, message: str, about: tuple[str, 
 		try:
 			frappe.sendmail(
 				recipients=[address],
+				sender=write_sender(),
 				subject=subject,
 				message=message,
 				reference_doctype=kept_under[0],

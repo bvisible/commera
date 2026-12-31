@@ -33,6 +33,7 @@ from commera.discounts.codes import generate_codes, normalize_code, validate_cod
 # //// Neoffice — a shop discount is a Pricing Rule, see GenerateDiscountCode.
 from commera.discounts.records import SHOP
 from commera.order_access import get_order_email_origin
+from commera.shop_name import write_sender  # //// Neoffice
 
 STORE_EMAIL_DOCTYPES = [
 	"Sales Order",
@@ -387,6 +388,7 @@ def execute_store_email(label: str, doc, params: dict, context: dict, render_fn)
 	with print_language(language):
 		frappe.sendmail(
 			recipients=[recipient],
+			sender=write_sender(),  # //// Neoffice — the shop's name
 			subject=subject,
 			wrapper=EMAIL_WRAPPER,
 			add_css=False,

@@ -31,6 +31,7 @@ from commera.localization.market_prices import MarketPrices
 from commera.neo_cart_charges import get_first_words, has_nothing_to_ship, tax_label  # //// Neoffice
 from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
 from commera.orders.early_discount import list_early_payment  # //// Neoffice
+from commera.shop_name import write_sender  # //// Neoffice
 from commera.storefront_access import get_store_name
 from commera.utils import get_item_images
 
@@ -263,6 +264,7 @@ def deliver_customer_email(
 			content["subject"] = subject
 		frappe.sendmail(
 			recipients=recipients,
+			sender=write_sender((args.get("brand") or {}).get("name")),  # //// Neoffice — the shop's name
 			message_id=message_id,
 			reply_to=reply_to,  # //// Neoffice
 			**content,
@@ -282,6 +284,7 @@ def send_account_exists_email(email: str, login_url: str, *, origin: str | None 
 	brand = get_brand_context(origin=origin)
 	frappe.sendmail(
 		recipients=[email],
+		sender=write_sender(brand["name"]),  # //// Neoffice — the shop's name
 		subject=_("You already have an account at {0}").format(brand["name"]),
 		template="commera_account_exists",
 		args={"brand": brand, "login_url": login_url, "language": frappe.local.lang},
@@ -308,6 +311,7 @@ def put_in_shop_frame(message: str, subject: str, brand: dict | None = None) -> 
 
 def send_in_shop_frame(recipient: str, subject: str, message: str, *, brand: dict | None = None, **more):
 	"""//// Neoffice — words written by the merchant or by a method, sent to a customer as the other e-mails of the shop."""
+	more.setdefault("sender", write_sender((brand or {}).get("name")))
 	frappe.sendmail(
 		recipients=[recipient],
 		subject=subject,

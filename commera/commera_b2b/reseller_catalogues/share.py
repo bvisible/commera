@@ -6,11 +6,9 @@ import base64
 import hashlib
 import re
 import secrets
-from email.utils import formataddr
 
 import frappe
 from frappe import _
-from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.utils import add_days, add_to_date, get_datetime, getdate, now_datetime, nowdate
 from frappe.utils.password import remove_encrypted_password
 
@@ -19,6 +17,7 @@ from commera.commera_b2b.partner_api.catalogue import in_shop, site_url
 from commera.commera_b2b.reseller_catalogues import CATALOGUE, access, book, brand, lines, making, profile
 from commera.commera_b2b.reseller_catalogues.refusals import Refused
 from commera.sdk.format import date as write_day
+from commera.shop_name import write_sender
 
 DAYS = (7, 14, 30)
 DEFAULT_DAYS = 14
@@ -180,7 +179,7 @@ def send_mail(row, to: str, message: str) -> None:
 			to,
 			subject,
 			framed.replace(f'src="{LOGO}"', f'embed="{LOGO}"'),  # the frame writes the address of a logo
-			sender=get_sender(name),
+			sender=write_sender(name),
 			reply_to=kept.contact_email or frappe.db.get_value("User", frappe.session.user, "email"),
 			inline_images=[{"filename": file, "filecontent": raw} for file, raw in pictures.items()],
 			reference_doctype=CATALOGUE,
@@ -210,9 +209,3 @@ def to_web(website: str | None) -> str | None:
 	if not website:
 		return None
 	return website if website.lower().startswith(("http://", "https://")) else f"https://{website}"
-
-
-def get_sender(name: str) -> str | None:
-	"""The shop's outgoing address under the reseller's name: the address stays one the shop may write from."""
-	account = EmailAccount.find_outgoing(match_by_doctype=CATALOGUE)
-	return formataddr((name, account.email_id)) if account and account.email_id else None
