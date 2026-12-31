@@ -2,7 +2,6 @@ import os
 from unittest.mock import patch
 
 import frappe
-from bwh_payments_core.connectors.stripe.gateway import StripeGateway  # //// Neoffice — Razorpay is off
 from bwh_payments_core.connectors.stripe.stub import StubStripeClient  # //// Neoffice
 from frappe.installer import update_site_config
 from frappe.utils import get_url  # //// Neoffice
@@ -14,6 +13,7 @@ from commera.api.admin.integrations import save_integration
 from commera.api.admin.payments import CHECKOUT_PATH, CONFIRMATION_PATH, get_payment_integration
 from commera.api.admin.theme import activate_theme
 from commera.checkout.payments import get_gateway_payment_request, open_checkout
+from commera.commera_payment_gateways import neoffice_stripe  # //// Neoffice — Razorpay is off
 from commera.core import get_cart_quotation, get_otp_key, get_user_by_email
 from commera.install import before_tests
 from commera.migrate import DEFAULT_THEME, get_shop_company  # //// Neoffice
@@ -71,7 +71,8 @@ def open_online_checkout(
 	validate_allow_tests()
 	frappe.set_user(get_user_by_email(email) or email)
 	quotation = get_cart_quotation()
-	with patch.object(StripeGateway, "get_client", lambda self: StubStripeClient()):  # //// Neoffice
+	# //// Neoffice — the shop builds its own client of Stripe (PaidInNeoffice.get_client): that one is the stand-in.
+	with patch.object(neoffice_stripe, "LiveStripeClient", lambda private_key: StubStripeClient()):
 		checkout = open_checkout(
 			quotation, payment_mode, delivery_option or quotation.custom_delivery_option, expected_total
 		)
