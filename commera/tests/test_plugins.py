@@ -25,10 +25,10 @@ from commera.api.admin.plugins import (
 	run_record_action,
 	save_plugin_setting,
 )
+from commera.platform.roles import COMMERA_USER, add_commera_roles
 from commera.plugins import registry
 from commera.plugins.places import GRAMMAR, PLACES, RECORD_DOCTYPES
 from commera.plugins.registry import get_app_title, get_registry, get_visible_plugins
-from commera.roles import COMMERA_USER, add_commera_roles
 from commera.sdk import API_VERSION
 from commera.tests.test_admin_order_plugin_events import make_order_event
 from commera.tests.test_admin_orders import make_test_sales_order
@@ -473,6 +473,7 @@ class TestPluginVisibility(PluginTestCase):
 		self.assertEqual(get_visible_plugins(STOCK_USER)["entries"], [])
 
 	def test_the_dashboard_boot_carries_no_server_paths(self):
+		frappe.db.delete("Commera Custom Plugin")
 		self.write_manifest(
 			[
 				page(condition=f"{FUNCTIONS}.show_page", requires="Stock Entry"),

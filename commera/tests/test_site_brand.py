@@ -7,8 +7,8 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import branding
 from commera.shop_themes import jinja_helpers, site_brand
+from commera.storefront import branding
 
 CONFIG = "Website Header Footer Config"
 

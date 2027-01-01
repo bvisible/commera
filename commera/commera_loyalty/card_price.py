@@ -10,7 +10,7 @@ from frappe import _
 from frappe.query_builder import Case
 from frappe.utils.data import flt
 
-from commera import item_price_guard
+from commera.checkout import item_price_guard
 
 SETTINGS = "Commera Gift Card Settings"
 
@@ -86,7 +86,7 @@ def show_new_amounts(items):
 	"""After a save of the settings: the pages kept drawn and the search index show what the card costs now."""
 	from commera.localization.market_prices import MarketPrices
 	from commera.search.price_sync import queue_price_reindex
-	from commera.storefront_cache import bump_prices_and_shop
+	from commera.storefront.cache import bump_prices_and_shop
 
 	price_lists = MarketPrices.of(None).price_lists
 	if cards := {item for item in items if item}:
@@ -97,7 +97,7 @@ def show_new_amounts(items):
 def withdraw(item_code: str):
 	"""An item that is the card no more is sold at its lists again. At 0.00 in one of them, by its own price or its template's, it
 	would be given away, unless its price is on request: its page leaves the shop, and so do the carts that hold it."""
-	from commera.base_prices import public_rates_query
+	from commera.catalog.base_prices import public_rates_query
 	from commera.catalog.publish import publish_variants
 	from commera.search.price_sync import get_published_variants
 	from commera.webshop_catalog import website_items

@@ -6,8 +6,8 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.customizations import create_customizations
 from commera.patches import clear_the_reason_nobody_gave as clearing
+from commera.setup.customizations import create_customizations
 
 LINE = "Delivery Note Item"
 FIELDS = ("custom_reason_for_return", "custom_return_remarks")

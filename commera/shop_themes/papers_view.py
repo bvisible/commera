@@ -21,6 +21,7 @@ from commera.account_papers import (
 	read_kept_credit,
 	read_refunded_notes,
 )
+from commera.catalog.images import get_item_images
 from commera.invoice_payments import get_credited, get_overdue, get_pay_urls
 from commera.localization import url
 from commera.localization.formatter import Formatter
@@ -37,7 +38,6 @@ from commera.orders.packages import (
 from commera.shipping.tracking import read_delivered_scans
 from commera.shop import STAMP_FIELD
 from commera.shop_themes.pickup_view import write_note_headline
-from commera.utils import get_item_images
 
 INVOICE_PAGE_SIZE = 20
 DELIVERY_PAGE_SIZE = 10

@@ -7,7 +7,7 @@ import frappe
 from bs4 import BeautifulSoup
 
 from commera import sdk
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import MAX_LINE_QUANTITY
+from commera.commera.doctype.commera_cart.commera_cart import MAX_LINE_QUANTITY
 from commera.shop_themes.render import render_themed_template
 from commera.tests.test_card_buttons import DrawnCardCase
 from commera.tests.test_product_page import PageCase

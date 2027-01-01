@@ -4,7 +4,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from commera.storefront_cache import get_or_compute
+from commera.storefront.cache import get_or_compute
 
 
 def cached_facet(

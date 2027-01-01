@@ -7,9 +7,9 @@ import frappe
 from erpnext.selling.doctype.quotation.quotation import _make_sales_order
 from frappe.utils import today
 
-from commera.doc_events.payment_request import on_payment_request_update
-from commera.notifications import get_customer_email_setting, seed_customer_emails
-from commera.order_access import set_order_access_key
+from commera.checkout.payment_request import on_payment_request_update
+from commera.emails.notifications import get_customer_email_setting, seed_customer_emails
+from commera.orders.access import set_order_access_key
 from commera.patches import stop_the_notices_of_a_former_shop
 from commera.tests import test_customer_emails
 from commera.tests import test_payment_hooks as hooks

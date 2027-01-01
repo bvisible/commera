@@ -1,8 +1,9 @@
 {
-	"commera_standard/components/account_shell.html": "086b7f1d34583690c44cc411cc074c92e5245a07",
+	"commera_standard/components/account_shell.html": "b0fa7b028b7503439661e4593c79378f24f969f1",
 	"commera_standard/components/macros/address_picker.html": "b8f9bf26720ddb9bc31e6650fbc180defef07980",
+	"commera_standard/components/macros/gift_card.html": "ee60d4b03f02101e33fc1268032e2250d3511c8a",
 	"commera_standard/pages/account/address.html": "b6f647dd55367584dfab598cdfb59219a7b03a4b",
-	"commera_standard/pages/account/orders/confirmation.html": "ba3a5471633576aef479c33d93ac8c043b001e95",
-	"commera_standard/pages/account/orders/detail.html": "ef4e5da27a3643d427439edadb9ea7830f8d78d1",
-	"commera_standard/pages/account/quotes/detail.html": "a32a3b820ea1b0b14efbbf7d5c37ab02c067b6dd"
+	"commera_standard/pages/account/orders/confirmation.html": "88785464d09abbe13ed72365c03af792e08aafd8",
+	"commera_standard/pages/account/orders/detail.html": "ff5aec9eaa0f1bf14452ccf0969d8f7a85b797fa",
+	"commera_standard/pages/account/quotes/detail.html": "b98fd2b1acd1a2da5958ee5919877b0f2b7ce5da"
 }

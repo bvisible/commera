@@ -37,8 +37,7 @@
 	--font-*: initial;
 	--font-sans: "Commera Currency Signs", var(--theme-font, InterVar), "Inter Variable", Inter, sans-serif;
 	--font-heading: "Commera Currency Signs", var(--theme-heading-font, var(--theme-font, InterVar)), "Inter Variable", Inter, sans-serif;
-	/* //// Neoffice — a key and an address are read letter by letter: upstream clears every face and gave none for code. */
-	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 	--font-weight-normal: 420;
 	--font-weight-medium: 500;
 	--font-weight-semibold: 600;
@@ -49,6 +48,8 @@
 	--color-brand: var(--theme-brand-color, var(--surface-gray-10));
 	--color-brand-hover: var(--theme-brand-color, var(--surface-gray-9));
 	--color-on-brand: var(--theme-brand-text-color, var(--ink-base));
+	--color-gift-card: var(--theme-gift-card-color, var(--color-brand));
+	--color-on-gift-card: var(--theme-gift-card-text-color, var(--gift-card-ink, var(--color-on-brand)));
 	--color-surface-base: var(--surface-base);
 	--color-surface-gray-1: var(--surface-gray-1);
 	--color-surface-gray-2: var(--surface-gray-2);
@@ -333,8 +334,10 @@
 	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 	--ease-in: cubic-bezier(0.4, 0, 1, 1);
 	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-	--animate-pop: pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--animate-pop: pop 300ms var(--ease-spring);
 	--animate-rise: rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	--animate-slide-out: slide-out 500ms cubic-bezier(0.22, 1, 0.36, 1) 350ms both;
 	--animate-progress: progress var(--slide-duration, 6000ms) linear both;
 
 	@keyframes pop {
@@ -346,6 +349,12 @@
 		from {
 			opacity: 0;
 			transform: translateY(12px);
+		}
+	}
+	@keyframes slide-out {
+		from {
+			opacity: 0;
+			transform: translateY(-60%);
 		}
 	}
 	@keyframes progress {
@@ -563,6 +572,13 @@ the room the text leaves: a width decided by its height came out of proportion o
 		border-color: var(--outline-gray-9);
 		box-shadow: 0 0 0 1px var(--outline-gray-9);
 	}
+	&[aria-invalid="true"] {
+		border-color: var(--outline-red-6);
+		&:focus {
+			border-color: var(--outline-red-6);
+			box-shadow: 0 0 0 1px var(--outline-red-6);
+		}
+	}
 	&:is(select) {
 		appearance: none;
 		padding-inline-end: 2.5rem;
@@ -599,6 +615,14 @@ the room the text leaves: a width decided by its height came out of proportion o
 
 @utility tabular {
 	font-variant-numeric: tabular-nums;
+}
+
+@utility fade-in {
+	opacity: 1;
+	transition: opacity 150ms var(--ease-out);
+	@starting-style {
+		opacity: 0;
+	}
 }
 
 /* A dir="auto" box that truncates sits on the page's start side. Physical margins, as logical ones follow
@@ -739,4 +763,8 @@ the room the text leaves: a width decided by its height came out of proportion o
 	textarea {
 		font-size: max(16px, 1em) !important;
 	}
+}
+
+.gift-card-auto-ink {
+	--gift-card-ink: oklch(from var(--theme-gift-card-color) clamp(0, (0.68 - l) * 1000, 1) 0 0);
 }

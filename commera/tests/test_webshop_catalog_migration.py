@@ -15,10 +15,11 @@ from frappe.utils.data import cint, flt
 from frappe.website.serve import get_response
 from frappe.website.utils import cleanup_page_name
 
-from commera import guest_gates, merchant_feed_rules, old_addresses, webshop_migration
+from commera import guest_gates, merchant_feed_rules, old_addresses
 from commera.api.admin.imports import publish_drafts
 from commera.closure import OF_ALL
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
+from commera.commera.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
+from commera.importers import webshop as webshop_migration
 from commera.patches import copy_the_google_feed_of_the_webshop, propose_the_cross_offers_of_the_old_shop
 from commera.sdk import catalog as sdk_catalog
 from commera.tests import test_payment_hooks as hooks  # //// Neoffice

@@ -27,20 +27,20 @@ from commera import buyer_standing
 from commera.api.admin import partner_api as merchant
 from commera.api.admin.orders import confirm_order
 from commera.api.admin.payments import save_payment_integration
-from commera.cart_charges import get_charge_amount
+from commera.checkout.charges import get_charge_amount
 from commera.checkout.payments import open_checkout, resolve_checkout_payment
+from commera.commera.doctype.commera_cart.commera_cart import get_session_cart
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER, get_open_request, get_qr_modes
 from commera.commera_b2b.partner_api import access, journal, orders
 from commera.commera_b2b.partner_api.renderer import PartnerApiRenderer
 from commera.commera_b2b.terms import ACCEPTED_FIELD
 from commera.commera_b2b.terms import SETTING as TERMS_SETTING
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
 from commera.localization.address_countries import AddressCountries
 from commera.localization.markets import normalize_country
-from commera.onboarding import get_default_company
+from commera.platform.store_config import get_store_company
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout as checkout_sdk
-from commera.store_config import get_store_company
+from commera.setup.onboarding import get_default_company
 from commera.tests.guest_gate_support import set_gate
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_buyer_price_list import RECORD_RATE
@@ -900,7 +900,7 @@ class TestWhatTheShopRefuses(OrderCase):
 		def short(codes, warehouse):
 			return {code: {"stock_qty": 1, "in_stock": 1, "unlimited": 0} for code in codes}
 
-		with mock.patch("commera.cart_stock.get_available_stocks", side_effect=short):
+		with mock.patch("commera.checkout.stock.get_available_stocks", side_effect=short):
 			error = self.refused(self.order(lines=[{"item_code": self.code, "qty": 2}]), code="out_of_stock")
 			self.assertEqual(error["details"]["items"], [{"item_code": self.code, "requested": 2}])
 			self.assertNotIn("Stock", json.dumps(error), "the stock is told through /products, by its scope")

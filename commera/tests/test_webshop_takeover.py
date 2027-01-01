@@ -8,10 +8,11 @@ from frappe.utils import CallbackManager, add_to_date, set_request
 from frappe.utils.jinja import get_template
 from frappe.website.page_renderers.template_page import TemplatePage
 
-from commera import guest_gates, old_addresses, old_shop_pages, shop_chrome, storefront_access
+from commera import guest_gates, old_addresses, old_shop_pages, shop_chrome
 from commera.api.admin import home
 from commera.api.admin import takeover as takeover_api
-from commera.storefront_cache import bump_epochs
+from commera.storefront import access as storefront_access
+from commera.storefront.cache import bump_epochs
 from commera.tests.guest_gate_support import CUSTOMER, VISITOR, GateCase, get_page_of_the_shop
 from commera.webshop_catalog import migration, takeover
 

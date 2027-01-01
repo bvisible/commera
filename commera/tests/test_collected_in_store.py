@@ -16,12 +16,12 @@ from commera.api.admin.delivery_options import (
 	toggle_delivery_option,
 )
 from commera.api.admin.home import has_shipping
-from commera.cart_charges import get_cart_shipping_options, is_delivery_unavailable
+from commera.checkout.delivery import get_cart_shipping_options, is_delivery_unavailable
 from commera.commera_b2b.method_rules import GROUPS_FIELD
 from commera.commera_b2b.partner_api.access import ApiError
 from commera.commera_b2b.partner_api.orders import choose_delivery
 from commera.pickup_places import describe_place
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk.checkout import list_pickup_locations
 from commera.shipping import collected
 from commera.shipping.pricing import get_enabled_services

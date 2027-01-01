@@ -9,7 +9,9 @@ from bwh_payments_core.connectors.stripe.stub import StubStripeClient
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera.checkout.payments import place_order  # //// Neoffice — moved by upstream
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.payment_request import on_payment_request_update
+from commera.checkout.placement import place_order  # //// Neoffice — moved by upstream
 from commera.commera_loyalty import ledger, points
 from commera.commera_payment_gateways import connectors
 from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gateway_payment_request import (
@@ -17,8 +19,6 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 	configure_stripe_gateway,
 	remove_stripe_gateway,
 )
-from commera.core import COD_PAYMENT_MODE
-from commera.doc_events.payment_request import on_payment_request_update
 from commera.tests import test_coupon_migration as codes
 from commera.tests import test_gift_card_sales as sales
 from commera.tests import test_gift_cards as cards

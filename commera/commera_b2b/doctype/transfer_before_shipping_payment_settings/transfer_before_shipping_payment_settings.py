@@ -26,7 +26,7 @@ class TransferBeforeShippingPaymentSettings(Document, TransferBeforeShipping):
 	def validate(self):
 		if not self.enabled:
 			return
-		from commera.onboarding import get_default_company
+		from commera.setup.onboarding import get_default_company
 
 		company = get_default_company()
 		modes = offline.get_qr_modes(company)

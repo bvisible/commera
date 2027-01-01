@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import erpnext_import
-from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
+from commera.commera.doctype.commera_settings.commera_settings import create_configurator_log
+from commera.importers import erpnext_items as erpnext_import
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 
 

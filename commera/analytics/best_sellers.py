@@ -12,8 +12,8 @@ from frappe.utils.data import cint, flt
 
 from commera import shop
 from commera.api.admin.customer_products import get_product_by_item_code
+from commera.catalog.images import get_item_images
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
-from commera.utils import get_item_images
 
 MEASURES = ("revenue", "units")
 MAX_ROWS = 100

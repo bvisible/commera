@@ -9,7 +9,7 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from frappe.utils import add_years, nowdate
 from frappe.utils.data import flt
 
-from commera.cart_charges import get_charge_lines
+from commera.checkout.charges import get_charge_lines
 from commera.checkout.payments import open_checkout
 from commera.commera_b2b import method_rules
 from commera.tests.test_admin_markets import make_user

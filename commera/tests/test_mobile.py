@@ -4,10 +4,10 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.api.mobile import get_client_id
-from commera.mobile import OAUTH_APP_NAME, REDIRECT_URI, ensure_oauth_client
+from commera.platform.phone_app import OAUTH_APP_NAME, ensure_oauth_client
 
 
-# //// Neoffice — nothing registers this client here (commera/migrate.py); the module stays upstream's. Frappe 15's OAuth
+# //// Neoffice — nothing registers this client here (commera/setup/migrate.py); the module stays upstream's. Frappe 15's OAuth
 # //// Client has no public client, and the fleet runs on it.
 @unittest.skipUnless(
 	frappe.get_meta("OAuth Client").has_field("token_endpoint_auth_method"), "needs Frappe 16's OAuth Client"
@@ -29,7 +29,7 @@ class TestMobileOAuthClient(IntegrationTestCase):
 		frappe.set_user("Administrator")
 
 		client = frappe.get_doc("OAuth Client", client_id)
-		self.assertEqual(client.redirect_uris, REDIRECT_URI)
+		self.assertEqual(client.redirect_uris, "commera.mobile://oauth")
 		self.assertEqual(client.token_endpoint_auth_method, "None")
 
 	def test_repairs_a_client_an_admin_changed(self):

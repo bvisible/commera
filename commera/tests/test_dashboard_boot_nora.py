@@ -5,7 +5,7 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.www import commera as dashboard
 
 STORE_ADMIN = "dashboard-nora-admin@example.com"

@@ -7,22 +7,23 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils.data import cint, cstr, sha256_hash
 
 from commera.api.storefront import rate_limited_guest_api
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
-	adopt_guest_cart,
-	get_session_cart,
-	set_guest_cart_key,
-)
-from commera.guest import (
+from commera.checkout.guest import (
 	CART_TOKEN_HEADER,
 	get_guest_cart_token,
 	is_guest,
 	set_guest_cart_cookie,
 	validate_cart_token,
 )
+from commera.commera.doctype.commera_cart.commera_cart import (
+	adopt_guest_cart,
+	get_session_cart,
+	set_guest_cart_key,
+)
 from commera.localization import get_localization, url
+from commera.platform.db import retry_on_deadlock
 from commera.sdk import cart as cart_sdk
-from commera.sdk.types import PricedCart
-from commera.utils import get_next_url
+from commera.sdk.types import AppliedCodeCart, PricedCart
+from commera.storefront.urls import get_next_url
 
 CHECKOUT_CODE_PREFIX = "commera:storefront_checkout:"
 CHECKOUT_CODE_SECONDS = 5 * 60
@@ -32,15 +33,19 @@ CHECKOUT_SIGN_IN_SECONDS = 10 * 60
 # Each call acts on the cart of the X-Commera-Cart-Token header the storefront server sends.
 @rate_limited_guest_api("GET", limit=1200, seconds=60 * 60)
 def get_cart() -> PricedCart | None:
-	from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart_meta
-	from commera.storefront_cache import cached_cart_response, is_cache_enabled
+	from commera.commera.doctype.commera_cart.commera_cart import get_session_cart_meta
+	from commera.storefront.cache import cached_cart_response, is_cache_enabled
 
 	if not is_cache_enabled():
 		return cart_sdk.get_priced_cart()
 
-	meta = get_session_cart_meta(["name", "revision", "modified", "market", "discount_codes"])
+	meta = get_session_cart_meta(["name", "revision", "modified", "market", "discount_codes", "gift_cards"])
 	if not meta:
 		return None
+
+	# Gift card balances can drift externally, so bypass cached cart responses while cards are applied.
+	if meta.gift_cards:
+		return cart_sdk.get_priced_cart()
 
 	# When switching markets with discount codes, dropped_codes is returned once; bypass cache on that switch.
 	current_market = get_localization().market.handle
@@ -57,7 +62,9 @@ def get_cart() -> PricedCart | None:
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
+@retry_on_deadlock
 def add_lines(lines: list | str | None = None) -> PricedCart:
+	# //// Neoffice — a line may name its stock source
 	"""Add `[{item_code, qty, attributes, warehouse}]`; only items a published product sells."""
 	lines = [
 		{
@@ -72,6 +79,7 @@ def add_lines(lines: list | str | None = None) -> PricedCart:
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
+@retry_on_deadlock
 def update_lines(lines: list | str | None = None) -> PricedCart:
 	"""Set `[{line_id, qty}]`; a quantity of 0 removes the line."""
 	lines = [
@@ -82,6 +90,7 @@ def update_lines(lines: list | str | None = None) -> PricedCart:
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
+@retry_on_deadlock
 def set_lines(lines: list | str | None = None, revision: int | None = None) -> PricedCart | None:
 	"""Make the cart hold exactly `[{line_id, qty}]` kept and `[{item_code, qty, attributes}]` new lines;
 	a kept line at qty 0 goes. A `revision` other than the cart's raises CartChangedError."""
@@ -102,6 +111,7 @@ def set_lines(lines: list | str | None = None, revision: int | None = None) -> P
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
+@retry_on_deadlock
 def remove_lines(line_ids: list | str | None = None) -> PricedCart:
 	return cart_sdk.remove_lines(get_list_of(line_ids, str, _("Send the line ids as a list of strings.")))
 
@@ -117,24 +127,39 @@ def get_list_of(value: list | str | None, item_type: type, message: str) -> list
 
 
 @rate_limited_guest_api("POST", limit=30, seconds=60 * 60)
+@retry_on_deadlock
 def add_discount_code(code: str) -> PricedCart:
 	return cart_sdk.add_discount_code(cstr(code).strip())
 
 
 @rate_limited_guest_api("POST", limit=100, seconds=60 * 60)
+@retry_on_deadlock
 def remove_discount_code(code: str) -> PricedCart:
 	return cart_sdk.remove_discount_code(cstr(code).strip())
 
 
+@rate_limited_guest_api("POST", limit=15, seconds=600)
+@retry_on_deadlock
+def apply_code(code: str, kind: str = "auto") -> AppliedCodeCart:
+	return cart_sdk.apply_code(cstr(code).strip(), kind=cstr(kind or "auto").strip())
+
+
+@rate_limited_guest_api("POST", limit=30, seconds=600)
+@retry_on_deadlock
+def remove_gift_card(gift_card_id: str) -> PricedCart:
+	return cart_sdk.remove_gift_card(cstr(gift_card_id).strip())
+
+
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=60, seconds=60 * 60, user_based=True)
+@retry_on_deadlock
 def adopt_cart() -> PricedCart | None:
 	"""Move the guest cart of the X-Commera-Cart-Token header into the signed-in shopper's cart."""
 	token = frappe.request.headers.get(CART_TOKEN_HEADER)
 	if not token:
 		frappe.throw(_("Send the cart token of the cart to adopt."))
 	validate_cart_token(token)
-	adopt_guest_cart(sha256_hash(token))
+	adopt_guest_cart(sha256_hash(token), raise_on_deadlock=True)
 	return cart_sdk.get_priced_cart()
 
 
@@ -144,7 +169,6 @@ def get_checkout_url() -> dict:
 	if not get_session_cart(for_update=False):
 		frappe.throw(_("Add something to your cart first."), frappe.DoesNotExistError)
 	if "token" in handoff and not frappe.request.headers.get(CART_TOKEN_HEADER):
-		# //// Neoffice — an account needed: upstream's next page is the cart, drawn again; the checkout asks to sign in.
 		return {"path": get_next_url(url("/cart/checkout"))}
 
 	code = frappe.generate_hash(length=32)

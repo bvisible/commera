@@ -23,14 +23,11 @@ except ImportError:
 
 # //// Neoffice — the "Used up" tab of the Discounts screen
 from commera.api.admin.discounts import get_tab_condition
-
-# //// Neoffice — the shopper's own cancel
-from commera.api.orders import cancel_order
-from commera.cart_charges import apply_delivery_option, get_checkout_summary
-from commera.checkout.payments import drop_refused_codes
-from commera.checkout_state import CheckoutPriceChangedError
-from commera.compat import _make_sales_order, make_sales_invoice
-from commera.core import new_cart_quotation
+from commera.api.admin.orders import get_order
+from commera.checkout.quotation import new_cart_quotation
+from commera.checkout.refusals import CheckoutPriceChangedError
+from commera.checkout.review import drop_refused_codes
+from commera.checkout.totals import apply_delivery_option, get_checkout_summary
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context  # //// Neoffice — priced as its buyer, below
 from commera.discounts.codes import add_code, generate_codes, get_code_discount
@@ -54,6 +51,9 @@ from commera.discounts.usage import (
 	record_discount_uses,
 	validate_discount_limits,
 )
+from commera.orders.refunds import cancel_shopper_order  # //// Neoffice — the shopper's own cancel
+from commera.platform.compat import _make_sales_order, make_sales_invoice
+from commera.shop_themes.theme_resolver import load_page_controller
 
 # //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 from commera.tests import shop_discounts
@@ -367,6 +367,34 @@ class TestDiscountCodes(DiscountCodeTestCase):
 
 		self.assertAlmostEqual(self.get_line(quotation, self.cap).amount, 2 * CAP_RATE, places=1)
 		self.assertEqual(self.get_line(quotation, self.shirt).rate, SHIRT_RATE)
+
+	def test_a_product_discount_is_listed_in_the_order_summaries(self):
+		code = self.create_code(
+			discount_type="Buy X Get Y",
+			buy_value=2,
+			get_quantity=1,
+			uses_per_order=1,
+			targets=[
+				{"role": "Buys", "target_type": "Item", "target": self.shirt},
+				{"role": "Gets", "target_type": "Item", "target": self.shirt},
+			],
+		)
+		sales_order = self.place_order(self.create_quotation({self.shirt: 3}, (code,)))
+		self.assertAlmostEqual(sales_order.total, 2 * SHIRT_RATE, places=1)
+
+		order = get_order(sales_order.name)
+		confirmation = load_page_controller(
+			[frappe.get_app_path("commera", "themes", "commera_standard")],
+			"pages/account/orders/confirmation.html",
+		)
+		_order, details = confirmation.get_owned_order_summary(sales_order.name)
+
+		self.assertAlmostEqual(order["items_total"], 3 * SHIRT_RATE, places=1)
+		self.assertAlmostEqual(details["total"], 3 * SHIRT_RATE, places=1)
+		self.assertEqual([row["label"] for row in order["order_discounts"]], [code])
+		self.assertAlmostEqual(
+			order["items_total"] - order["order_discounts"][0]["amount"], sales_order.total, places=2
+		)
 
 	def test_buy_x_get_y_needs_the_bought_units(self):
 		code = self.create_code(
@@ -1171,7 +1199,7 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 		with as_role("portal_customer", customer=sales_order.customer):
 			# A shop order belongs to the shopper who placed it.
 			frappe.db.set_value("Sales Order", sales_order.name, "owner", frappe.session.user)
-			cancel_order(sales_order.name)
+			cancel_shopper_order(sales_order.name)
 
 		self.assertEqual(self.get_usage(discount, code), (0, 0, 0, []))
 
@@ -1781,6 +1809,8 @@ class TestDiscountUsageAcrossRequests(IntegrationTestCase):
 		frappe.db.commit()
 
 	def test_a_placement_sees_a_use_another_request_committed_after_it_started(self):
+		from commera.platform.db import retry_on_deadlock
+
 		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 		self.assertEqual(shop_discounts.get_counters(self.discount)[0], 0)
 
@@ -1789,17 +1819,23 @@ class TestDiscountUsageAcrossRequests(IntegrationTestCase):
 		# This request's snapshot still says unused; only a locking read sees the other order.
 		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 		self.assertEqual(shop_discounts.get_counters(self.discount)[0], 0)
+		validate = (
+			retry_on_deadlock(validate_discount_limits)
+			if frappe.db.db_type == "postgres"
+			else validate_discount_limits
+		)
 		with self.assertRaises(DiscountLimitError):
-			validate_discount_limits(
-				frappe.new_doc("Sales Order"), {(self.discount, self.code): 10}, {self.discount: 10}, []
-			)
+			validate(frappe.new_doc("Sales Order"), {(self.discount, self.code): 10}, {self.discount: 10}, [])
 
 	def test_two_placements_committed_together_both_count(self):
+		from commera.platform.db import retry_on_deadlock
+
 		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 		self.assertEqual(shop_discounts.get_counters(self.discount)[0], 0)
 
 		run_in_another_request(lambda: add_usage({self.discount: 10}, {self.code}, 100))
-		add_usage({self.discount: 10}, {self.code}, 100)
+		record_usage = retry_on_deadlock(add_usage) if frappe.db.db_type == "postgres" else add_usage
+		record_usage({self.discount: 10}, {self.code}, 100)
 
 		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 		self.assertEqual(shop_discounts.get_counters(self.discount, for_update=True), (2, 20, 200))

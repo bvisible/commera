@@ -8,34 +8,40 @@ import commera
 from commera import (  # //// Neoffice — `dormant` for the Nora entry's flag, `closure` for get_boot
 	closure,
 	dormant,
-	telemetry,
 )
 from commera.api.admin.home import PUBLISH_ROLES  # //// Neoffice
 from commera.api.admin.language import get_dashboard_language
 from commera.api.admin.orders import get_reporting_currency_symbol
-from commera.api.permission import has_app_permission
 from commera.automation import quest_flows  # //// Neoffice — see can_use_automations
 from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see can_use_automations
 from commera.b2b.quote_settings import shows_quotes  # //// Neoffice — see get_boot
 from commera.b2b.settings import is_b2b_enabled
-from commera.data.product_taxonomy import get_category_slice_urls, get_taxonomy
+from commera.catalog.product_taxonomy import get_category_slice_urls, get_taxonomy
+from commera.catalog.swatches import (
+	DEFAULT_SWATCHES,  # //// Neoffice — the Color attribute's name is no longer sent
+)
 from commera.localization import StorefrontLanguages, url  # //// Neoffice — `url` for `refuse`
 from commera.localization.boot_translations import get_translation_version
 from commera.localization.formatter import Formatter
 from commera.localization.language_names import as_admin_dict  # //// Neoffice
 from commera.localization.languages import Language, is_rtl_language
 from commera.neo_storefront_access import get_closed_page_context, get_login_url  # //// Neoffice
-from commera.onboarding import is_onboarding_pending
 from commera.option_kinds import COLOUR, SIZE, get_attributes_of_kind  # //// Neoffice
+from commera.platform import telemetry
+from commera.platform.roles import (  # //// Neoffice — the second for `has_desk`
+	has_app_permission,
+	is_commera_admin,
+	is_commera_user_only,
+)
+from commera.platform.store_config import get_selling_currencies, get_store_currency
+from commera.plugins.custom import can_build_custom_plugins, get_visible_custom_plugins
 from commera.plugins.registry import get_visible_plugins
-from commera.roles import is_commera_admin, is_commera_user_only  # //// Neoffice — the second for `has_desk`
 from commera.search import spellings  # //// Neoffice — see get_boot
-from commera.storefront_access import (  # //// Neoffice — the last two for `refuse`
+from commera.setup.onboarding import is_onboarding_pending
+from commera.storefront.access import (  # //// Neoffice — the last two for `refuse`
 	is_storefront_hidden,
 	is_storefront_published,
 )
-from commera.swatches import DEFAULT_SWATCHES  # //// Neoffice — the Color attribute's name is no longer sent
-from commera.utils import get_selling_currencies, get_store_currency
 
 no_cache = 1
 
@@ -110,7 +116,7 @@ def get_boot():
 			# The dashboard formats money with the storefront's formatter, never the browser's locale.
 			**Formatter(Language.from_code(frappe.local.lang)).as_config(),
 			"currency_symbols": get_text_currency_symbols(),
-			"plugins": get_visible_plugins(frappe.session.user),
+			"plugins": get_dashboard_plugins(frappe.session.user),
 			"is_admin": is_commera_admin(),
 			# //// Neoffice — the way back to Neoffice on a phone: not for whom the desk sends back here (roles.py).
 			"has_desk": not is_commera_user_only(),
@@ -123,6 +129,7 @@ def get_boot():
 			"can_use_automations": not quest_runs_the_shop() or quest_flows.available(),
 			# //// Neoffice — then an automation opens in the Quest editor (dashboard/src/router.js).
 			"quest_automations": quest_runs_the_shop() and quest_flows.available(),
+			"can_build_custom_plugins": can_build_custom_plugins(),
 			# //// Neoffice — upstream also says here whether Insights is installed: its reports stay this dashboard's own screens.
 			"onboarding_pending": is_onboarding_pending(),
 			"cloud_settings": get_cloud_settings(),
@@ -159,6 +166,15 @@ def get_boot():
 	)
 	frappe.db.commit()  # nosemgrep
 	return boot
+
+
+def get_dashboard_plugins(user: str) -> dict:
+	"""App plugins and custom plugins as one list, so the sidebar and search treat both alike."""
+	app_plugins, custom_plugins = get_visible_plugins(user), get_visible_custom_plugins(user)
+	return {
+		"apps": app_plugins["apps"] | custom_plugins["apps"],
+		"entries": app_plugins["entries"] + custom_plugins["entries"],
+	}
 
 
 def get_text_currency_symbols() -> dict[str, str]:

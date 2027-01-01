@@ -23,11 +23,11 @@ from commera.b2b.quotes import (
 	validate_quote_payable,
 )
 from commera.checkout.addresses import add_customer_address
-from commera.checkout_state import validate_cart_is_not_in_checkout
-from commera.core import system_user_session
+from commera.checkout.session import validate_cart_is_not_in_checkout
 from commera.localization import street
 from commera.localization.address_states import normalize_phone, normalize_state
 from commera.neo_core import is_also_somebody_elses
+from commera.platform.session import system_user_session
 from commera.shipping.audience import are_delivered_alike
 
 ADDRESS_FIELDS = ("address_line1", "address_line2", "city", "state", "pincode", "country", "phone")

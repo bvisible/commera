@@ -11,12 +11,12 @@ const moneyIn = (amount, currency) => `${currency} ${amount.toFixed(2)}`
 function openDialog(status) {
   const sent = []
   const RefundAmount = loadComponent('components/order/RefundAmount', { TextInput: shell, symbolFor: (currency) => currency, moneyIn, __: say })
-  const RefundDialog = loadComponent('components/RefundDialog', {
+  const RefundDialog = loadComponent('components/neo/OrderRefundDialog', {
     Button: shell,
     Dialog: shell,
     RefundAmount,
     toast: { success() {} },
-    useMethodAction: () => ({ data: 'PAY-1' }),
+    useMethodAction: () => ({ data: { payment_entry: 'PAY-1' } }),
     trySubmit: async (_action, values) => sent.push(values),
     moneyIn,
     __: say,

@@ -18,11 +18,11 @@ from commera.api.admin.integrations import (
 from commera.commera_b2b.method_display import sort_integrations  # //// Neoffice
 from commera.commera_b2b.method_rules import read_method_rules, write_method_rules  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.commera_payment_gateways.payment_modes import add_payment_mode
 from commera.commera_payment_gateways.readiness import get_gateway_activity, get_mpesa_readiness
 from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
-from commera.core import system_user_session  # //// Neoffice
-from commera.migrate import add_payment_mode
-from commera.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.platform.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.platform.session import system_user_session  # //// Neoffice
 
 # //// Neoffice — the modes with no provider: no credential to protect.
 OFFLINE_SLUGS = ("transfer_before_shipping", "on_account", "pay_at_pickup")
@@ -154,6 +154,7 @@ def get_payment_integration(slug: str):
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_payment_integrations():
 	"""Every gateway the store can offer, whether it is live, and the fields behind its dialog."""
 	# //// Neoffice — the shop's admin reads them too (describe_integration hands them no setting).

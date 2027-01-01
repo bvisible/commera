@@ -12,7 +12,7 @@ from werkzeug.wrappers import Request
 from commera import old_addresses
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import category_pages
 
@@ -26,7 +26,7 @@ class CategoryCase(IsolatedOnboarding):
 
 	def setUp(self):
 		super().setUp()
-		self.enterContext(patch("commera.storefront_access.is_storefront_published", return_value=True))
+		self.enterContext(patch("commera.storefront.access.is_storefront_published", return_value=True))
 		frappe.local.lang = "en"
 		self.parent = self.make_group("Hire", is_group=1)
 		self.tents = self.make_group("Tents", self.parent)

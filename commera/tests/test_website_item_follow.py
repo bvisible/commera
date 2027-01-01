@@ -10,12 +10,11 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import merged_products, old_addresses, webshop_migration  # //// Neoffice
+from commera import merged_products, old_addresses  # //// Neoffice
+from commera.catalog.option_filters import get_option_facets
 from commera.catalog.publish import get_unpublishable_options
-from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import (
-	set_variants_published,
-)
-from commera.option_filters import get_option_facets
+from commera.commera.doctype.bulk_publish_variants.bulk_publish_variants import set_variants_published
+from commera.importers import webshop as webshop_migration
 from commera.patches import fill_the_options_of_the_shops_pages
 from commera.sdk import catalog
 
@@ -606,7 +605,7 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 		with (
 			what_the_commit_queues() as enqueue,
 			patch("commera.search.sync.enqueue_upsert_many") as upsert,
-			patch("commera.storefront_cache.bump_epochs") as forgotten,
+			patch("commera.storefront.cache.bump_epochs") as forgotten,
 		):
 			follow.on_website_item_change(website_item)
 		upsert.assert_not_called()

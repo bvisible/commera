@@ -71,7 +71,7 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 
 def is_gathered(sales_order: str) -> bool:
 	"""Whether the goods are brought together before they leave: at the pickup place, when its stock can receive them."""
-	from commera.orders.pickup import get_place
+	from commera.orders.neo_pickup import get_place
 
 	fields = ["custom_is_store_pickup", "custom_store", "company"]
 	order = frappe.db.get_value("Sales Order", sales_order, fields, as_dict=True)

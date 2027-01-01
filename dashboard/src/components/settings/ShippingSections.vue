@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, SettingsBody, dialog, toast } from 'frappe-ui'
+import { Alert, Button, SettingsBody, dialog, toast } from 'frappe-ui'
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
 import EmptyState from '../EmptyState.vue'
@@ -16,6 +16,7 @@ import SwissPostConfig from './SwissPostConfig.vue'
 import { useSwissPost } from '../../data/swissPost'
 ////
 import { useDeliveryOptions } from '../../data/deliveryOptions'
+import { errorMessage } from '../../data/errors'
 import { shippingIntegrations } from '../../data/integrations'
 import { __ } from '../../data/translation'
 import { onSettingsClose } from '../../ia/settings'
@@ -212,6 +213,11 @@ async function toggleService(option, enabled) {
   toast.success(enabled ? __('{0} is on', [option.title]) : __('{0} is off', [option.title]))
 }
 
+function reloadShipping() {
+  store.load()
+  if (carriers.loadError.value) carriers.load()
+}
+
 function confirmDeleteService(option) {
   dialog.confirm({
     title: __('Delete {0}?', [option.title]),
@@ -219,7 +225,7 @@ function confirmDeleteService(option) {
       'Shoppers stop being offered it at checkout, and its rule rows go with it. Orders already placed with it keep the name they were placed under.',
     ),
     theme: 'red',
-    confirmLabel: __('Delete'),
+    confirmLabel: __('Delete service'),
     onConfirm: async () => {
       const saved = await store.mutate('delete_delivery_option', { name: option.name })
       if (!saved) return
@@ -273,109 +279,133 @@ function confirmDeleteService(option) {
   </div>
 
   <div v-else v-scroll-fade class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-    <div class="shrink-0 [&_[data-slot=scroll-area-viewport]]:pb-0">
-      <SettingsPanelHeader
-        :title="__('Shipping services')"
-        :description="__('The ways you ship, grouped by who delivers. Use them in the rule below.')"
-      />
-      <SettingsBody>
-        <!-- //// Neoffice — says why nothing here can be changed -->
-        <p v-if="store.readOnly.value" class="mb-3 text-p-sm text-ink-gray-5">
-          {{ __('Read only. Your administrator changes these.') }}
-        </p>
-        <!-- //// Neoffice — the shop's own fees wait for the VAT of a Shipping Rule -->
-        <div
-          v-if="store.feeVatGap.value"
-          class="mb-3 flex items-center justify-between gap-3 rounded-md bg-surface-amber-1 p-3"
-        >
-          <p class="text-p-sm text-ink-gray-8">{{ feeVatMessage }}</p>
-          <!-- //// Neoffice — the button names what it does -->
-          <Button
-            :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')"
-            @click="openFeeVatRule"
-          />
-        </div>
-        <SettingsSkeleton v-if="!store.loaded.value && !store.loadError.value" :rows="3" :lines="2" />
-        <!-- //// Neoffice — `prices-include-tax`, as above -->
-        <DeliveryTest
-          v-if="store.loaded.value"
-          :country="store.country.value"
-          :currency="store.currency.value"
-          :prices-include-tax="store.pricesIncludeTax.value"
-        />
-        <!-- //// Neoffice — Swiss Post first, for who may change the carriers -->
-        <SwissPostCard
-          v-if="store.loaded.value && swissPost.card.value"
-          @edit="(part) => (screen = { kind: 'swiss-post', part })"
-        />
-        <!-- //// Neoffice — read-only passed down -->
-        <ShippingServicesList
-          v-if="store.loaded.value"
-          :read-only="store.readOnly.value"
-          :groups="groups"
-          :row-counts="store.rowCounts.value"
-          :busy="store.loading.value || carriers.loading.value"
-          @add-service="addService"
-          @edit="editService"
-          @delete="confirmDeleteService"
-          @toggle="toggleService"
-          @add-to-rule="(option) => addRow({ shipping_service: option.name })"
-          @configure="openCarrier"
-          @connect="(card) => setCarrier(card, true)"
-          @toggle-carrier="setCarrier"
-        />
-      </SettingsBody>
-    </div>
-    <div class="shrink-0">
-      <SettingsPanelHeader
-        :title="__('Shipping rule')"
-        :description="__('What checkout charges. Each row prices one service by order total.')"
-      >
-        <template #actions>
-          <!-- //// Neoffice — no row added by who only reads -->
-          <Button
-            v-if="store.loaded.value && !store.readOnly.value"
-            :label="__('Add row')"
-            icon-left="lucide-plus"
-            variant="solid"
-            theme="gray"
-            @click="addRow()"
-          />
-        </template>
-      </SettingsPanelHeader>
-
+    <template v-if="store.loadError.value && !store.loaded.value">
+      <SettingsPanelHeader :title="__('Shipping')" />
       <SettingsBody>
         <EmptyState
-          v-if="store.loadError.value"
+          v-if="store.loadError.value?.type === 'PermissionError'"
+          compact
+          icon="lucide-lock"
+          :title="__('Hidden from your role')"
+          :description="__('Shipping services, carriers, and shipping rules are only managed by a site admin.')"
+        />
+        <EmptyState
+          v-else
           compact
           icon="lucide-triangle-alert"
-          :title="__('These could not be loaded')"
-          :description="__('Shoppers are still offered whatever is stored. This panel just cannot say what.')"
+          :title="__('Shipping settings could not be loaded')"
+          :description="errorMessage(store.loadError.value, __('Shoppers are still offered your saved shipping options. Try again.'))"
         >
-          <Button :label="__('Try again')" variant="subtle" theme="gray" @click="store.load()" />
+          <Button
+            :label="__('Try again')"
+            variant="subtle"
+            theme="gray"
+            :loading="store.loading.value"
+            @click="reloadShipping"
+          />
         </EmptyState>
-
-        <SettingsSkeleton v-else-if="!store.loaded.value" :rows="3" :lines="1" />
-
-        <EmptyState
-          v-else-if="!store.ruleRows.value.length"
-          compact
-          icon="lucide-receipt"
-          :title="__('No rule rows yet')"
-          :description="__('Checkout shows only services with a live price. Add a row to charge for the rest.')"
-        />
-
-        <!-- //// Neoffice — read-only passed down -->
-        <ShippingRuleTable
-          v-else
-          :rows="store.ruleRows.value"
-          :options="store.options.value"
-          :read-only="store.readOnly.value"
-          :prices-include-tax="store.pricesIncludeTax.value"
-          @edit="editRow"
-        />
       </SettingsBody>
-    </div>
+    </template>
 
+    <template v-else>
+      <div class="shrink-0 [&_[data-slot=scroll-area-viewport]]:pb-0">
+        <SettingsPanelHeader
+          :title="__('Shipping services')"
+          :description="__('The ways you ship, grouped by who delivers. Use them in the rule below.')"
+        />
+        <SettingsBody>
+          <!-- //// Neoffice — says why nothing here can be changed -->
+          <p v-if="store.readOnly.value" class="mb-3 text-p-sm text-ink-gray-5">
+            {{ __('Read only. Your administrator changes these.') }}
+          </p>
+          <!-- //// Neoffice — the shop's own fees wait for the VAT of a Shipping Rule -->
+          <div
+            v-if="store.feeVatGap.value"
+            class="mb-3 flex items-center justify-between gap-3 rounded-md bg-surface-amber-1 p-3"
+          >
+            <p class="text-p-sm text-ink-gray-8">{{ feeVatMessage }}</p>
+            <!-- //// Neoffice — the button names what it does -->
+            <Button
+              :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')"
+              @click="openFeeVatRule"
+            />
+          </div>
+          <SettingsSkeleton v-if="!store.loaded.value" :rows="3" :lines="2" />
+          <template v-else>
+            <!-- //// Neoffice — `readOnly`: who only reads is told above, and is refused the carriers on purpose -->
+            <Alert
+              v-if="carriers.loadError.value && !store.readOnly.value"
+              class="mb-4"
+              theme="amber"
+              :title="__('Carriers could not be loaded')"
+              :description="errorMessage(carriers.loadError.value)"
+              :primary-action="
+                carriers.loadError.value?.type === 'PermissionError'
+                  ? undefined
+                  : { label: __('Try again'), loading: carriers.loading.value, onClick: () => carriers.load() }
+              "
+            />
+            <!-- //// Neoffice — `prices-include-tax`, as above -->
+            <DeliveryTest :country="store.country.value" :currency="store.currency.value" :prices-include-tax="store.pricesIncludeTax.value" />
+            <!-- //// Neoffice — Swiss Post first, for who may change the carriers; `read-only` passed down to the list -->
+            <SwissPostCard v-if="swissPost.card.value" @edit="(part) => (screen = { kind: 'swiss-post', part })" />
+            <ShippingServicesList
+              :read-only="store.readOnly.value"
+              :groups="groups"
+              :row-counts="store.rowCounts.value"
+              :busy="store.loading.value || carriers.loading.value"
+              @add-service="addService"
+              @edit="editService"
+              @delete="confirmDeleteService"
+              @toggle="toggleService"
+              @add-to-rule="(option) => addRow({ shipping_service: option.name })"
+              @configure="openCarrier"
+              @connect="(card) => setCarrier(card, true)"
+              @toggle-carrier="setCarrier"
+            />
+          </template>
+        </SettingsBody>
+      </div>
+      <div class="shrink-0">
+        <SettingsPanelHeader
+          :title="__('Shipping rule')"
+          :description="__('What checkout charges. Each row prices one service by order total.')"
+        >
+          <template #actions>
+            <!-- //// Neoffice — no row added by who only reads -->
+            <Button
+              v-if="store.loaded.value && !store.readOnly.value"
+              :label="__('Add row')"
+              icon-left="lucide-plus"
+              variant="solid"
+              theme="gray"
+              @click="addRow()"
+            />
+          </template>
+        </SettingsPanelHeader>
+
+        <SettingsBody>
+          <SettingsSkeleton v-if="!store.loaded.value" :rows="3" :lines="1" />
+
+          <EmptyState
+            v-else-if="!store.ruleRows.value.length"
+            compact
+            icon="lucide-receipt"
+            :title="__('No rule rows yet')"
+            :description="__('Checkout shows only services with a live price. Add a row to charge for the rest.')"
+          />
+
+          <!-- //// Neoffice — read-only passed down, and the totals as a buyer reads them -->
+          <ShippingRuleTable
+            v-else
+            :rows="store.ruleRows.value"
+            :options="store.options.value"
+            :read-only="store.readOnly.value"
+            :prices-include-tax="store.pricesIncludeTax.value"
+            @edit="editRow"
+          />
+        </SettingsBody>
+      </div>
+    </template>
   </div>
 </template>

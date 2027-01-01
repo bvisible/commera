@@ -13,24 +13,27 @@ from erpnext.accounts.doctype.pricing_rule import pricing_rule
 from erpnext.accounts.doctype.pricing_rule import utils as engine
 from frappe.utils import add_days, flt, today
 
-from commera import llms_txt, merchant_feed, notifications, product_questions, quick_order, shop, utils
-from commera.cart_prices import price_regular_lines
-from commera.cart_stock import get_cart_price
-from commera.checkout_state import save_cart_quotation
-from commera.core import get_party
+from commera import product_questions, quick_order, shop
+from commera.catalog import grid as utils
+from commera.checkout.prices import price_regular_lines
+from commera.checkout.session import save_cart_quotation
+from commera.checkout.stock import get_cart_price
+from commera.customers.party import get_party
 from commera.discounts.cart_context import get_sale_states
 from commera.discounts.preview import get_preview_quotation
+from commera.discovery import llms_txt, merchant_feed
+from commera.emails import notifications
 from commera.localization.market_prices import MarketPrices
 from commera.neo_core import get_new_customer_group
+from commera.platform.store_config import get_store_company
 from commera.sdk import catalog
 from commera.search import engine_limits
 from commera.search import query as search_query
 from commera.search.neo_facets import read_price_range_and_cuts
-from commera.storefront_cache import clear_all_storefront_caches, is_retail_cache_user
+from commera.storefront.cache import clear_all_storefront_caches, is_retail_cache_user
 from commera.tests import test_cart_checkout
 from commera.tests.guest_gate_support import VISITOR
 from commera.tests.test_promotion import PRODUCT, PromotionCase
-from commera.utils import get_store_company
 from commera.webshop_catalog.shown_prices import Effect, make_cart
 
 ENGINE = "erpnext.accounts.doctype.pricing_rule.pricing_rule.get_pricing_rule_for_item"
@@ -585,7 +588,7 @@ class TestShownPrices(ShownPriceCase):
 
 	def count_questions(self, page) -> int:
 		with (
-			patch("commera.storefront_cache.is_cache_enabled", return_value=False),
+			patch("commera.storefront.cache.is_cache_enabled", return_value=False),
 			patch(ENGINE, wraps=pricing_rule.get_pricing_rule_for_item) as asked,
 		):
 			self.read_page(page)

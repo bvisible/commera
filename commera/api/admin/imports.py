@@ -14,7 +14,6 @@ from frappe.utils import create_batch
 from frappe.utils.data import cstr, flt, strip_html
 from frappe.utils.xlsxutils import build_xlsx_response
 
-from commera import telemetry
 from commera.api.admin.catalog import get_categories
 from commera.api.admin.import_rows import (
 	FIELD_LABELS,
@@ -23,14 +22,15 @@ from commera.api.admin.import_rows import (
 	group_valid_rows,
 	parse_and_validate,
 )
-from commera.api.variant_pricing import set_variant_prices
+from commera.api.admin.variant_pricing import set_variant_prices
 from commera.catalog.media import validate_image_urls
+from commera.catalog.option_rules import DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE, SIZE_ATTRIBUTE
 from commera.catalog.products import save_product
 from commera.catalog.publish import publish_drafts
-from commera.commera_ecommerce.doctype.commera_settings.editor_input import parse_list
+from commera.commera.doctype.commera_settings.editor_input import parse_list
 from commera.option_kinds import COLOUR, SIZE, get_shop_attribute  # //// Neoffice
-from commera.product_options import DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE, SIZE_ATTRIBUTE
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform import telemetry
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 
 # //// Neoffice — the fallback only: the colour column goes into get_shop_attribute(COLOUR), this one when none is.
 OPTION_ATTRIBUTE = "Color"
@@ -413,6 +413,7 @@ def get_orphan_image_errors(parsed_rows, file_urls_by_key, used_image_keys):
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def validate_import(
 	file_url: str,
 	column_mapping: dict | str | None = None,

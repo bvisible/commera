@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, strip_html
 
-from commera.core import COD_PAYMENT_MODE
+from commera.checkout.cod import COD_PAYMENT_MODE
 
 NAME_FIELD = "neo_label"
 POSITION_FIELD = "neo_position"

@@ -308,6 +308,39 @@ test('a line whose price is asked for is not said to be unavailable', () => {
 	assert.equal(context.is_blocked_by_a_market(cart), false);
 });
 
+test('a line is over stock once the whole cart asks for more than is left', () => {
+	const { cart } = load_starter();
+	const line = (values) => ({ item_code: 'SKU-1', available: true, ...values });
+	const is_over_stock = (...lines) => {
+		cart.cart = { lines };
+		return lines.map((entry) => cart.is_over_stock(entry));
+	};
+	const cases = [
+		[{ qty: 5, quantity_available: 5 }, false],
+		[{ qty: 5, quantity_available: 1 }, true],
+		[{ qty: 1, quantity_available: 0 }, true],
+		[{ qty: 1, quantity_available: -2 }, true],
+		[{ qty: 3, quantity_available: 2.5 }, true],
+		[{ qty: 5, quantity_available: null }, false],
+		[{ qty: 5, quantity_available: 0, available: false }, false],
+	];
+	for (const [values, expected] of cases) {
+		assert.deepEqual(
+			is_over_stock(line(values)),
+			[expected],
+			JSON.stringify(values),
+		);
+	}
+	assert.deepEqual(
+		is_over_stock(
+			line({ qty: 2, quantity_available: 3 }),
+			line({ qty: 2, quantity_available: 3 }),
+			line({ item_code: 'SKU-2', qty: 2, quantity_available: 3 }),
+		),
+		[true, true, false],
+	);
+});
+
 test('a code a market switch removed is a notice, not a chip', () => {
 	const { context } = load_starter();
 	const summary = context.order_summary();
@@ -603,6 +636,16 @@ test('the option picker falls through to an available variant and names it in th
 		context.location.href,
 		'https://shop.test/en/products/shirt-blue?variant=SHIRT-M-Linen',
 	);
+});
+
+test('a search result reads "From" only when its price varies', () => {
+	const { components, context } = load_starter();
+	context.commera = { format: { money: (amount) => `$&${amount}` } };
+	const { money } = components.typeahead();
+	assert.equal(money({ price: 5, price_varies: true }, 'From {0}'), 'From $&5');
+	assert.equal(money({ price: 5, price_varies: false }, 'From {0}'), '$&5');
+	assert.equal(money({ price: 5, price_varies: true }), '$&5');
+	assert.equal(money({ price: null, price_varies: false }, 'From {0}'), '');
 });
 
 //// Neoffice — the cart says how far a free delivery is; the sums come from the delivery rules (cart_delivery.py).

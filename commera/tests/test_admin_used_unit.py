@@ -9,9 +9,9 @@ from frappe.utils import flt, today
 from commera.api.admin.catalog import get_product
 from commera.api.admin.orders import fulfil_order
 from commera.api.admin.product_sheet import get_used_unit_choices, save_product_sheet, sell_used_unit
-from commera.compat import make_delivery_note
 from commera.orders.serials import take_only_serials
 from commera.patches import grant_commera_admin_serial_numbers
+from commera.platform.compat import make_delivery_note
 from commera.sdk import STORE_ORDER_TYPE, catalog
 from commera.tests.shop_sheet_support import read, use_sheets
 from commera.tests.test_admin_product_like_erp import MERCHANT

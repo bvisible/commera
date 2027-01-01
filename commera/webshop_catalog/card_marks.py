@@ -12,13 +12,13 @@ from frappe.utils.caching import request_cache
 
 from commera import guest_gates
 from commera.booked_items import get_booked_items
+from commera.catalog.option_rules import DEFAULT_OPTION_ATTRIBUTE, SIZE_ATTRIBUTE, VARIANT_OPTION_VALUE
+from commera.catalog.stock import get_quantity_available
 from commera.commera_loyalty.sales import get_card_items
 from commera.localization import theme_content
 from commera.localization.market_prices import MarketPrices
-from commera.product_options import DEFAULT_OPTION_ATTRIBUTE, SIZE_ATTRIBUTE, VARIANT_OPTION_VALUE
 from commera.sdk import format as formats
 from commera.shop_contact import get_contact
-from commera.utils import get_quantity_available
 from commera.webshop_catalog import condition, content, restock, shop_sheet
 from commera.webshop_catalog.product_page import NOTHING, get_main_settings, get_stock_line, make_line
 from commera.webshop_catalog.quantities import get_measured_units

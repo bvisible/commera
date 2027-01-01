@@ -14,8 +14,8 @@ from frappe.utils import add_days, cint, cstr, flt, get_url, now_datetime, strip
 from commera import shop
 from commera.localization import StorefrontLanguages
 from commera.localization.street import get_address_lines
-from commera.order_access import get_order_email_origin
 from commera.orders import exchanges, return_papers
+from commera.orders.access import get_order_email_origin
 from commera.orders.delivery_dates import NOTE_FIELDS, get_dispatch_time, read_delivery_dates
 from commera.orders.neo_lifecycle import is_pickup
 from commera.orders.packages import read_package_shipments
@@ -480,7 +480,7 @@ def write(pages) -> bytes:
 
 
 def draw_slip(note, order) -> bytes:
-	from commera.print_views import PACKING_SLIP_PRINT_FORMAT
+	from commera.orders.print_views import PACKING_SLIP_PRINT_FORMAT
 
 	with print_language(get_language(order)):
 		return frappe.get_print(NOTE, note.name, PACKING_SLIP_PRINT_FORMAT, doc=note, as_pdf=True)
@@ -544,7 +544,7 @@ def draw_sample(is_trial: bool = False) -> bytes:
 
 
 def get_company() -> str | None:
-	from commera.store_config import get_store_company
+	from commera.platform.store_config import get_store_company
 
 	return get_store_company()
 

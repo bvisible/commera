@@ -17,6 +17,13 @@ WEBHOOK_EVENTS: tuple[str, ...] = (
 	"collection_updated",
 	"page_updated",
 	"menu_updated",
+	"gift_card_issued",
+	"gift_card_updated",
+	"gift_card_redeemed",
+	"gift_card_credited",
+	"gift_card_debited",
+	"gift_card_disabled",
+	"gift_card_expired",
 )
 
 INTERNAL_EVENTS: tuple[str, ...] = (
@@ -56,9 +63,9 @@ HANDLER_HOOKS = {
 
 
 def build_commera_events_hook(
-	webhook_handler: str = "commera.webhooks.deliver",
-	notification_handler: str = "commera.notifications.send",
-	push_handler: str = "commera.push.send",
+	webhook_handler: str = "commera.events.webhooks.deliver",
+	notification_handler: str = "commera.emails.notifications.send",
+	push_handler: str = "commera.events.push.send",
 	merchant_handler: str = "commera.order_notice.send",  # //// Neoffice — the bell of whoever runs the shop
 ) -> dict[str, list[str]]:
 	handler_events = (

@@ -26,5 +26,5 @@
 		</template>
 		</div>
 	</template>
-	<p x-show="!payment_methods.length" class="text-md text-ink-gray-6">{{ _("No payment methods are available. Please contact the store.") }}</p>
+	<p x-show="!payment_methods.length" x-text="(!delivery_unavailable && state?.cod_refusal_reason) || {{ _("No payment methods are available. Please contact the store.") | tojson | forceescape }}" class="text-md text-ink-gray-6"></p>
 </div>

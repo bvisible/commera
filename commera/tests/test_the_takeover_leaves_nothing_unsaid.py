@@ -9,12 +9,12 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.nestedset import get_root_of, rebuild_tree
 
 from commera.api.admin.home import get_home, has_shipping
-from commera.category_tree import get_choices
-from commera.data.product_taxonomy import CATEGORY_PREFIX
+from commera.catalog.category_tree import get_choices
+from commera.catalog.product_taxonomy import CATEGORY_PREFIX
+from commera.discovery.seo import get_store_name as get_title_name
 from commera.sdk.shop import get_shop
-from commera.seo import get_store_name as get_title_name
 from commera.shop_name import get_unnamed_shop_name
-from commera.storefront_access import get_store_name
+from commera.storefront.access import get_store_name
 from commera.webshop_catalog.category_repair import repair_item_groups
 
 SETTINGS = "Commera Settings"
@@ -73,7 +73,12 @@ class TestWhatTheTakeoverLeaves(IntegrationTestCase):
 
 	def test_each_module_that_reads_the_name_loads_first(self):
 		env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
-		for module in ("commera.storefront_access", "commera.utils", "commera.shop_name", "commera.seo"):
+		for module in (
+			"commera.storefront.access",
+			"commera.catalog.grid",
+			"commera.shop_name",
+			"commera.discovery.seo",
+		):
 			run = subprocess.run(
 				[sys.executable, "-c", f"import {module}"], env=env, capture_output=True, text=True
 			)
@@ -108,8 +113,15 @@ class TestWhatTheTakeoverLeaves(IntegrationTestCase):
 			set(seeded) & {*get_offered(), *get_offered("Raw Material"), *get_offered("Consumable")}
 		)
 
-		item = frappe.get_all("Item", filters={"item_group": ["not in", seeded]}, limit=1, pluck="name")[0]
-		frappe.db.set_value("Item", item, "item_group", "Raw Material")
+		item = frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": "ZZ Seeded Group Item",
+				"item_group": "Raw Material",
+				"is_stock_item": 0,
+			}
+		)
+		item.insert()
 		frappe.get_doc(
 			{"doctype": "Item Group", "item_group_name": "ZZ Bags", "parent_item_group": root}
 		).insert()

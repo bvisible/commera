@@ -6,17 +6,17 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import flt  # //// Neoffice
 
 from commera.account_papers import read_refunded_notes  # //// Neoffice
-from commera.compat import make_sales_return  # //// Neoffice
-from commera.core import COD_PAYMENT_MODE
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.emails.notifications import INVOICE_PRINT_FORMAT, seed_customer_emails, send_order_email
 from commera.localization.formatter import email_money
-from commera.notifications import INVOICE_PRINT_FORMAT, seed_customer_emails, send_order_email
-from commera.patches import set_commera_invoice_print_format
-from commera.print_views import (
+from commera.orders.print_views import (
 	ORDER_PRINT_FORMAT,
 	PACKING_SLIP_PRINT_FORMAT,
 	get_credit_note_view,  # //// Neoffice
 	get_invoice_view,  # //// Neoffice
 )
+from commera.patches import set_commera_invoice_print_format
+from commera.platform.compat import make_sales_return  # //// Neoffice
 from commera.tests.test_account_papers import pay  # //// Neoffice
 from commera.tests.test_admin_orders import (
 	COMPANY,

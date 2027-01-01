@@ -9,9 +9,9 @@ from commera.b2b import quote_requests
 from commera.b2b.neo_quotes import validate_quotable_lines
 from commera.b2b.neo_settings import is_reseller
 from commera.b2b.settings import get_wholesale_customer
-from commera.cart_stock import get_cart_price, validate_items_listed
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import MAX_LINE_QUANTITY
-from commera.guest import is_guest
+from commera.checkout.guest import is_guest
+from commera.checkout.stock import get_cart_price, validate_items_listed
+from commera.commera.doctype.commera_cart.commera_cart import MAX_LINE_QUANTITY
 from commera.localization.address_countries import AddressCountries
 from commera.localization.address_states import get_phone_countries
 from commera.localization.market_prices import MarketPrices

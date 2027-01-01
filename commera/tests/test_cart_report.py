@@ -7,21 +7,22 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.utils.data import add_days, getdate, now_datetime
 
-from commera import closure, jobs, refunds
+from commera import closure, refunds
 from commera.analytics import carts
 from commera.api.admin.neo_carts import get_cart
 from commera.api.admin.orders import get_orders
 from commera.api.admin.shop_reports import get_cart_report
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
+from commera.checkout import jobs
+from commera.commera.doctype.commera_cart.commera_cart import (
 	ABANDONED_GUEST_CART_DAYS,
 	clear_ordered_cart,
 	delete_abandoned_guest_carts,
 	get_session_cart,
 	keep_guest_cart,
 )
-from commera.compat import make_sales_invoice
 from commera.orders.status import update_sales_order_ecommerce_status
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.platform.compat import make_sales_invoice
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.sdk import cart as cart_sdk
 from commera.tests import test_server_cart as server_carts
 from commera.tests.shop_support import TRADE_SHOP, use_shop

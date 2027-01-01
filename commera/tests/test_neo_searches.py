@@ -109,14 +109,6 @@ class TestTheDashboardsSearches(EverySpelling, IntegrationTestCase):
 			{key: type(value) for key, value in answer.items()},
 		)
 
-	def test_the_menus_are_counted_by_their_kind_whatever_the_spelling(self):
-		answer = self.ask("menus.list_menus", search="zzroesti")
-		# by title, as the database sorts them
-		self.assertEqual([row["title"] for row in answer["menus"]], ["Zzroesti A", "Zzrœsti C", "Zzrösti B"])
-		self.assertEqual((answer["total"], answer["tab_counts"]), (3, {"Header": 1, "Footer": 2}))
-		second = self.ask("menus.list_menus", "Footer", "zzroesti", 1, 1)
-		self.assertEqual(([row["title"] for row in second["menus"]], second["total"]), (["Zzrösti B"], 2))
-
 	def test_a_theme_is_tried_on_a_page_or_a_collection_whatever_the_spelling(self):
 		rows = [
 			{"handle": f"zz-{at_row}", "title": dish, "image": None} for at_row, dish in enumerate(DISHES)
@@ -164,7 +156,6 @@ class TestTheDashboardsSearches(EverySpelling, IntegrationTestCase):
 			"discounts.search_targets": ("Customer", "zz"),
 			"files.get_image_files": ("zz",),
 			"integrations.get_link_options": ("Customer Group", "zz"),
-			"menus.list_menus": ("all", "zz"),
 			"navigation.get_link_options": ("Brand", "zz"),
 			"pages.get_pages": ("zz",),
 			"reviews.get_reviews": ("published", "zz"),

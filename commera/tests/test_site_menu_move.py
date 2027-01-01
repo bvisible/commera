@@ -7,18 +7,14 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import CallbackManager
 
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
-	create_entry,
-	create_menu,
-	get_menu_tree,
-)
-from commera.commera_ecommerce.doctype.commera_menu.site_menus import (
+from commera.commera.doctype.commera_menu.commera_menu import create_entry, create_menu, get_menu_tree
+from commera.commera.doctype.commera_menu.site_menus import (
 	MOVED,
 	copy_menu,
 	forget_copies,
 	move_to_site_menus,
 )
-from commera.storefront_cache import get_epochs
+from commera.storefront.cache import get_epochs
 from commera.tests.test_site_menu_links import SiteMenuCase, read
 
 SLOT = ("Shop Theme Settings", "header_menu")
@@ -122,7 +118,7 @@ class TestShopMenusMove(SiteMenuCase):
 			self.assertGreater(get_epochs()[domain], before[domain])
 
 	def test_a_menu_that_could_not_be_made_leaves_the_builder_as_it_was(self):
-		entry = "commera.commera_ecommerce.doctype.commera_menu.site_menus.carry_words"
+		entry = "commera.commera.doctype.commera_menu.site_menus.carry_words"
 		with patch(entry, side_effect=ValueError), self.assertRaises(ValueError):
 			copy_menu(self.own)
 

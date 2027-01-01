@@ -20,13 +20,13 @@ from commera.api.admin.return_sheets import (
 	preview_sheet,
 	print_papers,
 )
-from commera.compat import make_delivery_note_return
-from commera.order_access import set_order_access_key
 from commera.orders import exchanges, return_requests, return_sheet
+from commera.orders.access import set_order_access_key
 from commera.orders.return_requests import DOCTYPE
-from commera.roles import COMMERA_ADMIN
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.compat import make_delivery_note_return
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import account
-from commera.shop_themes.orders_view import build_order_detail_view
 from commera.shop_themes.theme_resolver import load_page_controller
 from commera.tests.test_account_menu import use_request
 from commera.tests.test_account_papers import ship
@@ -564,8 +564,8 @@ class TestTheBuyer(SheetCase):
 		self.assertTrue(login.path.endswith("/account/login"))
 		[back] = parse_qs(login.query)["redirect-to"]
 		self.assertIn(f"/account/orders/detail?order_id={self.order.name}&return=1", back)
-		with self.assertRaises(frappe.PermissionError):
-			read_page(self.other)
+		refused = read_page(self.other)
+		self.assertEqual((refused.http_status_code, refused.order_view), (403, None))
 		self.assertTrue(read_page(self.shopper).order_view["can_return"])
 
 	def test_who_scans_without_being_signed_in_is_led_to_the_request(self):

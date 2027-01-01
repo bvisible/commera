@@ -1,10 +1,11 @@
 import frappe
 from frappe import _
 
-from commera import seo
 from commera.automation import follow_ups  # //// Neoffice — the emails after an order
 from commera.commera_b2b.audience import may_pay_in_store  # //// Neoffice — an order collected in store
 from commera.commera_swiss_payments import actions  # //// Neoffice — PayPal's button
+from commera.customers.addresses import get_country_list
+from commera.discovery import seo
 from commera.localization import street  # //// Neoffice — the Swiss address form (street.py)
 from commera.localization.address_countries import AddressCountries, get_market_switches
 from commera.localization.address_states import get_address_format, get_phone_countries
@@ -13,8 +14,7 @@ from commera.sdk import account, checkout, shop
 from commera.sdk.cart import get_open_cart_quotation  # //// Neoffice
 from commera.sdk.format import url
 from commera.shipping.collected import only_collects  # //// Neoffice
-from commera.taxes import get_store_tax_context
-from commera.utils import get_country_list
+from commera.taxes.service import get_store_tax_context
 from commera.www.cart.checkout import get_checkout_prefill
 
 no_cache = True

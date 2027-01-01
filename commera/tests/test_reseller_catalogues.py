@@ -43,10 +43,10 @@ from commera.commera_b2b.reseller_catalogues import pricing as pricing_of
 from commera.commera_b2b.reseller_catalogues.doors import CatalogueDoors
 from commera.commera_b2b.reseller_catalogues.files import as_text
 from commera.commera_b2b.reseller_catalogues.pricing import Pricing
-from commera.core import get_party
+from commera.customers.party import get_party
+from commera.platform.store_config import get_store_company
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import DEFAULT_ROUTES
-from commera.store_config import get_store_company
-from commera.storefront_access import PrivateStorefrontPage
+from commera.storefront.access import PrivateStorefrontPage
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_buyer_price_list import RECORD_RATE, BuyerCase
 from commera.tests.test_market_taxes import make_tax_account

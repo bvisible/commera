@@ -4,7 +4,7 @@
 import frappe
 
 from commera.api.admin.integrations import describe_integration, save_integration
-from commera.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.platform.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.shipping.providers import OFFLINE_SETTINGS_DOCTYPE, get_provider_class, get_provider_doctypes
 from commera.shipping.swiss_post import SETTINGS_DOCTYPE as SWISS_POST  # //// Neoffice
 
@@ -48,6 +48,7 @@ def get_shipping_integration(slug: str):
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_shipping_integrations():
 	"""Every carrier the store can ship with, whether it is live, and the fields behind its dialog."""
 	# //// Neoffice — the shop's admin reads them too (describe_integration hands them no setting).

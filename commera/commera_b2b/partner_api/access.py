@@ -323,7 +323,7 @@ def tell_the_buyer(doc, event: str) -> None:
 	recipient = (doc.requested_by or doc.key_user or "").strip()
 	if "@" not in recipient:
 		return
-	from commera.notifications import send_in_shop_frame
+	from commera.emails.notifications import send_in_shop_frame
 
 	try:
 		language = frappe.db.get_value("User", recipient, "language")

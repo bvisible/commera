@@ -20,8 +20,8 @@ from commera.api.admin import automations
 from commera.automation import events, follow_up_steps, follow_ups
 from commera.automation.actions import AutomationParamError
 from commera.automation.engine import quest_is_installed, quest_runs_the_shop
-from commera.plugin_events import fire_event
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.events.outbox import fire_event
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 
 QUEST_HERE = quest_is_installed()
 

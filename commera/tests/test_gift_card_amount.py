@@ -7,8 +7,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera import checkout_state
-from commera.cart_prices import price_regular_lines
+from commera.checkout import session as checkout_state
+from commera.checkout.prices import price_regular_lines
 from commera.commera_loyalty.product import (
 	get_currency_refusal,
 	get_gift_card_offer,

@@ -6,7 +6,7 @@ from frappe.query_builder import Case, DocType
 from frappe.query_builder.functions import Coalesce
 from frappe.utils import cstr, flt
 
-from commera import order_access as upstream
+from commera.orders import access as upstream
 from commera.webshop_catalog import takeover
 
 RETURN_REQUEST = "Commera Return Request"
@@ -17,7 +17,7 @@ WHOLE = 99.99  # per cent, of an order billed in full
 
 # A gift card's code is money: who typed the order at the desk owns it, and is not its buyer.
 def is_read_by_buyer(order_name: str | int, access: str | None) -> bool:
-	from commera.core import get_cached_portal_customer
+	from commera.customers.party import get_cached_portal_customer
 
 	if access != upstream.OWNER_ACCESS:
 		return access in (upstream.FULL_ACCESS, upstream.CUSTOMER_ACCESS)

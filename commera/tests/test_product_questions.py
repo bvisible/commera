@@ -13,10 +13,11 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import UnitTestCase
 
-from commera import customer_language, guest_forms, notifications, product_questions
+from commera import customer_language, guest_forms, product_questions
 from commera.api.admin import questions as admin
 from commera.api.storefront.questions import ask
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.emails import notifications
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.shop_themes.tests import test_commera_standard_catalog as theme_pages
 from commera.tests.test_customer_language import ProfileTheme
 from commera.tests.test_dashboard_refuses_the_others import acting_as

@@ -6,6 +6,8 @@ from commera.sdk.neo_types import *  # //// Neoffice — our own types, and the 
 __all__ = [
 	"Address",
 	"AddressFormat",
+	"AppliedCodeCart",
+	"AppliedGiftCard",
 	"Cart",
 	"CartLine",
 	"CartLineProduct",
@@ -25,10 +27,16 @@ __all__ = [
 	"Discount",
 	"DiscountAllocation",
 	"DiscountInput",
+	"DroppedGiftCard",
 	"ExchangeChoice",  # //// Neoffice
 	"ExchangeChoices",  # //// Neoffice
 	"FacetValue",
 	"FooterSection",
+	"GiftCardBalance",
+	"GiftCardCustomerView",
+	"GiftCardProductView",
+	"GiftCardRecipientView",
+	"GiftCardView",
 	"Language",
 	"Localization",
 	"MarketCountries",
@@ -60,6 +68,8 @@ __all__ = [
 	"ShippingOption",
 	"ShippingOptions",
 	"Shop",
+	"ShopperGiftCard",
+	"ShopperGiftCardTransaction",
 	"ShopperOrder",
 	"ShopperOrderDetail",
 	"ShopperOrderPage",
@@ -126,6 +136,7 @@ class OrderLine(NeoOrderLine):  # //// Neoffice
 	rate: float
 	amount: float
 	image: str | None
+	is_gift_card: bool
 	discount: float
 	attributes: dict[str, str]
 
@@ -157,6 +168,7 @@ class ShopperOrder(NeoShopperOrder):  # //// Neoffice
 	payment_receipt_label: str | None
 	is_paid: bool
 	is_cancelled: bool
+	is_store_pickup: bool
 	# The stored ladder value that order events fire on, e.g. "Shipped".
 	status: str | None
 	# The dashboard's badge for the order, so a card matches the order screen.
@@ -169,11 +181,28 @@ class ShopperOrder(NeoShopperOrder):  # //// Neoffice
 	items: list[OrderLine]
 	plugin_fields: dict[str, Any]
 	discounts: list["DiscountAllocation"]
+	gift_card_amount: float
+	applied_gift_cards: list["AppliedGiftCard"]
 	attributes: dict[str, str]
+
+
+class PickupStore(TypedDict):
+	title: str
+	address_line1: str
+	address_line2: str
+	city: str
+	state: str
+	pincode: str
+	country: str
+	phone: str
+	lines: list[str]
+	hours: str
+	directions_url: str | None
 
 
 class ShopperOrderDetail(ShopperOrder, NeoShopperOrderDetail):  # //// Neoffice
 	access: str
+	pickup_store: PickupStore | None
 
 
 class Order(ShopperOrder):
@@ -285,6 +314,7 @@ class CartLineProduct(TypedDict):
 	# The colour and size in the request language, e.g. "Black · M".
 	variant_title: str
 	image: str | None
+	is_gift_card: bool
 
 
 class PricedCartLine(NeoPricedCartLine):  # //// Neoffice
@@ -316,6 +346,24 @@ class DiscountRow(TypedDict):
 	kind: NotRequired[str]
 
 
+class AppliedGiftCard(TypedDict):
+	gift_card: str
+	masked_code: str
+	last_characters: str
+	amount: float
+	balance: float
+	remaining_balance: float
+	currency: str
+
+
+class DroppedGiftCard(TypedDict):
+	gift_card: str
+	masked_code: str
+	last_characters: str
+	reason: str
+	removed: bool
+
+
 class PricedCart(NeoPricedCart):  # //// Neoffice
 	"""Before shipping and exclusive tax; inclusive tax stays in the line price."""
 
@@ -330,6 +378,9 @@ class PricedCart(NeoPricedCart):  # //// Neoffice
 	# {"code", "title", "discount_class", "applied", "reason", "removed"}; reason says why an unapplied
 	# code gives nothing. removed: dropped by a market switch, and gone from the next read.
 	discount_codes: list[dict]
+	# Applied gift card allocations (masked metadata only; never plaintext codes).
+	applied_gift_cards: list[AppliedGiftCard]
+	dropped_gift_cards: NotRequired[list[DroppedGiftCard]]
 	# {"title", "amount"} of each automatic discount the cart gets.
 	automatic_discounts: list[dict]
 	lines: list[PricedCartLine]
@@ -338,6 +389,10 @@ class PricedCart(NeoPricedCart):  # //// Neoffice
 	subtotal: float
 	order_discount: float
 	total: float
+	gift_card_total: float
+	amount_due: float
+	digital_only: bool
+	contains_gift_card: bool
 	# Present together only when the cart has inclusive tax.
 	items_total: NotRequired[float]
 	taxes: NotRequired[list[Charge]]
@@ -347,6 +402,11 @@ class PricedCart(NeoPricedCart):  # //// Neoffice
 	# The store Shipping Rule's free band, judged after every discount; None when it has none.
 	free_delivery_above: float | None
 	free_delivery_shortfall: float
+
+
+class AppliedCodeCart(PricedCart):
+	# "discount" or "gift_card".
+	applied_kind: str
 
 
 class ChargeSummary(TypedDict):
@@ -363,6 +423,9 @@ class ChargeSummary(TypedDict):
 	discount_amount: float
 	rounding_adjustment: float
 	total: float
+	applied_gift_cards: list[AppliedGiftCard]
+	gift_card_total: float
+	amount_due: float
 	free_delivery_above: float | None
 	free_delivery_shortfall: float
 	# //// Neoffice — at the checkout, the points this total takes and earns (commera_loyalty).
@@ -386,6 +449,7 @@ class CatalogItem(TypedDict):
 	available_qty: float
 	# Drop-shipped or not stock-tracked: sellable whatever available_qty says.
 	unlimited: bool
+	is_gift_card: bool
 
 
 class Rating(TypedDict):
@@ -407,10 +471,13 @@ class ProductCard(NeoProductCard):  # //// Neoffice
 	# The request market's currency. `price` is None where the market has no price: not for sale.
 	currency: str
 	price: float | None
+	# `price` is the lowest of several: show it as "From".
+	price_varies: bool
 	compare_at_price: float | None
 	# The sales UOM a price buys one of, when it is not the stock UOM and every size shares it.
 	unit: str | None
 	available: bool
+	is_gift_card: bool
 	rating: Rating
 	updated_at: str | None
 
@@ -528,6 +595,7 @@ class Product(NeoProduct):  # //// Neoffice
 	# The sales UOM a price buys one of, when it is not the stock UOM and every variant shares it.
 	unit: str | None
 	available: bool
+	is_gift_card: bool
 	options: list[ProductOption]
 	variants: list[ProductVariant]
 	selected_variant_id: str | None
@@ -690,6 +758,13 @@ class CheckoutState(TypedDict):
 	# {"name", "tax_id"} the invoice bills; None for a personal invoice.
 	business: dict | None
 	summary: CheckoutSummary
+	applied_gift_cards: list[AppliedGiftCard]
+	gift_card_total: float
+	amount_due: float
+	digital_only: bool
+	contains_gift_card: bool
+	cod_refusal_reason: str | None
+	dropped_gift_cards: list[DroppedGiftCard]
 	po_no: str | None
 
 
@@ -810,3 +885,105 @@ class CheckoutResult(TypedDict):
 	gateway: str | None
 	# None for cash on delivery.
 	payment: CheckoutPayment | None
+
+
+class GiftCardBalance(TypedDict):
+	masked_code: str
+	last_characters: str
+	balance: float
+	initial_value: float
+	currency: str
+	status: str
+	status_label: str
+	status_tone: str
+	redeemable: bool
+	expires_on: str | None
+	formatted_expires_on: str | None
+	formatted_balance: str
+	formatted_initial_value: str
+
+
+class ShopperGiftCardTransaction(TypedDict):
+	name: str
+	transaction_type: str
+	amount: float
+	formatted_amount: str
+	balance_after: float
+	formatted_balance_after: str
+	currency: str
+	reference_doctype: str | None
+	reference_name: str | None
+	processed_at: str | None
+
+
+class ShopperGiftCard(TypedDict):
+	name: str
+	masked_code: str
+	last_characters: str
+	status: str
+	status_label: str
+	status_tone: str
+	redeemable: bool
+	currency: str
+	initial_value: float
+	balance: float
+	reserved_amount: float
+	available_balance: float
+	formatted_balance: str
+	formatted_initial_value: str
+	expires_on: str | None
+	formatted_expires_on: str | None
+	sales_order: str | None
+	recipient_name: str | None
+	recipient_email: str | None
+	url: str
+	transactions: list[ShopperGiftCardTransaction]
+
+
+class GiftCardRecipientView(TypedDict):
+	name: str | None
+	email: str | None
+	message: str | None
+
+
+class GiftCardCustomerView(TypedDict):
+	name: str
+
+
+class GiftCardProductView(TypedDict):
+	handle: str | None
+	title: str
+	variant_title: str | None
+	image: str | None
+
+
+class GiftCardView(TypedDict):
+	code: str | None
+	last_four_characters: str
+	masked_code: str
+	balance: float
+	initial_value: float
+	currency: str
+	formatted_balance: str
+	formatted_initial_value: str
+	status: str
+	status_label: str
+	status_tone: str
+	enabled: bool
+	redeemable: bool
+	expired: bool
+	frozen: bool
+	scheduled: bool
+	expires_on: str | None
+	formatted_expires_on: str | None
+	send_on: str | None
+	formatted_send_on: str
+	recipient: GiftCardRecipientView
+	customer: GiftCardCustomerView | None
+	product: GiftCardProductView | None
+	qr_identifier: str | None
+	qr_svg: str | None
+	pass_url: str | None
+	template_suffix: str | None
+	url: str
+	shop_url: str

@@ -11,8 +11,8 @@ from frappe.utils import add_days, cint, cstr, getdate, nowdate
 from commera import shop
 from commera.b2b.neo_settings import get_buyer_customer, is_reseller
 from commera.b2b.settings import is_b2b_enabled
-from commera.core import get_user_email
-from commera.guest import is_guest, is_guest_cart, set_guest_cart_cookie
+from commera.checkout.guest import is_guest, is_guest_cart, set_guest_cart_cookie
+from commera.customers.party import get_user_email
 from commera.neo_core import is_guest_record
 
 KEY_FIELD = "custom_quote_access_key"
@@ -105,7 +105,7 @@ def is_within_link_window(quotation) -> bool:
 
 def get_quote_link(quotation, *, with_key: bool = True) -> str:
 	"""The buyer's page for the quote, in the shop it was asked in and, for its contact, with its key."""
-	from commera.notifications import get_quote_path
+	from commera.emails.notifications import get_quote_path
 
 	path = get_quote_path(quotation)
 	if with_key and (key := quotation.get(KEY_FIELD)):

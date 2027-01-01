@@ -10,7 +10,7 @@ from commera.b2b.quote_access import KEY_FIELD, opens_with  # //// Neoffice
 from commera.b2b.quote_settings import NOBODY, get_requesters  # //// Neoffice
 from commera.b2b.quotes import effective_quote_status
 from commera.b2b.settings import is_b2b_enabled
-from commera.core import get_existing_party_ref, get_user_email
+from commera.customers.party import get_existing_party_ref, get_user_email
 from commera.message_rules import has_refused  # //// Neoffice
 
 

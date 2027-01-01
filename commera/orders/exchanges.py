@@ -10,13 +10,14 @@ from frappe.query_builder.functions import Coalesce
 from frappe.utils import cint, cstr, flt, round_based_on_smallest_currency_fraction
 
 from commera.catalog.pricing import get_buyable_rates
-from commera.checkout_state import set_delivery_date
+from commera.catalog.product_page import get_option_label, get_option_names
+from commera.catalog.stock import get_available_stocks, get_quantity_available
+from commera.checkout.item_price_guard import skip_auto_item_price
+from commera.checkout.paid_checkout import keep_accepted_addresses
+from commera.checkout.placement import set_delivery_date
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY
 from commera.commera_loyalty.orders import leave_the_credit_limit
 from commera.commera_loyalty.points import USED
-from commera.compat import make_sales_invoice
-from commera.core import latest_committed_reads, system_user_session
-from commera.item_price_guard import skip_auto_item_price
 from commera.localization import url
 from commera.neo_order_access import (
 	EXCHANGE_FIELD,
@@ -27,13 +28,13 @@ from commera.neo_order_access import (
 	read_exchange_invoices,
 	read_what_it_asks,
 )
-from commera.order_access import set_order_access_key
+from commera.orders.access import set_order_access_key
 from commera.orders.invoicing import read_order_invoices
 from commera.orders.neo_lifecycle import name_as_sold, say_size
-from commera.paid_checkout import keep_accepted_addresses
-from commera.product_detail import get_option_label, get_option_names
+from commera.platform.compat import make_sales_invoice
+from commera.platform.db import latest_committed_reads
+from commera.platform.session import system_user_session
 from commera.refunds import order_money_lock, set_against
-from commera.utils import get_available_stocks, get_quantity_available
 from commera.webshop_catalog.sources import get_shop_warehouse
 from commera.webshop_catalog.website_items import get_variants_off_sale
 

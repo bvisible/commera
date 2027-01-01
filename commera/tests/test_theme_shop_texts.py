@@ -18,8 +18,9 @@ from commera.localization.content import translate
 from commera.localization.languages import StorefrontLanguages
 from commera.localization.translation_items import get_overview
 from commera.search.translations import get_translated_titles
-from commera.shop_data import translate_categories
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context
+from commera.storefront.shop_data import translate_categories
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_theme_content import FakeTheme
 
 THEME = "Commera Standard"
@@ -82,7 +83,7 @@ def theme_installed(theme=None, store=None):
 	# Frappe keeps the hooks for one request, and a test run is one long request: read them again
 	frappe.local.request_cache.clear()
 	try:
-		with patch.dict(sys.modules, modules):
+		with stand_in(modules):
 			yield package
 	finally:
 		frappe.local.request_cache.clear()
@@ -194,14 +195,14 @@ class TestTheShopsOwnTextsInTheThemesStore(IntegrationTestCase):
 		row = SimpleNamespace(ref_doctype="Commera Collection", ref_name=self.collection, fieldname="title")
 		with (
 			patch("commera.search.sync.enqueue_upsert") as upsert,
-			patch("commera.storefront_cache.bump_catalog_and_shop") as bump,
+			patch("commera.storefront.cache.bump_catalog_and_shop") as bump,
 		):
 			theme_store.translation_changed(row)
 		upsert.assert_called_once_with("Commera Collection", self.collection)
 		bump.assert_called_once()
 
 		# a product page shows the item's description where it has no long text
-		with patch("commera.storefront_cache.bump_catalog") as bump:
+		with patch("commera.storefront.cache.bump_catalog") as bump:
 			theme_store.translation_changed(
 				SimpleNamespace(ref_doctype="Item", ref_name="X", fieldname="description")
 			)

@@ -122,7 +122,7 @@ async function leaveUnsaved() {
   const confirmed = await confirmLeave(
     __('Discard unsaved translations?'),
     dirtyCount.value === 1 ? __('1 change is not saved.') : __('{0} changes are not saved.', [dirtyCount.value]),
-    __('Discard'),
+    __('Discard changes'),
   )
   if (busy.value) return false
   if (confirmed) discard()
@@ -190,16 +190,30 @@ const languageMenu = computed(() => [
     <template #actions>
       <template v-if="dirtyCount">
         <span class="text-sm text-ink-gray-5 max-sm:hidden">{{ __('{0} unsaved', [dirtyCount]) }}</span>
-        <Button :label="__('Discard')" variant="subtle" theme="gray" :disabled="busy" @click="discard" />
-        <Button :label="__('Save')" variant="solid" theme="gray" :disabled="busy" :loading="saving" @click="save" />
+        <Button :label="__('Discard changes')" variant="subtle" theme="gray" :disabled="busy" @click="discard" />
+        <Button :label="__('Save translation')" variant="solid" theme="gray" :disabled="busy" :loading="saving" @click="save" />
       </template>
     </template>
   </AppPageHeader>
 
   <PageBody v-if="!overviewLoaded && !overview"><LoadingText /></PageBody>
 
-  <PageBody v-else-if="!language || !resource">
-    <EmptyState icon="lucide-languages" :title="__('Nothing to translate here')">
+  <PageBody v-else-if="!language">
+    <EmptyState
+      icon="lucide-languages"
+      :title="__('Language not found')"
+      :description="__('This language is not set up for your storefront.')"
+    >
+      <Button :label="__('Back to translations')" :route="{ name: 'StorefrontTranslations' }" />
+    </EmptyState>
+  </PageBody>
+
+  <PageBody v-else-if="!resource">
+    <EmptyState
+      icon="lucide-languages"
+      :title="__('Resource not found')"
+      :description="__('This content type cannot be translated here.')"
+    >
       <Button :label="__('Back to translations')" :route="{ name: 'StorefrontTranslations' }" />
     </EmptyState>
   </PageBody>
@@ -251,6 +265,14 @@ const languageMenu = computed(() => [
           @back="select('')"
           @change="change"
         />
+        <EmptyState
+          v-else-if="selectedName && selectedName === unknownName"
+          icon="lucide-search-x"
+          :title="__('Record not found')"
+          :description="__('It may have been deleted.')"
+        >
+          <Button v-if="isMobile" :label="__('Back to list')" @click="select('')" />
+        </EmptyState>
       </PageBody>
     </ScrollArea>
   </div>

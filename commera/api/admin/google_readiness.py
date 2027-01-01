@@ -2,7 +2,7 @@
 import frappe
 
 from commera.catalog import google_readiness
-from commera.roles import SHOP_OWNER_ROLES
+from commera.platform.roles import SHOP_OWNER_ROLES
 
 
 @frappe.whitelist(methods=["GET"])

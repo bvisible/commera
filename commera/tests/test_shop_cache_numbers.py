@@ -5,7 +5,7 @@ else can empty: a number given twice brings an old price back."""
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import storefront_cache
+from commera.storefront import cache as storefront_cache
 
 
 class TestTheNumbersOfTheShopCache(IntegrationTestCase):

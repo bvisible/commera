@@ -6,8 +6,9 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils.data import cstr, flt
 
-from commera import cart_charges as upstream
+from commera.checkout import charges as upstream
 from commera.shipping.fee_vat import has_fee_vat
+from commera.shipping.rule_price import get_option_rule
 
 
 def has_nothing_to_ship(quotation) -> bool:
@@ -39,11 +40,22 @@ def is_delivery_settled(quotation) -> bool:
 
 # The options of a cart, which may be a summary of it read without loading it.
 def get_cart_rule_options(quotation) -> list[dict] | None:
+	from commera.checkout import delivery  # it reads this module
+
 	if not quotation.shipping_address_name:
 		return None
 	if not isinstance(quotation, Document):
 		quotation = frappe.get_doc("Quotation", quotation.name)
-	return upstream.get_delivery_options(quotation)
+	return delivery.get_delivery_options(quotation)
+
+
+def keeps_its_stored_price(quotation) -> bool:
+	"""Whether the chosen option, quoted no longer, still costs what it did. Not one an ERP rule prices, which is gone
+	outside its brackets, nor one now kept to other shops or groups."""
+	from commera.shipping.audience import is_kept_from
+
+	option = quotation.custom_delivery_option
+	return not get_option_rule(option) and not is_kept_from(quotation, option)
 
 
 # What sits on top of the goods, read in one place by the cart's summary and by the discount test

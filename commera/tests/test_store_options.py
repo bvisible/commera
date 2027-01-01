@@ -11,10 +11,18 @@ from commera.api.admin.catalog import (
 )
 from commera.api.admin.settings import save_store_settings
 from commera.catalog.attributes import get_picker_values
-from commera.data.product_taxonomy import CATEGORY_OPTIONS, EVERY_STORE_OPTIONS
-from commera.product_options import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, ensure_attribute_exists
-from commera.store_options import add_store_options, append_attribute_values
-from commera.swatches import CACHE_KEY
+from commera.catalog.option_rules import (
+	DEFAULT_OPTION_ATTRIBUTE,
+	DEFAULT_OPTION_VALUE,
+	ensure_attribute_exists,
+)
+from commera.catalog.product_taxonomy import CATEGORY_OPTIONS, EVERY_STORE_OPTIONS
+from commera.catalog.store_options import (
+	add_install_store_options,
+	add_store_options,
+	append_attribute_values,
+)
+from commera.catalog.swatches import CACHE_KEY
 
 FASHION_ATTRIBUTES = ["Color", "Size", "Material", "Fit", "Sleeve"]
 TEST_SIZE = "Zz Store Options Size"
@@ -105,7 +113,7 @@ class TestStoreOptions(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_single_value("Commera Settings", "store_category"), "Fashion")
 
 	def test_empty_category_gets_only_the_every_store_set(self):
-		with patch("commera.store_options.CATEGORY_OPTIONS", {"Fashion": {"Zz Only Fashion": ["A"]}}):
+		with patch("commera.catalog.store_options.CATEGORY_OPTIONS", {"Fashion": {"Zz Only Fashion": ["A"]}}):
 			add_store_options("")
 			add_store_options("Other")
 		self.assertFalse(frappe.db.exists("Item Attribute", "Zz Only Fashion"))
@@ -115,8 +123,8 @@ class TestStoreOptions(IntegrationTestCase):
 		make_attribute(TEST_SIZE, [("Small", "S"), ("Large", "L")])
 
 		with (
-			patch("commera.store_options.EVERY_STORE_OPTIONS", {TEST_SIZE: ["S", "M", "L"]}),
-			patch("commera.store_options.CATEGORY_OPTIONS", {}),
+			patch("commera.catalog.store_options.EVERY_STORE_OPTIONS", {TEST_SIZE: ["S", "M", "L"]}),
+			patch("commera.catalog.store_options.CATEGORY_OPTIONS", {}),
 		):
 			add_store_options("")
 
@@ -157,3 +165,54 @@ class TestStoreOptions(IntegrationTestCase):
 		ensure_attribute_exists(DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, "STD")
 
 		self.assertNotIn(DEFAULT_OPTION_ATTRIBUTE, [row["name"] for row in get_attributes()])
+
+	def test_add_store_options_skips_usage_and_doc_loads_when_values_already_exist(self):
+		add_store_options("")
+
+		with (
+			patch(
+				"commera.catalog.store_options.get_value_usage_counts",
+				side_effect=AssertionError("unexpected"),
+			),
+			patch("frappe.get_doc", side_effect=AssertionError("unexpected")),
+		):
+			add_store_options("")
+
+	def test_install_seed_then_erpnext_size_fixture_then_onboarding_keeps_size_saveable(self):
+		from erpnext.setup.setup_wizard.operations.install_fixtures import get_preset_records
+		from frappe.desk.page.setup_wizard.setup_wizard import make_records
+
+		for attribute in ("Color", "Size"):
+			if frappe.db.exists("Item Attribute", attribute):
+				frappe.delete_doc("Item Attribute", attribute, ignore_permissions=True, force=True)
+		frappe.db.delete("Swatch", {"attribute": "Color"})
+
+		add_install_store_options()
+		self.assertTrue(frappe.db.exists("Item Attribute", "Color"))
+		self.assertEqual(frappe.db.count("Swatch", {"attribute": "Color"}), len(EVERY_STORE_OPTIONS["Color"]))
+		self.assertFalse(frappe.db.exists("Item Attribute", "Size"))
+
+		size_fixture = next(
+			record
+			for record in get_preset_records("India")
+			if record.get("doctype") == "Item Attribute" and record.get("attribute_name") == "Size"
+		)
+		make_records([size_fixture])
+
+		add_store_options("Fashion")
+
+		size_doc = frappe.get_doc("Item Attribute", "Size")
+		size_doc.append("item_attribute_values", {"attribute_value": "4XL", "abbr": "4XL"})
+		size_doc.save(ignore_permissions=True)
+
+		values = get_values_by_attribute(["Size"])["Size"]
+		self.assertLessEqual({*EVERY_STORE_OPTIONS["Size"], "4XL"}, set(values))
+		self.assertEqual(len(values), len({abbr.casefold() for abbr in values.values()}))
+
+	# //// Neoffice — upstream's install adds « Color » and « Store Collections » to the ERP: ours adds neither.
+	def test_an_install_adds_no_option_and_no_collection_root(self):
+		from commera.setup import migrate
+
+		# //// Neoffice
+		steps = {step.run for step in migrate.STEPS}
+		self.assertFalse(steps & {migrate.add_install_store_options, migrate.add_collections_parent})

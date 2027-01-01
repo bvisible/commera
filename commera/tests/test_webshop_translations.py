@@ -11,9 +11,9 @@ import frappe
 from babel.messages.pofile import read_po
 from frappe.tests import IntegrationTestCase
 
-from commera.customizations import MODULES
 from commera.localization.gettext_extractors import extract_field_labels, field_words
 from commera.localization.neo_untranslated import LOCALE_DIR, POT_FILE, get_left_empty
+from commera.setup.customizations import MODULES
 from commera.webshop_catalog import fields
 
 EXTRACTORS_FILE = Path(frappe.get_app_source_path("commera"), "babel_extractors.csv")

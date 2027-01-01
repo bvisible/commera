@@ -9,8 +9,8 @@ from frappe import _
 from frappe.utils import flt, formatdate
 from frappe.utils.xlsxutils import build_xlsx_response
 
-from commera.order_access import OWNER_ACCESS, get_order_access
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.orders.access import OWNER_ACCESS, get_order_access
+from commera.orders.shopper_view.order_detail import build_order_detail_view
 
 DOWNLOAD_METHOD = "commera.api.storefront.orders.download_order_xlsx"
 

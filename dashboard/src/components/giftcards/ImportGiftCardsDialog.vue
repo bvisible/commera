@@ -12,7 +12,7 @@ import CardFileStep from './import/CardFileStep.vue'
 import CardReviewStep from './import/CardReviewStep.vue'
 import { count } from '../../data/format'
 import { createCardImport, LOST } from '../../data/giftCardImport'
-import { downloadCorrections } from '../../data/giftCards'
+import { downloadCorrections } from '../../data/neoGiftCards'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 

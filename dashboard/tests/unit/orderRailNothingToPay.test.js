@@ -80,10 +80,19 @@ test('the way an order was paid is said in the language of the merchant', () => 
 })
 
 test('an order sent to somebody else names them above the address, and the buyer stays the customer', () => {
-  const sent = { grand_total: 80, customer: 'Marie Rochat', shipping_address: '2 Gift Street\n1003 Lausanne' }
+  const sent = { grand_total: 80, needs_shipping: true, customer: 'Marie Rochat', shipping_address: '2 Gift Street\n1003 Lausanne' }
   const gift = readRail({ ...sent, recipient: 'Lou Berger' })
 
-  assert.match(gift, /Lou Berger 2 Gift Street 1003 Lausanne/)
+  assert.match(gift, /Ship to Lou Berger 2 Gift Street 1003 Lausanne/)
   assert.match(gift, /Marie Rochat/)
   assert.doesNotMatch(readRail(sent), /Lou Berger/)
+})
+
+test('an order that ships nothing keeps the address of its buyer, and shows no empty one', () => {
+  const service = { grand_total: 80, needs_shipping: false, owes_no_delivery: true, customer: 'Marie Rochat' }
+
+  const text = readRail({ ...service, shipping_address: '2 Gift Street\n1003 Lausanne' })
+  assert.match(text, /Address 2 Gift Street 1003 Lausanne/)
+  assert.doesNotMatch(text, /Ship to/)
+  assert.doesNotMatch(readRail(service), /Address|Ship to/)
 })

@@ -15,7 +15,7 @@ from commera.api.admin.shops import (
 	get_profile_doc,
 	require_a_main_shop,
 )
-from commera.roles import is_commera_admin
+from commera.platform.roles import is_commera_admin
 
 MESSAGE_MAX = 500
 

@@ -134,7 +134,8 @@ class PayPalGateway(PaymentGatewayBase):
 	def get_embedded_form(self, order_ref: str) -> dict:
 		"""The order PayPal's window shows, and where the buyer goes once it is approved: the page they would
 		come back to from PayPal's own, which asks for the money."""
-		from commera.checkout_state import get_confirmation_url, get_opening_page
+		from commera.checkout.placement import get_confirmation_url
+		from commera.checkout.refusals import get_opening_page
 
 		reference = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": order_ref}, "name")
 		return {

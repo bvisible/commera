@@ -21,7 +21,7 @@ from commera.orders import return_papers, return_requests, return_sheet, store_r
 from commera.orders.packages import format_amount
 from commera.orders.return_requests import ACCEPTED, DEFAULT_REASONS, DOCTYPE, REFUSED, REQUESTED
 from commera.patches import give_the_reasons_their_rules, offer_first_reasons
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.sdk import account
 from commera.shipping.swiss_post import use_swiss_post
 from commera.tests.test_account_papers import bill, pay

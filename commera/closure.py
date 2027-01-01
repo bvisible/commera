@@ -65,8 +65,6 @@ CUSTOMER_METHODS = (
 	"commera.api.storefront.wholesale.request_quote",
 	"commera.api.storefront.wishlist.add_to_wishlist",
 	"commera.api.storefront.wishlist.get_wishlist",
-	"commera.api.utils.get_stock_for_items",
-	"commera.api.utils.notify_user_product",
 )
 # Those by which the old shop's pages order, whoever serves: what reads its prices is in guest_gates.OLD_SHOP_BUYING. Once
 # this shop is open they answer nobody (webshop_catalog/former_purchases.py).

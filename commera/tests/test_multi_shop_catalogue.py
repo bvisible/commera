@@ -12,22 +12,20 @@ from frappe.website.serve import get_response
 
 from commera import shop
 from commera.api.admin.orders import get_orders
-from commera.api.cart import update_variant
-from commera.cart_stock import get_cart_price
+from commera.api.storefront.browser_cart import update_variant
+from commera.catalog.grid import get_product_list
 from commera.catalog.recommendations import get_recommended_products
-from commera.checkout.payments import validate_cart_market
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
-	adopt_guest_cart,
-	get_session_cart_meta,
-)
-from commera.commera_ecommerce.doctype.commera_menu.menu_links import get_linked_products
+from commera.checkout.review import validate_cart_market
+from commera.checkout.stock import get_cart_price
+from commera.commera.doctype.commera_cart.commera_cart import adopt_guest_cart, get_session_cart_meta
+from commera.commera.doctype.commera_menu.menu_links import get_linked_products
 from commera.localization.routing import localize_request
 from commera.loyalty.recommendations import keep_offered
 from commera.sdk import cart as cart_sdk
 from commera.sdk import catalog
 from commera.search.engine_cache import clear_search_engine
 from commera.search.sqlite_product_search import SqliteProductSearch
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests import test_offline_payments as offline_tests
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.guest_gate_support import CUSTOMER, DOMAINS, PRICE, SALE_PRICE, STAFF, VISITOR
@@ -39,7 +37,6 @@ from commera.tests.test_multi_shop_front_door import (
 	use_the_site_company,
 )
 from commera.tests.test_product_onboarding import SIZES
-from commera.utils import get_product_list
 from commera.www.cart.permalink import get_cart_lines
 from commera.www.og_image_render import serve_og_image
 
@@ -179,8 +176,8 @@ class TestEachShopItsOwnCatalogue(ShopCase):
 		list_for(self.variant.name, ELSEWHERE)
 		use_shop(self, HERE)
 		line = frappe._dict(item_code=self.size_item_codes[0], is_free_item=0)
-		priced = patch("commera.checkout.payments.is_priced_in", return_value=True)
-		available = patch("commera.checkout.payments.validate_available")
+		priced = patch("commera.checkout.review.is_priced_in", return_value=True)
+		available = patch("commera.checkout.review.validate_available")
 		with priced, available, self.assertRaisesRegex(frappe.ValidationError, "not sold in this shop"):
 			validate_cart_market(SimpleNamespace(items=[line]))
 
@@ -233,7 +230,7 @@ class TestEachShopItsOwnCartAndPrices(ShopCase):
 		leave_shop(self)
 		frappe.set_user(CUSTOMER)
 		# No request here, so no cookie to clear.
-		module = "commera.commera_ecommerce.doctype.commera_cart.commera_cart"
+		module = "commera.commera.doctype.commera_cart.commera_cart"
 		with patch(f"{module}.clear_guest_cart_cookie"):
 			adopt_guest_cart(key)
 		self.assertIn(self.size_item_codes[1], self.items_of(here))
@@ -275,7 +272,7 @@ class TestEachShopItsOwnAddress(PageCase):
 
 	def test_a_shop_s_robots_txt_names_its_own_sitemap(self):
 		from commera import shop
-		from commera.migrate import ROBOTS_MARKER
+		from commera.discovery.robots import ROBOTS_MARKER
 
 		use_shop(self, HERE, primary_domain="zz-trade.example.test")
 		robots = f"{ROBOTS_MARKER}\nUser-agent: *\nSitemap: https://erp.example.test/sitemap.xml\n"
@@ -286,7 +283,7 @@ class TestEachShopItsOwnAddress(PageCase):
 	def test_an_order_s_e_mail_leads_back_to_its_shop(self):
 		if not frappe.db.exists("DocType", "Website Profile"):
 			self.skipTest("one shop only on a site without the theme")
-		from commera.order_access import get_order_email_origin
+		from commera.orders.access import get_order_email_origin
 
 		name = make_profile("ZZ Mail Shop", "zz-mail.example.test")
 		self.assertEqual(get_order_email_origin(name), "https://zz-mail.example.test")

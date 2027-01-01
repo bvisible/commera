@@ -14,10 +14,10 @@ from commera.b2b.quote_emails import send_requested
 from commera.b2b.quote_party import COMPANY_FIELD, get_account, get_requester
 from commera.b2b.quote_settings import EVERYONE, NOBODY, WHOLESALE, get_announced_answer, get_requesters
 from commera.b2b.settings import get_wholesale_customer
-from commera.core import system_user_session
-from commera.guest import is_guest
+from commera.checkout.guest import is_guest
+from commera.customers.sign_in import validate_single_email
 from commera.localization.address_states import normalize_phone
-from commera.shopper_auth import validate_single_email
+from commera.platform.session import system_user_session
 
 __all__ = ("EVERYONE", "NOBODY", "WHOLESALE", "may_request", "submit_request")
 

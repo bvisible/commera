@@ -1,9 +1,9 @@
 import frappe
 
-from commera.checkout.payments import place_order
-from commera.compat import make_sales_invoice
-from commera.core import COD_PAYMENT_MODE
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.placement import place_order
 from commera.discounts.codes import get_code_discount
+from commera.platform.compat import make_sales_invoice
 
 # //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 from commera.tests import shop_discounts

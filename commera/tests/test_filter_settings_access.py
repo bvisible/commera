@@ -14,7 +14,7 @@ except ImportError:  # a frappe without the persona helper: the role tests are s
 
 from commera import neoffice_settings
 from commera.api.admin import settings as settings_api
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests.test_filter_layout import EVERY_FILTER, set_shown_filters
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import filter_layout

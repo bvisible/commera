@@ -16,8 +16,8 @@ from commera.api.admin import automations
 from commera.automation.compat import FRAPPE_CHECKS_FLOW_AUTHORS
 from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see below
 from commera.automation.templates import TEMPLATE_CATALOG
-from commera.plugin_events import fire_event
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.events.outbox import fire_event
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests import get_test_configurator, shop_discounts  # //// Neoffice — discounts are Pricing Rules
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 
@@ -178,6 +178,7 @@ class TestAutomationKit(IntegrationTestCase):
 			"SendStoreEmailTemplate",
 			"SendQuoteReminder",
 			"GenerateDiscountCode",
+			# //// Neoffice — without "IssueGiftCard": upstream's gift card is off (neoffice_hooks.py)
 			"SetCustomerGroup",
 		):
 			action = get_action(action_type)
@@ -441,6 +442,7 @@ class TestAutomationKit(IntegrationTestCase):
 	@skipUnless(FRAPPE_CHECKS_FLOW_AUTHORS, "Frappe 16 does not ask an action who may use it")
 	def test_actions_are_not_offered_without_permission_on_what_they_change(self):
 		shopper = self.make_user("kit-shopper@example.com", ["Website Manager"])
+		# //// Neoffice — without IssueGiftCard: upstream's gift card is off (neoffice_hooks.py)
 		for action in (GenerateDiscountCode(), SetCustomerGroup()):
 			with self.subTest(action.action_type):
 				self.assertFalse(action.permitted("Sales Order", shopper))
@@ -609,9 +611,11 @@ class TestAutomationKit(IntegrationTestCase):
 			raise frappe.ValidationError("stale cache")
 
 		with (
-			patch("commera.plugin_events.get_handlers", return_value=["commera.webhooks.deliver"]),
+			patch(
+				"commera.events.outbox.get_event_handlers", return_value=["commera.events.webhooks.deliver"]
+			),
 			patch("frappe.automation_engine.emit", side_effect=fail_emit),
-			patch("commera.plugin_events.enqueue_app_deliveries") as mock_enqueue,
+			patch("commera.events.outbox.enqueue_app_deliveries") as mock_enqueue,
 		):
 			fire_event("order_paid", "Sales Order", order.name)
 			mock_enqueue.assert_called_once()
@@ -622,9 +626,11 @@ class TestAutomationKit(IntegrationTestCase):
 		# Bridge init failures (such as is_enabled raising) also leave existing plugin deliveries intact.
 		_, order_init_fail = self.make_order("kit-init-fail@example.com", rate=300, submit=True)
 		with (
-			patch("commera.plugin_events.get_handlers", return_value=["commera.webhooks.deliver"]),
+			patch(
+				"commera.events.outbox.get_event_handlers", return_value=["commera.events.webhooks.deliver"]
+			),
 			patch("frappe.automation_engine.is_enabled", side_effect=RuntimeError("settings unavailable")),
-			patch("commera.plugin_events.enqueue_app_deliveries") as mock_enqueue_init,
+			patch("commera.events.outbox.enqueue_app_deliveries") as mock_enqueue_init,
 		):
 			fire_event("order_paid", "Sales Order", order_init_fail.name)
 			mock_enqueue_init.assert_called_once()

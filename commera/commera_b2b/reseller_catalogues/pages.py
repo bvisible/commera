@@ -29,9 +29,9 @@ from commera.commera_b2b.reseller_catalogues import (
 	words,
 )
 from commera.commera_b2b.reseller_catalogues.pricing import Pricing
+from commera.discovery.seo import apply_title_template, default_seo, get_store_name
 from commera.localization import url
 from commera.localization.formatter import Formatter
-from commera.seo import apply_title_template, default_seo, get_store_name
 from commera.shop_contact import get_contact_link
 
 HOME = "/account/catalogues"

@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, now_datetime
 
-from commera.list_query import build_day_condition, get_list_order_by, parse_list_conditions
+from commera.platform.list_query import build_day_condition, get_list_order_by, parse_list_conditions
 
 MAX_REPLY_LENGTH = 2000
 PAGE_LENGTH = 20
@@ -19,6 +19,7 @@ REVIEW_FILTER_FIELDS = ("rating", "verified_purchase", "creation")
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_reviews(
 	tab: str = "unpublished",
 	search: str | None = None,
@@ -150,7 +151,11 @@ def build_review_detail(name: str) -> dict:
 	review = frappe.get_doc("Product Review", name)
 
 	product = read_products([review.variant]).get(review.variant)
-	shopper_name = read_shoppers([review.owner]).get(review.owner, review.owner)
+	users = read_shoppers([review.owner, review.replied_by])
+	shopper_name = users.get(review.owner) or review.owner
+	replied_by = (
+		(users.get(review.replied_by) or review.replied_by) if review.replied_by else review.replied_by
+	)
 
 	return {
 		"name": review.name,
@@ -166,12 +171,13 @@ def build_review_detail(name: str) -> dict:
 		"shopper": {"email": review.owner, "name": shopper_name},
 		"seller_reply": review.seller_reply,
 		"replied_on": review.replied_on,
-		"replied_by": review.replied_by,
+		"replied_by": replied_by,
 		"creation": review.creation,
 	}
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_review(name: str):
 	"""One review's detail screen: the review, its product, its shopper, any existing
 	reply, and the order link — all read off the stored record, never recomputed."""
@@ -202,7 +208,7 @@ def save_reply(name: str, reply: str):
 	if not reply:
 		frappe.throw(_("Reply cannot be empty"))
 	if len(reply) > MAX_REPLY_LENGTH:
-		frappe.throw(_("Reply is too long"))
+		frappe.throw(_("Use at most 2,000 characters for your reply."))
 
 	review = frappe.get_doc("Product Review", name)
 	review.seller_reply = reply

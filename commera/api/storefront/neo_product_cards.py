@@ -11,7 +11,7 @@ from commera.sdk import format as formats
 from commera.sdk.types import ProductCard
 from commera.shop_themes.jinja_helpers import get_shop_theme_settings
 from commera.shop_themes.render import render_themed_template
-from commera.storefront_cache import PDP_DOMAINS, cached_guest_api
+from commera.storefront.cache import PDP_DOMAINS, cached_guest_api
 from commera.webshop_catalog import sold_units
 from commera.webshop_catalog.product_page import describe_product_page, get_main_settings
 

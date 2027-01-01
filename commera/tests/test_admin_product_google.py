@@ -9,7 +9,7 @@ import frappe
 from commera import merchant_feed_rules, old_addresses
 from commera.api.admin.catalog import get_product
 from commera.api.admin.product_sheet import save_product_sheet
-from commera.seo import get_gtins, is_gtin
+from commera.discovery.seo import get_gtins, is_gtin
 from commera.tests.test_admin_product_sheet import COLOURS, ProductSheetCase
 
 

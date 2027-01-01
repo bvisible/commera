@@ -37,10 +37,10 @@ from commera.api.admin.theme import activate_theme, delete_theme, get_editor_dat
 from commera.api.admin.theme import create_builder_theme as create_theme_from_dashboard
 from commera.builder_themes.pages import HOME, get_theme_pages, is_builder_installed
 from commera.patches import grant_commera_admin_shop_owner_actions as rights_patch
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.platform.store_config import get_store_company
 from commera.shipping.providers import get_offline_profile
 from commera.shop_themes.doctype.shop_theme.shop_theme import BASE_THEME
-from commera.store_config import get_store_company
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_admin_theme_layout import publish as publish_layout
 from commera.tests.test_delivery_option_charges import set_store_rule
@@ -141,7 +141,9 @@ class TestShopOwnerActions(IntegrationTestCase):
 
 	def test_the_owner_neither_builds_the_erp_nor_replaces_a_password(self):
 		with self.as_a_live_site(), self.set_user(self.owner):
-			with patch("commera.onboarding.get_setup_status", return_value={"status": "idle", "error": None}):
+			with patch(
+				"commera.setup.onboarding.get_setup_status", return_value={"status": "idle", "error": None}
+			):
 				with self.assertRaises(frappe.PermissionError):
 					start_store_setup(
 						store_name="Zz Owner Store",
@@ -149,7 +151,7 @@ class TestShopOwnerActions(IntegrationTestCase):
 						currency="CHF",
 						time_zone="Europe/Zurich",
 					)
-			with patch("commera.onboarding.needs_password_setup", return_value=False):
+			with patch("commera.setup.onboarding.needs_password_setup", return_value=False):
 				with self.assertRaises(frappe.PermissionError):
 					save_profile("Zz Owner", password="Zz-another-long-passphrase-9182")
 			with self.assertRaises(frappe.PermissionError):
@@ -160,7 +162,7 @@ class TestShopOwnerActions(IntegrationTestCase):
 			self.assertIsInstance(get_plugins(), list)
 			self.assertIn("total", get_plugin_deliveries("commera"))
 			# The guard alone: the switch writes the settings, which its own suite checks with a real write.
-			with patch("commera.storefront_plugins.set_storefront_enabled") as switch:
+			with patch("commera.storefront.plugins.set_storefront_enabled") as switch:
 				set_storefront_enabled(app="commera", enabled=True)
 		switch.assert_called_once_with("commera", True)
 

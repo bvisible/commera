@@ -15,9 +15,7 @@ from commera import merchant_feed_languages as languages
 from commera import merchant_feed_rules as rules
 from commera.booked_items import get_booked_items
 from commera.commera_loyalty.sales import get_card_items
-from commera.localization import get_localization, theme_content
-from commera.localization.market_prices import MarketPrices
-from commera.merchant_feed import (
+from commera.discovery.merchant_feed import (
 	FEED_CACHE_SECONDS,
 	FEED_DOMAINS,
 	GOOGLE_NAMESPACE,
@@ -28,9 +26,11 @@ from commera.merchant_feed import (
 	plain_text,
 	read_build,
 )
+from commera.localization import get_localization, theme_content
+from commera.localization.market_prices import MarketPrices
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.sdk import catalog
-from commera.storefront_cache import is_cache_enabled, is_domain_dirty
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.storefront.cache import is_cache_enabled, is_domain_dirty
 from commera.webshop_catalog import shop_sheet, sold_units
 from commera.webshop_catalog.condition import FEED_VALUES, get_conditions
 

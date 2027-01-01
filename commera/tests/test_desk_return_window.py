@@ -16,9 +16,9 @@ from commera import refunds
 from commera.account_papers import read_kept_credit
 from commera.api.admin.orders import get_order
 from commera.commera_payment_gateways.connectors import get_gateway_class
-from commera.compat import make_sales_invoice
 from commera.orders.return_requests import RECEIVED
 from commera.orders.store_returns import DESK_WINDOW, answer
+from commera.platform.compat import make_sales_invoice
 from commera.tests import test_order_refunds
 from commera.tests.test_account_papers import bill, pay, ship
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order

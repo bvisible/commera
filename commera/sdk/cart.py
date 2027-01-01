@@ -1,27 +1,28 @@
-from contextlib import contextmanager
-
 import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt
 
 from commera import guest_gates  # //// Neoffice — see validate_market_prices
-from commera.cart_charges import get_priced_checkout_summary, reprice_shipping_discount
-from commera.cart_prices import describe_items, validate_available
-from commera.cart_stock import MAX_CART_LINES
-from commera.checkout_hooks import apply_plugin_fees
-from commera.checkout_state import checkout_write_lock, save_cart_quotation
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import CommeraCart, get_session_cart
+from commera.catalog.stock import get_available_stocks, get_quantity_available
+from commera.catalog.variants import get_listed_items
+from commera.checkout.charges import apply_plugin_fees
+from commera.checkout.guest import get_guest_cart_name, is_guest
+from commera.checkout.prices import describe_items, validate_available
+from commera.checkout.quotation import get_cart_quotation, get_open_cart_quotation_meta
+from commera.checkout.session import lock_for_edit, save_cart_quotation
+from commera.checkout.stock import MAX_CART_LINES
+from commera.checkout.totals import get_priced_checkout_summary, reprice_shipping_discount
+from commera.commera.doctype.commera_cart.commera_cart import CommeraCart, get_session_cart
 from commera.commera_loyalty.card_page import add_card_looks  # //// Neoffice
 from commera.commera_loyalty.points import set_cart_points  # //// Neoffice
-from commera.core import get_cart_quotation
 from commera.discounts.allocations import get_allocations
-from commera.guest import get_guest_cart_name, is_guest
+from commera.gift_cards.redemption import apply_code as apply_cart_code
+from commera.gift_cards.redemption import remove_gift_card as remove_cart_gift_card
 from commera.localization import get_localization
 from commera.localization.market_prices import MarketPrices
-from commera.plugin_events import get_listed_items, get_plugin_fieldnames, validate_plugin_fieldnames
+from commera.plugins.fields import get_plugin_fieldnames, validate_plugin_fieldnames
 from commera.sdk.lines import LineProducts
-from commera.sdk.types import Cart, CheckoutSummary, NewCartLine, PricedCart
-from commera.utils import get_available_stocks, get_quantity_available
+from commera.sdk.types import AppliedCodeCart, Cart, CheckoutSummary, NewCartLine, PricedCart
 from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 from commera.webshop_catalog.quantities import add_units  # //// Neoffice
 from commera.webshop_catalog.storefront import get_on_request_item_codes  # //// Neoffice
@@ -29,9 +30,11 @@ from commera.webshop_catalog.storefront import get_on_request_item_codes  # ////
 __all__ = [
 	"add_discount_code",
 	"add_lines",
+	"apply_code",
 	"get_cart",
 	"get_priced_cart",
 	"remove_discount_code",
+	"remove_gift_card",
 	"remove_lines",
 	"set_cart_attributes",
 	"set_cart_fields",
@@ -85,16 +88,14 @@ def set_cart_fields(values: dict) -> CheckoutSummary:
 		apply_plugin_fees(preview)
 		return get_priced_checkout_summary(preview)
 
-	with checkout_write_lock(quotation):
-		quotation.update(values)
-		apply_plugin_fees(quotation)
-		save_cart_quotation(quotation)
-		return get_priced_checkout_summary(quotation)
+	lock_for_edit(quotation)
+	quotation.update(values)
+	apply_plugin_fees(quotation)
+	save_cart_quotation(quotation)
+	return get_priced_checkout_summary(quotation)
 
 
 def get_open_cart_quotation():
-	from commera.core import get_open_cart_quotation_meta
-
 	if is_guest():
 		cart_name = get_guest_cart_name()
 		return frappe.get_doc("Quotation", cart_name) if cart_name else None
@@ -137,19 +138,14 @@ def set_lines(lines: list[dict], revision: int | None) -> PricedCart | None:
 	if len(lines) > max_entries:
 		frappe.throw(_("A cart replacement accepts at most {0} entries.").format(max_entries))
 	validate_quantities(lines)
-	with locked_open_checkout():
-		return replace_lines(lines, revision)
+	lock_open_checkout()
+	return replace_lines(lines, revision)
 
 
-@contextmanager
-def locked_open_checkout():
-	"""The open checkout, locked in checkout_write_lock's order and refused while paying, or None."""
+def lock_open_checkout():
+	"""The open checkout, locked before the cart as `lock_for_edit` orders, or None. Refused while paying."""
 	quotation = get_open_cart_quotation()
-	if not quotation:
-		yield None
-		return
-	with checkout_write_lock(quotation):
-		yield quotation
+	return lock_for_edit(quotation) if quotation else None
 
 
 def validate_quantities(lines: list[dict]):
@@ -216,35 +212,53 @@ def remove_lines(line_ids: list[str]) -> PricedCart:
 
 
 def add_discount_code(code: str) -> PricedCart:
-	with locked_open_checkout() as quotation:
-		cart = get_existing_cart()
-		cart.add_discount_code(code)
-		return save_discount_codes(cart, quotation)
+	quotation = lock_open_checkout()
+	cart = get_existing_cart()
+	cart.add_discount_code(code)
+	return save_cart_codes(cart, quotation)
 
 
 def remove_discount_code(code: str) -> PricedCart:
-	with locked_open_checkout() as quotation:
-		cart = get_existing_cart()
-		cart.remove_discount_code(code)
-		return save_discount_codes(cart, quotation)
+	quotation = lock_open_checkout()
+	cart = get_existing_cart()
+	cart.remove_discount_code(code)
+	return save_cart_codes(cart, quotation)
 
 
 # //// Neoffice — the shopper's points on the cart, or back to their balance with 0 (commera_loyalty)
 def set_loyalty_points(points: int) -> PricedCart:
-	with locked_open_checkout() as quotation:
-		cart = get_existing_cart()
-		set_cart_points(cart, points)
-		return save_discount_codes(cart, quotation)
+	quotation = lock_open_checkout()
+	cart = get_existing_cart()
+	set_cart_points(cart, points)
+	return save_cart_codes(cart, quotation)
 
 
-def save_discount_codes(cart: CommeraCart, quotation) -> PricedCart:
-	"""Codes also go on an open checkout: it copies the cart's codes only when it is made."""
+def apply_code(code: str, *, kind: str = "auto") -> AppliedCodeCart:
+	"""Apply a discount code or gift card code to the session cart."""
+	quotation = lock_open_checkout()
+	cart = get_existing_cart()
+	outcome = apply_cart_code(cart, cstr(code).strip(), kind=kind)
+	return {**save_cart_codes(cart, quotation), "applied_kind": outcome["kind"]}
+
+
+def remove_gift_card(gift_card_id: str) -> PricedCart:
+	quotation = lock_open_checkout()
+	cart = get_existing_cart()
+	remove_cart_gift_card(cart, cstr(gift_card_id).strip())
+	return save_cart_codes(cart, quotation)
+
+
+def save_cart_codes(cart: CommeraCart, quotation) -> PricedCart:
+	"""Sync discount codes and gift card IDs onto an open checkout quotation."""
 	if quotation:
+		from commera.gift_cards.redemption import allocate_gift_cards_on_quotation, attach_cart_gift_cards
+
 		quotation.custom_discount_codes = cart.discount_codes
 		quotation.custom_gift_card = cart.get("custom_gift_card")  # //// Neoffice (commera_loyalty)
 		quotation.custom_loyalty_points = cint(cart.get("custom_loyalty_points"))  # //// Neoffice
-		# The delivery discount was chosen with the old codes.
+		card_ids = attach_cart_gift_cards(quotation, cart)
 		reprice_shipping_discount(quotation)
+		allocate_gift_cards_on_quotation(quotation, card_ids)
 		save_cart_quotation(quotation)
 	return save_server_cart(cart)
 

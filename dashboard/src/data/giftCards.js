@@ -1,88 +1,314 @@
-// //// Neoffice — added file (no upstream equivalent). What the gift card screens share: one caller, the words of a card.
-import { ref } from 'vue'
-import { watchDebounced } from '@vueuse/core'
-import { createAdminCaller } from './adminCaller'
-import { bootValue } from './boot'
-import { bareMoney, formatter, longDate } from './format'
-import { __ } from './translation'
-import { readMarks, readNumber } from './typedNumber'
+import { bootValue } from './boot.js'
+import { __ } from './translation.js'
 
-export const cardsApi = createAdminCaller('gift_cards.')
-export const loyaltyApi = createAdminCaller('loyalty.')
+export const DEFAULT_DENOMINATIONS = [25, 50, 100, 250]
 
-// How the ERP writes a day (DD.MM.YYYY), for the fields one picks a day in.
-export const DAY_FORMAT = bootValue('date_format', 'yyyy-mm-dd').toUpperCase()
+export const GIFT_CARD_TABS = [
+  { label: __('All'), value: 'all' },
+  { label: __('Active'), value: 'active', counted: true },
+  { label: __('Scheduled'), value: 'scheduled', counted: true },
+  { label: __('Frozen'), value: 'frozen', counted: true },
+  { label: __('Exhausted'), value: 'exhausted' },
+  { label: __('Expired'), value: 'expired' },
+  { label: __('Disabled'), value: 'disabled' },
+]
 
-// What a field holds, written and read back in the number format of the site (typedNumber.js). NaN for what is no number.
-const marks = readMarks((value, digits) => formatter.number(value, digits))
-export const toNumber = (typed, decimals = 2) => readNumber(typed, { group: marks.group, decimals })
-export const asTyped = (value) => String(value).replace('.', marks.decimal)
-// A format without decimals drops them (24.50 is « 25 »): such an amount is written as it is.
-export const moneyAsTyped = (amount) => (toNumber(bareMoney(amount)) === amount ? bareMoney(amount) : asTyped(amount))
+export const GIFT_CARD_SORT_CHOICES = [
+  { key: 'created', direction: 'desc', label: __('Newest') },
+  { key: 'balance', direction: 'desc', label: __('Balance, high to low') },
+  { key: 'initial_value', direction: 'desc', label: __('Initial value, high to low') },
+  { key: 'expires_on', direction: 'asc', label: __('Expiring soonest') },
+  { key: 'status', direction: 'asc', label: __('Status') },
+]
 
-// Raised by whatever changes a card, so the list behind the window reads itself again.
-export const cardsVersion = ref(0)
-export const cardsChanged = () => (cardsVersion.value += 1)
+export const GIFT_CARD_SOURCES = [
+  { label: __('All sources'), value: '' },
+  { label: __('Purchased'), value: 'Purchased' },
+  { label: __('Manual'), value: 'Manual' },
+  { label: __('Refund'), value: 'Refund' },
+  { label: __('Bulk import'), value: 'Bulk import' },
+  { label: __('Automation'), value: 'Automation' },
+]
 
-export const CARD_STATES = {
-  new: { label: __('New', null, 'A gift card nobody used yet'), pill: 'success' },
-  started: { label: __('Partly used', null, 'A gift card'), pill: 'info' },
-  used: { label: __('Used', null, 'A gift card'), pill: 'muted' },
-  expired: { label: __('Expired', null, 'A gift card'), pill: 'warn' },
-  off: { label: __('Switched off', null, 'A gift card'), pill: 'danger' },
-  taken_back: { label: __('Taken back', null, 'A gift card, with the sale that was cancelled'), pill: 'danger' },
+export const SOURCE_LABELS = {
+  Purchased: __('Purchased'),
+  Manual: __('Manual'),
+  Refund: __('Refund'),
+  'Bulk import': __('Bulk import'),
+  Automation: __('Automation'),
 }
 
-export const CARD_SOURCES = {
-  shop: __('Online', null, 'Where a gift card comes from'),
-  till: __('Till', null, 'Where a gift card comes from'),
-  given: __('Given', null, 'Where a gift card comes from'),
-  imported: __('Imported', null, 'Where a gift card comes from'),
+export const TRANSACTION_TYPE_LABELS = {
+  Issue: __('Issued'),
+  Redeem: __('Redeemed'),
+  Refund: __('Refunded'),
+  Credit: __('Balance added'),
+  Debit: __('Balance deducted'),
+  Expire: __('Expired'),
+  Disable: __('Disabled'),
+  'Unredeemed balance': __('Unredeemed balance'),
 }
 
-// « Online · 22 Dec 2026 »; the date alone for a card nothing says the origin of.
-export const cardOrigin = (card) => [CARD_SOURCES[card.source], longDate(card.date)].filter(Boolean).join(' · ')
+export const EXPIRY_POLICY_OPTIONS = [
+  { label: __('Never expires'), value: 'Never' },
+  { label: __('Expire after duration'), value: 'After Duration' },
+]
 
-export const cardState = (key) => CARD_STATES[key] ?? CARD_STATES.new
+export const EXPIRY_UNIT_OPTIONS = [
+  { label: __('Days'), value: 'Days' },
+  { label: __('Months'), value: 'Months' },
+  { label: __('Years'), value: 'Years' },
+]
 
-// What the bar of a balance fills, in percent: a card with nothing left keeps an empty one.
-export const cardShare = (card) => (card.value ? Math.min(100, Math.round((card.balance / card.value) * 100)) : 0)
+const BALANCE_METER_WIDTHS = [
+  'w-0',
+  'w-[5%]',
+  'w-[10%]',
+  'w-[15%]',
+  'w-[20%]',
+  'w-[25%]',
+  'w-[30%]',
+  'w-[35%]',
+  'w-[40%]',
+  'w-[45%]',
+  'w-[50%]',
+  'w-[55%]',
+  'w-[60%]',
+  'w-[65%]',
+  'w-[70%]',
+  'w-[75%]',
+  'w-[80%]',
+  'w-[85%]',
+  'w-[90%]',
+  'w-[95%]',
+  'w-full',
+]
 
-export const CARD_MODELS = {
-  Ribbon: __('Ribbon', null, 'Drawing of a gift card'),
-  Waves: __('Waves', null, 'Drawing of a gift card'),
-  Confetti: __('Party', null, 'Drawing of a gift card'),
-  Photo: __('Your photo', null, 'Drawing of a gift card'),
+const MASK_NOISE_RE = /[•*\u2022\u00B7\s-]+/g
+
+export function giftCardStatusKey(status) {
+  return String(status || '').trim().toLowerCase()
 }
 
-// The card as the server draws it with these choices, `null` for none. What came last is what shows.
-export function useCardPreview(choices) {
-  const card = ref(null)
-  let turn = 0
-  watchDebounced(
-    choices,
-    async (asked) => {
-      if (!asked) return
-      const mine = (turn += 1)
-      const { data } = await cardsApi.attempt('draw_gift_card_preview', asked, { quiet: true })
-      if (data && mine === turn) card.value = data
-    },
-    { debounce: 80, immediate: true },
+export function sourceLabel(source) {
+  return SOURCE_LABELS[source] ?? source ?? '—'
+}
+
+export function transactionTypeLabel(type) {
+  return TRANSACTION_TYPE_LABELS[type] ?? type ?? '—'
+}
+
+export function giftCardOwnerHeading(item) {
+  if (item?.recipient_name || item?.recipient_email) {
+    return item.recipient_name || item.recipient_email
+  }
+  return item?.customer_name || item?.customer || item?.purchaser_email || '—'
+}
+
+export function giftCardMobileSubline(item, formatDate) {
+  const owner = giftCardOwnerHeading(item)
+  const lead = owner && owner !== '—' ? owner : sourceLabel(item?.source)
+  const date = formatDate(item?.creation)
+  if (lead && lead !== '—' && date) return `${lead} · ${date}`
+  return lead && lead !== '—' ? lead : date || item?.name || ''
+}
+
+export function compactMaskedCode(cardOrCode) {
+  if (!cardOrCode) return ''
+  if (typeof cardOrCode === 'object') {
+    const last = String(cardOrCode.last_characters ?? '').replace(MASK_NOISE_RE, '').slice(-4)
+    if (last) return `•••• ${last}`
+    return compactMaskedCode(cardOrCode.masked_code)
+  }
+  const raw = String(cardOrCode).trim()
+  if (!raw) return ''
+  const suffix = raw.replace(MASK_NOISE_RE, '').slice(-4)
+  return suffix ? `•••• ${suffix}` : '••••'
+}
+
+export function balancePercent(balance, initialValue) {
+  const initial = Number(initialValue) || 0
+  if (initial <= 0) return 0
+  const current = Math.max(0, Number(balance) || 0)
+  return Math.min(100, Math.round((current / initial) * 100))
+}
+
+export function balanceBarWidthClass(balance, initialValue) {
+  const pct = balancePercent(balance, initialValue)
+  if (pct <= 0) return Number(balance) > 0 && Number(initialValue) > 0 ? 'w-[5%]' : 'w-0'
+  const index = Math.min(BALANCE_METER_WIDTHS.length - 1, Math.round(pct / 5))
+  return BALANCE_METER_WIDTHS[Math.max(1, index)]
+}
+
+export function formatOptionalLimit(value) {
+  if (value === null || value === undefined || value === '' || value === 0) return ''
+  return String(value)
+}
+
+export function parseOptionalLimit(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return 0
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+}
+
+const CAPABILITY_FIELDS = {
+  canEditCard: 'can_edit_card',
+  canEditRecipient: 'can_edit_recipient',
+  canResendRecipient: 'can_resend_recipient',
+  canResendCustomer: 'can_resend_customer',
+  canCredit: 'can_credit',
+  canDebit: 'can_debit',
+  canFreeze: 'can_freeze',
+  canUnfreeze: 'can_unfreeze',
+  canDisable: 'can_disable',
+  canRecognizeBreakage: 'can_recognize_breakage',
+}
+
+// The server decides what a card allows; without its answer every action stays off.
+export function cardCapabilities(card) {
+  return Object.fromEntries(
+    Object.entries(CAPABILITY_FIELDS).map(([name, field]) => [name, Boolean(card?.capabilities?.[field])]),
   )
-  return card
 }
 
-// The lines of a file that are left out, as a sheet the merchant corrects and sends again.
-export function correctionsFile(rows) {
-  const quoted = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`
-  const titles = [__('Code'), __('Amount'), __('Valid until', null, 'Gift card'), __('Email'), __('Line', null, 'A line of a file'), __('To correct')]
-  const lines = rows.map((row) => [row.code, row.amount || '', row.valid_upto, row.email, row.row, row.error])
-  return `\ufeff${[titles, ...lines].map((line) => line.map(quoted).join(';')).join('\r\n')}`
+export function describeCardDelivery(card, { shortDateTime, longDate, canEditRecipient = false } = {}) {
+  const status = resolveDeliveryStatus(card)
+  const isError = status === 'failed' || status === 'resend_failed'
+  const fmtDateTime = (value) => (shortDateTime ? shortDateTime(value) : String(value ?? ''))
+  const fmtDate = (value) => (longDate ? longDate(value) : String(value ?? ''))
+
+  if (status === 'queued') {
+    return {
+      status,
+      isError: false,
+      badge: { label: __('Sending shortly'), theme: 'amber' },
+      recipientText: __('Sending shortly'),
+      customerText: __('Sending to customer shortly.'),
+    }
+  }
+  if (status === 'resend_failed') {
+    return {
+      status,
+      isError: true,
+      badge: { label: __('Resend failed'), theme: 'red' },
+      recipientText: card?.notification_delivered_at
+        ? __('Sent {0}. Latest resend failed. Try resending it.', [
+            fmtDateTime(card.notification_delivered_at),
+          ])
+        : __('Previously sent. Latest resend failed. Try resending it.'),
+      customerText: card?.notification_delivered_at
+        ? __('Sent to customer on {0}. Latest resend failed. Try resending it.', [
+            fmtDateTime(card.notification_delivered_at),
+          ])
+        : __('Previously sent to customer. Latest resend failed. Try resending it.'),
+    }
+  }
+  if (status === 'failed') {
+    return {
+      status,
+      isError: true,
+      badge: { label: __('Delivery failed'), theme: 'red' },
+      recipientText: canEditRecipient
+        ? __('Delivery failed. Edit the recipient email if needed, then resend.')
+        : __('Delivery failed. Try resending it.'),
+      customerText: __('Customer email failed. Try resending it.'),
+    }
+  }
+  if (status === 'sent') {
+    const sentAt = card?.notification_delivered_at || card?.notification_sent_at
+    return {
+      status,
+      isError: false,
+      badge: { label: __('Sent'), theme: 'green' },
+      recipientText: sentAt
+        ? __('Sent {0}', [fmtDateTime(sentAt)])
+        : __('Sent'),
+      customerText: sentAt
+        ? __('Sent to customer on {0}.', [fmtDateTime(sentAt)])
+        : __('No separate recipient configured.'),
+    }
+  }
+  if (status === 'scheduled') {
+    return {
+      status,
+      isError: false,
+      badge: { label: __('Scheduled'), theme: 'blue' },
+      recipientText: card?.send_on ? __('Scheduled for {0}', [fmtDate(card.send_on)]) : __('Not sent yet'),
+      customerText: __('No separate recipient configured.'),
+    }
+  }
+  return {
+    status,
+    isError,
+    badge: { label: __('Not sent'), theme: 'gray' },
+    recipientText: card?.send_on ? __('Scheduled for {0}', [fmtDate(card.send_on)]) : __('Not sent yet'),
+    customerText: __('No separate recipient configured.'),
+  }
 }
 
-export function downloadCorrections(rows) {
-  const url = URL.createObjectURL(new Blob([correctionsFile(rows)], { type: 'text/csv;charset=utf-8' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: `${__('gift-cards-to-correct')}.csv` })
-  link.click()
-  URL.revokeObjectURL(url)
+export function buildRecipientUpdatePayload(cardName, draft, timezoneOffset = null) {
+  const email = String(draft.email ?? '').trim()
+  const sendOn = String(draft.sendOn ?? '').trim()
+  const payload = {
+    name: cardName,
+    send_to_recipient: email ? 1 : 0,
+    recipient_name: String(draft.name ?? '').trim(),
+    recipient_email: email,
+    recipient_message: String(draft.message ?? '').trim(),
+    send_on: sendOn,
+  }
+  if (sendOn && timezoneOffset != null) {
+    payload.recipient_timezone_offset = Number(timezoneOffset)
+  }
+  return payload
+}
+
+export function parseDenominationsDraft(rows) {
+  const nonBlank = (rows ?? []).map((value) => String(value ?? '').trim()).filter((value) => value !== '')
+  if (!nonBlank.length) {
+    return { amounts: [], error: __('Add at least one denomination.') }
+  }
+  const seen = new Set()
+  const amounts = []
+  for (const raw of nonBlank) {
+    const parsed = Math.round(Number(raw) * 100) / 100
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      return { amounts: [], error: __('Each denomination must be greater than zero.') }
+    }
+    if (!seen.has(parsed)) {
+      seen.add(parsed)
+      amounts.push(parsed)
+    }
+  }
+  amounts.sort((first, second) => first - second)
+  return { amounts, error: '' }
+}
+
+export function getCurrencyOptions(extraCurrencies = []) {
+  const storeCurrency = bootValue('currency', 'INR')
+  const symbols = bootValue('currency_symbols', {})
+  const codes = new Set([storeCurrency, ...Object.keys(symbols), ...extraCurrencies].filter(Boolean))
+  return [...codes].sort().map((code) => ({ label: code, value: code }))
+}
+
+export function activeCustomerBalanceByCurrency(cards) {
+  const totals = new Map()
+  for (const card of cards ?? []) {
+    if (!['Active', 'Scheduled'].includes(card.status)) continue
+    const balance = Number(card.balance) || 0
+    if (balance <= 0) continue
+    const currency = card.currency || bootValue('currency', 'INR')
+    totals.set(currency, Math.round(((totals.get(currency) ?? 0) + balance) * 100) / 100)
+  }
+  return [...totals.entries()].map(([currency, amount]) => ({ currency, amount }))
+}
+
+function resolveDeliveryStatus(card) {
+  if (!card) return 'created'
+  if (card.delivery_status) return card.delivery_status
+  if (card.status === 'Scheduled') return 'scheduled'
+  if (card.notification_sent_at) return 'sent'
+  if (card.send_on) return 'scheduled'
+  return 'created'
 }

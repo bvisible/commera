@@ -19,9 +19,9 @@ from commera.b2b import quote_settings
 from commera.b2b.neo_settings import is_sold_in_a_market, validate_sold_list
 from commera.commera_b2b import account_requests
 from commera.commera_b2b.method_rules import get_group_lineage
-from commera.core import get_default_customer_group
+from commera.customers.party import get_default_customer_group
 from commera.localization.language_names import get_name_in
-from commera.roles import has_app_permission, is_commera_admin
+from commera.platform.roles import has_app_permission, is_commera_admin
 
 PROFILE = "Website Profile"
 PAGE = shops.PAGE

@@ -4,7 +4,7 @@
 import frappe
 from frappe.utils import now
 
-from commera.product_options import (
+from commera.catalog.option_rules import (
 	DEFAULT_SIZE_VALUE,
 	MAX_PRODUCT_OPTIONS,
 	OPTION_VALUES_FIELD,

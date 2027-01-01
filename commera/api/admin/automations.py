@@ -13,7 +13,7 @@ from commera.automation.reference_flows import (
 	find_abandoned_checkout_flow_name,
 )
 from commera.automation.templates import create_flow_from_template, list_automation_templates
-from commera.list_query import matches_condition, parse_list_conditions
+from commera.platform.list_query import matches_condition, parse_list_conditions
 from commera.search.spellings import finder  # //// Neoffice — names in every spelling
 
 FLOW_DOCTYPE = "Automation Flow"
@@ -29,6 +29,7 @@ AUTOMATION_DOCTYPES = (
 	"Product Review",
 	"OOS Notify Subscription",
 	"Commera Discount",
+	# //// Neoffice — without upstream's gift card: its doctype is not installed here, ours is commera_loyalty
 	"Commera Cart",
 	"Commera Collection",
 	"Style Attribute Variant",
@@ -61,6 +62,7 @@ FLOW_LIST_FIELDS = (
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def get_automations(
 	tab: str = "all",
 	search: str | None = None,
@@ -139,6 +141,7 @@ def delete_automation(name: str) -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def get_automation_runs(
 	automation: str,
 	start: int = 0,
@@ -186,6 +189,7 @@ def get_automation_runs(
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def get_automation_templates() -> dict:
 	if quest_runs_the_shop():  # //// Neoffice — see get_automations
 		return {"templates": quest_flows.templates()}

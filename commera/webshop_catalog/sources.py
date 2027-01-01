@@ -214,6 +214,11 @@ def describe_source(warehouse: str | None) -> dict | None:
 	}
 
 
+def name_with_source(title: str, warehouse: str | None) -> str:
+	described = describe_source(warehouse)
+	return f"{title} ({described['label']})" if described else title
+
+
 def get_delivery_note(days: int | None) -> str:
 	if not days:
 		return ""

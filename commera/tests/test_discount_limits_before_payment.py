@@ -8,11 +8,11 @@ import frappe
 from bwh_payments_core.connectors.stripe.stub import StubStripeClient
 from frappe.tests import IntegrationTestCase
 
-from commera.checkout import payments
+from commera.checkout import review
+from commera.checkout.quotation import get_cart_quotation
 from commera.commera_payment_gateways.doctype.gateway_payment_request import (
 	test_gateway_payment_request as gateways,
 )
-from commera.core import get_cart_quotation
 from commera.discounts.allocations import get_allocations
 from commera.discounts.codes import add_code, generate_codes
 from commera.discounts.usage import DiscountLimitError, check_discount_capacity
@@ -26,7 +26,7 @@ from commera.tests import (
 )
 from commera.tests.test_admin_fulfilment import record_queries
 
-COUNTERS = ("`tabpricing rule`", "`tabcoupon code`", "`tabcommera discount use`")
+COUNTERS = ('"tabpricing rule"', '"tabcoupon code"', '"tabcommera discount use"')
 
 
 class TestDiscountLimitsBeforePayment(IntegrationTestCase):  # role-check: ok its own shopper pays
@@ -123,7 +123,7 @@ class TestDiscountLimitsBeforePayment(IntegrationTestCase):  # role-check: ok it
 			self.spend(discount, None, "times_used")
 
 		with (
-			patch.object(payments, "validate_cart_hooks", side_effect=another_order_takes_it),
+			patch.object(review, "validate_cart_hooks", side_effect=another_order_takes_it),
 			self.assertRaisesRegex(DiscountLimitError, "used up"),
 		):
 			checkout.start_payment(gateways.GATEWAY)

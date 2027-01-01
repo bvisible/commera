@@ -16,8 +16,8 @@ from commera.commera_b2b.reseller_catalogues.margins import (
 	to_decimal,
 )
 from commera.localization.market_prices import MarketPrices
+from commera.platform.store_config import get_store_company
 from commera.shipping.free_delivery import get_group_rates, get_page_template, read_rates
-from commera.store_config import get_store_company
 from commera.taxes.service import are_prices_tax_inclusive
 
 SWISS_RATE = 8.1

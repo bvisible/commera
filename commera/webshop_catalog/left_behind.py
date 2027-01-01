@@ -415,7 +415,7 @@ def get_name(note: dict) -> str:
 	if method := note.get("method"):
 		return _(payment_methods.LABELS[method])
 	if amount := note.get("amount"):
-		from commera.store_config import get_store_currency
+		from commera.platform.store_config import get_store_currency
 
 		return fmt_money(amount, currency=get_store_currency())
 	if products := note.get("products"):

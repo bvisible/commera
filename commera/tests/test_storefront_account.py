@@ -4,20 +4,21 @@ import random
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.orders import create_refund_payment_entry
+from commera.api.admin.refunds import create_order_refund
 from commera.api.storefront import account, checkout
 from commera.checkout.addresses import add_customer_address
 from commera.commera_payment_gateways.doctype.gateway_payment_request import test_gateway_payment_request
-from commera.core import get_party
+from commera.customers.party import get_party
 from commera.localization import street  # //// Neoffice — see the shape check
-from commera.order_access import (
+from commera.orders.access import (
 	OWNER_ACCESS,
 	get_order_access,
 	get_shopper_order_condition,
 	reset_order_access_key,
+	validate_document_access,
 )
+from commera.orders.shopper_view.order_detail import build_order_detail_view
 from commera.sdk.types import CustomerAddress, CustomerProfile, ShopperOrderDetail, ShopperOrderPage
-from commera.shop_themes.orders_view import build_order_detail_view
 from commera.shop_themes.tests import (
 	test_commera_standard_catalog as theme_pages,  # //// Neoffice — its class, imported, is played here too
 )
@@ -27,7 +28,6 @@ from commera.tests.test_cod_refunds import deliver_and_collect  # //// Neoffice
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
 from commera.tests.test_storefront_api import get_shopper_messages
-from commera.utils import validate_document_access
 from commera.www.account.orders.index import get_orders_list
 
 ADDRESS = {
@@ -347,7 +347,7 @@ class TestStorefrontAccount(IntegrationTestCase):
 		):
 			with self.subTest(state=expected):
 				frappe.set_user("Administrator")
-				create_refund_payment_entry(order.name, amount)
+				create_order_refund(order.name, amount)
 				frappe.set_user(self.shopper)
 				status, html = theme_pages.IntegrationTestCommeraStandardCatalog.render(  # //// Neoffice
 					self,
@@ -406,6 +406,28 @@ class TestStorefrontAccount(IntegrationTestCase):
 		self.assertIn("mx-auto w-full max-w-5xl flex flex-col gap-6", html)
 		self.assertNotIn("LGR7OWQX0R", html)
 		self.assertNotIn("Paid from", html)
+
+	def test_a_replaced_order_link_and_a_missing_order_get_the_same_store_page(self):
+		order = self.make_order()
+		sales_order = frappe.get_doc("Sales Order", order)
+		old_key = reset_order_access_key(sales_order)
+		reset_order_access_key(sales_order)
+		frappe.set_user("Guest")
+		theme_pages.IntegrationTestCommeraStandardCatalog.setUp(self)
+		pages = []
+		# //// Neoffice — upstream: (order, None) too. With no key a visitor signs in here (test_return_sheet.py).
+		for order_id, key in ((order, old_key), ("ZZ-MISSING", old_key)):
+			form = {"order_id": order_id, "key": key} if key else {"order_id": order_id}
+			with self.subTest(form=form):
+				status, html = theme_pages.IntegrationTestCommeraStandardCatalog.render(
+					self, "pages/account/orders/detail.html", "/en/account/orders/detail", **form
+				)
+				self.assertEqual(status, 403)
+				self.assertIn("This order link no longer works", html)
+				self.assertIn('/track-order" class="button-primary"', html)
+				self.assertIn("/account/login?redirect-to=", html)
+				pages.append(html.replace(order_id, "ORDER"))
+		self.assertEqual(pages[0], pages[1])
 
 	def render_standard_order_page(self, order: str, key: str | None = None) -> str:
 		theme_pages.IntegrationTestCommeraStandardCatalog.setUp(self)  # //// Neoffice
@@ -486,6 +508,10 @@ class TestFirstAddressRace(IntegrationTestCase):
 	def test_a_new_shoppers_first_address_saves_while_their_contact_changes_elsewhere(self):
 		frappe.db.rollback()
 		shopper = make_website_user()
+		# //// Neoffice — our Frappe makes no contact of an account on its own (User.create_contact): this one has one already.
+		contact = frappe.new_doc("Contact", first_name="ZZ Outsider", user=shopper)
+		contact.add_email(shopper, is_primary=True)
+		contact.insert(ignore_permissions=True)
 		frappe.db.commit()
 		self.addCleanup(delete_committed_user, shopper)
 		frappe.set_user(shopper)
@@ -500,7 +526,13 @@ class TestFirstAddressRace(IntegrationTestCase):
 			cur_db_name=frappe.conf.db_name,
 		)
 		worker_connection.connect()
-		worker_connection.sql("update `tabContact` set modified = now(6) where user = %s", shopper)
+		self.addCleanup(
+			worker_connection.close
+		)  # //// Neoffice — a check that fails below would leave its locks to the others
+		worker_connection.sql(
+			"update `tabContact` set modified = %s where `user` = %s", (frappe.utils.now(), shopper)
+		)
+		self.assertEqual(worker_connection._cursor.rowcount, 1)
 		worker_connection.commit()
 		worker_connection.close()
 

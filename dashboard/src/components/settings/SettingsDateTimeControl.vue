@@ -3,7 +3,7 @@
  * A day, with an hour when the merchant says one: a day alone is kept and shown without an hour. */
 import { computed, ref } from 'vue'
 import { DateTimePicker } from 'frappe-ui'
-import { DAY_FORMAT } from '../../data/giftCards'
+import { DAY_FORMAT } from '../../data/neoGiftCards'
 import { __ } from '../../data/translation'
 
 const props = defineProps({

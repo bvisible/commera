@@ -81,7 +81,7 @@ def unmark():
 def write(names: list[str], value: int):
 	"""Without a save: what a save of a category makes the shop and the site forget is forgotten here."""
 	from commera import site_menu_links
-	from commera.storefront_cache import bump_catalog_and_shop
+	from commera.storefront.cache import bump_catalog_and_shop
 	from commera.webshop_catalog import category_pages
 
 	if names and is_ready():

@@ -11,7 +11,7 @@ from werkzeug.wrappers import Response
 
 from commera import shop
 from commera.localization import get_route_path, url
-from commera.storefront_cache import _is_tracking_param, get_or_compute
+from commera.storefront.cache import _is_tracking_param, get_or_compute
 from commera.webshop_catalog.category_pages import (
 	CACHE_SECONDS,
 	COLLECTION,

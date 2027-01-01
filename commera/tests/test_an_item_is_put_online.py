@@ -8,7 +8,7 @@ import frappe
 
 from commera import doctype_owner
 from commera.api.admin import put_online as button
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import put_online, shop_listing, website_items
 
@@ -176,7 +176,7 @@ class TestWhoPutsAnItemOnline(PutOnlineCase):
 		frappe.set_user(person)
 		frappe.session.sid = session = "zz-put-online-sid"
 		with (
-			patch("commera.erpnext_import.check_import_settings"),
+			patch("commera.importers.erpnext_items.check_import_settings"),
 			patch.object(put_online, "make_product", side_effect=frappe.ValidationError),
 		):
 			self.assertRaises(frappe.ValidationError, put_online.add_product, self.plain)

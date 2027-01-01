@@ -10,28 +10,30 @@ from frappe.auth import LoginManager
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 
-from commera import hooks, plugin_events
+from commera import hooks
 from commera.api.admin.pages import save_page
-from commera.api.orders import create_refund_payment_entry
-from commera.doc_events.payment_request import on_payment_request_update
-from commera.neo_plugin_events import refuse_plugin_user_login, refuse_plugin_user_request
-from commera.notifications import seed_customer_emails
-from commera.plugin_events import (
-	PLUGINS_USER,
+from commera.checkout.payment_request import on_payment_request_update
+from commera.emails.notifications import seed_customer_emails
+from commera.events import catalog_events
+from commera.events import delivery as plugin_events
+from commera.events.outbox import fire_event
+from commera.events.webhooks import EVENTS
+from commera.neo_plugin_events import (
 	WITHHELD_ROLES,
-	add_plugin_user,
-	fire_event,
+	refuse_plugin_user_login,
+	refuse_plugin_user_request,
 )
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
+from commera.plugins.user import PLUGINS_USER, add_plugin_user
 from commera.sdk import STORE_ORDER_TYPE, as_plugin_user, catalog, discounts, orders
 from commera.shipping.tests.test_carrier_import import create_test_address
 from commera.tests import test_customer_emails, test_order_event_emails, test_payment_hooks
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_order_refunds import credit_part_of
 from commera.tests.test_payment_hooks import patch_app_hooks
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 from commera.tests.test_webhooks import get_logs, make_response, make_webhook, reset_webhooks
-from commera.webhooks import EVENTS
 
 READ_THROUGH_THE_SDK = f"{__name__}.read_through_the_sdk"
 
@@ -87,6 +89,9 @@ class TestNobodySignsInWithThePluginAccount(IntegrationTestCase):
 		"""A password, a sign-in link, OAuth and `bench browse` all end in LoginManager.post_login."""
 		self.enterContext(testing.without_commits())
 		self.addCleanup(frappe.db.rollback)
+		# the refusal is written in the Activity Log, with the address of the request
+		self.addCleanup(setattr, frappe.local, "request_ip", getattr(frappe.local, "request_ip", None))
+		frappe.local.request_ip = "127.0.0.1"
 		for name in (PLUGINS_USER, PLUGINS_USER.upper()):
 			with self.subTest(name=name):
 				tried = {"user": PLUGINS_USER, "operation": "Login", "status": "Failed"}
@@ -132,10 +137,10 @@ class PluginAccountWatch:
 			return allowed
 
 		self.enterContext(patch.object(frappe.permissions, "has_permission", side_effect=note_a_refusal))
-		self.enterContext(patch("commera.webhooks.http_post", return_value=make_response()))
+		self.enterContext(patch("commera.events.webhooks.http_post", return_value=make_response()))
 		test_order_event_emails.run_enqueued_jobs_now(self)
 		frappe.db.after_commit.reset()
-		plugin_events.reset_changed_products()
+		catalog_events.reset_changed_products()
 
 	def act_as_the_merchant(self):
 		merchant = create_user("account-merchant@example.com", COMMERA_ADMIN).name
@@ -244,7 +249,7 @@ class TestTheCatalogueRunsUnderThePluginAccount(PluginAccountWatch, ProductDetai
 		frappe.get_doc("Item Group", self.item_group).save()
 		frappe.get_doc("Commera Settings").save()
 		frappe.db.after_commit.run()
-		plugin_events.fire_inventory_changed(self.item_code)
+		catalog_events.fire_inventory_changed(self.item_code)
 
 		self.assert_heard(
 			"product_updated", "inventory_changed", "collection_updated", "page_updated", "menu_updated"

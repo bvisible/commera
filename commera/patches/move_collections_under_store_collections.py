@@ -1,7 +1,11 @@
 import frappe
 from frappe.utils.nestedset import get_root_of  # //// Neoffice — see execute
 
-from commera.product_collections import COLLECTIONS_FIELD, PRODUCT_COLLECTION, add_to_store_collections
+from commera.catalog.collection_products import (
+	COLLECTIONS_FIELD,
+	PRODUCT_COLLECTION,
+	add_to_store_collections,
+)
 
 
 def execute():

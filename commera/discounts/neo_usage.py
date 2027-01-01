@@ -6,10 +6,10 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, flt
 
-from commera.core import latest_committed_reads
 from commera.discounts import records
 from commera.discounts import usage as upstream
 from commera.discounts.neo_codes import get_coupon
+from commera.platform.db import latest_committed_reads
 
 
 def get_counted_discount(name: str) -> records.ShopDiscount:

@@ -7,7 +7,6 @@ const dialogSource = readFileSync(
   'utf8',
 )
 import { settingsSource } from '../helpers/settingsSource.js' // //// Neoffice — our own parts are in neoSettingsTabs.js
-const accountSource = readFileSync(new URL('../../src/data/account.js', import.meta.url), 'utf8')
 
 function extractValues(source, pattern) {
   return [...source.matchAll(pattern)].map((match) => match[1])
@@ -37,9 +36,4 @@ test('settings sidebar uses Lucide icons only and omits item count suffixes', ()
   assert.doesNotMatch(sidebarBlock, /ShippingIcon|moduleIcons/)
   assert.doesNotMatch(sidebarBlock, /tabular-nums/)
   assert.doesNotMatch(settingsSource, /moduleIcons/)
-})
-
-test('account menu exposes Appearance to both staff and admins through its standalone picker', () => {
-  assert.match(accountSource, /openAppearancePicker/)
-  assert.match(accountSource, /if \(!isAdmin\) return \[appearanceItem, languageItem, logoutItem\]/)
 })

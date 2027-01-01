@@ -11,8 +11,8 @@ from commera.account_papers import INVOICE
 from commera.api.admin.payments import get_payment_integrations, save_payment_integration
 from commera.api.storefront import invoices as invoices_api
 from commera.commera_payment_gateways.connectors import get_payment_modes_for_currency
+from commera.commera_payment_gateways.payment_modes import get_shop_company
 from commera.commera_swiss_payments.twint_account import find_merchant
-from commera.migrate import get_shop_company
 from commera.tests.test_account_papers import bill
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_admin_orders import make_test_sales_order
@@ -313,7 +313,9 @@ class TestTwintPaysTheCompanyThatInvoices(TwintCase):
 		order.db_set("owner", self.shopper)
 		self.invoice = bill(order)
 		self.replace("commera.invoice_payments.get_store_company", return_value="ZZ the shop's")
-		self.replace("commera.migrate.get_shop_company", return_value="ZZ the shop's")
+		self.replace(
+			"commera.commera_payment_gateways.payment_modes.get_shop_company", return_value="ZZ the shop's"
+		)
 		frappe.db.set_value("Twint Bridge Settings", MERCHANT, "linked_company", "ZZ the shop's")
 		# TWINT takes francs, which the company of the tests does not keep its books in.
 		francs = "commera.commera_swiss_payments.gateway.TwintGateway.supported_currencies"

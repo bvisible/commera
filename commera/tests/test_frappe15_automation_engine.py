@@ -10,7 +10,7 @@ from commera.automation.reference_flows import (
 	require_automation_engine,
 	update_abandoned_checkout_flow_config,
 )
-from commera.roles import add_commera_roles
+from commera.platform.roles import add_commera_roles
 from commera.www.commera import get_boot
 
 FRAPPE_15 = int(frappe.__version__.split(".")[0]) < 16
@@ -54,7 +54,7 @@ class TestWithoutTheAutomationEngine(IntegrationTestCase):
 
 	def test_the_emails_list_has_no_row_for_the_abandoned_checkout_email(self):
 		from commera.api.admin.customer_emails import get_customer_emails
-		from commera.notifications import seed_customer_emails
+		from commera.emails.notifications import seed_customer_emails
 
 		frappe.set_user("Administrator")
 		seed_customer_emails()

@@ -10,14 +10,13 @@ from erpnext.stock import get_item_details
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera import item_price_guard
 from commera.api.admin import gift_cards as api
 from commera.api.admin.catalog import get_products
 from commera.api.admin.fulfilment import record_payment
 from commera.api.admin.price_gap import get_wholesale_price_gap
-from commera.api.orders import create_refund_payment_entry
 from commera.b2b.neo_quotes import read_request
 from commera.b2b.quote_request_page import describe_product
+from commera.checkout import item_price_guard
 from commera.commera_loyalty import account, card_price, ledger
 from commera.localization.market_prices import MarketPrices
 from commera.patches import give_the_gift_card_its_price_back
@@ -26,6 +25,7 @@ from commera.sdk import cart as cart_sdk
 from commera.sdk import catalog, checkout
 from commera.search import price_markets, price_sync
 from commera.tests import test_the_condition_is_on_the_website_item as sleep
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.test_buyer_price_list import ensure_address_template
 from commera.tests.test_checkout_charges import ShippingRuleTestCase
@@ -567,7 +567,7 @@ class TestAPriceTheShopWrote(IntegrationTestCase):
 			with (
 				self.subTest(back=back),
 				patch(
-					"commera.storefront_cache.bump_prices",
+					"commera.storefront.cache.bump_prices",
 					lambda doc, *_: heard.update({doc.name: doc.price_list_rate}),
 				),
 			):

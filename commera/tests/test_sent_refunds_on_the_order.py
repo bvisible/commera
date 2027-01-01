@@ -11,13 +11,15 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt, nowdate
 
 from commera import refunds
-from commera.api.orders import cancel_order, create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.commera_payment_gateways.connectors import get_gateway_class
 from commera.orders import sent_refunds
 from commera.orders.invoicing import create_payment_entry
-from commera.roles import COMMERA_ADMIN
+from commera.orders.refunds import cancel_shopper_order
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests import test_order_refunds as orders
 from commera.tests.hidden_gateways import register_hidden_gateways
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_order_refunds import CASH_ACCOUNT, invoice_of
@@ -90,7 +92,7 @@ class OrderPageCase(IntegrationTestCase):
 
 class TestCancel(OrderPageCase):
 	def cancel(self):
-		cancel_order(self.order.name)
+		cancel_shopper_order(self.order.name)
 
 	def test_a_silence_then_an_answer_is_booked_once(self):  # role-check: ok the shopper cancels
 		self.act_as_shopper_of(self.order)
@@ -278,7 +280,7 @@ class TestRefund(OrderPageCase):
 	def test_confirmed_after_the_cancel_it_is_written(self):  # role-check: ok the shopper cancels
 		self.act_as_shopper_of(self.order)
 		testing.set_next_refund_status("Pending")
-		cancel_order(self.order.name)
+		cancel_shopper_order(self.order.name)
 		self.act_as(COMMERA_ADMIN)
 		self.assertIn("not confirmed", self.read_page()["doubt"])
 		testing.send_refund_webhook(
@@ -385,7 +387,7 @@ class TestWrittenByHand(OrderPageCase):
 		self.give_back_unbooked(self.half)
 		self.act_as_shopper_of(self.order)
 		with self.assertRaisesRegex(frappe.ValidationError, "Contact the store"):
-			cancel_order(self.order.name)
+			cancel_shopper_order(self.order.name)
 		self.assertEqual(self.paid(), {self.by_hand})
 
 	def test_a_provider_that_gave_all_back_is_not_booked_for_the_rest(self):

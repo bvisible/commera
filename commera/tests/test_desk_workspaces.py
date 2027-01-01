@@ -9,7 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera import desk_workspaces
-from commera.desk_workspaces import ROLES, SPACES, sidebar_path, workspace_path
+from commera.desk_workspaces import NOT_HERE, ROLES, SPACES, sidebar_path, workspace_path
 
 APP_PATH = Path(frappe.get_app_path("commera"))
 LINK_TYPES = ("DocType", "Page", "Report", "Dashboard")
@@ -23,7 +23,7 @@ def sidebar_links(module: str) -> list[tuple[str, str]]:
 	return [
 		(item["link_type"], item["link_to"])
 		for item in read_json(sidebar_path(module))["items"]
-		if item["type"] == "Link"
+		if item["type"] == "Link" and item["link_to"] not in NOT_HERE
 	]
 
 
@@ -103,7 +103,7 @@ class TestDeskWorkspaces(IntegrationTestCase):
 			for item in sidebar:
 				if item["type"] == "Section Break":
 					expected.append((item["label"], []))
-				elif item["child"] and expected:
+				elif item["child"] and expected and item["link_to"] not in NOT_HERE:
 					expected[-1][1].append(item["link_to"])
 			found = []
 			for row in workspace_file(space)["links"]:

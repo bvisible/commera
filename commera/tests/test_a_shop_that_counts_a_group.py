@@ -10,12 +10,14 @@ from erpnext.stock.utils import get_or_make_bin
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin import stock_sources
-from commera.checkout.payments import place_cod_order, validate_cart
+from commera.catalog.stock import get_available_stocks
+from commera.checkout.placement import place_cod_order
+from commera.checkout.review import validate_cart
 from commera.commera_b2b import terms
 from commera.doctype_owner import is_doctype_loadable
 from commera.multi_warehouse import procurement
 from commera.multi_warehouse import sources as engine
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests import ignore_erp_rule_options, test_quote_payment_methods, test_stock_sources
 from commera.tests import test_payment_hooks as hooks
@@ -23,7 +25,6 @@ from commera.tests import test_swiss_payments as swiss
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_the_stock_engine_lives_in_commera import make_item
 from commera.unplaced_payments import FLAG
-from commera.utils import get_available_stocks
 from commera.webshop_catalog import order_warehouses, sources, stock
 
 REFUSED = "cannot be ordered right now"

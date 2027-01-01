@@ -14,13 +14,14 @@ from commera.automation.reference_flows import (
 	require_automation_engine,  # //// Neoffice
 	update_abandoned_checkout_flow_config,
 )
-from commera.notifications import seed_customer_emails, send_abandoned_checkout_email
+from commera.emails.notifications import seed_customer_emails, send_abandoned_checkout_email
 from commera.search.spellings import anywhere  # //// Neoffice — names in every spelling
 
 SETTINGS_DOCTYPE = "Commera Settings"
 
 
 @frappe.whitelist(methods=["GET", "POST"])
+@frappe.read_only()
 def get_recovery_settings() -> dict:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	if quest_runs_the_shop() and quest_flows.available():  # //// Neoffice — Quest holds the reminder
@@ -53,6 +54,7 @@ def save_recovery_settings(
 
 
 @frappe.whitelist(methods=["GET", "POST"])
+@frappe.read_only()
 def get_abandoned_checkouts(
 	status: str | None = None,
 	search: str | None = None,

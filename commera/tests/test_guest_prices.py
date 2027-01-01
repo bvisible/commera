@@ -12,11 +12,9 @@ from frappe.utils import set_request
 from frappe.website.serve import get_response
 
 from commera import guest_gates
-from commera.api.search import typeahead as legacy_typeahead
 from commera.api.storefront.products import get_products, get_wishlist_prices
 from commera.api.storefront.search import get_typeahead
-from commera.api.utils import get_search_results
-from commera.merchant_feed import FEED_PATH
+from commera.discovery.merchant_feed import FEED_PATH
 from commera.sdk import catalog
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
@@ -131,15 +129,17 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 		self.assertTrue(customer and all(card["promotion"] == mark for card in customer))
 
 	def test_the_shop_list_page_offers_a_visitor_no_price_sort_and_keeps_no_price_in_the_address(self):
-		from commera.themes.commera_standard.pages.products import list as shop_list
+		from commera.storefront import product_listing
 
 		set_gate(custom_prices_shown=SIGNED_IN)
 		for user, hidden in ((VISITOR, True), (CUSTOMER, False)):
 			with self.subTest(user=user):
 				self.as_user(user)
-				sorts = [key for key, _label in shop_list.get_sort_options(False)]
+				sorts = [key for key, _label in product_listing.get_sort_options(False)]
 				self.assertEqual(any(key in guest_gates.PRICE_SORTS for key in sorts), not hidden)
-				selected = shop_list.get_selected_filters({"min": "1", "max": "60", "has_discount": "1"})
+				selected = product_listing.get_selected_filters(
+					{"min": "1", "max": "60", "has_discount": "1"}
+				)
 				self.assertEqual(
 					(selected.min, selected.max, selected.has_discount),
 					(None, None, False) if hidden else (1.0, 60.0, True),
@@ -202,14 +202,6 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 				self.assertEqual(
 					shows_a_price(self.read(user, lambda: get_wishlist_prices([self.route]))), sees
 				)
-
-	def test_the_older_search_methods_give_a_visitor_no_price_either(self):
-		set_gate(custom_prices_shown=SIGNED_IN)
-		query = self.variant.display_name
-		for user, sees in ((VISITOR, False), (CUSTOMER, True)):
-			with self.subTest(user=user):
-				self.assertEqual(shows_a_price(self.read(user, lambda: legacy_typeahead(query))), sees)
-				self.assertEqual(shows_a_price(self.read(user, lambda: get_search_results(query))), sees)
 
 	def test_a_cached_answer_for_a_visitor_who_saw_prices_is_not_served_once_they_are_hidden(self):
 		visitor = self.read(VISITOR, lambda: get_products(page_size=24))
@@ -287,7 +279,7 @@ class TestHiddenPricesOnThePagesAndTheFiles(PricesCase):
 				self.assertEqual(self.get_status(user, FEED_PATH), 404)
 
 	def test_the_card_shared_on_a_network_carries_no_price(self):
-		from commera.og.generator import build_variant_card_context
+		from commera.discovery.og.generator import build_variant_card_context
 
 		variant = frappe.get_doc("Style Attribute Variant", self.variant.name)
 		self.assertTrue(shows_a_price(build_variant_card_context(variant)))

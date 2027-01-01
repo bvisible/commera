@@ -168,7 +168,7 @@ def merge_records(doctype: str, leaving: str, kept: str):
 		doctype, leaving, kept, merge=True, ignore_permissions=True, show_alert=False, rebuild_search=False
 	)
 	if doctype == CONFIGURATOR:
-		from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+		from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 		# A link moved by the rename saves no menu.
 		clear_menu_tree_cache()
@@ -201,6 +201,6 @@ def drop_own_picks(configurator: str):
 
 
 def recount_reviews(page: str):
-	from commera.commera_ecommerce.doctype.product_review.product_review import recompute_variant_rating
+	from commera.commera.doctype.product_review.product_review import recompute_variant_rating
 
 	recompute_variant_rating(page)

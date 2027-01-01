@@ -5,7 +5,7 @@ ERP's returns window: what is left of it on an invoice, and its rows on the cred
 import frappe
 from frappe.utils.data import cstr, flt
 
-from commera.cart_charges import get_charge_line_kind, get_shipping_rule_accounts
+from commera.checkout.charges import get_charge_line_kind, get_shipping_rule_accounts
 
 
 def read_delivery_left(invoice) -> float:

@@ -11,7 +11,7 @@ from werkzeug.wrappers import Request
 
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
-from commera.shop_themes import listing as shop_listing
+from commera.storefront import product_listing
 from commera.tests import webshop_stand_ins
 from commera.tests.page_scope import scope_to_the_two_pages
 from commera.tests.shop_support import use_shop
@@ -244,7 +244,7 @@ class TestCustomFacetsInTheShop(CustomFacetsCase):
 		self.use("Valuation Method")
 		form = {KEY: f"{FIFO},{AVERAGE}"}
 
-		selected = shop_listing.get_selected_filters(form)
+		selected = product_listing.get_selected_filters(form)
 
 		self.assertEqual(selected[KEY], [FIFO, AVERAGE])
 

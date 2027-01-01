@@ -4,7 +4,7 @@
 import { computed, ref } from 'vue'
 import { Button, DatePicker, Select, TabButtons } from 'frappe-ui'
 import { bareMoney, count, fullMoney, longDate } from '../../../data/format'
-import { DAY_FORMAT, downloadCorrections } from '../../../data/giftCards'
+import { DAY_FORMAT, downloadCorrections } from '../../../data/neoGiftCards'
 import { __ } from '../../../data/translation'
 
 const SHOWN = 200

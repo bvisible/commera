@@ -6,7 +6,7 @@ import frappe
 
 from commera import guest_gates
 
-MODULE = "Commera Ecommerce"
+MODULE = "Commera"
 AUTONAMES = {
 	"Item Collection": "field:collection_name",
 	"Wishlist": "field:user",

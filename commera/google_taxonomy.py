@@ -42,7 +42,9 @@ def read_list(code: str) -> dict[str, str]:
 		answer = requests.get(ADDRESS.format(code), timeout=10)
 		answer.raise_for_status()
 	except requests.RequestException:
-		frappe.logger("commera.merchant_feed").exception("Could not read Google's list of categories")
+		frappe.logger("commera.discovery.merchant_feed").exception(
+			"Could not read Google's list of categories"
+		)
 		return {}
 	return parse_list(answer.content.decode("utf-8", "replace"))
 

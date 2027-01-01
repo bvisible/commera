@@ -15,7 +15,7 @@ class TestDashboardOnABareSite(IntegrationTestCase):
 	"""A site that has no store warehouse, no fiscal year or no UTM doctype yet still answers the dashboard."""
 
 	def test_inventory_lists_without_a_store_warehouse(self):
-		with patch("commera.api.admin.inventory.get_ecommerce_warehouse", return_value=None):
+		with patch("commera.platform.store_config.get_ecommerce_warehouse", return_value=None):
 			self.assertIn("rows", get_inventory())
 
 	def test_a_day_outside_every_fiscal_year_has_none(self):

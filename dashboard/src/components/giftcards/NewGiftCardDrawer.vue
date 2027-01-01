@@ -10,7 +10,7 @@ import GiftCardDrawing from './GiftCardDrawing.vue'
 import { newRequestKey, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { fullMoney, longDate, symbolFor } from '../../data/format'
-import { DAY_FORMAT, asTyped, cardsApi, cardsChanged, toNumber, useCardPreview } from '../../data/giftCards'
+import { DAY_FORMAT, asTyped, cardsApi, cardsChanged, toNumber, useCardPreview } from '../../data/neoGiftCards'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 

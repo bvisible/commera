@@ -1,6 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
-from types import SimpleNamespace
 from unittest import TestCase
+
+import frappe
 
 from commera.shipping.shipping_rule import StoreShippingRule
 
@@ -37,11 +38,11 @@ def rule_on(parent, **fields):
 
 class TestShippingRuleLeavesOurModesToErpnext(TestCase):
 	def test_our_erpnext_prices_its_own_rule(self):
-		doc = SimpleNamespace(currency="CHF", company_currency="CHF")
+		doc = frappe._dict(currency="CHF", company_currency="CHF")
 		rule_on(OurErpnextRule, calculate_based_on="Multiple Constraints").apply(doc)
 		self.assertEqual(doc.priced_by, "erpnext")
 
 	def test_upstream_erpnext_keeps_the_store_calculation(self):
-		doc = SimpleNamespace(currency="CHF", company_currency="CHF")
+		doc = frappe._dict(currency="CHF", company_currency="CHF")
 		rule_on(UpstreamRule).apply(doc)
 		self.assertEqual((doc.priced_by, doc.freight), ("commera", 12.0))

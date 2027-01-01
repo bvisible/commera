@@ -6,6 +6,7 @@ from frappe.query_builder.functions import Sum
 from frappe.utils.data import cstr, flt
 
 from commera.api.admin import inventory as upstream
+from commera.platform import store_config
 from commera.webshop_catalog import sources
 from commera.webshop_catalog.stock import get_store_warehouses
 
@@ -41,7 +42,7 @@ def read_held_for_other_lines(item_codes: list[str]) -> dict[str, float]:
 	sre = frappe.qb.DocType("Stock Reservation Entry")
 	line = frappe.qb.DocType("Sales Order Item")
 	# the store's warehouses, a group included.
-	warehouses = get_store_warehouses(upstream.get_ecommerce_warehouse()) or [""]
+	warehouses = get_store_warehouses(store_config.get_ecommerce_warehouse()) or [""]
 	return dict(
 		frappe.qb.from_(sre)
 		.inner_join(line)

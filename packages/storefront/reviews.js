@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent): the reviews of a product from a theme.
 import { get, post } from './request.js';
 
-// The reviews live beside the storefront API (commera/api/reviews.py), not under it.
+// The reviews live beside the storefront API (commera/api/storefront/reviews.py), not under it.
 const ROOT = '/api/v2/method/commera.api';
 
 export async function list(variant, start = 0) {

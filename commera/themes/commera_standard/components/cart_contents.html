@@ -1,3 +1,4 @@
+{% from "components/macros/gift_card.html" import gift_card_thumb with context %}
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/empty_state.html" import empty_state %}
 {% from "components/neo/availability.html" import refused_label %}{# //// Neoffice — upstream: unavailable_label #}
@@ -31,9 +32,10 @@
 		<li x-init="matchMedia('(prefers-reduced-motion: reduce)').matches || $el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: getComputedStyle($el).getPropertyValue('--ease-out').trim() })" class="flex gap-3.5 py-4">
 			{# //// Neoffice — a gift card shows itself, at the amount chosen (commera_loyalty/card_page.py). #}
 			<template x-if="line.gift_card"><a :href="line.product && $store.cart.product_url(line.product)" class="mt-1 w-[76px] shrink-0 self-start" x-html="line.gift_card.drawing"></a></template>
-			<a x-data="{ broken: false }" x-show="!line.gift_card" :href="line.product && $store.cart.product_url(line.product)" class="media grid h-24 w-[76px] shrink-0 place-items-center self-start overflow-hidden rounded-[10px] text-ink-gray-4">
+			<a x-data="{ broken: false }" x-show="!line.gift_card" :href="line.product && $store.cart.product_url(line.product)" :class="is_card_face(line.product) ? 'pt-0.5' : 'media h-24 overflow-hidden rounded-[10px]'" class="grid w-[76px] shrink-0 place-items-center self-start text-ink-gray-4">
 				<img x-show="line.product?.image && !broken" :src="line.product?.image" @error="broken = true" alt="" class="size-full object-cover object-top">
-				<span x-show="!line.product?.image || broken">{{ icon("image", "size-6") }}</span>
+				<span x-show="(!line.product?.image || broken) && !line.product?.is_gift_card">{{ icon("image", "size-6") }}</span>
+				<span x-show="is_card_face(line.product)" class="w-full">{{ gift_card_thumb() }}</span>
 			</a>
 			<div class="flex min-w-0 flex-1 flex-col">
 				{# //// Neoffice — name and price on one line, in the sizes of the board. #}
@@ -48,7 +50,8 @@
 					{% endif %}{# //// Neoffice — closes the request #}
 				</div>
 				{# //// Neoffice — the size and the unit price of the line, in the sizes of the board. #}
-				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.product?.variant_title"><bdi x-text="line.product?.variant_title"></bdi></p>
+				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.product?.variant_title && !line.product.is_gift_card"><bdi x-text="line.product?.variant_title"></bdi></p>
+				<p class="mt-1 text-sm whitespace-pre-line text-ink-gray-6 [overflow-wrap:anywhere]" x-show="$store.cart.recipient_summary(line.attributes)"><bdi x-text="$store.cart.recipient_summary(line.attributes)"></bdi></p>
 				{# //// Neoffice — how the gift card is sent and how long it is valid. #}
 				<template x-for="note in line.gift_card?.notes ?? []" :key="note"><p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-text="note"></p></template>
 				{# //// Neoffice — the stock the line comes from, and its delay. #}
@@ -69,7 +72,7 @@
 					{# //// Neoffice — "Remove" has the context of a cart line: French says it otherwise than for a file. #}
 					<button type="button" @click="$store.cart.remove(line)" :disabled="$store.cart.busy" :aria-busy="$store.cart.busy === 'remove:' + line.line_id" class="-me-2 ms-auto inline-flex h-9 items-center rounded-lg px-2 text-[13px] text-ink-gray-6 link hover:text-ink-gray-9">{{ _("Remove", context="Cart line") }}{{ spinner("$store.cart.busy === 'remove:' + line.line_id", "size-4 text-ink-gray-6") }}</button>
 				</div>
-				<p x-cloak x-show="$store.cart.stock_limit_line === line.line_id" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', Math.floor(line.quantity_available))" class="mt-2 text-base text-ink-gray-6"></p>
+				<p x-cloak x-show="$store.cart.stock_limit_line === line.line_id || $store.cart.is_over_stock(line)" aria-live="polite" data-template="{{ _('Only {0} left') }}" data-sold-out="{{ _('Sold out') }}" x-text="line.quantity_available < 1 ? $el.dataset.soldOut : $el.dataset.template.replace('{0}', Math.floor(line.quantity_available))" :class="$store.cart.is_over_stock(line) ? 'text-ink-red-7' : 'text-ink-gray-6'" class="mt-2 text-base"></p>
 			</div>
 		</li>
 	</template>

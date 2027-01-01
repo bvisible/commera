@@ -10,11 +10,11 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_field,
 from frappe.tests import IntegrationTestCase
 from frappe.utils import now
 
-from commera.install import TEST_ITEM_GROUP
 from commera.localization import CURRENT, register, resolve, translate
 from commera.localization.content import get_source_hash
 from commera.patches import move_item_arabic_fields_to_content_translation as migration
 from commera.sdk import catalog
+from commera.setup.testing import TEST_ITEM_GROUP
 from commera.tests import get_test_configurator
 from commera.tests.test_content_translation import use_storefront_language
 from commera.tests.test_localization import use_storefront_languages
@@ -360,13 +360,22 @@ def add_fields():
 	create_custom_field(
 		"Item", {"fieldname": DESCRIPTION_FIELD, "label": "Description AR", "fieldtype": "Text Editor"}
 	)
+	if frappe.db.db_type == "postgres":
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+		frappe.client_cache.delete_value("table_columns::tabItem")
+		frappe.client_cache.delete_keys("table_columns::tabItem")
 
 
 def drop_fields():
 	delete_custom_fields({"Item": [NAME_FIELD, DESCRIPTION_FIELD]})
+	frappe.client_cache.delete_value("table_columns::tabItem")
+	frappe.client_cache.delete_keys("table_columns::tabItem")
 	if columns := [field for field in (NAME_FIELD, DESCRIPTION_FIELD) if frappe.db.has_column("Item", field)]:
 		frappe.db.drop_columns("Item", columns)
+		if frappe.db.db_type == "postgres":
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit
 		frappe.client_cache.delete_value("table_columns::tabItem")
+		frappe.client_cache.delete_keys("table_columns::tabItem")
 
 
 def assert_fields_removed(test):

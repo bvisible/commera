@@ -32,8 +32,9 @@ export function nextSort(sort, key) {
   return { ...DEFAULT_SORT }
 }
 
-// The words the detail page uses, so a chip reads "Stock is Sold out", not "Stock is Out of stock".
-const STOCK_STATUS_LABELS = { in_stock: __('In stock'), low: __('Running low'), out: __('Sold out') }
+// Aligned with Stock tabs and row badges, so a chip reads "Stock is Out of stock".
+const STOCK_STATUS_LABELS = { in_stock: __('In stock'), low: __('Low stock'), out: __('Out of stock') }
+const LEGACY_STOCK_STATUS_KEYS = { 'Running low': 'low', 'Sold out': 'out' }
 
 // Collection and stock are declared here: neither is an Item field the Filter could read from Meta.
 export function filterFields(collections) {
@@ -50,7 +51,10 @@ export function filterFields(collections) {
 
 export function toServerConditions(wire, collections = []) {
   const keysFor = {
-    stock_status: Object.fromEntries(Object.entries(STOCK_STATUS_LABELS).map(([key, label]) => [label, key])),
+    stock_status: {
+      ...LEGACY_STOCK_STATUS_KEYS,
+      ...Object.fromEntries(Object.entries(STOCK_STATUS_LABELS).map(([key, label]) => [label, key])),
+    },
     collection: Object.fromEntries(collections.map((option) => [option.label, option.value])),
   }
   return wire.map(([fieldname, operator, value]) => {
@@ -67,13 +71,18 @@ export function productException(product, tab = 'all') {
   if (product.disabled) return tab === 'archived' ? null : { label: __('Archived'), theme: 'gray' }
   if (!product.published_count) return tab === 'unpublished' ? null : { label: __('Not published'), theme: 'gray' }
   //// Neoffice — the word of the column and of the product's page: a phone read « Out of stock » where they read « Sold out ».
-  if (product.stock_status === 'out') return { label: __('Sold out'), theme: 'red' }
+  if (product.tracks_stock !== false && product.stock_status === 'out') {
+    return { label: __('Sold out'), theme: 'red' }
+  }
   return null
 }
 
 // The figure is red only when nothing can sell and amber when some variants are out or low. The line
 // under it is red when a variant is sold out, since that size is turning shoppers away.
 export function stockSummary(product) {
+  if (product.tracks_stock === false || product.stock == null) {
+    return { text: __('Not tracked'), tone: 'text-ink-gray-5', note: '', noteTone: '' }
+  }
   const text = __('{0} in stock', [product.stock])
   if (product.stock_status === 'out') {
     return { text, tone: product.published_count ? STOCK_TONES.out : 'text-ink-gray-6', note: '', noteTone: '' }

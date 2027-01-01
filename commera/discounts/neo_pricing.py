@@ -6,12 +6,12 @@ from erpnext.accounts.doctype.pricing_rule.utils import validate_coupon_code
 from frappe import _
 from frappe.utils.data import flt, fmt_money
 
-from commera.cart_prices import MARKET_FIELD
+from commera.checkout.prices import MARKET_FIELD
 from commera.discounts import document_shares, records
 from commera.discounts import pricing as upstream
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
-from commera.discounts.codes import get_code_discount, normalize_code
+from commera.discounts.codes import get_code_discount, get_code_owner, normalize_code
 from commera.discounts.neo_codes import get_coupon
 from commera.discounts.selection import (
 	get_automatic_discount_names,
@@ -21,7 +21,7 @@ from commera.discounts.selection import (
 	get_unusable_code_reason,
 )
 from commera.discounts.shop_discount import ORDER
-from commera.doc_events.cart_totals import hold_after_the_lines
+from commera.orders.cart_totals import hold_after_the_lines
 
 
 # Upstream prices carts only; the ERP's own engine skips shop rules (records.NEVER), so this does.
@@ -132,7 +132,7 @@ def give_the_coupon_back(doc) -> None:
 		return
 	codes = get_discount_codes(doc)
 	given_back = {
-		code: held.name for code in codes if not get_code_discount(code) and (held := get_coupon(code))
+		code: held.name for code in codes if not get_code_owner(code) and (held := get_coupon(code))
 	}
 	if not given_back:
 		return

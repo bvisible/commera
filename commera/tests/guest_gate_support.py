@@ -12,9 +12,10 @@ from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.utils import set_request
 from frappe.website.serve import get_response
 
-from commera import guest_gates, merchant_feed_rules, neo_storefront_access, storefront_access
-from commera.roles import COMMERA_ADMIN
-from commera.storefront_cache import bump_epochs
+from commera import guest_gates, merchant_feed_rules, neo_storefront_access
+from commera.platform.roles import COMMERA_ADMIN
+from commera.storefront import access as storefront_access
+from commera.storefront.cache import bump_epochs
 from commera.tests import webshop_stand_ins
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog.fields import install_fields

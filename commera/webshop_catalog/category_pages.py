@@ -11,7 +11,7 @@ from frappe.utils import cint
 from frappe.utils.nestedset import get_root_of
 
 from commera import old_addresses
-from commera.storefront_cache import get_or_compute
+from commera.storefront.cache import get_or_compute
 from commera.webshop_catalog import carriers, category_texts
 from commera.webshop_catalog.facet_cache import cached_facet
 
@@ -29,7 +29,7 @@ def get_tree() -> list[dict]:
 
 def get_holders() -> set[str]:
 	"""The groups that only hold categories and are none: the root, and Commera's Store Collections."""
-	from commera.product_collections import STORE_COLLECTIONS
+	from commera.catalog.variants import STORE_COLLECTIONS
 
 	return {get_root_of("Item Group"), STORE_COLLECTIONS}
 
@@ -92,7 +92,7 @@ def node_order(node: dict) -> tuple[int, str]:
 def build_tree() -> list[dict]:
 	"""The item group tree, pruned to the branches that hold a collection (a collection with no group stands alone).
 	A hidden category is not on it, nor what it hides: what a mere carrier holds goes under the category above it."""
-	from commera.shop_data import translate_categories
+	from commera.storefront.shop_data import translate_categories
 
 	collections = frappe.get_all(
 		COLLECTION,
@@ -320,7 +320,7 @@ def get_branch(node: dict | None) -> list[str] | None:
 def get_visible_products(filters: dict) -> tuple[dict[str, set[str]], dict[str, int]]:
 	"""`{collection: its products}`, and `{product: its pages a visitor finds}` under every filter but the category's.
 	Read apart: joined, they are a row for each page in each of its collections, on every list."""
-	from commera.utils import get_product_base_query
+	from commera.catalog.grid import get_product_base_query
 
 	narrowed = {key: value for key, value in filters.items() if key not in CATEGORY_FILTERS}
 	variant = DocType("Style Attribute Variant")

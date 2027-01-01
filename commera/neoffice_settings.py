@@ -5,7 +5,7 @@ the settings of the shop's product lists are in the dashboard, and the owner of 
 import frappe
 from frappe import _
 
-from commera.api.permission import has_app_permission
+from commera.platform.roles import has_app_permission
 
 # The kinds of document the website space's lists open on (its gear and its lists' own buttons).
 DOCTYPES = ("Website Profile", "Website Item")

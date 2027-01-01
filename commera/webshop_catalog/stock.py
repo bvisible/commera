@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 """Stock as the webshop counted it: a group warehouse, the sales unit, expired batches, backorder.
 
-`commera.utils.get_available_stocks` hands its single-warehouse reading to `get_available_stocks` here.
+`commera.catalog.stock.get_available_stocks` hands its single-warehouse reading to `get_available_stocks` here.
 """
 
 from contextlib import contextmanager
@@ -74,19 +74,22 @@ def count_free_units(item_codes: list, leaf: str, leaf_stocks: dict) -> dict[str
 	}
 
 
-def get_owed_to_shoppers(item_codes: list, warehouse: str) -> dict[str, float]:
-	"""{item: stock units} the open orders of the shop wait for in one warehouse, a bundle's parts included. An order names one
-	warehouse of a group (order_warehouses.py): what this one lacks comes from the others, which must not sell it again. One that is
-	a stock of its own is supplied on its own."""
+def get_owed_to_shoppers(item_codes: list, warehouse: str, but_for: str | None = None) -> dict[str, float]:
+	"""{item: stock units} the orders of the shop, open or not confirmed yet, wait for in one warehouse, a bundle's parts included and
+	the order `but_for` left out. An order names one warehouse of a group (order_warehouses.py): what this one lacks comes from the
+	others, which must not sell it again. One that is a stock of its own is supplied on its own."""
+	from commera.catalog.stock import is_unconfirmed_order  # which imports this module
+
 	engine = sources.get_engine() if item_codes else None
 	if not item_codes or (engine and engine.get_source_for_warehouse(warehouse)):
 		return {}
 	order, line, part = DocType("Sales Order"), DocType("Sales Order Item"), DocType("Packed Item")
 	waiting = (line.qty - line.delivered_qty) / line.qty
+	is_confirmed = (order.docstatus == 1) & order.status.notin(["On Hold", "Closed"])
 	is_open = (
-		(order.docstatus == 1)
-		& (order.order_type == STORE_ORDER_TYPE)
-		& order.status.notin(["On Hold", "Closed"])
+		(order.order_type == STORE_ORDER_TYPE)
+		& (is_confirmed | is_unconfirmed_order(order))
+		& (order.name != (but_for or ""))
 		& (line.qty > line.delivered_qty)
 		& (line.delivered_by_supplier == 0)
 	)
@@ -106,6 +109,44 @@ def get_owed_to_shoppers(item_codes: list, warehouse: str) -> dict[str, float]:
 	return owed
 
 
+def lock_order_units(sales_order: str, needed: dict, lock_free_qtys) -> dict:
+	"""{(warehouse, item): stock units} there for the lines of an order not confirmed yet, which need `needed` of them.
+
+	`lock_free_qtys(sales_order, keys)` is Commera's reading of exact warehouses, under lock. What sells beyond its stock, or from
+	a number the supplier sends, is never short; a line taken out of a group counts on all of it (order_warehouses.py)."""
+	on_backorder = get_backorder_item_codes(list({item_code for _name, item_code in needed}))
+	pools = {name: get_warehouses_sold_as_one(name) for name, _item_code in needed}
+	keys = {(leaf, item_code) for name, item_code in needed for leaf in pools[name]}
+	free = lock_free_qtys(sales_order, keys) if keys else {}
+	units = {}
+	for name, item_code in needed:
+		if item_code in on_backorder or not pools[name]:
+			units[name, item_code] = needed[name, item_code]
+			continue
+		units[name, item_code] = 0
+		for leaf in pools[name]:
+			left = free[leaf, item_code]
+			if left < 0 and len(pools[name]) > 1:
+				left = max(left, -get_owed_to_shoppers([item_code], leaf, sales_order).get(item_code, 0))
+			# The other lines of the order take from the same group.
+			units[name, item_code] += left - (needed.get((leaf, item_code), 0) if leaf != name else 0)
+	return units
+
+
+def get_warehouses_sold_as_one(warehouse: str) -> list[str]:
+	"""The warehouses a line that names this one is supplied from: every one of the group the shop, or one of its stocks, sells it
+	from. None for a stock whose quantity is a number on the item: no warehouse holds it."""
+	engine = sources.get_engine()
+	stocks = engine.get_source_map() if engine else {}
+	if source := stocks.get(warehouse):
+		return [] if source.get("stock_basis") == "Item Field" else [warehouse]
+	for name in (sources.get_shop_warehouse(), *stocks):
+		leaves = get_store_warehouses(name)
+		if warehouse in leaves:
+			return leaves
+	return [warehouse]
+
+
 def get_card_availability(item) -> frappe._dict:
 	"""{in_stock, stock_qty} of a website item as its product card says it, which the desk's stock status counts too.
 
@@ -114,7 +155,7 @@ def get_card_availability(item) -> frappe._dict:
 	the shop sells it from when there are several, its warehouse otherwise, and nothing when it has none."""
 	# //// Neoffice — the answer of webshop's get_web_item_stock_availability, from Commera's own count: the theme's
 	# //// stock status asks it through the hook `shop_availability_provider` (neoffice_theme.stock._shop_availability).
-	from commera.utils import get_available_stocks as count_stock
+	from commera.catalog.stock import get_available_stocks as count_stock
 
 	availability = frappe._dict(in_stock=False, stock_qty=0)
 	if item.get("on_backorder"):
@@ -271,6 +312,19 @@ def get_shop_bins(warehouses: list):
 	).as_("shop_bins")
 
 
+def get_shop_held(warehouses: list):
+	"""What the orders not confirmed yet hold of the store, to join on beside its bins: one row per item, over its warehouses."""
+	from commera.catalog.stock import get_held_lines_query  # which imports this module
+
+	line = DocType("Sales Order Item")
+	return (
+		get_held_lines_query()
+		.select(line.item_code, Sum(line.stock_qty).as_("stock_qty"))
+		.where(line.warehouse.isin(warehouses))
+		.groupby(line.item_code)
+	).as_("shop_held")
+
+
 # //// Neoffice — added: ERPNext 15 keeps the default warehouse in Stock Settings, ERPNext 16 on the Company, and a read of
 # //// the old place on 16 is refused aloud. To reduce to the Company's once no site runs 15.
 def get_stock_default_warehouse(company: str | None = None) -> str | None:
@@ -311,8 +365,7 @@ def get_receiving_warehouse() -> str | None:
 def get_sales_unit_factors(item_codes) -> dict[str, float]:
 	"""Stock units in one sales unit, for the items sold in a unit other than their stock unit. Read for all at once;
 	Commera's own reading answers for those without a conversion of their own: their template's, or the site's."""
-	# commera.utils imports this module.
-	from commera import utils as upstream
+	from commera.catalog import stock  # which imports this module
 
 	item, detail = DocType("Item"), DocType("UOM Conversion Detail")
 	factors = {}
@@ -327,7 +380,7 @@ def get_sales_unit_factors(item_codes) -> dict[str, float]:
 		factors.update(
 			{row.item_code: flt(row.conversion_factor) for row in rows if flt(row.conversion_factor)}
 		)
-	return factors | upstream.get_sales_unit_factors([code for code in item_codes if code not in factors])
+	return factors | stock.get_sales_unit_factors([code for code in item_codes if code not in factors])
 
 
 def get_expired_batch_qtys(item_codes, warehouse: str) -> dict[str, float]:
@@ -356,7 +409,7 @@ def get_expired_batch_qtys(item_codes, warehouse: str) -> dict[str, float]:
 
 def get_backorder_item_codes(item_codes) -> set[str]:
 	"""Items that can be ordered beyond their stock: every item when the shop allows it, else the flagged ones."""
-	# condition.py imports commera.utils, which imports this module.
+	# condition.py imports commera.catalog.grid, which imports this module.
 	from commera.webshop_catalog.condition import get_conditions
 
 	if sells_everything_out_of_stock():
@@ -373,7 +426,7 @@ def sells_everything_out_of_stock() -> bool:
 
 
 def get_flagged_for_backorder(item_codes) -> set[str]:
-	# commera.utils, which it imports, imports this module.
+	# commera.catalog.grid, which it imports, imports this module.
 	from commera.webshop_catalog import shop_sheet
 
 	return shop_sheet.get_ticked(item_codes, shop_sheet.BACKORDER)

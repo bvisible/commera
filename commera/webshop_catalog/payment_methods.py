@@ -226,7 +226,7 @@ def read_method(method: str):
 
 def get_company_qr_modes() -> list[str]:
 	from commera.commera_b2b import offline
-	from commera.onboarding import get_default_company
+	from commera.setup.onboarding import get_default_company
 
 	return offline.get_qr_modes(get_default_company())
 

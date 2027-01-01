@@ -13,11 +13,9 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from commera import referral_links
-from commera.api import server_cart
-from commera.api.payments import generate_quotation_for_cart
-from commera.cart_charges import get_priced_checkout_summary
+from commera.api.storefront import browser_cart as server_cart
+from commera.api.storefront.browser_checkout import generate_quotation_for_cart
 from commera.commera_b2b.offline import TRANSFER
-from commera.core import get_cart_quotation
 from commera.referral_links import (
 	CODE_COOKIE,
 	CODE_FIELD_COUNTER,
@@ -184,20 +182,16 @@ class TestCodeOfTheLink(MarketCartTestCase):
 		self.assertTrue(frappe.local.flags.commit)
 		self.assertIn(CODE_COOKIE, manager.to_delete)
 
-	def test_the_cart_and_the_checkout_of_every_theme_put_the_code_on_the_cart(self):
+	def test_the_cart_and_the_checkout_put_the_code_on_the_cart(self):
 		item = self.item("LINKPAGE")
 		code = self.make_code(item)
-		for theme in ("commera_standard", "shop_default_theme"):
-			for page in ("cart", "checkout"):
-				with self.subTest(theme=theme, page=page):
-					self.sign_in_shopper()
-					self.add(item)
-					# The older theme sends a cart whose checkout was never started back to /cart.
-					if (theme, page) == ("shop_default_theme", "checkout"):
-						self.start_checkout()
-					manager = self.open_page(theme, page, cookies={CODE_COOKIE: code})
-					self.assertEqual(self.applied_codes(), [code.upper()])
-					self.assertIn(CODE_COOKIE, manager.to_delete)
+		for page in ("cart", "checkout"):
+			with self.subTest(page=page):
+				self.sign_in_shopper()
+				self.add(item)
+				manager = self.open_page("commera_standard", page, cookies={CODE_COOKIE: code})
+				self.assertEqual(self.applied_codes(), [code.upper()])
+				self.assertIn(CODE_COOKIE, manager.to_delete)
 
 	def test_a_code_kept_from_an_earlier_page_waits_for_the_first_line(self):
 		item = self.item("LINKWAIT")
@@ -247,7 +241,7 @@ class TestCodeOfTheLink(MarketCartTestCase):
 					apply_link_code()
 				self.assertEqual(get_link_code_refusal(), expected)
 
-	def test_the_cart_and_the_checkout_of_every_theme_draw_the_reason(self):
+	def test_the_cart_and_the_checkout_draw_the_reason(self):
 		item = self.item("LINKDRAW")
 		self.sign_in_shopper()
 		self.add(item)
@@ -255,8 +249,6 @@ class TestCodeOfTheLink(MarketCartTestCase):
 		for theme, page in (
 			("commera_standard", "cart"),
 			("commera_standard", "checkout"),
-			("shop_default_theme", "cart"),
-			("shop_default_theme", "checkout"),
 		):
 			with self.subTest(theme=theme, page=page):
 				frappe.local.flags.pop("commera_link_refusal", None)
@@ -325,34 +317,6 @@ class TestCodeOfTheLink(MarketCartTestCase):
 			{"code": "SPRING10", "reason": frappe._("Something went wrong, please try again.")},
 		)
 
-	def test_a_shopper_sent_from_the_checkout_to_the_cart_reads_it_there(self):
-		item = self.item("LINKSENT")
-		self.sign_in_shopper()
-		self.add(item)  # no checkout started: the older theme's checkout sends them to the cart
-
-		browser = {}
-		with self.assertRaises(frappe.Redirect):
-			self.open_page("shop_default_theme", "checkout", query="coupon=ZZNOSUCHCODE", cookies=browser)
-		self.assertIsNone(get_link_code_refusal())
-
-		self.open_page("shop_default_theme", "cart", cookies=browser)
-		self.assertTrue(get_link_code_refusal())
-
-	def test_a_cart_page_that_leaves_for_the_checkout_lets_the_checkout_say_it(self):
-		item = self.item("LINKLEAVES")
-		self.sign_in_shopper()
-		self.add(item)
-		self.start_checkout()
-		self.addCleanup(frappe.form_dict.pop, "checkout", None)
-		frappe.form_dict["checkout"] = "1"
-
-		browser = {}
-		self.open_page("shop_default_theme", "cart", "checkout=1&discount=ZZNOSUCHCODE", browser)
-		self.assertIsNone(get_link_code_refusal())
-
-		self.open_page("shop_default_theme", "checkout", cookies=browser)
-		self.assertTrue(get_link_code_refusal())
-
 	def test_a_code_worth_nothing_in_the_market_the_cart_moves_to_says_so(self):
 		item, elsewhere = self.item("LINKMOVES", market_sale=300), self.item("LINKELSEWHERE")
 		code = self.make_code(elsewhere)
@@ -366,37 +330,6 @@ class TestCodeOfTheLink(MarketCartTestCase):
 		told = get_link_code_refusal()
 		self.assertIn(frappe._("The code {0} was removed.").format(code.upper()), told["reason"])
 		self.assertIn("Nothing in your cart qualifies", told["reason"])
-
-	def test_the_older_checkout_draws_the_total_the_code_of_the_link_leaves(self):
-		item = self.item("LINKTOTAL")
-		code = self.make_code(item)
-		self.sign_in_shopper()
-		self.add(item)
-		self.start_checkout()
-		before, after = frappe._dict(), frappe._dict()
-
-		self.open_page("shop_default_theme", "checkout", context=before)
-		self.open_page("shop_default_theme", "checkout", query=f"coupon={code}", context=after)
-
-		self.assertLess(after.cart_payable_total, before.cart_payable_total)
-		charged = get_priced_checkout_summary(get_cart_quotation())["total"]
-		self.assertEqual(after.cart_payable_total, charged)
-
-	def test_a_checkout_about_to_be_drawn_again_keeps_the_code_for_the_page_that_stays(self):
-		item, added = self.item("LINKAGAIN"), self.item("LINKADDED")
-		self.sign_in_shopper()
-		self.add(item)
-		self.start_checkout()
-		self.add(added)
-
-		browser, context = {}, frappe._dict()
-		self.open_page("shop_default_theme", "checkout", "coupon=ZZNOSUCHCODE", browser, context)
-		self.assertTrue(context.cart_needs_refresh)
-		self.assertIsNone(get_link_code_refusal())
-
-		self.start_checkout()
-		self.open_page("shop_default_theme", "checkout", cookies=browser)
-		self.assertTrue(get_link_code_refusal())
 
 	def start_checkout(self):
 		generate_quotation_for_cart({})

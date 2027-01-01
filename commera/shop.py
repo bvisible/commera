@@ -245,7 +245,7 @@ def refuse_unsold(item_codes, message: str | None = None) -> None:
 	"""`message` takes the products the shop does not sell."""
 	if not (unsold := get_unsold_items(item_codes)):
 		return
-	from commera.cart_prices import describe_items
+	from commera.checkout.prices import describe_items
 
 	frappe.throw(
 		(message or _("{0} is not sold in this shop.")).format(describe_items(unsold)),
@@ -361,7 +361,7 @@ def rewrite_robots(context) -> None:
 	that has no robots.txt of its own names its own."""
 	import re
 
-	from commera.migrate import ROBOTS_MARKER
+	from commera.discovery.robots import ROBOTS_MARKER
 
 	robots = context.get("robots_txt")
 	if robots and ROBOTS_MARKER in robots and (origin := get_origin()):

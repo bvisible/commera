@@ -8,6 +8,7 @@ cash on delivery, a plugin's fee) reached the books whole, on the charge account
 import frappe
 from frappe.utils.data import cint, cstr, flt
 
+from commera.platform.store_config import get_store_company
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.pricing import (
 	UNPRICEABLE,
@@ -21,7 +22,6 @@ from commera.shipping.providers import get_enabled_profiles, is_offline_provider
 from commera.shipping.rates import get_open_rate_profiles
 from commera.shipping.rule_price import get_option_rule
 from commera.shipping.shown_total import CONSTRAINTS
-from commera.store_config import get_store_company
 
 
 def split_fee_row(quotation, row: dict) -> list[dict]:

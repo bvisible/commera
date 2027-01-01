@@ -42,7 +42,7 @@ def find_unpriced_sizes(item_codes: list) -> set[str]:
 
 
 def is_on_request(item_code: str) -> bool:
-	from commera.base_prices import has_items_on_request  # it imports this module
+	from commera.catalog.base_prices import has_items_on_request  # it imports this module
 
 	return has_items_on_request() and bool(get_on_request_item_codes([item_code]))
 

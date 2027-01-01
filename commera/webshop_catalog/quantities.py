@@ -6,7 +6,7 @@ from babel import Locale, UnknownLocaleError
 from frappe import _
 from frappe.utils import cstr, flt
 
-from commera.base_prices import get_sales_units
+from commera.catalog.base_prices import get_sales_units
 from commera.sdk import format as formats
 
 # A piece, under the names it has on a site of the fleet.

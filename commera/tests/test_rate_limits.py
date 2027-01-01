@@ -5,9 +5,9 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from commera import frappe15  # //// Neoffice
-from commera.api.cart import get_detail_for_cart_items, validate_cart_stock
-from commera.api.order_link import send_order_link
-from commera.api.reviews import submit_review  # //// Neoffice
+from commera.api.storefront.browser_cart import get_detail_for_cart_items, validate_cart_stock
+from commera.api.storefront.orders import send_order_link
+from commera.api.storefront.reviews import submit_review  # //// Neoffice
 
 
 class TestRateLimits(IntegrationTestCase):

@@ -12,22 +12,22 @@ from commera import refunds
 from commera.commera_b2b.offline import OfflineMethod
 from commera.commera_payment_gateways.connectors import get_gateway_class
 from commera.commera_payment_gateways.lost_refunds import look_up_for_order
+from commera.commera_payment_gateways.payment_entry import is_manual_refund_gateway
 from commera.commera_swiss_payments.gateway import IntentGateway
-from commera.compat import make_sales_return
-from commera.core import system_user_session
-from commera.doc_events.neo_delivery_note import count_the_goods_alone
-from commera.doc_events.payment_entry import is_manual_refund_gateway
 from commera.orders import exchanges, till
 from commera.orders.copied_discount import share
+from commera.orders.neo_delivery_note import count_the_goods_alone
 from commera.orders.payments import (
 	REFUND_ORDER_REMARK_PREFIX,
 	can_record_payment,
 	require_payment_permission,
 )
-from commera.orders.refunds import get_refund_status, make_refund_payment_entry
+from commera.orders.refunds import get_refund_status, refund_order
 from commera.orders.return_requests import DEFAULT_REASONS, DOCTYPE, OPEN, read_photo_urls
 from commera.orders.returned_delivery import read_delivery_left, restore_delivery_rows, take_delivery_rows
 from commera.orders.sent_refunds import already_given_back, book_sent_refund, get_sent_refund, is_given_back
+from commera.platform.compat import make_sales_return
+from commera.platform.session import system_user_session
 from commera.sdk import STORE_ORDER_TYPE
 
 # The window has six reasons of its own (return_fields.RETURN_REASONS); ours, in the same order as DEFAULT_REASONS.
@@ -253,7 +253,7 @@ class ShopReturn:
 			status = get_refund_status(self.order.name)
 			amount = min(flt(amount), owed[credit_note]) / (flt(status.get("receipt_conversion")) or 1)
 			amount = min(amount, flt(status["refundable_amount"]))
-			return make_refund_payment_entry(self.order.name, amount, credit_note=credit_note)
+			return refund_order(self.order.name, amount, credit_note=credit_note)["payment_entry"]
 
 	def require_same_refund(self, sent, owed: dict, credit_note: str):
 		"""Money already sent pays the return it was sent for, not the one the person happens to settle."""

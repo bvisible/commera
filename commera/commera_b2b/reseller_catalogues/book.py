@@ -12,9 +12,9 @@ from frappe import _
 from commera.commera_b2b.reseller_catalogues import brand, choice, pdf, pictures
 from commera.commera_b2b.reseller_catalogues.facts import fit_facts
 from commera.commera_b2b.reseller_catalogues.refusals import Refused
-from commera.merchant_feed import get_images
+from commera.discovery.merchant_feed import get_images
+from commera.discovery.seo import get_store_name
 from commera.sdk.format import image_url, money
-from commera.seo import get_store_name
 
 TEMPLATE = "templates/reseller_catalogues/paper.html"
 SHEET = (620, 876.6)

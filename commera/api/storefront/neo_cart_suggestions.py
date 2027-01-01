@@ -6,7 +6,7 @@ from commera.api.storefront import rate_limited_guest_api
 from commera.loyalty.recommendations import PAGE, get_suggested_pages
 from commera.sdk.catalog import get_product_cards_for
 from commera.sdk.types import ProductCard
-from commera.storefront_cache import CATALOG_READ_DOMAINS, cached_guest_api
+from commera.storefront.cache import CATALOG_READ_DOMAINS, cached_guest_api
 
 # Lines whose invoices are read, and lines a request may name: every one of those stays out of the answer.
 MAX_CART_PRODUCTS = 10

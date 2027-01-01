@@ -7,8 +7,8 @@ from frappe import _
 from commera.catalog.pricing import get_selling_rates
 from commera.catalog.publish import PRODUCT_DOCTYPE, get_product_titles
 from commera.catalog.variants import get_ecommerce_stock
-from commera.erpnext_import import LOG_DOCTYPE
-from commera.utils import get_rows
+from commera.importers.erpnext_items import LOG_DOCTYPE
+from commera.platform.db import get_rows
 from commera.webshop_catalog.storefront import find_unpriced_sizes
 
 

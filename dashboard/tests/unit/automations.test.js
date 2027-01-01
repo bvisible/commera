@@ -150,6 +150,16 @@ test('AutomationRunsDialog scopes rendered rows to the selected workflow', () =>
   assert.match(dialog, /runsRequest\.data\?\.automation\s*===\s*props\.automation\.name/)
 })
 
+test('Automations list configures empty tabs, search messages, and disable toast', () => {
+  const page = readFileSync(new URL('../../src/pages/Automations.vue', import.meta.url), 'utf8')
+  assert.match(page, /const EMPTY_TABS\s*=\s*\{[\s\S]*enabled:[\s\S]*disabled:[\s\S]*paused:/)
+  assert.match(page, /searchAll:/)
+  assert.match(page, /searchInTab:/)
+  assert.match(page, /:search-all-label="__\('Search all automations'\)"/)
+  assert.match(page, /:error-title="__\('Could not load automations'\)"/)
+  assert.match(page, /disabled\. Runs already waiting will still finish\./)
+})
+
 test('commerce events and starter template catalog stay aligned with backend templates.py', () => {
   assert.equal(
     triggerSummary({ trigger_type: 'Custom Event', custom_event: 'commera.order_delivered' }),
@@ -161,9 +171,17 @@ test('commerce events and starter template catalog stay aligned with backend tem
   )
   assert.equal(EVENT_LABELS['commera.store_order_placed'], 'Order placed')
   assert.equal(EVENT_LABELS['commera.order_placed'], 'Order placed from abandoned checkout')
+  assert.equal(EVENT_LABELS['commera.gift_card_issued'], 'Gift card issued')
+  assert.equal(EVENT_LABELS['commera.gift_card_redeemed'], 'Gift card redeemed')
+  assert.equal(EVENT_LABELS['commera.gift_card_expired'], 'Gift card expired')
+  assert.equal(doctypeLabel('Commera Gift Card'), 'Gift card')
   assert.deepEqual(
     runRecordRoute({ reference_doctype: 'Sales Order', reference_name: 'SO-001' }),
     { name: 'OrderDetail', params: { id: 'SO-001' } },
+  )
+  assert.deepEqual(
+    runRecordRoute({ reference_doctype: 'Commera Gift Card', reference_name: 'GC-0001' }),
+    { name: 'GiftCardDetail', params: { id: 'GC-0001' } },
   )
   assert.equal(runRecordRoute({ reference_doctype: 'Commera Abandoned Checkout', reference_name: 'AC-1' }), null)
 

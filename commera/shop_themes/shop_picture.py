@@ -42,8 +42,8 @@ def as_visitor():
 		yield ""
 		return
 
-	from commera.core import system_user_session
-	from commera.storefront_cache import ALL_DOMAINS
+	from commera.platform.session import system_user_session
+	from commera.storefront.cache import ALL_DOMAINS
 
 	form = frappe.local.form_dict
 	# What a visitor is served is kept for the next one: the page of a theme that is not live, or of a shop shown open

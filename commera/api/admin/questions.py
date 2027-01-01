@@ -8,14 +8,14 @@ from frappe.utils.data import cint, cstr
 
 from commera import product_questions
 from commera.api.admin.orders import get_customer_summary
-from commera.list_query import build_day_condition, get_list_order_by, parse_list_conditions
+from commera.platform.list_query import build_day_condition, get_list_order_by, parse_list_conditions
+from commera.platform.roles import SHOP_OWNER_ROLES
 from commera.product_questions import (
 	get_headline,
 	get_public_price,
 	get_quantity,
 	read_products,
 )
-from commera.roles import SHOP_OWNER_ROLES
 from commera.webshop_catalog.quantities import get_measured_units, name_counted
 
 PAGE_LENGTH = 20

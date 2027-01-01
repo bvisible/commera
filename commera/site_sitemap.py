@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 import frappe
 
 from commera import old_addresses
-from commera.storefront_access import is_storefront_hidden, is_storefront_path, is_storefront_published
+from commera.storefront.access import is_storefront_hidden, is_storefront_path, is_storefront_published
 from commera.webshop_catalog import takeover
 
 SITE_SEGMENT = "site"

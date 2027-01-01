@@ -164,7 +164,7 @@ function gift_card_page(form, { frames, min, max }) {
 	});
 }
 
-// The buttons of a card its buyer holds (components/macros/gift_card.html).
+// The buttons of a card its buyer holds (components/neo/gift_card.html).
 function gift_card_actions() {
 	let resting;
 

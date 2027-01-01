@@ -51,7 +51,7 @@ export function googleDefaults({ title, description, store }) {
   return { title: store ? `${name} | ${store}` : name, description: excerpt(description, GOOGLE_TEXT - 1) || name }
 }
 
-// 8, 12, 13 or 14 digits, the last one checking the others: what Google takes as a barcode (commera.seo.is_gtin).
+// 8, 12, 13 or 14 digits, the last one checking the others: what Google takes as a barcode (commera.discovery.seo.is_gtin).
 export function isBarcode(code) {
   if (!/^(\d{8}|\d{12,14})$/.test(code)) return false
   const digits = [...code].reverse().map(Number)

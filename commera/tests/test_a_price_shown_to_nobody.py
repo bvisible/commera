@@ -9,7 +9,7 @@ from frappe.auth import CookieManager
 from frappe.handler import execute_cmd
 from frappe.utils import set_request
 
-from commera.guest import CART_TOKEN_HEADER
+from commera.checkout.guest import CART_TOKEN_HEADER
 from commera.localization.routing import StorefrontRedirect
 from commera.sdk import cart as cart_sdk
 from commera.tests.guest_gate_support import (
@@ -25,7 +25,7 @@ from commera.tests.guest_gate_support import (
 from commera.tests.test_loyalty_points import PointsCase
 from commera.tests.test_reseller_catalogues import ResellerCase
 
-QUOTATION = "commera.api.payments.generate_quotation_for_cart"
+QUOTATION = "commera.api.storefront.browser_checkout.generate_quotation_for_cart"
 CART = "commera.api.storefront.cart."
 ADOPT = f"{CART}adopt_cart"
 POINTS = "commera.api.storefront.neo_loyalty_points.set_cart_points"

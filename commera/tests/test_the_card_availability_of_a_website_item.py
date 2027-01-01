@@ -14,7 +14,7 @@ import frappe
 from commera import hooks
 from commera.webshop_catalog import sources, stock
 
-COUNT = "commera.utils.get_available_stocks"
+COUNT = "commera.catalog.stock.get_available_stocks"
 
 
 def make_item(**values) -> frappe._dict:

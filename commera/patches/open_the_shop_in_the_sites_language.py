@@ -1,8 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent).
 import frappe
 
-from commera.localization.languages import FALLBACK_LANGUAGE
-from commera.migrate import seed_default_storefront_language
+from commera.localization.languages import FALLBACK_LANGUAGE, seed_default_storefront_language
 
 SETTINGS = "Commera Settings"
 ROWS = "Commera Storefront Language"

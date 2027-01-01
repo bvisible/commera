@@ -7,7 +7,7 @@ from frappe import _
 from frappe.query_builder import Criterion, DocType
 from frappe.utils import cint, flt, getdate, nowdate
 
-from commera.storefront_cache import get_or_compute, get_request_memo
+from commera.storefront.cache import get_or_compute, get_request_memo
 
 CACHE_DOMAINS = ("catalog", "prices", "discounts", "shop")
 CACHE_SECONDS = 300
@@ -78,7 +78,10 @@ def read_rules() -> list[dict]:
 	if meta.has_field("custom_applied_by_shop"):
 		query = query.where(rule.custom_applied_by_shop == 0)
 	rows = query.run(as_dict=True)
-	from commera.utils import get_store_company, get_store_currency  # utils imports this module
+	from commera.platform.store_config import (  # utils imports this module
+		get_store_company,
+		get_store_currency,
+	)
 
 	today = getdate(nowdate())
 	store = {"company": get_store_company(), "currency": get_store_currency()}

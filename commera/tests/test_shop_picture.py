@@ -7,16 +7,16 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 
-from commera import storefront_cache
 from commera.api.admin.home import get_store_preview
 from commera.api.admin.theme import activate_theme
 from commera.api.admin.theme_layout import get_editor, save_thumbnail
 from commera.patches import take_the_pictures_of_the_shop_again
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.shop_chrome import get_bridge
 from commera.shop_themes import chrome_preview, shop_picture
 from commera.shop_themes.theme_resolver import run_page_controller
-from commera.storefront_access import is_storefront_hidden
+from commera.storefront import cache as storefront_cache
+from commera.storefront.access import is_storefront_hidden
 from commera.tests.shop_support import leave_shop, open_on_the_shop
 from commera.tests.test_admin_theme_layout import image_data_url
 from commera.www import theme_editor_preview

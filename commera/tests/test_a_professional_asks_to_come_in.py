@@ -13,10 +13,11 @@ import frappe
 from commera import guest_forms, guest_gates, hooks, shop
 from commera.api.storefront import business_account
 from commera.b2b import account_request, visitor_request
+from commera.customers.sign_in import SIGNUP, create_shopper_user, enqueue_shopper_otp
 from commera.sdk import shop as sdk_shop
-from commera.shopper_auth import create_shopper_user, enqueue_shopper_otp
 from commera.tests.guest_gate_support import CUSTOMER, VISITOR, prints_a_price, set_gate
 from commera.tests.shop_support import use_shop
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_guest_gates import PageCase, call_api
 from commera.tests.test_localization import use_storefront_languages
 
@@ -54,7 +55,7 @@ def theme_that(files=None, sees=None, refused_on=None):
 	module.file_account_request = filing
 	package = sys.modules.get("neoffice_theme") or types.ModuleType("neoffice_theme")
 	with (
-		patch.dict(sys.modules, {"neoffice_theme": package, module.__name__: module}),
+		stand_in({"neoffice_theme": package, module.__name__: module}),
 		patch.object(visitor_request, "theme_installed", return_value=True),
 		patch.object(account_request, "get_refusal", return_value=refused_on),
 		patch.object(guest_forms, "check", guard),
@@ -317,7 +318,7 @@ class TestARequestGivesNoAccess(ProfessionalCase):
 		self.assertEqual(guest_gates.get_closure(), "login")
 		self.assertEqual(self.ask("/products"), 403)
 		with self.assertRaises(frappe.PermissionError):
-			enqueue_shopper_otp(NEWCOMER, signup=True)
+			enqueue_shopper_otp(NEWCOMER, signup=True, purpose=SIGNUP)
 		with self.assertRaises(frappe.PermissionError):
 			create_shopper_user(NEWCOMER, "ZZ Newcomer")
 
@@ -350,7 +351,7 @@ class TestASessionOpenBeforeTheRefusal(ProfessionalCase):
 		manager = Mock()
 		self.as_user(user)
 		with (
-			patch.dict(sys.modules, {"neoffice_theme": package, module.__name__: module}),
+			stand_in({"neoffice_theme": package, module.__name__: module}),
 			patch.object(frappe.local, "login_manager", manager, create=True),
 			patch.object(frappe.local, "form_dict", frappe._dict(category="boots")),
 			patch.object(frappe.db, "commit"),

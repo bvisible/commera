@@ -4,13 +4,14 @@ import shutil
 from contextlib import contextmanager
 from pathlib import Path
 from string import Template
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import frappe
 from frappe.model.document import Document
 from frappe.modules.utils import export_module_json
 
 from commera.builder_themes.pages import is_builder_installed
+from commera.platform.roles import COMMERA_ADMIN
 from commera.shop_themes import template_overlay  # //// Neoffice — our own templates
 from commera.shop_themes.theme_records import clear_records_cache, get_record_dir, has_records
 
@@ -43,6 +44,7 @@ THEME_CONTEXT_CACHE_KEY = "shop_theme_context"
 STYLE_TAB = "style_tab"
 THEMES_ROUTE = "commera/storefront/theme"
 PREVIEW_THEME_PARAM = "preview_theme"
+EDITOR_ROLES = ("System Manager", "Website Manager", COMMERA_ADMIN)
 SHIPPED_PREVIEW_FILES = {"light": "preview.webp", "dark": "preview-dark.webp"}
 
 
@@ -110,7 +112,7 @@ class ShopTheme(Document):
 		"""Builder themes keep their pages in Frappe Builder: no folder, and a file theme to inherit the rest from."""
 		if not self.parent_theme:
 			frappe.throw(
-				frappe._("A Builder theme needs a parent theme for its cart, checkout and account pages")
+				frappe._("A Builder theme needs a starter theme for its cart, checkout, and account pages")
 			)
 		if self.use_as_starter:
 			frappe.throw(frappe._("A Builder theme cannot be used as a starter"))
@@ -174,7 +176,8 @@ class ShopTheme(Document):
 
 	def after_insert(self):
 		if self.is_in_desk():
-			self.add_first_files()
+			if not self.flags.has_own_files:
+				self.add_first_files()
 			return
 		# A read-only apps volume would otherwise break the insert itself.
 		if self.is_builder_theme or not self.can_scaffold():
@@ -649,15 +652,23 @@ def render_theme_context(theme_context):
 
 
 def requested_preview_theme():
-	if not frappe.conf.developer_mode:
-		return None
-
 	request = getattr(frappe.local, "request", None)
 	if not request:
 		return None
 
-	theme_name = request.args.get(PREVIEW_THEME_PARAM)
-	if not theme_name or not frappe.db.exists("Shop Theme", theme_name):
+	theme_name = request.args.get(PREVIEW_THEME_PARAM) if frappe.conf.developer_mode else None
+	if theme_name and frappe.db.exists("Shop Theme", theme_name):
+		return theme_name
+
+	return get_previewed_theme()
+
+
+def get_previewed_theme():
+	request = getattr(frappe.local, "request", None)
+	theme_name = unquote(request.cookies.get(PREVIEW_THEME_PARAM, "")) if request else None
+	if not theme_name or not set(EDITOR_ROLES).intersection(frappe.get_roles()):
+		return None
+	if theme_name == resolve_active_theme() or not frappe.db.exists("Shop Theme", theme_name):
 		return None
 
 	return theme_name

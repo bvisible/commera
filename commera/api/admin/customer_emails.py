@@ -18,9 +18,8 @@ from commera.automation.reference_flows import (
 from commera.b2b.quote_emails import get_sample_args  # //// Neoffice
 from commera.commera_loyalty import emails as gift_card_emails  # //// Neoffice — the gift card's e-mails
 from commera.commera_loyalty.sales import get_card_item  # //// Neoffice — see get_customer_emails
-from commera.core import OTP_EXPIRY_SECONDS
-from commera.localization import StorefrontLanguages
-from commera.notifications import (
+from commera.customers.one_time_codes import OTP_EXPIRY_SECONDS
+from commera.emails.notifications import (
 	ALWAYS_ON_EMAILS,
 	EMAIL_LABELS,
 	deliver_customer_email,
@@ -29,8 +28,10 @@ from commera.notifications import (
 	get_brand_context,
 	get_customer_email_setting,
 	get_order_context,
+	get_wholesale_approved_context,
 	render_customer_email,
 )
+from commera.localization import StorefrontLanguages
 from commera.sdk import STORE_ORDER_TYPE
 
 SETTINGS_DOCTYPE = "Commera Settings"
@@ -40,6 +41,7 @@ GIFT_CARD_EMAILS = (gift_card_emails.CARD_EMAIL, gift_card_emails.BALANCE_EMAIL)
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_customer_emails() -> list[dict]:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	settings = frappe.get_cached_doc(SETTINGS_DOCTYPE)
@@ -79,6 +81,7 @@ def set_email_template(email: str, email_template: str | None = None) -> dict:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_email_template_options(search_text: str | None = None) -> list[dict]:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	filters = {"name": ("like", f"%{cstr(search_text)}%")} if search_text else {}
@@ -118,7 +121,9 @@ def send_test_email(email: str) -> dict:
 		frappe.throw(_("Place a test order on your store first. This email shows an order."))
 	language = sales_order.language if sales_order else None
 	with print_language(language):
-		deliver_customer_email(email, [recipient], get_preview_args(email, sales_order), language=language)
+		deliver_customer_email(
+			email, [recipient], get_preview_args(email, sales_order), language=language, now=True
+		)
 	return {"recipient": recipient}
 
 
@@ -256,6 +261,11 @@ def get_quote_args() -> dict:
 	return get_sample_args(get_brand_context())
 
 
+def get_wholesale_approved_args() -> dict:
+	user = frappe.db.get_value("User", frappe.session.user, ["first_name", "email"], as_dict=True)
+	return get_wholesale_approved_context(user.first_name, user.email, StorefrontLanguages.load().default)
+
+
 def get_abandoned_checkout_args() -> dict:
 	existing = frappe.get_list(
 		"Commera Abandoned Checkout",
@@ -326,6 +336,24 @@ def get_abandoned_checkout_args() -> dict:
 	}
 
 
+def get_gift_card_issued_args() -> dict:
+	from commera.gift_cards.emails import EMAIL_ISSUED, get_sample_gift_card_email_args
+
+	return get_sample_gift_card_email_args(EMAIL_ISSUED)
+
+
+def get_gift_card_received_args() -> dict:
+	from commera.gift_cards.emails import EMAIL_RECEIVED, get_sample_gift_card_email_args
+
+	return get_sample_gift_card_email_args(EMAIL_RECEIVED)
+
+
+def get_gift_card_buyer_receipt_args() -> dict:
+	from commera.gift_cards.emails import EMAIL_BUYER_RECEIPT, get_sample_gift_card_email_args
+
+	return get_sample_gift_card_email_args(EMAIL_BUYER_RECEIPT)
+
+
 SAMPLE_EMAIL_ARGS = {
 	"sign_in_code": get_sign_in_code_args,
 	"newsletter_confirmation": get_newsletter_confirmation_args,  # //// Neoffice — newsletter double opt-in
@@ -335,5 +363,9 @@ SAMPLE_EMAIL_ARGS = {
 	"quote_ready": get_quote_args,  # //// Neoffice
 	"quote_requested": get_quote_args,  # //// Neoffice
 	"question_answered": get_question_answered_args,  # //// Neoffice — the answer to a question
+	"wholesale_approved": get_wholesale_approved_args,
 	"abandoned_checkout": get_abandoned_checkout_args,
+	"gift_card_issued": get_gift_card_issued_args,
+	"gift_card_received": get_gift_card_received_args,
+	"gift_card_buyer_receipt": get_gift_card_buyer_receipt_args,
 }

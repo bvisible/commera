@@ -130,8 +130,8 @@ def on_stripe_event(log, method=None):
 def read_open_payments(log_name: str):
 	"""The payment the event names, typed in the page's fields. Else each one open on Stripe's own page for that amount, read at
 	Stripe itself: the event does not say which."""
-	from commera.core import system_user_session
-	from commera.jobs import sweep_payment_request
+	from commera.checkout.jobs import sweep_payment_request
+	from commera.platform.session import system_user_session
 
 	payload = json.loads(frappe.db.get_value("Webhook Event Log", log_name, "raw_payload"))
 	paid = payload["data"]["object"]
@@ -257,7 +257,8 @@ class PaidInNeoffice:
 
 	def get_embedded_form(self, order_ref: str) -> dict | None:
 		"""The payment behind those fields, and where the buyer goes once it is made."""
-		from commera.checkout_state import get_confirmation_url, get_opening_page
+		from commera.checkout.placement import get_confirmation_url
+		from commera.checkout.refusals import get_opening_page
 
 		if not is_card_payment(order_ref):
 			return None

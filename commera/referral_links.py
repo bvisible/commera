@@ -21,7 +21,7 @@ TOLD_COOKIE = "commera_link_told"
 LINK_MAX_AGE = 24 * 60 * 60
 MAX_CODE_LENGTH = 140
 # The counter of the cart's code field: a link is no faster way to try codes.
-CODE_FIELD_COUNTER = "commera.api.server_cart.apply_discount_code"
+CODE_FIELD_COUNTER = "commera.api.storefront.browser_cart.apply_discount_code"
 
 
 def remember_link_codes():
@@ -56,7 +56,7 @@ def get_link_value(params: tuple[str, ...], cookie: str) -> str:
 def apply_link_code() -> bool:
 	"""The cart page and the checkout of every theme: the link's code goes on the cart, once, and is then forgotten.
 	True when the cart took it."""
-	from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
+	from commera.commera.doctype.commera_cart.commera_cart import get_session_cart
 	from commera.discounts.codes import normalize_code
 	from commera.discounts.selection import get_discount_codes
 

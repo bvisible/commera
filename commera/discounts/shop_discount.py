@@ -8,8 +8,8 @@ from frappe import _
 from frappe.utils.data import cint, flt, getdate, today
 from frappe.utils.nestedset import get_descendants_of
 
+from commera.catalog.collection_products import get_mirrored_categories, get_product_categories
 from commera.localization.formatter import email_money
-from commera.product_collections import get_mirrored_categories, get_product_categories
 
 PRODUCT = "Product"
 ORDER = "Order"
@@ -112,13 +112,18 @@ class ShopDiscount:
 
 	def get_unmet_minimum(self, cart) -> str | None:
 		minimum_subtotal = self.get_money(self.minimum_subtotal, cart)
-		if self.minimum_requirement == "Subtotal" and cart.subtotal < minimum_subtotal:
+		eligible_subtotal = cart.get_eligible_subtotal(self)
+		if self.minimum_requirement == "Subtotal" and eligible_subtotal < minimum_subtotal:
 			return _("Add {0} more to use {1}.").format(
-				email_money(minimum_subtotal - cart.subtotal, cart.currency),
+				email_money(minimum_subtotal - eligible_subtotal, cart.currency),
 				self.title,
 			)
-		if self.minimum_requirement == "Quantity" and cart.quantity < cint(self.minimum_quantity):
-			return _("{0} needs at least {1} items.").format(self.title, cint(self.minimum_quantity))
+		eligible_quantity = cart.get_eligible_quantity(self)
+		minimum_quantity = cint(self.minimum_quantity)
+		if self.minimum_requirement == "Quantity" and eligible_quantity < minimum_quantity:
+			if minimum_quantity == 1:
+				return _("{0} needs at least 1 item.").format(self.title)
+			return _("{0} needs at least {1} items.").format(self.title, minimum_quantity)
 		return None
 
 	def gives_anything(self, cart) -> bool:
@@ -152,9 +157,24 @@ class ShopDiscount:
 			return False
 		if self.has_target_match(item, "Excluded"):
 			return False
+		if cart.is_gift_card(item):
+			return cart.allows_targeted_gift_card_discounts() and self.has_explicit_item_target(item, role)
 		if role == "Applies To" and self.applies_to == "All Products":
 			return True
 		return self.has_target_match(item, role)
+
+	def has_explicit_item_target(self, item, role: str) -> bool:
+		if self.discount_class != PRODUCT:
+			return False
+		if role == "Applies To" and self.applies_to == "All Products":
+			return False
+		variant_of = frappe.get_cached_value("Item", item.item_code, "variant_of")
+		return any(
+			target.role == role
+			and target.target_type == "Item"
+			and target.target in (item.item_code, variant_of)
+			for target in self.targets
+		)
 
 	def has_target_match(self, item, role: str) -> bool:
 		variant_of = frappe.get_cached_value("Item", item.item_code, "variant_of")
@@ -232,7 +252,8 @@ class ShopDiscount:
 		subtotal = sum(
 			flt(item.amount)
 			for item in cart.items
-			if not (self.exclude_sale_items and cart.is_on_sale(item.item_code))
+			if not cart.is_gift_card(item)
+			and not (self.exclude_sale_items and cart.is_on_sale(item.item_code))
 		)
 		value = self.get_tier_value(subtotal, cart) if self.tiered else flt(self.value)
 		if value is None:

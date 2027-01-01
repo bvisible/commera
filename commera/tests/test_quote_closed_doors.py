@@ -8,16 +8,17 @@ import frappe
 from frappe.utils import cint, cstr, flt, nowdate
 from frappe.www import printview
 
-from commera import notifications
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
 from commera.b2b import neo_quotes, quote_destination, quote_requests, quotes
 from commera.b2b.quotes import list_buyer_quotes
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_b2b.method_rules import GROUPS_FIELD
-from commera.compat import _make_sales_order
-from commera.core import COD_PAYMENT_MODE, _create_party_for_user
+from commera.customers.party import _create_party_for_user
+from commera.emails import notifications
 from commera.patches import keep_the_country_a_quote_was_priced_for
+from commera.platform.compat import _make_sales_order
 from commera.shipping.audience import are_delivered_alike
 from commera.tests import (
 	ignore_erp_rule_options,

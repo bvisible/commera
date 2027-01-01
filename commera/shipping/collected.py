@@ -10,18 +10,14 @@ from frappe.utils.data import cint, cstr, flt
 
 from commera import pickup_places
 from commera.commera_b2b.method_rules import GROUPS_FIELD, SHOPS_FIELD
+from commera.customers.addresses import get_untranslated_address_name
 from commera.localization import street
 from commera.orders.erp_delivery import MODE, PICKUP, SENT
+from commera.platform.store_config import get_store_company
 from commera.shipping.coverage import get_store_shipping_rule
+from commera.shipping.pickup import PICKUP_ADDRESS_FIELDS, get_pickup_addresses, get_pickup_warehouses
 from commera.shipping.pricing import has_delivery_options
 from commera.shipping.shown_total import read_bands
-from commera.utils import (
-	PICKUP_ADDRESS_FIELDS,
-	get_pickup_addresses,
-	get_pickup_warehouses,
-	get_store_company,
-	get_untranslated_address_name,
-)
 
 SERVICE = "Shipping Service"
 RULE_FIELD = "custom_shipping_rule"

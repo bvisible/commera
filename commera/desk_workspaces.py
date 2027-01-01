@@ -13,12 +13,12 @@ ROLES = ("Commera Admin",)
 
 # Bumped when this module changes what it writes. The file's `modified` is the later of this and the sidebar's,
 # so Frappe imports a changed file again at the next migrate.
-GENERATOR_MODIFIED = "2026-12-14 12:00:00.000000"
+GENERATOR_MODIFIED = "2027-01-01 12:00:00.000000"
 
 # One space per module that ships a sidebar. The icons are Lucide names of the theme's sprite, as the other spaces use.
 SPACES = (
 	{
-		"module": "Commera Ecommerce",
+		"module": "Commera",
 		"label": "Commera Ecommerce",
 		"icon": "lucide-store",
 		"sequence_id": 51.0,
@@ -32,6 +32,9 @@ SPACES = (
 	{"module": "Shipping", "label": "Commera Shipping", "icon": "lucide-truck", "sequence_id": 51.2},
 	{"module": "Shop Themes", "label": "Commera Shop Themes", "icon": "lucide-palette", "sequence_id": 51.3},
 )
+
+# Upstream's rows for what no shop here has: its cloud (cloud/urls.py), and plugins made in Studio, an app we do not install.
+NOT_HERE = frozenset({"Commera Cloud Settings", "Commera Custom Plugin"})
 
 QUICK_ACCESS = "Quick access"
 SECTIONS = "Sections"
@@ -54,6 +57,8 @@ def split_sidebar(items: list[dict]) -> tuple[list[dict], list[dict]]:
 	"""The rows outside any section, and the sections with their rows, in sidebar order."""
 	top, sections = [], []
 	for item in items:
+		if item.get("link_to") in NOT_HERE:
+			continue
 		if item["type"] == "Section Break":
 			sections.append({"label": item["label"], "rows": []})
 		elif item["child"] and sections:

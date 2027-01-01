@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-from commera import seo
+from commera.discovery import seo
 from commera.www import terms_and_conditions
 
 no_cache = True

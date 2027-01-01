@@ -8,17 +8,18 @@ const ROUTES = [
 	['/products', 'Public price'],
 	['/collections', 'Create collection'],
 	['/attributes', 'New option'],
-	['/inventory', 'Add stock'],
+	['/inventory', 'Select items to add stock'],
 	['/inventory/adjustments', 'Reason'],
 	['/pricing', 'Edit prices'],
 	['/discounts', 'Create discount'],
+	['/gift-cards', 'Create a card'], // //// Neoffice — our page of the cards
 	['/customers', 'Newest customers'],
 	['/reviews', 'Unpublished'],
 	// //// Neoffice — the three reports are the dashboard's own screens, never Insights dashboards
 	['/analytics/sales', 'Order value includes unconfirmed orders'],
 	['/analytics/inventory', 'Sales over 30 days'],
 	['/analytics/storefront', 'Who reaches the store'],
-	['/storefront/theme', 'Built with sections'],
+	['/storefront/theme', 'Current theme'],
 	// //// Neoffice — upstream's /storefront/menus is retired here (checked at the end of this file)
 	['/storefront/translations', 'Add language'],
 	// //// Neoffice — upstream's /storefront/pages is retired here too

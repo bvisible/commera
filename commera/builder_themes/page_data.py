@@ -12,7 +12,7 @@ from commera.builder_themes.pages import HOME, PRODUCT_DETAIL, PRODUCT_LISTING, 
 from commera.localization.urls import url
 from commera.sdk import catalog, shop
 from commera.sdk.format import image_url, money, product_url
-from commera.storefront_access import is_storefront_hidden
+from commera.storefront.access import is_storefront_hidden
 
 PRODUCT_IMAGE_WIDTH = 1280
 THUMBNAIL_WIDTH = 320
@@ -180,6 +180,7 @@ def get_product_shape(product: dict) -> dict:
 		"price": money(product["price"], currency),
 		"is_available": product["available"],
 		"is_sold_out": not product["available"],
+		"is_gift_card": bool(product.get("is_gift_card")),
 		"image": images[0]["url"] if images else "",
 		"images": images,
 		"color": product["color"] or "",

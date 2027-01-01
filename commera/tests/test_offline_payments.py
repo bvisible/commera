@@ -10,31 +10,33 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_field 
 from frappe.model.base_document import get_controller
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
-from frappe.utils.data import flt
+from frappe.utils.data import cint, flt
 from frappe.utils.nestedset import get_root_of
 
 from commera import refunds  # //// Neoffice
 from commera.api.admin.fulfilment import record_payment
+from commera.api.admin.orders import cancel_order
 from commera.api.admin.payments import save_payment_integration
-from commera.api.orders import cancel_order, create_refund_payment_entry, get_refund_status  # //// Neoffice
-from commera.checkout.payments import (  # //// Neoffice — moved by upstream
-	get_checkout_payment_methods,
-	open_checkout,
-	resolve_checkout_payment,
-)
+from commera.api.admin.refunds import get_sales_order_refund_status
+from commera.checkout.gateways import get_checkout_payment_methods  # //// Neoffice — moved by upstream
+from commera.checkout.payments import open_checkout, resolve_checkout_payment
 from commera.commera_b2b import offline, terms
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.discounts.codes import add_code
 from commera.discounts.usage import add_usage
-from commera.notifications import get_order_attachments
+from commera.emails.notifications import get_order_attachments
 from commera.orders.lifecycle import pick_stage  # //// Neoffice
+from commera.orders.refunds import cancel_shopper_order, get_refund_status, read_order_invoice_names
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import account
-from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_discount_codes import as_role  # //// Neoffice
+from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_order_refunds import refund_part  # //// Neoffice
 from commera.tests.test_swiss_payments import ensure_bank_account
 
@@ -290,6 +292,49 @@ class TestOfflineOrders(OfflineCase):
 		request = payment_request_of(order.name)
 		self.assertEqual((request.docstatus, request.company), (1, order.company))
 		self.assertEqual(flt(request.grand_total), flt(order.rounded_total or order.grand_total))
+
+	def give_up_on(self, method: str):
+		_result, order = self.check_out(method)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		cancellation = get_sales_order_refund_status(order.name)["cancellation"]
+		self.assertEqual((cancellation["gateway_refund"], cancellation["manual_refund"]), (0, 0))
+
+		cancel_order(order.name, expected_version=cancellation["version"])
+
+		frappe.set_user("Administrator")
+		return frappe.db.get_value("Sales Order", order.name, ["name", "docstatus", "status"], as_dict=True)
+
+	def test_a_transfer_that_came_meanwhile_stops_the_team_from_cancelling(self):
+		_result, order = self.check_out(TRANSFER)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		read = get_sales_order_refund_status(order.name)["cancellation"]
+		record_payment(order.name, flt(order.rounded_total or order.grand_total), "Bank transfer")
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refund has changed"):
+			cancel_order(order.name, expected_version=read["version"])
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 1)
+
+	def test_the_team_gives_up_on_a_transfer_that_never_came(self):
+		self.assertEqual(self.give_up_on(TRANSFER).docstatus, 2)
+
+	def test_the_team_gives_up_on_an_account_order_nobody_paid(self):
+		"""Its invoice stands: a credit note takes it back whole, nothing is paid out, and the order is closed."""
+		order = self.give_up_on(ACCOUNT)
+		self.assertEqual((order.docstatus, order.status), (1, "Closed"))
+		invoices = frappe.get_all(
+			"Sales Invoice",
+			{"name": ["in", read_order_invoice_names(order.name)]},
+			["is_return", "grand_total", "outstanding_amount"],
+		)
+		self.assertEqual(sorted(cint(row.is_return) for row in invoices), [0, 1])
+		self.assertEqual(flt(sum(flt(row.grand_total) for row in invoices), 2), 0)
+		self.assertEqual([flt(row.outstanding_amount) for row in invoices], [0, 0])
+		paid_out = {
+			"payment_type": "Pay",
+			"party": frappe.db.get_value("Sales Order", order.name, "customer"),
+		}
+		self.assertFalse(frappe.db.exists("Payment Entry", paid_out))
 
 	def test_an_account_order_takes_the_method_s_payment_terms_and_ships_normally(self):
 		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())
@@ -580,7 +625,7 @@ class TestOfflineOrders(OfflineCase):
 		record_payment(order.name, 5, "Wire Transfer")
 		self.assertIsNone(self.how_to_pay(order), "paid in full")
 
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		self.assertIsNone(self.how_to_pay(order), "cancelled")
 		frappe.set_user(make_staff())
 		create_refund_payment_entry(order.name)
@@ -590,7 +635,7 @@ class TestOfflineOrders(OfflineCase):
 		_result, order = self.check_out(ACCOUNT)
 		self.assertTrue(self.how_to_pay(order))
 
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 
 		self.assertIsNone(self.how_to_pay(order))
 
@@ -723,9 +768,8 @@ class TestOfflineOrderPapers(OfflineCase):
 			_result, order = self.check_out(TRANSFER)
 
 		self.assertFalse(frappe.db.get_value("Payment Request", self.request_of(order), "mode_of_payment"))
-		# Said once per order in the Error Log: the merchant learns why the bills are gone.
-		# The patch holds every `frappe.log_error` of the request, and Frappe 16's own PDF engine logs through it
-		# too (with `title=` as a keyword): only the shop's own message counts here.
+		# Said once per order in the Error Log: the merchant learns why the bills are gone. Frappe 16's own PDF engine
+		# logs through the same patch (with `title=` as a keyword): only the shop's own message counts.
 		titles = [call.args[0] if call.args else call.kwargs.get("title") for call in log.call_args_list]
 		self.assertEqual(titles.count("Transfer order without a QR bill"), 1, msg=repr(log.call_args_list))
 
@@ -738,7 +782,7 @@ class TestOfflineOrderPapers(OfflineCase):
 		_result, order = self.check_out(TRANSFER)
 		request = self.request_of(order)
 		frappe.set_user(self.shopper)
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		frappe.set_user("Administrator")
 
 		self.assertEqual(frappe.db.get_value("Payment Request", request, "status"), "Cancelled")
@@ -752,7 +796,7 @@ class TestOfflineOrderPapers(OfflineCase):
 		payment.insert()
 		payment.submit()
 		frappe.set_user(self.shopper)
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		frappe.set_user("Administrator")
 
 		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 2)
@@ -789,7 +833,7 @@ class TestOfflineOrderPapers(OfflineCase):
 		_result, order = self.check_out(TRANSFER)
 		self.pay_part_of(order)
 		frappe.set_user(self.shopper)
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		frappe.set_user("Administrator")
 
 		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 2)
@@ -800,7 +844,7 @@ class TestOfflineOrderPapers(OfflineCase):
 		frappe.set_user(make_staff())
 		record_payment(order.name, flt(order.rounded_total or order.grand_total) - 5, "Wire Transfer")
 		frappe.set_user(self.shopper)
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		frappe.set_user("Administrator")
 
 		self.assertEqual(self.request_status(order), "Cancelled")
@@ -817,7 +861,7 @@ class TestOfflineOrderPapers(OfflineCase):
 		invoices = refunds.get_invoices(order.name)
 		frappe.set_user(self.shopper)
 		with patch("commera.orders.refunds.fire_order_refunded") as fired:
-			cancel_order(order.name)
+			cancel_shopper_order(order.name)
 		frappe.set_user("Administrator")
 
 		# The books are right: the invoice is credited, and no money has left the bank that did not leave it.

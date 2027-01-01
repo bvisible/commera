@@ -6,9 +6,9 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt
 
-from commera.core import latest_committed_reads
 from commera.orders import returns as upstream
 from commera.orders.return_window import is_window_open
+from commera.platform.db import latest_committed_reads
 
 
 def allocate_return(sales_order_id: str, items: list | str) -> dict:
@@ -87,7 +87,7 @@ def share_the_discount(return_note, original, with_delivery=False):
 	share would be above the goods, which ERPNext refuses. The credit note counts it the same way, and the last return
 	takes what is left."""
 	from commera.discounts.allocations import get_allocations
-	from commera.doc_events import neo_delivery_note  # both load this package
+	from commera.orders import neo_delivery_note  # both load this package
 
 	if flt(original.discount_amount) > flt(original.get("custom_code_order_discount")) or get_allocations(
 		return_note

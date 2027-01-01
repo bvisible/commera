@@ -7,16 +7,17 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import cint, today
 
-from commera import cart_charges, guest_gates
-from commera.api import signup
+from commera import guest_gates
 from commera.api.admin.customers import get_customer
 from commera.api.admin.orders import get_order
-from commera.checkout import addresses
+from commera.catalog.stock import get_available_stock
+from commera.checkout import delivery, review, totals
 from commera.commera_b2b import terms
 from commera.commera_loyalty import ledger, orders, sales
 from commera.neo_storefront_access import get_buying_closure
 from commera.orders.return_requests import DEFAULT_REASONS, get_reasons
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
+from commera.sdk import auth
 from commera.tests import webshop_stand_ins
 from commera.tests.guest_gate_support import EVERYONE, set_gate
 from commera.tests.test_admin_orders import ensure_fiscal_year
@@ -25,7 +26,6 @@ from commera.tests.test_guest_gates import call_api
 from commera.tests.test_order_access import make_staff_user, make_website_user
 from commera.tests.test_swiss_address import ensure_house_number_field
 from commera.tests.test_website_item_follow import what_the_commit_queues
-from commera.utils import get_available_stock
 from commera.webshop_catalog import follow, migration, trust
 
 ADD_LINES = "commera.api.storefront.cart.add_lines"
@@ -196,8 +196,8 @@ class TestClosedSignupsOpenNoAccount(PromiseCase):
 		frappe.clear_document_cache("Website Settings", "Website Settings")
 		self.addCleanup(frappe.clear_document_cache, "Website Settings", "Website Settings")
 		self.email = f"zz-closed-{frappe.generate_hash(length=8)}@example.test"
-		for name in ("verify_otp", "start_shopper_session"):
-			patcher = patch.object(signup, name)
+		for name in ("verify_otp", "start_shopper_session", "get_profile"):
+			patcher = patch.object(auth, name)
 			patcher.start()
 			self.addCleanup(patcher.stop)
 		frappe.set_user("Guest")
@@ -208,17 +208,17 @@ class TestClosedSignupsOpenNoAccount(PromiseCase):
 		self.assertFalse(frappe.db.exists("User", self.email))
 
 	def test_the_checkout_code_opens_none(self):
-		self.assert_no_account(signup.verify_checkout_otp, self.email, "123456")
+		self.assert_no_account(auth.sign_in_at_checkout, self.email, "123456")
 
 	def test_the_signup_form_opens_none(self):
-		self.assert_no_account(signup.verify_signup_otp, self.email, "Zoe", "Closed", "123456")
+		self.assert_no_account(auth.sign_up, self.email, "Zoe", "123456", "Closed")
 
 	def test_an_existing_account_still_signs_in(self):
 		frappe.set_user("Administrator")
 		buyer = make_website_user()
 		frappe.set_user("Guest")
-		signup.verify_checkout_otp(buyer, "123456")
-		signup.start_shopper_session.assert_called_once_with(buyer)
+		auth.sign_in_at_checkout(buyer, "123456")
+		auth.start_shopper_session.assert_called_once_with(buyer)
 
 
 class TestTheMerchantReadsTheHouseNumber(PromiseCase):
@@ -309,41 +309,41 @@ class TestAGiftCardNeedsNoDelivery(PromiseCase):
 		post = [{"title": "ZZ Post", "amount": 9}]
 		priced = (("has_delivery_options", True), ("get_delivery_options", post), ("delivers", True))
 		# The rule is a name only: its rows on the cart are not what this test is about.
-		rows = (("remove_shipping_rule_row", None),)
-		fees = patch("commera.checkout_hooks.apply_plugin_fees")
-		fees.start()
-		self.addCleanup(fees.stop)
-		for name, result in (*priced, *rows):
-			patcher = patch.object(cart_charges, name, return_value=result)
+		rows = (("remove_shipping_rule_row", None), ("apply_plugin_fees", None), ("delivers", True))
+		for module, name, result in (
+			*((delivery, *row) for row in priced),
+			*((totals, *row) for row in rows),
+		):
+			patcher = patch.object(module, name, return_value=result)
 			patcher.start()
 			self.addCleanup(patcher.stop)
 		frappe.db.set_single_value("Commera Settings", "shipping_rule", "ZZ Promise Rule")
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 
 	def test_no_delivery_is_asked_for(self):
-		options = cart_charges.get_cart_shipping_options(self.cart)
+		options = delivery.get_cart_shipping_options(self.cart)
 		self.assertEqual((options["options"], options.get("nothing_to_ship")), ([], True))
-		self.assertFalse(cart_charges.is_delivery_unavailable(self.cart))
+		self.assertFalse(delivery.is_delivery_unavailable(self.cart))
 
 	def test_it_is_placed_without_choosing_an_option(self):
 		rules = {"has_rule_options": True, "get_store_shipping_rule": None, "is_delivery_unavailable": False}
 		for name, result in rules.items():
-			patcher = patch.object(addresses, name, return_value=result)
+			patcher = patch.object(review, name, return_value=result)
 			patcher.start()
 			self.addCleanup(patcher.stop)
-		addresses.validate_delivery_available(self.cart)
+		review.validate_delivery_available(self.cart)
 
 		self.cart.append("items", {"item_code": make_item(), "qty": 1, "rate": 10})
 		with self.assertRaises(frappe.ValidationError):
-			addresses.validate_delivery_available(self.cart)
+			review.validate_delivery_available(self.cart)
 
 	def test_no_shipping_is_charged(self):
-		cart_charges.set_charges(self.cart, recalculate=False)
+		totals.set_charges(self.cart, recalculate=False)
 		self.assertFalse(self.cart.shipping_rule)
 
 	def test_another_item_beside_it_is_delivered(self):
 		self.cart.append("items", {"item_code": make_item(), "qty": 1, "rate": 10})
-		self.assertEqual(cart_charges.get_cart_shipping_options(self.cart)["options"][0]["title"], "ZZ Post")
+		self.assertEqual(delivery.get_cart_shipping_options(self.cart)["options"][0]["title"], "ZZ Post")
 
 
 class TestAUsedUnitSoldLeavesTheShop(PromiseCase):

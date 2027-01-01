@@ -81,7 +81,7 @@ def write_day(day: datetime.date) -> str:
 
 def is_offered() -> bool:
 	"""No e-mail leaves while the merchant keeps this one off: the page then promises none."""
-	from commera.notifications import is_customer_email_enabled
+	from commera.emails.notifications import is_customer_email_enabled
 
 	return is_customer_email_enabled("back_in_stock")
 
@@ -100,7 +100,7 @@ def get_awaited(item_codes: list[str]) -> set[str]:
 def notify_waiting_shoppers():
 	"""Every hour: a bundle whose parts are back, a purchase invoice that receives goods, a supplier's stock read
 	again. None of them is one of the vouchers that send the e-mail at once (jobs.py)."""
-	from commera.jobs import notify_users_if_item_in_stock
+	from commera.emails.back_in_stock import notify_users_if_item_in_stock
 
 	if not is_offered():
 		return
@@ -132,7 +132,7 @@ def pays_the_public_price(user: str, stamp: str | None) -> bool:
 
 	from commera import shop
 	from commera.b2b.neo_settings import is_reseller
-	from commera.core import get_existing_party_ref
+	from commera.customers.party import get_existing_party_ref
 
 	if shop.get_price_list_of(stamp):
 		return False

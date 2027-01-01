@@ -3,7 +3,7 @@
 import frappe
 
 from commera.discounts import records
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 
 
 def only_the_shop_role(doctype: str, user: str | None) -> bool:

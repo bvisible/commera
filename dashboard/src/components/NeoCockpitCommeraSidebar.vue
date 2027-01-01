@@ -17,9 +17,9 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { b2bQuotesEnabled, isAdmin } from '../data/boot'
+import { canBuildCustomPlugins, isAdmin } from '../data/boot'
 import { __ } from '../data/translation'
-import { activeNavTarget, productName, sections } from '../ia/nav'
+import { activeNavTarget, productName, visibleSections } from '../ia/nav'
 import { cockpitSections } from '../ia/cockpitNav'
 import { search } from '../ia/search'
 import { openSettings } from '../ia/settings'
@@ -50,38 +50,29 @@ function openSearch() {
 	search.open = true
 }
 
-// What the native sidebar kept in its header menu and the phone in its More sheet, for who runs the store.
+// What the native sidebar keeps in its header menu and the phone on its Menu page (data/account.js), for who runs the store; the
+// settings too for who only builds plugins.
 const storeActions = computed(() =>
-	isAdmin
-		? [
-				{
-					label: __('Settings', null, 'Commera'),
-					icon: 'lucide-settings',
-					active: false,
-					onClick: () => openSettings(),
-				},
-				{
-					label: __('View storefront'),
-					icon: 'lucide-external-link',
-					active: false,
-					onClick: () => window.open('/', '_blank', 'noopener'),
-				},
-			]
-		: [],
-)
-
-// Quotes are listed while somebody may ask for one, or once some were received, as in upstream's sidebar (AppShell) and on the phone (MobileLayout).
-const shownSections = computed(() =>
-	sections.map((section) => ({
-		...section,
-		items: section.items.filter((item) => item.to !== '/quotes' || b2bQuotesEnabled.value),
-	})),
+	[
+		(isAdmin || canBuildCustomPlugins) && {
+			label: __('Settings', null, 'Commera'),
+			icon: 'lucide-settings',
+			active: false,
+			onClick: () => openSettings(),
+		},
+		isAdmin && {
+			label: __('View storefront'),
+			icon: 'lucide-external-link',
+			active: false,
+			onClick: () => window.open('/', '_blank', 'noopener'),
+		},
+	].filter(Boolean),
 )
 
 const contextNav = computed(() => {
 	// Reading route.path keeps the active row in step with navigation.
 	const activeTarget = activeNavTarget(route.path)
-	const menu = cockpitSections(shownSections.value, { activeTarget, go: (to) => router.push(to) })
+	const menu = cockpitSections(visibleSections.value, { activeTarget, go: (to) => router.push(to) })
 	return storeActions.value.length ? [...menu, { items: storeActions.value }] : menu
 })
 </script>

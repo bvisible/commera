@@ -7,9 +7,11 @@ import frappe
 from frappe.utils import get_url
 from frappe.utils.data import cint, cstr
 
-from commera import seo, telemetry
-from commera.commera_ecommerce.doctype.commera_settings.editor_input import require_value
-from commera.shop_pages import PAGE_DOCTYPE, get_page_url, get_page_url_prefix
+from commera.commera.doctype.commera_settings.editor_input import require_value
+from commera.discovery import seo
+from commera.platform import telemetry
+from commera.platform.compat import find_name_ignoring_case
+from commera.storefront.shop_pages import PAGE_DOCTYPE, get_page_url, get_page_url_prefix
 
 INVALID_ROUTE_CHARS = re.compile(r"[\s#?\\]|[\x00-\x1f]")
 
@@ -81,6 +83,7 @@ def get_page_defaults() -> dict:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_pages(search: str | None = None, tab: str = "all") -> dict:
 	"""The Pages list screen in one call."""
 	frappe.has_permission(PAGE_DOCTYPE, ptype="read", throw=True)
@@ -132,8 +135,13 @@ def get_pages(search: str | None = None, tab: str = "all") -> dict:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_page(name: str) -> dict:
 	"""Every field the page editor binds to."""
+	return read_page(name)
+
+
+def read_page(name: str) -> dict:
 	frappe.has_permission(PAGE_DOCTYPE, ptype="read", throw=True)
 
 	page = frappe.get_doc(PAGE_DOCTYPE, name)
@@ -155,6 +163,16 @@ def get_page(name: str) -> dict:
 	}
 
 
+def throw_duplicate_title(existing: str) -> None:
+	if frappe.db.get_value(PAGE_DOCTYPE, existing, "published"):
+		message = frappe._("Another info page already uses this title.")
+	else:
+		message = frappe._(
+			'"{0}" already exists as an unpublished info page. Open it from Info pages to edit and publish it.'
+		).format(existing)
+	frappe.throw(message, exc=DuplicatePageTitleError)
+
+
 @frappe.whitelist(methods=["POST"])
 def save_page(name: str | None = None, **fields) -> dict:
 	"""Create a page, or update the one called `name`. Returns it in get_page's shape."""
@@ -167,24 +185,17 @@ def save_page(name: str | None = None, **fields) -> dict:
 		# The doc name IS the page title, so retitling is a rename. The route is left alone:
 		# it was published under the old title and renaming must not break the live link.
 		if title and title != cstr(page.name):
-			# MariaDB lookups are case-insensitive, so ignore a match against this page itself
-			# when a merchant is fixing capitalisation or accents.
-			existing = frappe.db.exists(PAGE_DOCTYPE, title)
+			# Match titles case-insensitively across MariaDB and Postgres, ignoring this page itself.
+			existing = find_name_ignoring_case(PAGE_DOCTYPE, title)
 			if existing and existing != page.name:
-				frappe.throw(
-					frappe._("Another info page already uses this title."),
-					exc=DuplicatePageTitleError,
-				)
+				throw_duplicate_title(existing)
 			frappe.rename_doc(PAGE_DOCTYPE, page.name, title)
 			page = frappe.get_doc(PAGE_DOCTYPE, title)
 	else:
 		page = frappe.new_doc(PAGE_DOCTYPE)
 		page.name = require_value(title, frappe._("Page title is required."))
-		if frappe.db.exists(PAGE_DOCTYPE, page.name):
-			frappe.throw(
-				frappe._("Another info page already uses this title."),
-				exc=DuplicatePageTitleError,
-			)
+		if existing := find_name_ignoring_case(PAGE_DOCTYPE, page.name):
+			throw_duplicate_title(existing)
 
 	for fieldname in EDITABLE_FIELDS:
 		if fieldname not in fields:
@@ -199,7 +210,7 @@ def save_page(name: str | None = None, **fields) -> dict:
 	if not name:
 		telemetry.capture("page_created")
 
-	return get_page(page.name)
+	return read_page(page.name)
 
 
 @frappe.whitelist(methods=["POST"])

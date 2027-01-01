@@ -4,8 +4,8 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.cart_charges import get_charge_lines
-from commera.notifications import get_order_totals
+from commera.checkout.charges import get_charge_lines
+from commera.emails.notifications import get_order_totals
 
 
 def tax_row(description, amount, included=1, charge_type="On Net Total"):
@@ -72,6 +72,7 @@ class TestOrderSummaryTaxes(IntegrationTestCase):
 	def test_the_order_email_lists_the_same_lines(self):
 		order = frappe._dict(
 			doctype="Sales Order",
+			is_rounded_total_disabled=lambda: True,
 			taxes=[
 				tax_row("TVA 8.1% - Due", 3.37),
 				tax_row("TVA 2.6% - Due", 0),

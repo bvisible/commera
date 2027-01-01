@@ -5,7 +5,7 @@ address leads to the new one. Played again, nothing is made twice."""
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.commera_ecommerce.doctype.shop_web_page.default_pages import add_default_pages
+from commera.commera.doctype.shop_web_page.default_pages import add_default_pages
 from commera.shop_pages_move import move_shop_pages_to_the_site
 
 SHOP_PAGE = "Shop Web Page"

@@ -8,10 +8,11 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, validate_email_address
 
-from commera import guest_forms, neo_storefront_access, storefront_access
+from commera import guest_forms, neo_storefront_access
 from commera.b2b import visitor_request
 from commera.localization import url as localized_url
 from commera.shop_notices import get_team_language
+from commera.storefront import access as storefront_access
 
 # What the form marks with a star, and the longest message it takes.
 REQUIRED = (

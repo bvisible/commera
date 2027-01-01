@@ -5,13 +5,13 @@ import frappe
 from frappe.query_builder import DocType
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera.catalog.collection_products import get_first_collections, variant_in_categories
+from commera.catalog.grid import get_product_list
 from commera.loyalty.recommendations import (  # //// Neoffice
 	get_cards_in_order,
 	get_proposed_pages,
 	shows_picks_only,
 )
-from commera.product_collections import get_first_collections, variant_in_categories
-from commera.utils import get_product_list
 from commera.webshop_catalog import sold_units  # //// Neoffice
 
 

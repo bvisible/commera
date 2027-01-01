@@ -33,6 +33,17 @@ export async function use_points(points) {
 	return save_cart('neo_loyalty_points.set_cart_points', { points });
 }
 
+export async function apply_code(code, { kind = 'auto' } = {}) {
+	return save_cart(
+		'cart.apply_code',
+		kind === 'auto' ? { code } : { code, kind },
+	);
+}
+
+export async function remove_gift_card(gift_card_id) {
+	return save_cart('cart.remove_gift_card', { gift_card_id });
+}
+
 export async function go_to_checkout() {
 	const { path } = await post('cart.get_checkout_url');
 	globalThis.location.assign(path);

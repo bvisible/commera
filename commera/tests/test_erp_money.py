@@ -8,9 +8,9 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import add_to_date, flt
 
 from commera.api.admin.fulfilment import record_payment
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_b2b import offline
-from commera.core import COD_PAYMENT_MODE
-from commera.migrate import add_payment_mode
+from commera.commera_payment_gateways.payment_modes import add_payment_mode
 from commera.orders.invoicing import (  # //// Neoffice — moved by upstream
 	ensure_sales_invoice,
 	get_order_due,

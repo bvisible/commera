@@ -5,11 +5,11 @@ from unittest.mock import patch
 
 import frappe
 
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
-from commera.core import get_default_customer_group
+from commera.commera.doctype.commera_cart.commera_cart import get_session_cart
+from commera.customers.party import get_default_customer_group
 from commera.discounts.preview import get_preview_quotation
 from commera.shipping import free_delivery, shown_total
-from commera.storefront_cache import bump_party
+from commera.storefront.cache import bump_party
 from commera.taxes import service
 from commera.tests import test_cart_tax_rules
 from commera.tests.test_market_taxes import MarketTaxTestCase

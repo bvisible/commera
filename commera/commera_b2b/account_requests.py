@@ -20,7 +20,7 @@ from commera.commera_b2b.method_rules import get_group_lineage
 from commera.commera_b2b.refused_accounts import REFUSAL_REASON, REFUSED_ON
 from commera.localization import street
 from commera.localization.language_names import get_name_in
-from commera.roles import SHOP_OWNER_ROLES, has_app_permission
+from commera.platform.roles import SHOP_OWNER_ROLES, has_app_permission
 
 REQUEST = "B2B Account Request"
 VISITOR, CUSTOMER = "visitor", "customer"
@@ -377,7 +377,7 @@ def read_spent(customer: str) -> float | None:
 
 def get_address(customer) -> str | None:
 	"""The account they sign in with, else the address of their record."""
-	from commera.notifications import get_portal_user_email
+	from commera.emails.notifications import get_portal_user_email
 
 	return get_portal_user_email(customer.name) or customer.email_id or None
 
@@ -528,7 +528,7 @@ def send(recipient: str | None, words: dict, language: str | None, stamp: str | 
 	"""Whether the e-mail is on its way: Frappe sends it once this call is over, and shows what a server refused in its
 	queue. One that fails never undoes the answer, already given."""
 	from commera.commera_loyalty.emails import get_shop_args
-	from commera.notifications import send_in_shop_frame
+	from commera.emails.notifications import send_in_shop_frame
 
 	if not recipient or not frappe.utils.validate_email_address(recipient):
 		return False

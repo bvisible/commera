@@ -6,7 +6,7 @@ from frappe.query_builder import Case, DocType
 from frappe.query_builder.functions import Max, Min
 from pypika.terms import Field
 
-from commera.card_prices import card_discount_percent, card_prices_query
+from commera.catalog.card_prices import card_discount_percent, card_prices_query
 from commera.webshop_catalog import sold_units
 
 

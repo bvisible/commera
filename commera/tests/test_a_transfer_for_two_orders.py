@@ -11,15 +11,17 @@ from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt, nowdate
 
-from commera.api.orders import cancel_order, create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_FIELD
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
 from commera.commera_loyalty.orders import JOURNAL
 from commera.orders import money_to_give_back
-from commera.roles import COMMERA_ADMIN
+from commera.orders.refunds import cancel_shopper_order
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests import test_gift_card_orders as cards
 from commera.tests import test_order_refunds as orders
 from commera.tests.hidden_gateways import register_hidden_gateways
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
 from commera.tests.test_gift_cards import balance_of
 from commera.tests.test_order_refunds import CASH_ACCOUNT
@@ -94,7 +96,7 @@ class TwoOrdersCase(IntegrationTestCase):
 		"""Its buyer cancels it. Returns what the shop is told."""
 		self.act_as_shopper_of(order or self.first)
 		with self.set_user(frappe.session.user), patch(BELL) as bell:
-			cancel_order((order or self.first).name)
+			cancel_shopper_order((order or self.first).name)
 		frappe.set_user("Administrator")
 		return bell.call_args.args[2]
 
@@ -744,7 +746,7 @@ class TestInTwoCurrencies(TwoOrdersCase):
 		self.first.db_set("owner", frappe.session.user)
 		with self.set_user(frappe.session.user):
 			with self.assertRaisesRegex(frappe.ValidationError, f"{transfer.name} is in two currencies"):
-				cancel_order(self.first.name)
+				cancel_shopper_order(self.first.name)
 		frappe.set_user("Administrator")
 
 		self.assertEqual((self.first.reload().docstatus, self.given_back()), (1, []))
@@ -753,7 +755,7 @@ class TestInTwoCurrencies(TwoOrdersCase):
 		self.take_the_order_off(transfer)
 		self.give_back_at_the_desk(transfer, self.half, rate=2, **{SALES_ORDER_FIELD: None})
 		with self.set_user(frappe.db.get_value("Sales Order", self.first.name, "owner")):
-			cancel_order(self.first.name)
+			cancel_shopper_order(self.first.name)
 
 		self.assertEqual(self.sent_by_the_provider(), self.half)
 		self.assertEqual(self.given_back(), [(ONLINE, self.half)])
@@ -767,7 +769,7 @@ class TestWhoCancels(TwoOrdersCase):
 		self.refund(self.total)
 		with acting_as("sales_user"):
 			self.first.db_set("owner", frappe.session.user)
-			cancel_order(self.first.name)
+			cancel_shopper_order(self.first.name)
 
 		self.assertEqual(self.first.reload().docstatus, 2)
 		self.assertEqual(self.given_back(), [(TRANSFER, self.total)])

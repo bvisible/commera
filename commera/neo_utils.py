@@ -5,13 +5,14 @@ import math
 
 import frappe
 from frappe.query_builder import DocType
-from frappe.utils import cint, create_batch, cstr, flt
+from frappe.utils import create_batch, cstr, flt
 from pypika.terms import Field
 
 from commera import guest_gates
-from commera import utils as upstream
+from commera.catalog import grid as upstream
+from commera.catalog import stock
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.search.spellings import holds, says
-from commera.store_config import IN_CLAUSE_CHUNK_SIZE
 
 
 # A bound typed in an address may be "inf", "nan" or "1e400", which SQL reads as a column name.
@@ -99,7 +100,7 @@ def content_field_conditions(word):
 
 
 def get_warehouse_stocks(item_codes, warehouse):  # upstream's get_available_stocks, asked per warehouse
-	"""Sellable qty per item code — one joined Item+Bin query (plus POS check only when open POS invoices exist)."""
+	"""Sellable qty per item code — one joined Item+Bin query (plus POS and unconfirmed order checks only when any exist)."""
 	if not warehouse:
 		warehouse = "website_warehouse"
 	if not item_codes:
@@ -125,7 +126,8 @@ def get_warehouse_stocks(item_codes, warehouse):  # upstream's get_available_sto
 		).run(as_dict=True)
 		row_by_item_code.update({cstr(row.item_code): row for row in rows})
 
-	pos_reserved_by_item_code = upstream.get_pos_reserved_qtys(item_codes, warehouse)
+	pos_reserved_by_item_code = stock.get_pos_reserved_qtys(item_codes, warehouse)
+	held_by_item_code = stock.get_held_qtys(item_codes, warehouse)
 
 	stock_by_item_code = {}
 	for item_code in item_codes:
@@ -134,8 +136,9 @@ def get_warehouse_stocks(item_codes, warehouse):  # upstream's get_available_sto
 			flt(row.actual_qty if row else 0)
 			- flt(row.reserved_qty if row else 0)
 			- flt(pos_reserved_by_item_code.get(item_code))
+			- flt(held_by_item_code.get(item_code))
 		)
-		unlimited = bool(row and (cint(row.delivered_by_supplier) or not cint(row.is_stock_item)))
+		unlimited = bool(row and stock.is_sold_without_stock(row))
 		stock_by_item_code[item_code] = {
 			"stock_qty": actual_qty,
 			"in_stock": int(unlimited or actual_qty > 0),

@@ -6,7 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import cstr
 
-from commera.core import COD_PAYMENT_MODE, latest_committed_reads
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.platform.db import latest_committed_reads
 
 CASH, CARD, TWINT = METHODS = ("cash", "card", "twint")
 SESSION_FIELD = "posa_pos_opening_shift"

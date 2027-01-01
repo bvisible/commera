@@ -7,10 +7,10 @@ from frappe.tests import IntegrationTestCase
 
 # //// Neoffice — set_request and get_response left for get_page_of_the_shop, which runs the guards of a real request.
 from commera.api.admin.home import get_home, set_storefront_published
-from commera.merchant_feed import FEED_PATH
+from commera.discovery.merchant_feed import FEED_PATH
 from commera.patches import publish_existing_storefronts
-from commera.roles import COMMERA_ADMIN
-from commera.storefront_access import is_storefront_path, is_storefront_published
+from commera.platform.roles import COMMERA_ADMIN
+from commera.storefront.access import is_storefront_path, is_storefront_published
 from commera.tests.guest_gate_support import get_page_of_the_shop  # //// Neoffice
 from commera.tests.test_localization import use_storefront_languages
 

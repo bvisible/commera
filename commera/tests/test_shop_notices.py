@@ -13,25 +13,20 @@ from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
-from commera import (
-	invoice_payments,
-	order_notice,
-	plugin_events,
-	refunds,
-	shop_notices,
-	side_jobs,
-	unplaced_payments,
-)
+from commera import invoice_payments, order_notice, refunds, shop_notices, side_jobs, unplaced_payments
 from commera.api.admin import shop_notices as notices_page
 from commera.api.admin.settings import get_advanced_settings
 from commera.b2b import quote_destination, quote_requests, visitor_request
+from commera.checkout import payment_request
 from commera.commera_b2b.customizations import CUSTOM_FIELDS
 from commera.commera_payment_gateways import late_payments
 from commera.commera_swiss_payments import bridge
-from commera.doc_events import payment_request
+from commera.events import delivery as plugin_events
 from commera.orders import return_requests
+from commera.plugins import hooks
 from commera.sdk import as_plugin_user
 from commera.sdk.events import CommeraEvent
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 from commera.tests.test_order_access import make_staff_user
 
@@ -132,7 +127,7 @@ class TestWhereTheShopIsTold(ShopNoticeCase):
 		apps = {*frappe.get_installed_apps(), "neoffice_theme"}
 		self.enterContext(patch.object(frappe, "get_installed_apps", return_value=sorted(apps)))
 		modules = {"neoffice_theme": SimpleNamespace(users=told), "neoffice_theme.users": told}
-		self.enterContext(patch.dict(sys.modules, modules))
+		self.enterContext(stand_in(modules))
 
 	def test_the_bell_leaves_out_the_accounts_that_are_nobody_of_the_shop(self):
 		self.left_out(self.manager)
@@ -212,10 +207,10 @@ class TestEachNoticeOfTheShop(ShopNoticeCase):
 			currency_code="CHF",
 			gateway_transaction_ref="ZZ-REF",
 		)
-		late_payments.send_late_payment_notice(self.quotation(), request)
+		late_payments.notify_store_owners(self.quotation(), payment_request=request)
 		self.assert_told()
 		self.assertIn("ZZ-REF", self.sendmail.call_args.kwargs["message"])
-		late_payments.send_late_payment_notice(self.quotation(), request)
+		late_payments.notify_store_owners(self.quotation(), payment_request=request)
 		self.assert_told()
 
 	def test_a_payment_without_an_order_and_one_beyond_an_invoice(self):
@@ -301,8 +296,8 @@ class TestAnOrderRingsTheBell(ShopNoticeCase):  # role-check: ok a job of the sh
 
 	def test_every_order_is_told_and_no_webhook_holds_it_back(self):
 		handler = "commera.order_notice.send"
-		self.assertIn(handler, plugin_events.get_handlers("commera_events", "order_placed"))
-		self.assertNotIn(handler, plugin_events.get_handlers("commera_events", "order_paid"))
+		self.assertIn(handler, hooks.get_handlers("commera_events", "order_placed"))
+		self.assertNotIn(handler, hooks.get_handlers("commera_events", "order_paid"))
 		self.assertEqual(plugin_events.get_lane(handler), handler)
 
 
@@ -325,7 +320,7 @@ class TestTheLanguageOfANotice(ShopNoticeCase):  # role-check: ok a job tells, o
 			for tell in (
 				lambda: quote_requests.tell_the_shop(quotation),
 				lambda: quote_destination.tell_the_shop(quotation, "ZZ", "Italy"),
-				lambda: late_payments.send_late_payment_notice(quotation, paid),
+				lambda: late_payments.notify_store_owners(quotation, payment_request=paid),
 				lambda: unplaced_payments.tell_the_shop("ZZ-REQ-1", "Ten francs"),
 				lambda: bridge.send_to_the_shop("Sent back", "Sales Order", "ZZ-SO-1"),
 				lambda: return_requests.tell_the_store(order, ["ZZ-RET-1"]),

@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 from commera.api.admin import customers as customers_api
 from commera.api.admin.integrations import get_link_options
 from commera.api.admin.payments import get_payment_integrations, save_payment_integration
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.tests.test_admin_markets import make_user
 
 ACCOUNT_SETTINGS = "On Account Payment Settings"

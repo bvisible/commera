@@ -26,8 +26,8 @@ from commera.localization import street
 from commera.localization.formatter import Formatter
 from commera.localization.resolver import get_request_path
 from commera.neo_order_access import get_customer_order_condition, read_exchange_dues
-from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS
 from commera.order_documents import get_order_documents
+from commera.orders.access import CUSTOMER_ACCESS, OWNER_ACCESS
 from commera.orders.early_discount import tell_buyer
 from commera.orders.neo_lifecycle import owes_no_delivery
 from commera.orders.neo_payments import read_credited_off
@@ -40,10 +40,10 @@ from commera.orders.payments import (
 )
 from commera.orders.return_requests import takes_requests
 from commera.orders.returns import read_return_windows
+from commera.orders.shopper_view import labels, order_list
 from commera.orders.till import was_taken_at_the_counter
 from commera.sdk.format import url
 from commera.shop_contact import get_contact, get_contact_link
-from commera.shop_themes import orders_view as upstream
 from commera.shop_themes import pickup_view
 from commera.shop_themes.papers_view import (
 	get_order_papers,
@@ -107,7 +107,7 @@ def describe_without_delivery(
 			badge,
 			_("Order placed"),
 			_("Confirmed {0}").format(
-				upstream.format_day_label(order.get("placed_on"), lowercase_relative=True)
+				labels.format_day_label(order.get("placed_on"), lowercase_relative=True)
 			),
 		)
 	return badge, "", ""
@@ -164,18 +164,6 @@ def name_recipient(order: dict) -> str:
 	return cstr(read_name(title, order.get("customer")) or order.get("customer_name") or title)
 
 
-def get_place(store: str) -> dict | None:
-	return pickup_view.get_place(store)
-
-
-def describe_stage(stage: dict) -> dict | None:
-	"""The badge upstream has no word for: nothing is packed or shipped of an order collected in store, and what was
-	never delivered is "Completed" (lifecycle.describe_state)."""
-	if pickup_view.is_pickup_stage(stage):
-		return pickup_view.describe_badge(stage)
-	return {"key": "delivered", "label": stage["label"]} if stage["key"] == "delivered" else None
-
-
 def get_left_to_pay(order: dict, paid: float = 0.0) -> float:
 	"""What came back before it was paid is not asked any more, whoever collects the rest: see get_order_due."""
 	name, total = cstr(order["name"]), flt(order.get("rounded_total") or order.get("grand_total"))
@@ -190,31 +178,26 @@ def say_next_step(
 ) -> str | None:
 	"""The line under an order of the list, where upstream's would be wrong. None: upstream's is right."""
 	key, currency = badge["key"], order["currency"]
-	if key in ("cancelled", "returned"):
+	if key in ("cancelled", "returned", "refunded"):
 		# what was given back, not the order's total: a part of it may never have been paid
 		if payment != "refunded" or not refunded:
 			return None
-		return _("Refunded {0}").format(upstream.format_money_plain(refunded, currency))
+		return _("Refunded {0}").format(labels.format_money_plain(refunded, currency))
 	if key == "on_hold" or not pickup_view.is_pickup_stage(order.get("stage")):
 		return None
 	if key != "delivered":
 		due = get_left_to_pay(order) if payment == "at_pickup" else 0
-		return pickup_view.get_next_step(key, upstream.format_money_plain(due, currency) if due else "")
-	day = upstream.format_day_label(sig.get("delivered_at"), lowercase_relative=True)
+		return pickup_view.get_next_step(key, labels.format_money_plain(due, currency) if due else "")
+	day = labels.format_day_label(sig.get("delivered_at"), lowercase_relative=True)
 	parts = [
 		_("Collected {0}", context="Store pickup").format(day)
 		if day
 		else _("Collected", context="Store pickup")
 	]
 	windows = read_return_windows(order["name"], return_period) if return_period else []
-	if label := upstream.format_return_label(windows, upstream.RETURN_SUMMARIES):
+	if label := labels.format_return_label(windows, order_list.RETURN_SUMMARIES):
 		parts.append(label)
 	return " · ".join(parts)
-
-
-def say_refund_day(payment: dict, now) -> str:
-	"""Upstream read its own label back as a date: « 25 décembre 2026 » is none, and the page answered 500."""
-	return upstream.format_compact_date(payment.get("refunded_on") or payment["refunded_on_label"], now)
 
 
 class OrderRows:
@@ -302,6 +285,8 @@ class OrderPage:
 
 	def complete(self, view: dict, shipment_statuses: dict) -> dict:
 		order, so_doc, payment = self.order, self.so_doc, view["payment_summary"]
+		if view["pickup_store"]:  # with its hours, as the checkout says it
+			view["pickup_store"] = pickup_view.get_place(cstr(so_doc.custom_store))
 		is_mine = view["is_owner"] or order["access"] == CUSTOMER_ACCESS
 		payment["early_discount"] = None if view["is_limited"] else tell_buyer(so_doc)
 		documents = None
@@ -393,7 +378,7 @@ class OrderPage:
 			parcel_tells=not self.is_pickup
 			and len(view["packages"]) == 1
 			and not (view["unfulfilled_items"] or view["hold_alert"])
-			and badge["key"] not in ("cancelled", "returned"),
+			and badge["key"] not in ("cancelled", "returned", "refunded"),
 			# The card of a request says that its goods came back, and what became of them.
 			return_tells=badge["key"] == "returned"
 			and not (payment["cod_due_amount"] or payment["due_in_store"])

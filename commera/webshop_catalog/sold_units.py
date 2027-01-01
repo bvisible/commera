@@ -14,7 +14,7 @@ CACHE_DOMAINS = ("stock", "catalog")
 
 def get_sold_items(item_codes) -> set[str]:
 	"""The used units among `item_codes` that somebody has bought."""
-	from commera.utils import get_pos_reserved_qtys
+	from commera.catalog.stock import get_pos_reserved_qtys
 	from commera.webshop_catalog.condition import get_conditions
 
 	used = list(get_conditions(item_codes))
@@ -72,7 +72,7 @@ def get_delivered_items(item_codes: list[str]) -> set[str]:
 
 def get_gone_pages() -> list[str]:
 	"""The published pages with nothing but sold units. Kept until the stock or the catalogue changes."""
-	from commera.storefront_cache import get_epoch_cached
+	from commera.storefront.cache import get_epoch_cached
 
 	return get_epoch_cached("gone_pages", (), CACHE_DOMAINS, find_gone_pages, ttl=300)
 

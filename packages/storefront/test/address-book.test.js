@@ -63,9 +63,9 @@ function make_book(addresses = [HOME, WORK]) {
 
 test('asking to delete an address deletes nothing and names the address to confirm', () => {
 	const { book, asked } = make_book();
-	assert.equal(book.confirm_remove, null);
+	assert.equal(book.confirming_delete, null);
 	book.ask_remove(HOME);
-	assert.equal(book.confirm_remove, 'ADDR-HOME');
+	assert.equal(book.confirming_delete, 'ADDR-HOME');
 	assert.deepEqual(asked, []);
 	assert.equal(book.addresses.length, 2);
 });
@@ -74,14 +74,14 @@ test('the question is for one address at a time', () => {
 	const { book } = make_book();
 	book.ask_remove(HOME);
 	book.ask_remove(WORK);
-	assert.equal(book.confirm_remove, 'ADDR-WORK');
+	assert.equal(book.confirming_delete, 'ADDR-WORK');
 });
 
 test('keeping the address closes the question and deletes nothing', () => {
 	const { book, asked } = make_book();
 	book.ask_remove(HOME);
 	book.cancel_remove();
-	assert.equal(book.confirm_remove, null);
+	assert.equal(book.confirming_delete, null);
 	assert.deepEqual(asked, []);
 });
 
@@ -94,14 +94,14 @@ test('confirming deletes that address, drops it from the list and closes the que
 		book.addresses.map((address) => address.name),
 		['ADDR-WORK'],
 	);
-	assert.equal(book.confirm_remove, null);
+	assert.equal(book.confirming_delete, null);
 });
 
 test('opening the form closes a question left open', () => {
 	const { book } = make_book();
 	book.ask_remove(HOME);
 	book.edit(WORK);
-	assert.equal(book.confirm_remove, null);
+	assert.equal(book.confirming_delete, null);
 });
 
 const CHECKOUT = {

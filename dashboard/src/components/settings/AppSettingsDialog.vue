@@ -1,8 +1,9 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue' //// Neoffice — reactive: see `seen`
 import { ConfigProvider } from 'reka-ui'
-import { direction, isMcpSettingsAvailable } from '../../data/boot'
+import { direction, isAdmin, isMcpSettingsAvailable } from '../../data/boot'
 import {
+  Avatar,
   Button,
   Icon,
   SettingsContent,
@@ -12,13 +13,17 @@ import {
   SettingsPanel,
   SettingsSidebar,
 } from 'frappe-ui'
+import AboutSettings from './AboutSettings.vue'
 import AdvancedSettings from './AdvancedSettings.vue'
 import AiAgentsSettings from './AiAgentsSettings.vue'
 import AppsSettings from './AppsSettings.vue'
 import CloudSettingsPanel from './CloudSettingsPanel.vue'
-//// Neoffice — upstream's CashOnDeliverySettings and B2BSettings are not here: our delivery and wholesale parts hold what they set.
+//// Neoffice — upstream's CashOnDeliverySettings, B2BSettings and GiftCardSettings are not here: our delivery, wholesale and gift
+//// card parts hold what they set.
 import CheckoutSettings from './CheckoutSettings.vue'
+import CommeraCloudSettings from './cloud/CommeraCloudSettings.vue'
 import CustomerEmailsSettings from './CustomerEmailsSettings.vue'
+import ProfileSettings from './profile/ProfileSettings.vue'
 import PluginSettingsPanel from './PluginSettingsPanel.vue'
 import GeneralSettings from './GeneralSettings.vue'
 import PluginsSettings from './PluginsSettings.vue'
@@ -36,11 +41,14 @@ import NeoShopsSettings from './NeoShopsSettings.vue'
 import NeoWholesaleSettings from './NeoWholesaleSettings.vue'
 import ReturnSettings from './ReturnSettings.vue' //// Neoffice
 import TaxSettings from './TaxSettings.vue'
+import UsersSettings from './users/UsersSettings.vue'
 import WebhooksSettings from './webhooks/WebhooksSettings.vue'
 import { isCloudBillingAvailable, refreshBilling } from '../../data/cloudBilling'
 import { isCloudDomainsAvailable, refreshDomains } from '../../data/cloudDomains'
 import { paymentIntegrations } from '../../data/integrations'
+import { useInlineRead } from '../../data/api'
 import { loadShopsOnce, shopsPage } from '../../data/shops' //// Neoffice
+import { personName } from '../../data/users'
 import { webhookStore } from '../../data/webhooks'
 import { pluginSettingsTabs } from '../../ia/plugins'
 import { SETTINGS_NAV_GROUPS, settings } from '../../ia/settings'
@@ -55,6 +63,8 @@ const tab = computed({
   get: () => (isMobile.value ? settings.pickedTab : settings.tab),
   set: (value) => (settings.tab = value),
 })
+
+const profile = useInlineRead('settings.get_profile')
 
 const isCloudOverlayOpen = ref(false)
 
@@ -74,6 +84,8 @@ watch(
   () => settings.open,
   (isOpen) => {
     if (!isOpen) return
+    //// Neoffice — the profile is not read: its tab is not offered (NOT_OFFERED, ia/neoSettingsTabs.js)
+    if (!isAdmin) return
     webhookStore.loadOnce()
     if (hasShops) loadShopsOnce() //// Neoffice — the figures beside « Shops » and « Wholesale »
   },
@@ -92,10 +104,11 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
 <template>
   <!-- Reka defaults teleported tabs to ltr; provide direction for layout and keyboard navigation. -->
   <ConfigProvider :dir="direction">
+    <!-- Hidden panels read admin data as they mount, so a builder who is no admin gets only the open one. -->
     <SettingsDialog
       :open="settings.open"
       v-model:tab="tab"
-      :unmount-on-hide="false"
+      :unmount-on-hide="!isAdmin"
       @update:open="setOpen"
     >
       <template #title>{{ __('Commera settings') }}</template>
@@ -122,23 +135,39 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
         <SettingsNavGroup
           v-for="group in SETTINGS_NAV_GROUPS"
           :key="group.id"
-          :label="group.label"
+          :label="isMobile && group.id === 'account' ? '' : group.label"
           :class="{ 'border-t border-outline-gray-1 pt-3': group.divider }"
         >
-          <SettingsNavItem v-for="item in group.tabs" :key="item.value" :value="item.value">
-            <template #prefix>
-              <Icon v-if="item.entry" :name="item.icon" class="size-4" />
-              <span v-else :class="[item.icon, 'size-4']" aria-hidden="true" />
-            </template>
-            {{ item.label }}
-            <template v-if="item.value === 'webhooks' && webhookStore.hasFailingWebhook.value" #suffix>
-              <span class="size-2 rounded-full bg-surface-red-7" role="img" :aria-label="__('A webhook is failing')" />
-            </template>
-            <!-- //// Neoffice — see navCount -->
-            <template v-else-if="navCount(item.value)" #suffix>
-              <span class="neo-count">{{ navCount(item.value) }}</span>
-            </template>
-          </SettingsNavItem>
+          <template v-for="item in group.tabs" :key="item.value">
+            <SettingsNavItem
+              v-if="isMobile && item.value === 'profile' && profile.data"
+              :value="item.value"
+              class="!h-auto !gap-3 py-2"
+            >
+              <template #prefix>
+                <Avatar size="2xl" :image="profile.data.user_image" :label="personName(profile.data)" />
+              </template>
+              <span class="block truncate text-lg-semibold text-ink-gray-9">{{ personName(profile.data) }}</span>
+              <span class="mt-0.5 block truncate text-base text-ink-gray-6">{{ profile.data.email }}</span>
+              <template #suffix>
+                <span class="lucide-chevron-right size-4 text-ink-gray-5 rtl:-scale-x-100" aria-hidden="true" />
+              </template>
+            </SettingsNavItem>
+            <SettingsNavItem v-else :value="item.value">
+              <template #prefix>
+                <Icon v-if="item.entry" :name="item.icon" class="size-4" />
+                <span v-else :class="[item.icon, 'size-4']" aria-hidden="true" />
+              </template>
+              {{ item.label }}
+              <template v-if="item.value === 'webhooks' && webhookStore.hasFailingWebhook.value" #suffix>
+                <span class="size-2 rounded-full bg-surface-red-7" role="img" :aria-label="__('A webhook is failing')" />
+              </template>
+              <!-- //// Neoffice — see navCount -->
+              <template v-else-if="navCount(item.value)" #suffix>
+                <span class="neo-count">{{ navCount(item.value) }}</span>
+              </template>
+            </SettingsNavItem>
+          </template>
         </SettingsNavGroup>
       </SettingsSidebar>
 
@@ -151,7 +180,11 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
           <span class="lucide-x size-[18px]" aria-hidden="true" />
         </button>
 
-        <!-- //// Neoffice — the shops, first on the list (ia/shopsTab.js). -->
+        <SettingsPanel value="profile" class="min-w-0">
+          <ProfileSettings :request="profile" />
+        </SettingsPanel>
+
+        <!-- //// Neoffice — the shops, first of the store's parts (ia/shopsTab.js). -->
         <SettingsPanel v-if="hasShops" value="shops" class="min-w-0">
           <NeoShopsSettings v-if="seen.shops" :active="isShown('shops')" />
         </SettingsPanel>
@@ -180,6 +213,10 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
 
         <SettingsPanel value="emails" class="min-w-0">
           <CustomerEmailsSettings :active="settings.open && settings.tab === 'emails'" />
+        </SettingsPanel>
+
+        <SettingsPanel value="users" class="min-w-0">
+          <UsersSettings :active="settings.open && settings.tab === 'users'" />
         </SettingsPanel>
 
         <SettingsPanel value="payments" class="min-w-0">
@@ -222,7 +259,12 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
         </SettingsPanel>
 
         <SettingsPanel value="gift-cards" class="min-w-0">
+          <!-- //// Neoffice — ours, see above -->
           <NeoGiftCardSettings v-if="seen['gift-cards']" :active="isShown('gift-cards')" />
+        </SettingsPanel>
+
+        <SettingsPanel value="commera-cloud" class="min-w-0">
+          <CommeraCloudSettings :active="settings.open && settings.tab === 'commera-cloud'" />
         </SettingsPanel>
 
         <SettingsPanel value="analytics" class="min-w-0">
@@ -256,6 +298,10 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
 
         <SettingsPanel value="advanced" class="min-w-0">
           <AdvancedSettings :active="settings.open && settings.tab === 'advanced'" />
+        </SettingsPanel>
+
+        <SettingsPanel value="about" class="min-w-0">
+          <AboutSettings :active="settings.open && settings.tab === 'about'" />
         </SettingsPanel>
       </SettingsContent>
     </SettingsDialog>
@@ -314,6 +360,13 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
 
   .commera-settings .px-\[4\.4rem\].pt-10 {
     padding-top: 1.25rem;
+  }
+}
+
+/* The menu stands beside the page here, so wide margins would leave a page narrower than a phone. */
+@media (min-width: 640px) and (max-width: 767.98px) {
+  .commera-settings .px-\[4\.4rem\] {
+    padding-inline: 1.5rem;
   }
 }
 </style>

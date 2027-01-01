@@ -11,7 +11,11 @@ import commera.sdk
 from commera import closure  # //// Neoffice — see get_section_products
 from commera.localization.resolver import get_localization
 from commera.shop_themes import schedule  # //// Neoffice — see render_section
-from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context, is_within_directory
+from commera.shop_themes.doctype.shop_theme.shop_theme import (
+	get_previewed_theme,
+	get_render_theme_context,
+	is_within_directory,
+)
 from commera.shop_themes.jinja_helpers import find_theme_asset_url
 from commera.shop_themes.layout_cache import get_published_layouts
 from commera.shop_themes.theme_records import get_record, get_themes_with_record, is_record_path, list_records
@@ -209,10 +213,18 @@ def get_editor_attributes(attribute, entry_id, editor_mode):
 
 
 def get_shown_layout(theme_context, page):
-	"""The layout render_layout draws: the theme editor's unsaved one in a preview, else the live one."""
+	"""The layout render_layout draws: the theme editor's unsaved one in its pane, the saved draft in a
+	storefront preview, else the live one."""
 	editor_preview = get_editor_preview()
 	layout = editor_preview.layouts.get(page) if editor_preview else None
+	if not editor_preview and theme_context["theme_name"] == get_previewed_theme():
+		layout = get_draft_layout(theme_context["theme_name"], page)
 	return get_page_layout(theme_context, page) if layout is None else layout
+
+
+def get_draft_layout(theme_name, page):
+	draft = frappe.db.get_value("Theme Layout", {"theme": theme_name, "page": page}, "draft_layout")
+	return frappe.parse_json(draft) if draft else None
 
 
 def shows_section(page, section_type) -> bool:
@@ -342,7 +354,7 @@ def get_section_products(settings, limit):
 
 def _cached_section_products(key_parts, compute_fn):
 	from commera.localization.market_prices import MarketPrices
-	from commera.storefront_cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
+	from commera.storefront.cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
 
 	# //// Neoffice — prices of this buyer alone, a reseller's or not: computed for them, never cached.
 	if get_editor_preview() or MarketPrices.current().for_one_buyer:
@@ -514,7 +526,7 @@ def validate_products(products):
 def validate_collections(collections):
 	if not collections:
 		return
-	handles = {collection["handle"] for collection in commera.sdk.catalog.list_collections()}
+	handles = {collection["handle"] for collection in commera.sdk.catalog.list_collections(menu_only=False)}
 	for owner_id, handle in collections:
 		if handle not in handles:
 			frappe.throw(_("{0}: collection {1} does not exist.").format(owner_id, handle))

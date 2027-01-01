@@ -22,24 +22,26 @@ from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera.api.orders import cancel_order, create_refund_payment_entry, get_sales_order_refund_status
-from commera.api.payments import confirm_payment
+from commera.api.admin.refunds import get_sales_order_refund_status
+from commera.api.storefront.browser_checkout import confirm_payment
+from commera.checkout.jobs import sweep_payment_request, sync_pending_gateway_payments
 from commera.checkout.payments import resolve_checkout_payment
-from commera.checkout_state import fix_payment_schedule_dates  # //// Neoffice — moved by upstream
+from commera.checkout.quotation import fix_payment_schedule_dates  # //// Neoffice — moved by upstream
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.commera_payment_gateways.payment_modes import get_shop_company
 from commera.commera_swiss_payments.bridge import get_paid_after_closing
-from commera.jobs import sweep_payment_request, sync_pending_gateway_payments
 from commera.localization.routing import localize_request
-from commera.migrate import get_shop_company
 from commera.orders.desk_returns import ShopReturn
+from commera.orders.refunds import cancel_shopper_order
 from commera.orders.sent_refunds import get_sent_refund, went_back_by_itself
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context, render_theme_context
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
-from commera.storefront_cache import _flush_pending_commit_bumps
+from commera.storefront.cache import _flush_pending_commit_bumps
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_order_access import make_staff_user
 
@@ -396,7 +398,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		request.db_set("creation", add_to_date(now_datetime(), hours=-1), update_modified=False)
 
 		# The other requests of the site are not this test's.
-		with patch("commera.jobs.sweep_payment_request") as sweep:
+		with patch("commera.checkout.jobs.sweep_payment_request") as sweep:
 			sync_pending_gateway_payments()
 		self.assertIn(call(request.name, "take_late_payment"), sweep.call_args_list)
 		sweep_payment_request(request.name, "take_late_payment")
@@ -444,7 +446,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		quotation, request = self.make_quotation_and_request()
 
 		with (
-			patch("commera.checkout.payments._make_sales_order", side_effect=TypeError("broken order")),
+			patch("commera.checkout.placement._make_sales_order", side_effect=TypeError("broken order")),
 			patch("commera.unplaced_payments.tell_the_shop") as tell_the_shop,
 		):
 			self.settle(request)
@@ -492,7 +494,9 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 				frappe.local._webhook_queue = []
 				frappe.local._commera_sf_hooks_registered = False
 				with (
-					patch("commera.checkout.payments.create_sales_invoice", side_effect=fail_after_the_order),
+					patch(
+						"commera.checkout.placement.create_sales_invoice", side_effect=fail_after_the_order
+					),
 					patch("commera.unplaced_payments.tell_the_shop"),
 					suppress(redis.exceptions.ConnectionError),
 				):
@@ -512,7 +516,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 			with self.subTest(error.__name__):
 				_quotation, request = self.make_quotation_and_request()
 				with (
-					patch("commera.checkout.payments._make_sales_order", side_effect=error("for a moment")),
+					patch("commera.checkout.placement._make_sales_order", side_effect=error("for a moment")),
 					patch("commera.unplaced_payments.tell_the_shop") as tell_the_shop,
 					self.assertRaises(error),
 				):
@@ -729,7 +733,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		order.db_set({"owner": self.contact_email, "order_type": STORE_ORDER_TYPE})
 		frappe.set_user(self.make_shopper())
 		with self.assertRaisesRegex(frappe.ValidationError, "Contact the store") as refusal:
-			cancel_order(order.name)
+			cancel_shopper_order(order.name)
 		self.assertNotIn(by_hand, str(refusal.exception))
 		self.assert_nothing_asked()
 
@@ -781,7 +785,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 			order.db_set({"owner": user, "order_type": STORE_ORDER_TYPE})
 			frappe.set_user(user)
 			with self.subTest(says), self.assertRaisesRegex(frappe.ValidationError, says):
-				cancel_order(order.name)
+				cancel_shopper_order(order.name)
 		self.assertNotEqual(order.reload().status, "Closed")
 		self.assert_nothing_asked()
 
@@ -924,8 +928,7 @@ class TestSwissTwintCheckout(SwissGatewayCase):
 		quotation, request = self.make_quotation_and_request("TWINT")
 		with (
 			patch.object(checkout, "get_checkout_quotation", return_value=quotation),
-			patch.object(checkout, "cart_needs_refresh", return_value=False),
-			patch.object(checkout, "open_checkout", return_value={"order_url": request.order_url}),
+			patch.object(checkout, "open_reviewed_checkout", return_value={"order_url": request.order_url}),
 		):
 			session = checkout.start_payment("TWINT")
 

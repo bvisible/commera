@@ -8,12 +8,12 @@ from frappe.utils.data import flt
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.b2b.neo_settings import get_buyer_customer  # //// Neoffice
-from commera.base_prices import get_public_rates
+from commera.catalog.base_prices import get_public_rates
 from commera.commera_loyalty import card_price  # //// Neoffice
 from commera.localization.markets import PRIMARY_MARKET, Market
 from commera.localization.neo_prices import ReaderPrices  # //// Neoffice
 from commera.localization.resolver import get_localization
-from commera.utils import get_store_currency
+from commera.platform.store_config import get_store_currency
 from commera.webshop_catalog.shown_prices import get_cache_part  # //// Neoffice
 
 

@@ -23,8 +23,8 @@ def page_is_in_stock(page):
 def get_stock_split() -> dict[str, list[str]]:
 	"""`{"in": [pages with a buyable size]}`, or `{"out": [the other published pages]}` when they are fewer: every query of
 	the list carries these names. Kept until the stock or the catalogue changes."""
-	from commera.plugin_events import get_ecommerce_warehouse
-	from commera.storefront_cache import get_epoch_cached
+	from commera.platform.store_config import get_ecommerce_warehouse
+	from commera.storefront.cache import get_epoch_cached
 
 	warehouse = get_ecommerce_warehouse()
 	return get_epoch_cached(
@@ -37,7 +37,7 @@ def get_stock_split() -> dict[str, list[str]]:
 
 
 def split_by_stock(warehouse: str) -> dict[str, list[str]]:
-	from commera.utils import get_available_stocks
+	from commera.catalog.stock import get_available_stocks
 
 	product, size = DocType("Style Attribute Variant"), DocType("Color Size Item")
 	rows = (

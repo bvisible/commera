@@ -51,6 +51,7 @@ const theirOrders = computed(() => customer.value?.recent_orders ?? [])
 const topProducts = computed(() => customer.value?.top_products ?? [])
 const discountUses = computed(() => customer.value?.discount_uses ?? [])
 const hasOrders = computed(() => Boolean(customer.value?.orders))
+//// Neoffice — upstream reads here the customer's cards of its own gift card engine, which is not in service: ours are in « Gift cards ».
 // Set once per customer from the profile payload, so the card never jumps on load or after approval.
 const wholesaleOnTop = ref(false)
 //// Neoffice — only a request to answer goes first, and only where the page has one column

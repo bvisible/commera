@@ -1,7 +1,7 @@
 import frappe
 
 from commera.merchant_feed_shop import serve  # //// Neoffice — the shop's own rules, prices and languages
-from commera.storefront_access import is_storefront_hidden
+from commera.storefront.access import is_storefront_hidden
 
 
 def get_context(context):

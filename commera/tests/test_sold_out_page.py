@@ -12,8 +12,10 @@ from erpnext.stock.utils import get_or_make_bin
 from frappe.tests import UnitTestCase
 from frappe.utils import add_days, getdate
 
-from commera import jobs
-from commera.sdk import back_in_stock, catalog
+from commera.checkout import jobs
+from commera.emails import back_in_stock
+from commera.sdk import back_in_stock as requests_for_stock
+from commera.sdk import catalog
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
@@ -185,7 +187,7 @@ class TestWhoIsOfferedAnEmail(SoldOutCase):
 
 	def test_nothing_is_promised_that_would_not_be_sent(self):
 		self.assertEqual(self.get_asked(show_notify=0), [])
-		with patch("commera.notifications.is_customer_email_enabled", return_value=False):
+		with patch("commera.emails.notifications.is_customer_email_enabled", return_value=False):
 			self.assertEqual(self.get_asked(), [])
 
 	def test_nor_on_a_page_where_nothing_is_bought(self):
@@ -203,7 +205,7 @@ class TestWhoIsOfferedAnEmail(SoldOutCase):
 		frappe.set_user(make_website_user())
 		self.assertFalse(self.describe()["sizes"][self.first]["awaited"])
 
-		back_in_stock.notify_when_in_stock(self.first)
+		requests_for_stock.notify_when_in_stock(self.first)
 
 		self.assertTrue(self.describe()["sizes"][self.first]["awaited"])
 		frappe.set_user("Guest")
@@ -326,7 +328,7 @@ class TestTheEmail(SoldOutCase):
 		super().setUp()
 		self.shopper = make_website_user()
 		self.sent = []
-		patcher = patch("commera.jobs.send_customer_email", side_effect=self.keep)
+		patcher = patch("commera.emails.back_in_stock.send_customer_email", side_effect=self.keep)
 		patcher.start()
 		self.addCleanup(patcher.stop)
 
@@ -335,16 +337,16 @@ class TestTheEmail(SoldOutCase):
 
 	def ask(self, item_code=None):
 		with as_user(self.shopper):
-			back_in_stock.notify_when_in_stock(item_code or self.first)
+			requests_for_stock.notify_when_in_stock(item_code or self.first)
 
 	def test_it_leaves_once_when_the_product_can_be_ordered(self):
 		self.ask()
-		jobs.notify_users_if_item_in_stock(self.first)
+		back_in_stock.notify_users_if_item_in_stock(self.first)
 		self.assertEqual(self.sent, [], "a voucher that leaves the shelf empty announces nothing")
 
 		self.put_in_stock(self.first, 3)
-		jobs.notify_users_if_item_in_stock(self.first)
-		jobs.notify_users_if_item_in_stock(self.first)
+		back_in_stock.notify_users_if_item_in_stock(self.first)
+		back_in_stock.notify_users_if_item_in_stock(self.first)
 
 		self.assertEqual([mail.recipients for mail in self.sent], [[self.shopper]])
 		self.assertEqual(self.sent[0]["product"]["price"], 28)
@@ -372,7 +374,7 @@ class TestTheEmail(SoldOutCase):
 	def test_a_merchant_who_turned_it_off_sends_none(self):
 		self.ask()
 		self.put_in_stock(self.first, 3)
-		with patch("commera.notifications.is_customer_email_enabled", return_value=False):
+		with patch("commera.emails.notifications.is_customer_email_enabled", return_value=False):
 			restock.notify_waiting_shoppers()
 
 		self.assertEqual(self.sent, [])
@@ -383,7 +385,7 @@ class TestTheEmail(SoldOutCase):
 		self.put_in_stock(self.first, 3)
 
 		with patch("commera.shop.get_origin", side_effect=lambda stamp: f"https://{stamp.lower()[:6]}.test"):
-			jobs.notify_users_if_item_in_stock(self.first)
+			back_in_stock.notify_users_if_item_in_stock(self.first)
 
 		self.assertTrue(self.sent[0].product_url.startswith("https://second.test/"))
 		path = f"/products/{self.variant.route}?variant={self.first}"
@@ -393,7 +395,7 @@ class TestTheEmail(SoldOutCase):
 		self.ask()
 		self.put_in_stock(self.first, 3)
 		with patch("commera.webshop_catalog.restock.pays_the_public_price", return_value=False):
-			jobs.notify_users_if_item_in_stock(self.first)
+			back_in_stock.notify_users_if_item_in_stock(self.first)
 
 		self.assertIsNone(self.sent[0]["product"]["price"])
 		self.assertIsNone(self.sent[0]["product"]["was_price"])
@@ -407,7 +409,9 @@ class TestTheEmail(SoldOutCase):
 		customer.customer_name = "ZZ Reseller"
 		customer.default_price_list = self.sale_price_list
 		customer.insert(ignore_permissions=True)
-		with patch("commera.core.get_existing_party_ref", return_value=("Customer", customer.name, None)):
+		with patch(
+			"commera.customers.party.get_existing_party_ref", return_value=("Customer", customer.name, None)
+		):
 			self.assertFalse(restock.pays_the_public_price(self.shopper, None))
 
 	def test_a_product_this_shop_does_not_sell_cannot_be_asked_for(self):

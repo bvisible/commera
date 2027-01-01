@@ -3,8 +3,8 @@
 
 import frappe
 
+from commera.catalog.grid import get_product_list
 from commera.tests.test_promotion import PromotionCase
-from commera.utils import get_product_list
 from commera.webshop_catalog import promotion
 
 

@@ -7,10 +7,12 @@ from pathlib import Path
 
 import frappe
 
-from commera import erpnext_import, hooks, neoffice_hooks, storefront_cache
+from commera import hooks, neoffice_hooks
 from commera.api.storefront import cart
 from commera.catalog import bulk_prices, bulk_products, variant_jobs
+from commera.importers import erpnext_items as erpnext_import
 from commera.localization import exchange_job
+from commera.storefront import cache as storefront_cache
 from commera.webshop_catalog import follow
 
 
@@ -45,6 +47,19 @@ class TestNeofficeHooks(unittest.TestCase):
 		self.assertNotIn("Commera Discount", hooks.doc_events)
 		names = [path for path in hooks.jinja["methods"] if path.endswith(".get_shop_details")]
 		self.assertEqual(names, ["commera.shop_name.get_shop_details"])
+
+	def test_no_hook_of_upstreams_gift_card_runs(self):
+		"""Its doctypes are not installed: one job or one handler left, and a sale or a scheduled run stops on it."""
+		tables = (
+			hooks.doc_events,
+			hooks.scheduler_events,
+			hooks.extend_doctype_class,
+			hooks.automation_actions,
+		)
+		named = set().union(*(_dotted_paths(table) for table in (*tables, hooks.commera_order_confirmed)))
+		self.assertEqual({path for path in named if path.startswith("commera.gift_cards.")}, set())
+		self.assertNotIn("commera.automation.actions.IssueGiftCard", named)
+		self.assertNotIn("Gift Cards", frappe.get_module_list("commera"))
 
 	def test_no_hook_is_declared_twice(self):
 		"""The second one replaces the first, and what the first named no longer runs."""

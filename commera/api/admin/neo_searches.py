@@ -1,6 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent): the lists of the dashboard find a name in every way it is written.
 """Each function answers at the address of upstream's own (neoffice_hooks.py), which is asked first and keeps its refusals: a list it
-gives whole is narrowed here, a longer one is asked again with the words the records write (search/spellings.py)."""
+gives whole is narrowed here, a longer one is asked again with the words the records write (search/spellings.py). One that
+upstream reads from the copy of the database (read_only) says so here too."""
 
 from collections.abc import Callable, Iterable, Iterator
 from functools import partial
@@ -14,7 +15,6 @@ from commera.api.admin import (
 	discounts,
 	files,
 	integrations,
-	menus,
 	navigation,
 	pages,
 	reviews,
@@ -30,7 +30,6 @@ MENU_NAMES = {
 	"Style Attribute Configurator": ("Item", ("item_name",)),
 }
 TARGET_NAMES = {"Item": ("name", "item_name"), "Customer": ("name", "customer_name")}
-EVERY_MENU = 10_000
 
 
 # -- the pickers: a few rows of many --------------------------------------------------------------------
@@ -66,12 +65,14 @@ def get_provider_options(doctype: str, search_text: str | None = None) -> list[d
 
 # permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
+@frappe.read_only()
 def get_email_template_options(search_text: str | None = None) -> list[dict]:
 	return _ask_again(customer_emails.get_email_template_options, "Email Template", search_text)
 
 
 # permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
+@frappe.read_only()
 def search_targets(target_type: str, search: str | None = None, sellable: int = 0) -> list[dict]:
 	ask = partial(discounts.search_targets, target_type, sellable=sellable)
 	return _ask_again(ask, target_type, search, TARGET_NAMES.get(target_type, ("name",)))
@@ -100,6 +101,7 @@ def _cut(rows: Iterator[dict], field: str, start: int, length: int) -> dict:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_image_files(search: str | None = None, start: int = 0, page_length: int = files.PAGE_LENGTH) -> dict:
 	answer = files.get_image_files(search, start, page_length)
 	if not (words := written("File", search, ("file_name",))):
@@ -126,6 +128,7 @@ def get_preview_entries(
 
 # permission-check: ok upstream's own function is asked first, and refuses whoever lacks the right
 @frappe.whitelist()
+@frappe.read_only()
 def get_reviews(
 	tab: str = "unpublished",
 	search: str | None = None,
@@ -163,6 +166,7 @@ def get_reviews(
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_pages(search: str | None = None, tab: str = "all") -> dict:
 	if not cstr(search).strip():
 		return pages.get_pages(search, tab)
@@ -179,23 +183,4 @@ def get_pages(search: str | None = None, tab: str = "all") -> dict:
 		"pages": rows,
 		"total": len(rows),
 		"tab_counts": {name: len(each) for name, each in tabs.items()},
-	}
-
-
-@frappe.whitelist()
-def list_menus(
-	tab: str = "all", search: str | None = None, start: int | str = 0, page_length: int | str = 20
-) -> dict:
-	if not cstr(search).strip():
-		return menus.list_menus(tab, search, start, page_length)
-	answer, found = menus.list_menus(page_length=EVERY_MENU), finder(search)
-	named = [row for row in answer["menus"] if found(row["title"])]
-	rows = [row for row in named if tab in ("all", row["menu_type"])]
-	return {
-		"menus": rows[cint(start) : cint(start) + (cint(page_length) or 20)],
-		"total": len(rows),
-		"tab_counts": {
-			menu_type: sum(row["menu_type"] == menu_type for row in named)
-			for menu_type in answer["tab_counts"]
-		},
 	}

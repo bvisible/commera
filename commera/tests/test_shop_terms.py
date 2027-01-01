@@ -15,20 +15,20 @@ from frappe.website.path_resolver import PathResolver
 from frappe.website.serve import get_response
 
 from commera import hooks, site_sitemap
-from commera.commera_b2b import terms
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+from commera.commera.doctype.commera_menu.commera_menu import (
 	FOOTER,
 	HEADER,
 	create_entry,
 	create_menu,
 	get_menu_tree,
 )
+from commera.commera_b2b import terms
 from commera.localization import get_localization
 from commera.localization.resolver import LocalizedRequest
 from commera.shop_themes import theme_resolver
 from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
 from commera.shop_themes.tests.test_commera_standard import STARTER, STARTER_DIR, without_builder_chrome
-from commera.store_frame import get_storefront_footer
+from commera.storefront.frame import get_storefront_footer
 from commera.tests.guest_gate_support import CUSTOMER, VISITOR, GateCase
 from commera.webshop_catalog import migration, takeover
 
@@ -389,7 +389,7 @@ class TestNoMenuLeadsToAMissingPage(TermsCase):
 		column = create_entry(menu, "Help")
 		create_entry(column.name, "Terms", "URL", ADDRESS)
 		create_entry(column.name, "Contact", "URL", "/contact")
-		with patch("commera.store_frame.get_slot_menu", return_value=menu):
+		with patch("commera.storefront.frame.get_slot_menu", return_value=menu):
 			self.assertEqual(self.read_footer(), ["Terms", "Contact"])
 			self.write("")
 			self.assertEqual(self.read_footer(), ["Contact"])

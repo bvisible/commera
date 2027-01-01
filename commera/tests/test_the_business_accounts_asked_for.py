@@ -19,11 +19,11 @@ from commera.api.admin import b2b, customers, shops, wholesale
 from commera.commera_b2b import account_requests
 from commera.commera_b2b.customizations import CUSTOM_FIELDS
 from commera.commera_b2b.refused_accounts import REFUSAL_REASON, REFUSED_ON
-from commera.customizations import create_custom_fields
 from commera.neo_storefront_access import get_login_url
 from commera.tests.guest_gate_support import CUSTOMER
 from commera.tests.test_admin_shops import CLERK, MERCHANT, TITLE
 from commera.tests.test_admin_wholesale import HOTELS, OTHERS, WholesaleCase
+from commera.webshop_catalog.item_fields import create_custom_fields
 
 SELLER = "requests-desk-seller@example.com"
 READER = "requests-shop-reader@example.com"
@@ -96,7 +96,9 @@ class TestACustomerWhoAsks(RequestCase):
 				self.assertEqual(self.keys_of_the_tab(search=words), [key])
 
 	def test_accepting_gives_the_prices_of_the_group_and_tells_them(self):
-		wholesale.add_wholesale_group(HOTELS)  # a site that already has groups on that page offers those alone
+		wholesale.add_wholesale_group(
+			HOTELS
+		)  # a site that already has groups on that page offers those alone
 		customer = self.a_customer_asks(customer_group=OTHERS)
 		asked = api.get_account_request(f"customer:{customer}")
 		self.assertEqual(

@@ -89,6 +89,8 @@ const activeVariantJob = useProductVariantJob(() => route.params.id, {
 })
 
 const isLive = computed(() => product.value?.status === 'live')
+const tracksStock = computed(() => product.value?.tracks_stock !== false)
+const isGiftCard = computed(() => Boolean(product.value?.is_gift_card))
 const stats = useProductStats(product)
 
 // No color and no size: the product sells as one item, so its price and stock are edited on the
@@ -143,7 +145,6 @@ const changed = computed(() => (draft.value ? changedFields(draft.value, stored.
 const shopsCard = ref(null)
 //// Neoffice — a gift card has amounts, a drawing and an email in place of a price, photos and a stock (ProductGiftCard).
 const giftCard = ref(null)
-const isGiftCard = computed(() => Boolean(product.value?.is_gift_card))
 const isDirty = computed(() => changed.value.length > 0 || Boolean(shopsCard.value?.isDirty) || Boolean(giftCard.value?.isDirty))
 
 const titleError = computed(() =>
@@ -332,10 +333,17 @@ async function togglePublish() {
 
 async function toggleArchive() {
   const disabled = product.value.status !== 'archived'
+  const willBeLive = !disabled && product.value.variants.some((variant) => variant.is_published)
   const saved = await trySubmit(updateAction, { item_template: product.value.id, disabled: disabled ? 1 : 0 })
   refocusStatusButton()
   if (!saved) return
-  toast.success(disabled ? __('Archived') : __('Restored'))
+  toast.success(
+    disabled
+      ? __('Archived')
+      : willBeLive
+        ? __('Restored and published')
+        : __('Restored as not published'),
+  )
   reloadProduct()
 }
 
@@ -427,7 +435,7 @@ const addStockFromHeader = () => openStock(hasNoStock(product.value) ? null : ne
 const productTabs = computed(() =>
   [
     (product.value?.options?.length || product.value?.can_edit_options) && { id: 'variants', label: __('Variants') },
-    hasSizes.value && { id: 'stock', label: __('Stock') },
+    hasSizes.value && tracksStock.value && { id: 'stock', label: __('Stock') },
   ].filter(Boolean),
 )
 //// Neoffice — the blocks of the form, in the order of the page.
@@ -458,7 +466,8 @@ const openStore = () => window.open(storeUrl.value, '_blank', 'noopener')
 
 const publicationLabel = computed(() => {
   if (!isStorefrontPublished.value) return __('Published · Store private')
-  return isGiftCard.value || stats.value.onHand > 0 ? __('Published') : __('Published · Sold out') // //// Neoffice
+  if (!tracksStock.value) return __('Published')
+  return stats.value.onHand > 0 ? __('Published') : __('Published · Out of stock')
 })
 const statusLabels = { draft: __('Not online'), archived: __('Archived') } //// Neoffice — as its button, « Put online »
 
@@ -468,10 +477,10 @@ const parents = computed(() => [
   { label: __('Shop'), route: '/' },
   { label: __('Products'), route: listRoute('/products') },
 ])
-//// Neoffice — a gift card has no stock: published is enough for it.
+//// Neoffice — what has no stock (a service, a gift card): published is enough for it.
 const headState = computed(() => {
   if (!isLive.value) return { label: statusLabels[product.value.status], tone: product.value.status === 'draft' ? 'warn' : 'muted' }
-  return { label: publicationLabel.value, tone: isStorefrontPublished.value && (isGiftCard.value || stats.value.onHand > 0) ? 'success' : 'warn' }
+  return { label: publicationLabel.value, tone: isStorefrontPublished.value && (!tracksStock.value || stats.value.onHand > 0) ? 'success' : 'warn' }
 })
 const headMeta = computed(() => [product.value.id, product.value.category].filter(Boolean).join(' · '))
 //// Neoffice — the price of a gift card is the range of its amounts.
@@ -688,7 +697,7 @@ const loadFailure = computed(() =>
           </div>
 
           <!-- //// Neoffice -->
-          <div v-if="hasSizes && !isGiftCard" v-show="pane === 'stock'" class="neo-record__main" role="tabpanel" :aria-label="__('Stock')">
+          <div v-if="hasSizes && tracksStock && !isGiftCard" v-show="pane === 'stock'" class="neo-record__main" role="tabpanel" :aria-label="__('Stock')">
             <ProductStock :product="product" @open="openStock" @saved="reloadProduct" />
             <!-- The store and supplier stocks of this product, where the shop sells from several. -->
             <ProductStockSources :key="product.id" :item="product.id" />

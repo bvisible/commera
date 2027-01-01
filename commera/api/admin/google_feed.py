@@ -10,7 +10,7 @@ from commera import merchant_feed_languages as languages
 from commera import merchant_feed_rules as rules
 from commera.localization.language_names import get_name_in
 from commera.merchant_feed_shop import ShopFeed
-from commera.roles import is_commera_admin
+from commera.platform.roles import is_commera_admin
 
 # Not a reason of the feed: the products it sends that Google knows badly.
 TO_COMPLETE = "to_complete"

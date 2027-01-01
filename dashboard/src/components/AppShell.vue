@@ -2,12 +2,12 @@
 import { computed, h } from 'vue'
 import { useRoute } from 'vue-router'
 import { DesktopShell, ScrollArea, Sidebar, SidebarHeader } from 'frappe-ui'
-import { activeNavTarget, productName, sections } from '../ia/nav'
+import { activeNavTarget, productName, visibleSections } from '../ia/nav'
 import logoUrl from '../assets/commera.svg'
 import { useAccountMenu } from '../data/account'
 import { __ } from '../data/translation'
 import { useMethodRead } from '../data/api'
-import { b2bQuotesEnabled, storeName } from '../data/boot' // //// Neoffice — upstream: b2bEnabled, see boot.js
+import { storeName } from '../data/boot'
 import { sidebarCollapsed, toggleSidebar } from '../ia/sidebar'
 import NavSection from './NavSection.vue'
 import SidebarEdge from './SidebarEdge.vue'
@@ -24,12 +24,6 @@ const route = useRoute()
 const cockpitFailed = ref(!hasNeofficeTheme())
 
 const activeTarget = computed(() => activeNavTarget(route.path))
-const visibleSections = computed(() =>
-  sections.map((section) => ({
-    ...section,
-    items: section.items.filter((item) => item.to !== '/quotes' || b2bQuotesEnabled.value), // //// Neoffice — upstream: b2bEnabled
-  })),
-)
 
 const accountMenu = useAccountMenu()
 

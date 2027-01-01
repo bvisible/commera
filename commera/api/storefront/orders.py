@@ -5,12 +5,14 @@ from frappe.utils.data import cstr
 
 from commera import order_export  # //// Neoffice — the order as a spreadsheet
 from commera.api.storefront import rate_limited_guest_api
+from commera.platform.db import retry_on_deadlock
 from commera.sdk import account
 from commera.sdk.types import OrderTracking, ReturnOptions, ShopperOrderDetail
 
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=30, seconds=60 * 60, user_based=True)
+@retry_on_deadlock
 def cancel_order(name: str) -> ShopperOrderDetail:
 	return account.cancel_order(cstr(name))
 
@@ -23,6 +25,7 @@ def get_return_options(name: str) -> ReturnOptions:
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=30, seconds=60 * 60, user_based=True)
+@retry_on_deadlock
 def request_return(
 	name: str,
 	items: list | str,

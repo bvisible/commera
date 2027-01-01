@@ -23,7 +23,7 @@ shop_category_addresses = ["commera.webshop_catalog.category_pages.get_category_
 # And says which ones are off and hide nothing below: they were so in the shop this one replaced.
 shop_category_carriers = ["commera.webshop_catalog.carriers.get_carriers"]
 
-shop_categories_changed = ["commera.storefront_cache.bump_catalog_and_shop"]
+shop_categories_changed = ["commera.storefront.cache.bump_catalog_and_shop"]
 
 # Frappe clears a site's whole cache for a renamed customer or a changed role. These are held nowhere else: a preview
 # of prices, the report and the lock of a job, the code that takes a buyer to the checkout. Each one expires.
@@ -40,7 +40,7 @@ persistent_cache_keys = [
 ]
 
 # A rule on the whole sale never takes more off an open cart than its goods cost (our fork of ERPNext asks).
-choose_transaction_pricing_rules = ["commera.doc_events.cart_totals.stop_at_the_goods"]
+choose_transaction_pricing_rules = ["commera.orders.cart_totals.stop_at_the_goods"]
 
 before_request = [
 	# A link with ?sp= or ?coupon= keeps its code for the cart and the checkout (referral_links.py)
@@ -179,7 +179,7 @@ doc_events = {
 		"Pay at Pickup Payment Settings",
 	): {"validate": "commera.commera_b2b.method_rules.validate_method_rules"},
 	# Its page is the shop's last contact (shop_contact.py): switched off, no kept page links it any more.
-	"Contact Us Settings": {"on_update": "commera.storefront_cache.bump_shop"},
+	"Contact Us Settings": {"on_update": "commera.storefront.cache.bump_shop"},
 	"User": {
 		"on_trash": "commera.analytics.carts.forget_user",  # see ignore_links_on_delete
 		"after_delete": "commera.commera_b2b.partner_api.merged_customers.forget_buyer",
@@ -244,12 +244,13 @@ doc_events = {
 		"validate": "commera.discounts.records.keep_out_of_the_erp_engine",
 		"on_update": [
 			"commera.discounts.selection.clear_automatic_discounts_cache",
-			"commera.storefront_cache.bump_discounts",
+			"commera.storefront.cache.bump_discounts",
 			"commera.discounts.records.mirror_codes",  # its codes follow its dates
+			"commera.discounts.neo_activity.keep_history",
 		],
 		"on_trash": [
 			"commera.discounts.selection.clear_automatic_discounts_cache",
-			"commera.storefront_cache.bump_discounts",
+			"commera.storefront.cache.bump_discounts",
 		],
 	},
 	# What a reseller made goes with them, and two records merged keep one brand (reseller_catalogues/access.py)
@@ -285,7 +286,7 @@ doc_events = {
 	# a renamed shop is followed, and a shop a method or an option names cannot be deleted (commera/shop_names.py).
 	"Website Profile": {
 		"validate": "commera.api.admin.shops.forget_the_check",
-		"on_update": "commera.storefront_cache.bump_catalog_and_shop",
+		"on_update": "commera.storefront.cache.bump_catalog_and_shop",
 		"after_rename": "commera.shop_names.follow_the_rename",
 		"on_trash": "commera.shop_names.refuse_while_cited",
 	},
@@ -302,7 +303,7 @@ doc_events = {
 		"before_insert": [
 			"commera.commera_loyalty.orders.prepare_order",  # the gift card (commera_loyalty)
 			"commera.commera_loyalty.points_orders.prepare_order",
-			"commera.orders.pickup.hold_goods_at_the_place",  # reserved where it is collected
+			"commera.orders.neo_pickup.hold_goods_at_the_place",  # reserved where it is collected
 			"commera.orders.erp_delivery.say_it_is_collected",  # on no driver's round
 			# A shop that sells from a group: a line of the ERP names one warehouse (webshop_catalog/order_warehouses.py).
 			"commera.webshop_catalog.order_warehouses.leave_the_group",
@@ -313,7 +314,10 @@ doc_events = {
 			"commera.webshop_catalog.former_notices.leave_it_to_ours",
 		],
 		"before_cancel": "commera.side_jobs.keep_a_place",
-		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # points
+		"before_change": [
+			"commera.commera_loyalty.orders.stay_closed",
+			"commera.commera_loyalty.points_orders.follow_closing",  # points
+		],
 		"after_insert": [
 			"commera.discounts.neo_usage.record_uses_on_placement",
 			"commera.webshop_catalog.former_notices.confirm_what_it_began",
@@ -330,7 +334,7 @@ doc_events = {
 			"commera.discounts.neo_usage.release_discount_uses",  # the codes come back
 		],
 		"on_trash": [
-			"commera.doc_events.deleted_order.forget_the_order",  # its number can come back
+			"commera.orders.deleted_order.forget_the_order",  # its number can come back
 			"commera.discounts.neo_usage.release_discount_uses",  # a placed draft is deleted
 			"commera.orders.kept_number.put_the_series_aside",  # and no order of the shop gives its own back
 		],
@@ -347,11 +351,11 @@ doc_events = {
 	},
 	# The points credited are the points announced (commera_loyalty)
 	"Loyalty Point Entry": {"before_insert": "commera.commera_loyalty.earning.settle_entry"},
-	"Loyalty Program": {"on_update": "commera.storefront_cache.bump_shop"},
+	"Loyalty Program": {"on_update": "commera.storefront.cache.bump_shop"},
 	# The page of a bundle shows its parts and has the stock of the scarcest (webshop_catalog/product_bundle.py).
 	"Product Bundle": {
-		"on_update": "commera.storefront_cache.bump_catalog",
-		"on_trash": "commera.storefront_cache.bump_catalog",
+		"on_update": "commera.storefront.cache.bump_catalog",
+		"on_trash": "commera.storefront.cache.bump_catalog",
 	},
 	"Item": {
 		# The form offers to put the item online, or to go and see it there
@@ -374,8 +378,8 @@ doc_events = {
 	},
 	# The shop reads the site's menus too (commera.site_menu_links).
 	"Site Menu": {
-		"on_update": "commera.commera_ecommerce.doctype.commera_menu.menu_links.clear_menu_tree_cache",
-		"on_trash": "commera.commera_ecommerce.doctype.commera_menu.menu_links.clear_menu_tree_cache",
+		"on_update": "commera.commera.doctype.commera_menu.menu_links.clear_menu_tree_cache",
+		"on_trash": "commera.commera.doctype.commera_menu.menu_links.clear_menu_tree_cache",
 	},
 	# A question shown on a product's page, changed or taken off it (product_questions.py).
 	"Website Message": {
@@ -397,8 +401,8 @@ doc_events = {
 	},
 	# A category page and the categories page show a slideshow (webshop_catalog/listing.py).
 	"Website Slideshow": {
-		"on_update": "commera.storefront_cache.bump_catalog",
-		"on_trash": "commera.storefront_cache.bump_catalog",
+		"on_update": "commera.storefront.cache.bump_catalog",
+		"on_trash": "commera.storefront.cache.bump_catalog",
 	},
 	"Sales Invoice": {
 		# ERPNext gives the whole discount of the sale to one article that comes back
@@ -440,7 +444,7 @@ doc_events = {
 		# refund is asked of the provider before the entry is submitted.
 		"before_submit": [
 			"commera.commera_b2b.offline.link_transfer_request",
-			"commera.doc_events.payment_entry.before_submit",
+			"commera.commera_payment_gateways.payment_entry.before_submit",
 		],
 		"on_submit": [
 			"commera.commera_b2b.offline.release_orders_paid_by",  # money booked for a transfer order releases it
@@ -465,14 +469,14 @@ doc_events = {
 			"commera.refunds.refuse_shipping_a_refunded_order",
 			"commera.orders.exchanges.refuse_to_send_too_early",  # the first item comes back before the new one leaves
 			"commera.orders.exchanges.require_a_whole_exchange",  # and it comes back whole, or as a refund
-			"commera.doc_events.neo_delivery_note.before_submit",  # one credit note per return
+			"commera.orders.neo_delivery_note.before_submit",  # one credit note per return
 		],
-		"on_submit": "commera.doc_events.neo_delivery_note.on_submit",  # the buyer's request, the Swiss Post label
+		"on_submit": "commera.orders.neo_delivery_note.on_submit",  # the buyer's request, the Swiss Post label
 		"before_cancel": [
 			"commera.side_jobs.keep_a_place",
-			"commera.doc_events.neo_delivery_note.before_cancel",  # its credit note first
+			"commera.orders.neo_delivery_note.before_cancel",  # its credit note first
 		],
-		"on_cancel": "commera.doc_events.neo_delivery_note.on_cancel",  # the buyer's return request
+		"on_cancel": "commera.orders.neo_delivery_note.on_cancel",  # the buyer's return request
 	},
 }
 
@@ -499,7 +503,7 @@ jinja = {
 		"commera.commera_b2b.reseller_catalogues.pages.get_catalogue_fonts",
 		"commera.commera_b2b.reseller_catalogues.sheet.get_product_sheets",
 		# The most units a line of the cart takes: the pages say it before the cart refuses (base.html).
-		"commera.commera_ecommerce.doctype.commera_cart.commera_cart.get_max_line_quantity",
+		"commera.commera.doctype.commera_cart.commera_cart.get_max_line_quantity",
 		# The language a page tells its calls, when the website profile adds it (frappe-call-script.html).
 		"commera.localization.theme_content.get_profile_page_language",
 		# Why the shop refused the code of a link, on the cart and the checkout.
@@ -530,7 +534,7 @@ jinja = {
 		"commera.shop.refuses_visitor_orders",
 		"commera.b2b.visitor_request.can_request_account",
 		# The pages a closed shop keeps open show no way to its catalogue (base.html, header.html).
-		"commera.storefront_access.is_storefront_hidden",
+		"commera.storefront.access.is_storefront_hidden",
 		# The product and brand carousels a Builder page includes.
 		"commera.builder_blocks.commera_carousel_products",
 		"commera.builder_blocks.commera_carousel_brands",
@@ -578,12 +582,15 @@ has_permission = {
 }
 
 extend_doctype_class = {
+	"Pricing Rule": [
+		"commera.discounts.neo_activity.ShopRuleHistory"
+	],  # the history the discount's page shows
 	"Shipment": ["commera.shipping.labelled_shipment.LabelledShipment"],  # Swiss Post labels
 	# One price from the page to the invoice, whatever a rule of the ERP reads on the way (web_cart.py)
-	"Quotation": ["commera.doc_events.web_cart.WebCart"],
-	"Sales Order": ["commera.doc_events.web_cart.PaidOrder"],
-	"Delivery Note": ["commera.doc_events.web_cart.PaidPrices"],
-	"Sales Invoice": ["commera.doc_events.web_cart.PaidPrices"],
+	"Quotation": ["commera.orders.web_cart.WebCart"],
+	"Sales Order": ["commera.orders.web_cart.PaidOrder"],
+	"Delivery Note": ["commera.orders.web_cart.PaidPrices"],
+	"Sales Invoice": ["commera.orders.web_cart.PaidPrices"],
 }
 override_whitelisted_methods = {
 	# The old shop's quick order fills the shop's cart, not the old one (old_shop_quick_order.py), and its grid shows a
@@ -601,7 +608,6 @@ override_whitelisted_methods = {
 			("discounts.search_targets", "search_targets"),
 			("files.get_image_files", "get_image_files"),
 			("integrations.get_link_options", "get_provider_options"),
-			("menus.list_menus", "list_menus"),
 			("navigation.get_link_options", "get_menu_options"),
 			("pages.get_pages", "get_pages"),
 			("reviews.get_reviews", "get_reviews"),
@@ -634,7 +640,7 @@ scheduler_events = {
 		"commera.webshop_catalog.way_back.go_on",  # the end of a way back to the former shop, held by a payment or stopped
 	],
 	"daily_long": [
-		"commera.jobs.sync_late_gateway_payments",  # payments confirmed after the hourly run gave up
+		"commera.checkout.jobs.sync_late_gateway_payments",  # payments confirmed after the hourly run gave up
 		"commera.api.admin.shops.check_shop_domains",  # whether the domain of each shop leads here, with its certificate
 	],
 	"daily": [
@@ -960,7 +966,7 @@ RUN_FIRST = {
 
 # The payment fee is a part of the total: counted again right after `apply_code_discounts`
 FEE_AFTER_THE_CODES = {
-	"commera.paid_checkout.restore_accepted_addresses": "commera.discounts.neo_pricing.count_the_fee_again",
+	"commera.checkout.paid_checkout.restore_accepted_addresses": "commera.discounts.neo_pricing.count_the_fee_again",
 }
 
 # Ours that run between two of upstream's: just before the one that is the key.
@@ -978,7 +984,7 @@ RUN_BEFORE = {
 		],
 	},
 	"page_renderer": {
-		"commera.markdown_pages.renderer.MarkdownPageRenderer": [
+		"commera.discovery.markdown_pages.renderer.MarkdownPageRenderer": [
 			# The terms of sale answer before the old shop's route rule (terms-and-conditions -> cgv)
 			"commera.commera_b2b.terms.SalesTermsPage",
 			"commera.commera_b2b.terms.MissingSalesTermsPage",
@@ -1004,13 +1010,13 @@ RUN_BEFORE = {
 	},
 	"doc_events": {
 		"Sales Order": {
-			"on_submit": {"commera.storefront_cache.bump_stock": "commera.indexnow.on_sales_order"},
-			"on_cancel": {"commera.storefront_cache.bump_stock": "commera.indexnow.on_sales_order"},
+			"on_submit": {"commera.storefront.cache.bump_stock": "commera.indexnow.on_sales_order"},
+			"on_cancel": {"commera.storefront.cache.bump_stock": "commera.indexnow.on_sales_order"},
 			"validate": FEE_AFTER_THE_CODES,
 		},
 		"Quotation": {"validate": FEE_AFTER_THE_CODES},
 		"Stock Ledger Entry": {
-			"after_insert": {"commera.storefront_cache.bump_stock": "commera.indexnow.on_stock_ledger_entry"},
+			"after_insert": {"commera.storefront.cache.bump_stock": "commera.indexnow.on_stock_ledger_entry"},
 		},
 		"Style Attribute Variant": {
 			"on_trash": {
@@ -1031,7 +1037,7 @@ RUN_BEFORE = {
 	},
 	"update_website_context": {
 		# Several shops: a shop's robots.txt names its own sitemap
-		"commera.roles.redirect_commera_users_from_desk": "commera.shop.rewrite_robots",
+		"commera.platform.roles.redirect_commera_users_from_desk": "commera.shop.rewrite_robots",
 	},
 }
 
@@ -1042,8 +1048,10 @@ WITHOUT = {
 	# The function stays (its tests and the migration command use it). To remove when every shop runs Commera.
 	"before_install": None,
 	"builder_agent_tools": None,  # see builder_agent_workspace
+	# An account, its roles and its place in the client's offer are given in Neoffice's own users (api/admin/users.py).
+	"user_invitation": None,
 	"builder_agent_context": ["commera.builder_themes.agent_context.get_agent_context"],
-	"jinja": {"methods": ["commera.store_frame.get_shop_details"]},  # see shop_name.py
+	"jinja": {"methods": ["commera.storefront.frame.get_shop_details"]},  # see shop_name.py
 	"doctype_js": {
 		# The footer editor of this form (footer_manager.js) is gone: the site editor holds the footer.
 		"Commera Settings": ["public/js/extends/footer_manager.js"],
@@ -1062,8 +1070,41 @@ WITHOUT = {
 	},
 	"doc_events": {
 		"Commera Discount": None,  # a shop discount is a Pricing Rule (discounts/records.py)
-		"Sales Order": {"after_insert": ["commera.discounts.usage.record_discount_uses"]},
+		# Upstream's gift card is off and has no table here, ours is commera_loyalty (gift_cards/settings.py).
+		"Quotation": {
+			"before_validate": ["commera.gift_cards.checkout.sync_gift_card_flags"],
+			"validate": [
+				"commera.gift_cards.recipient.validate_doc_gift_card_recipients",
+				"commera.gift_cards.redemption.allocate_gift_cards_on_quotation",
+			],
+		},
+		"Sales Order": {
+			"after_insert": ["commera.discounts.usage.record_discount_uses"],
+			"before_validate": ["commera.gift_cards.checkout.sync_gift_card_flags"],
+			"validate": ["commera.gift_cards.recipient.validate_doc_gift_card_recipients"],
+		},
+		"Item Price": {"validate": ["commera.gift_cards.products.validate_gift_card_item_price"]},
+		"Account": {"on_update": ["commera.gift_cards.accounting.cover_tax_account"]},
+		"Sales Invoice": {
+			"before_validate": ["commera.gift_cards.checkout.sync_gift_card_flags"],
+			"validate": ["commera.gift_cards.gl.ensure_sales_invoice_gift_card_discount_accounts"],
+			"on_submit": ["commera.gift_cards.gl.reconcile_discounted_gift_card_invoice_gl"],
+			"on_cancel": ["commera.gift_cards.gl.cancel_discounted_gift_card_invoice_gl"],
+		},
 	},
+	# The rest of upstream's gift card: its jobs, the order that issues cards, its way of paying and its automation action.
+	"scheduler_events": {
+		"cron": {
+			"*/5 * * * *": ["commera.gift_cards.redemption.expire_overdue_holds"],
+			"*/15 * * * *": ["commera.gift_cards.ledger.activate_scheduled_gift_cards"],
+		},
+		"daily": ["commera.gift_cards.ledger.expire_overdue_gift_cards"],
+	},
+	"commera_order_confirmed": ["commera.gift_cards.fulfillment.on_order_confirmed"],
+	"extend_doctype_class": {
+		"Mode of Payment": ["commera.gift_cards.mode_of_payment.GiftCardModeOfPayment"],
+	},
+	"automation_actions": ["commera.automation.actions.IssueGiftCard"],
 }
 if "app_include_icons" in globals():
 	WITHOUT["app_include_icons"] = None  # Frappe 15 reads the path above

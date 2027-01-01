@@ -6,13 +6,10 @@ from frappe.utils.data import flt
 
 from commera.commera_loyalty.cart import apply_gift_card, remove_gift_card  # //// Neoffice
 from commera.commera_loyalty.points import apply_points, remove_points  # //// Neoffice
-from commera.compat import set_payment_schedule
 from commera.discounts import neo_pricing  # //// Neoffice
 from commera.discounts.allocations import ALLOCATIONS_FIELD, get_allocation, get_allocations, set_allocations
 from commera.discounts.cart_context import get_cart_context
-
-# //// Neoffice — a shop discount is ERPNext's Pricing Rule, not upstream's doctype.
-from commera.discounts.codes import get_code_discount
+from commera.discounts.codes import get_code_owner
 from commera.discounts.selection import (
 	Selection,
 	get_candidates,
@@ -23,6 +20,7 @@ from commera.discounts.selection import (
 
 # //// Neoffice — a shop discount is ERPNext's Pricing Rule, not upstream's doctype.
 from commera.discounts.shop_discount import ORDER, PRODUCT, SHIPPING
+from commera.platform.compat import set_payment_schedule
 
 MAX_PRICED_COMBINATIONS = 20
 # At most 3^(12/3) = 81 combinations, however many automatic discounts are live.
@@ -535,7 +533,7 @@ def get_shipping_allocations(doc) -> list[dict]:
 	discount = doc.get("custom_shipping_discount_id")
 	if not discount or not flt(doc.get("custom_shipping_discount")):
 		return []
-	code = next((code for code in get_discount_codes(doc) if get_code_discount(code) == discount), None)
+	code = next((code for code in get_discount_codes(doc) if get_code_owner(code) == discount), None)
 	return [get_allocation(Selection(get_discount(discount), code), SHIPPING, doc.custom_shipping_discount)]
 
 

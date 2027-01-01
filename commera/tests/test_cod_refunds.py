@@ -5,12 +5,13 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
 from commera.api.admin.fulfilment import record_payment  # //// Neoffice
-from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
-from commera.core import COD_PAYMENT_MODE
+from commera.api.admin.refunds import create_order_refund, get_sales_order_refund_status
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.orders.payments import describe_payment
-from commera.tests.test_admin_orders import acting_as, make_test_sales_order  # //// Neoffice
+from commera.tests.test_admin_orders import ITEM_RATE, acting_as, make_test_sales_order  # //// Neoffice
 from commera.tests.test_cod_invoicing import deliver, make_cod_order
 from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
+from commera.tests.test_return_credit_notes import return_items
 
 
 def make_cod_order_with_fee(cod_charge=25.0):
@@ -38,7 +39,7 @@ class TestCodRefunds(IntegrationTestCase):
 		self.assertFalse(status["can_refund"])
 		self.assertIn("delivered", status["reason"])
 		with self.assertRaises(frappe.ValidationError):
-			create_refund_payment_entry(sales_order.name)
+			create_order_refund(sales_order.name)
 
 	def test_a_delivered_cod_order_refunds_its_total_with_the_cod_fee_in_cash(self):
 		sales_order = deliver_and_collect(make_cod_order_with_fee())  # //// Neoffice
@@ -49,7 +50,7 @@ class TestCodRefunds(IntegrationTestCase):
 		self.assertTrue(status["manual"])
 		self.assertEqual(flt(status["refundable_amount"]), order_total)
 
-		refund = frappe.get_doc("Payment Entry", create_refund_payment_entry(sales_order.name))
+		refund = frappe.get_doc("Payment Entry", create_order_refund(sales_order.name)["payment_entry"])
 
 		receipt = frappe.get_doc(
 			"Payment Entry", {"reference_no": sales_order.name, "payment_type": "Receive", "docstatus": 1}
@@ -68,11 +69,26 @@ class TestCodRefunds(IntegrationTestCase):
 		# //// Neoffice — a part goes back against the merchant's credit note.
 		credit_part_of(sales_order, 100)
 
-		create_refund_payment_entry(sales_order.name, 100)
+		create_order_refund(sales_order.name, 100)
 
 		status = get_sales_order_refund_status(sales_order.name)
 		self.assertEqual(flt(status["refundable_amount"]), order_total - 100)
 		self.assertEqual(describe_payment(sales_order)["key"], "partially_refunded")
 		# //// Neoffice — the refusal is the money's, not another one.
 		with self.assertRaisesRegex(frappe.ValidationError, "must be between"):
-			create_refund_payment_entry(sales_order.name, order_total)
+			create_order_refund(sales_order.name, order_total)
+
+	def test_a_returned_cod_item_suggests_its_value_without_the_cod_fee(self):
+		sales_order = deliver_and_collect(make_cod_order_with_fee())  # //// Neoffice
+		delivery_note = frappe.get_doc(
+			"Delivery Note",
+			frappe.db.get_value(
+				"Delivery Note Item", {"against_sales_order": sales_order.name, "docstatus": 1}, "parent"
+			),
+		)
+		return_items(delivery_note, 1)
+
+		status = get_sales_order_refund_status(sales_order.name)
+		self.assertTrue(status["manual"])
+		self.assertEqual(status["returned_refundable"], ITEM_RATE)
+		self.assertEqual(status["refundable_amount"], 2 * ITEM_RATE + 25)

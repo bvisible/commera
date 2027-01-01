@@ -15,14 +15,10 @@ from commera.api.admin.delivery_options import (
 	get_delivery_options,
 	save_delivery_option_rules,
 )
-from commera.cart_charges import (
-	find_option,
-	get_cart_shipping_options,
-	is_delivery_unavailable,
-	reprice_selected_option,
-)
-from commera.checkout_state import CheckoutPriceChangedError
-from commera.roles import COMMERA_ADMIN
+from commera.checkout.delivery import find_option, get_cart_shipping_options, is_delivery_unavailable
+from commera.checkout.refusals import CheckoutPriceChangedError
+from commera.checkout.totals import reprice_selected_option
+from commera.platform.roles import COMMERA_ADMIN
 from commera.shipping.customizations import CUSTOM_FIELDS
 from commera.shipping.pricing import get_enabled_services, quote_services
 from commera.shipping.providers import use_providers
@@ -108,7 +104,7 @@ class AudienceCase(IntegrationTestCase):
 		# The demo site has real services: only the ones these tests make are quoted. No live provider is called.
 		self.enterContext(use_providers({}))
 		# The VAT of a fee is not what these tests are about.
-		for module in ("shipping.fee_vat", "cart_charges", "neo_cart_charges"):
+		for module in ("shipping.fee_vat", "checkout.delivery", "neo_cart_charges"):
 			self.enterContext(patch(f"commera.{module}.has_fee_vat", return_value=True))
 		suffix = frappe.generate_hash(length=6)
 		self.shops = has_shops()
@@ -278,7 +274,7 @@ class TestTheChoiceAndThePayment(AudienceCase):
 		offered = self.make_cart(PRO, self.shop_a)
 		offered.update({"custom_delivery_option": self.pro, "custom_delivery_charge": 20})
 		# What is booked on the cart is not what these tests are about: the option is found, or it is not.
-		with patch("commera.cart_charges.apply_delivery_option") as apply:
+		with patch("commera.checkout.totals.apply_delivery_option") as apply:
 			with self.as_buyer(cart=kept), self.assertRaises(CheckoutPriceChangedError):
 				reprice_selected_option(kept)
 			self.assertFalse(apply.called)

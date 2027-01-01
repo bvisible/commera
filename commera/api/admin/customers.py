@@ -9,7 +9,7 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Count, Max
 from frappe.utils.data import add_days, cint, cstr, date_diff, flt, formatdate, getdate
 from pypika.enums import Equality
-from pypika.terms import BasicCriterion, BetweenCriterion, ExistsCriterion, ValueWrapper  # //// Neoffice
+from pypika.terms import BasicCriterion, BetweenCriterion, ExistsCriterion, Field, PseudoColumn, ValueWrapper
 
 from commera import shop as shop_module  # //// Neoffice
 from commera.api.admin import paid_elsewhere as elsewhere  # //// Neoffice
@@ -38,11 +38,13 @@ from commera.b2b.settings import is_b2b_enabled
 from commera.commera_b2b import account_requests  # //// Neoffice
 from commera.commera_b2b.bought_this_year import get_bought_this_year  # //// Neoffice
 from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice
-from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
 from commera.neo_order_access import is_no_exchange, is_not_a_placeholder  # //// Neoffice
+from commera.orders.digital import pick_digital_names
 from commera.orders.packages import payable_total
+from commera.orders.payments import describe_payment_method
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
+from commera.platform.list_query import get_list_order_by, parse_list_conditions
 from commera.search.spellings import anywhere  # //// Neoffice — names in every spelling
 from commera.shop_catalogue import get_shops  # //// Neoffice
 
@@ -152,17 +154,32 @@ def get_customers(
 	if select_spent:
 		fields.append(build_spent_term(customer.name).as_("spent"))
 
-	# //// Neoffice — upstream takes the query (`run=False`) to sort it afterwards; Frappe 15 answers that with SQL text.
-	# //// The alias is sorted by its name here: Frappe 15 takes it, and frappe15._order_by_term_aliases has Frappe 16 take it.
-	customers = frappe.get_list(
+	# Frappe 16 refuses an order_by that names a subquery's alias, so such a sort joins the query afterwards.
+	sorts_on_subquery = select_order_count or select_last_order or select_spent
+	query = frappe.get_list(
 		"Customer",
 		filters=filters,
 		or_filters=or_filters,
 		fields=fields,
-		order_by=order_by,  # //// Neoffice — see above
+		order_by=None if sorts_on_subquery else order_by,
 		start=cint(start),
 		page_length=min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH),
+		run=False,
 	)
+	if sorts_on_subquery:
+		direction = Order.asc if sort_order == "asc" else Order.desc
+		sort_col = sort_fields[effective_sort_by]
+		if effective_sort_by == "last_order":
+			# Always place customers without orders last on both MariaDB and Postgres.
+			if frappe.db.db_type == "postgres":
+				order_dir = "ASC" if direction == Order.asc else "DESC"
+				query = query.orderby(PseudoColumn(f'"{sort_col}" {order_dir} NULLS LAST'))
+			else:
+				query = query.orderby(Field(sort_col).isnull()).orderby(Field(sort_col), order=direction)
+		else:
+			query = query.orderby(Field(sort_col), order=direction)
+		query = query.orderby(customer.creation, order=direction)
+	customers = query.run(as_dict=True)
 	customer_names = [row.name for row in customers]
 	if customer_names and can_read_orders and (not select_order_count or not select_last_order):
 		order_stats = read_customer_order_stats_batch(customer_names)
@@ -427,6 +444,7 @@ def format_address(address) -> str | None:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_customer(customer: str):
 	"""Everything one customer's profile screen needs, in one call."""
 	frappe.has_permission("Customer", doc=customer, ptype="read", throw=True)
@@ -486,7 +504,9 @@ def get_customer(customer: str):
 	can_read_payments = frappe.has_permission("Payment Entry", ptype="read")
 	permitted_payments = get_permitted_payment_names() if can_read_payments else None
 	paid_orders = (
-		read_paid_orders([row.name for row in webshop_orders], permitted_payments=permitted_payments)
+		read_paid_orders(
+			[row.name for row in webshop_orders], orders=webshop_orders, permitted_payments=permitted_payments
+		)
 		if can_read_payments
 		else {}
 	)
@@ -562,6 +582,10 @@ def read_customer_webshop_orders(customer: str) -> list:
 				*elsewhere.ORDER_FIELDS,  # //// Neoffice
 				"total_qty",
 				"custom_ecommerce_payment_mode",
+				"custom_ecommerce_status",
+				"commera_contains_gift_card",
+				"commera_digital_only",
+				"custom_is_store_pickup",
 				*origin,  # //// Neoffice
 			]
 		)
@@ -606,7 +630,9 @@ def get_customer_spending(customer: str, lifetime_orders: list, paid_orders: dic
 	)
 	return {
 		"spent": spent,
-		"payment_mode": payment_modes.most_common(1)[0][0] if payment_modes else None,
+		"payment_mode": (
+			describe_payment_method(payment_modes.most_common(1)[0][0]) if payment_modes else None
+		),
 		**get_most_bought(paid),
 		"partly_paid_orders": sum(
 			describe_payment_state(row, paid_orders)["key"] == "partially_paid" for row in lifetime_orders
@@ -689,7 +715,7 @@ def read_customer_orders(webshop_orders: list, paid_orders: dict | None) -> list
 		return []
 
 	order_names = [row.name for row in orders]
-	lifecycles = read_order_lifecycles(order_names)
+	lifecycles = read_order_lifecycles(order_names, pick_digital_names(orders))
 	shops = {row.name: row.title for row in get_shops()}  # //// Neoffice
 
 	rows = []

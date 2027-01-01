@@ -8,7 +8,7 @@ import pycountry
 from frappe import _
 from frappe.utils.caching import site_cache
 
-from commera.utils import to_ascii_digits
+from commera.localization.digits import to_ascii_digits
 
 INDIA = "India"
 SWISS_CODE = "ch"  # //// Neoffice — see get_address_format and get_state_codes
@@ -125,7 +125,7 @@ def normalize_phone(phone: str | None) -> str | None:
 
 
 def get_phone_countries() -> list[dict]:
-	from commera.utils import get_country_list
+	from commera.customers.addresses import get_country_list
 
 	countries = [
 		{"name": country["name"], "title": _(country["name"]), "code": country["code"], "isd": country["isd"]}

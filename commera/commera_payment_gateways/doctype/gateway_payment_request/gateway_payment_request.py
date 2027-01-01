@@ -10,7 +10,7 @@ from frappe.utils import flt
 
 from commera.commera_payment_gateways import lost_refunds  # //// Neoffice — see update_pending_refunds
 from commera.commera_payment_gateways.neo_request import NeoPaymentRequestMixin  # //// Neoffice
-from commera.core import latest_committed_reads
+from commera.platform.db import latest_committed_reads
 
 RETURN_ENDPOINT = "/api/method/commera.commera_payment_gateways.api.return_from_gateway"
 

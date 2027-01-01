@@ -15,7 +15,7 @@ from commera.api.admin import abandoned_checkouts
 from commera.api.admin import closure as admin_closure
 from commera.api.admin import shops as admin_shops
 from commera.automation import actions, quest_nodes
-from commera.notifications import seed_customer_emails
+from commera.emails.notifications import seed_customer_emails
 from commera.tests.guest_gate_support import CUSTOMER
 from commera.tests.test_admin_shops import MERCHANT, PROFILE, TITLE, ShopScreenCase
 from commera.webshop_catalog import restock
@@ -40,9 +40,9 @@ class ClosedShopMessages(ShopScreenCase):
 		seed_customer_emails()
 		self.sent = []
 		for patcher in (
-			patch("commera.jobs.send_customer_email", side_effect=self.keep),
-			patch("commera.notifications.deliver_customer_email", side_effect=self.keep),
-			patch("commera.notifications.is_customer_email_enabled", return_value=True),
+			patch("commera.emails.back_in_stock.send_customer_email", side_effect=self.keep),
+			patch("commera.emails.notifications.deliver_customer_email", side_effect=self.keep),
+			patch("commera.emails.notifications.is_customer_email_enabled", return_value=True),
 		):
 			patcher.start()
 			self.addCleanup(patcher.stop)

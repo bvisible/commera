@@ -11,10 +11,10 @@ from frappe.utils import flt, nowdate
 from commera import order_notice
 from commera.api.admin.fulfilment import record_payment
 from commera.api.storefront import orders
+from commera.catalog.option_rules import DEFAULT_SIZE_VALUE
 from commera.commera_b2b import offline
 from commera.discounts import usage
 from commera.orders.lifecycle import read_orders
-from commera.product_options import DEFAULT_SIZE_VALUE
 from commera.sdk.orders import get_order
 from commera.tests.test_admin_orders import COMPANY, acting_as, make_test_sales_order
 from commera.tests.test_order_access import make_website_user

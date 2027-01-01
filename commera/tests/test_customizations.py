@@ -3,8 +3,8 @@ import re  # //// Neoffice — read by the test of the labels, below
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.commera_ecommerce import customizations as ecommerce  # //// Neoffice
-from commera.customizations import (
+from commera.commera import customizations as ecommerce  # //// Neoffice
+from commera.setup.customizations import (
 	MODULES,
 	create_customizations,
 	delete_customizations,

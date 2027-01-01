@@ -168,6 +168,7 @@ function unitCount(value) {
               {{ __('Quote requests are off') }}
             </p>
             <p class="text-sm text-ink-gray-6">
+              <!-- //// Neoffice — closing the requests leaves the quotes already given open: they are still paid -->
               {{ __("Buyers can't request quotes.") }}
             </p>
           </div>

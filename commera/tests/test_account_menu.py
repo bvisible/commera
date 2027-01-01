@@ -13,9 +13,10 @@ from commera import account_menu, quick_order
 from commera.api.storefront import account, orders
 from commera.commera_b2b.offline import OFFLINE_METHODS, TRANSFER, get_method_name
 from commera.localization import url
-from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS, get_order_access
+from commera.orders.access import CUSTOMER_ACCESS, OWNER_ACCESS, get_order_access
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.orders.shopper_view.order_list import build_order_list_view
 from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
-from commera.shop_themes.orders_view import build_order_detail_view, build_order_list_view
 from commera.shop_themes.theme_resolver import ThemePageRenderer
 from commera.tests import get_test_item
 from commera.tests.builder_header_support import without_builder_header

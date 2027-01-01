@@ -10,38 +10,43 @@ from frappe import _
 from frappe.translate import print_language
 from frappe.utils import cint, cstr, flt, get_datetime, getdate, nowdate
 
-from commera import shop, telemetry
+from commera import shop
 from commera.analytics.events import log_purchase
 from commera.b2b import quote_access, quote_destination, quote_party
 from commera.b2b import quotes as upstream
 from commera.b2b.neo_settings import get_buyer_customer, is_reseller, plain_line, plain_text
 from commera.b2b.settings import is_b2b_enabled
-from commera.cart_prices import describe_items, get_document_market, price_regular_lines
-from commera.cart_taxes import apply_address_tax_category
-from commera.checkout_state import (
-	CheckoutPriceChangedError,
-	fix_payment_schedule_dates,
-	get_order_shopper,
+from commera.checkout.guest import get_guest_cart_key, is_guest
+from commera.checkout.item_price_guard import skip_auto_item_price
+from commera.checkout.paid_checkout import (
+	ADDRESS_TEXT,
+	is_address_text,
+	keep_accepted_checkout,
+	note_checkout_changes,
+)
+from commera.checkout.placement import get_order_shopper, stamp_order_owner
+from commera.checkout.prices import describe_items, get_document_market, price_regular_lines
+from commera.checkout.quotation import fix_payment_schedule_dates
+from commera.checkout.refusals import CheckoutPriceChangedError, refuse_payment
+from commera.checkout.session import (
 	recheck_cart_checkout,
-	refuse_payment,
-	stamp_order_owner,
 	validate_cart_is_not_in_checkout,
 	validate_store_gst_address,
 )
+from commera.checkout.taxes import apply_address_tax_category
+from commera.commera.doctype.commera_cart.commera_cart import clear_ordered_cart, get_session_cart
 from commera.commera_b2b.offline import ACCOUNT
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import clear_ordered_cart, get_session_cart
 from commera.commera_loyalty.product import check_card_line, get_chosen_amount, get_currency_refusal
 from commera.commera_loyalty.sales import get_card_item
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
-from commera.core import get_user_email, system_user_session
-from commera.guest import get_guest_cart_key, is_guest
-from commera.item_price_guard import skip_auto_item_price
+from commera.customers.party import get_user_email
+from commera.events.outbox import fire_event
 from commera.localization.address_countries import AddressCountries
 from commera.localization.country_switcher import get_country_names, get_store_country
 from commera.localization.market_prices import MarketPrices
-from commera.order_access import set_order_access_key
-from commera.paid_checkout import ADDRESS_TEXT, is_address_text, keep_accepted_checkout, note_checkout_changes
-from commera.plugin_events import fire_event
+from commera.orders.access import set_order_access_key
+from commera.platform import telemetry
+from commera.platform.session import system_user_session
 from commera.sdk.cart import validate_market_prices
 from commera.search.spellings import finder
 from commera.shipping.audience import are_delivered_alike
@@ -425,7 +430,7 @@ def validate_selling_price(quotation, payment_mode: str):
 			frappe.throw(_("The prices of this quote no longer hold. Ask the store for a revised quote."))
 
 
-# As upstream's lock_quote: the payments of a quote before the quote, for the paid hook holds its request while it waits for
+# As upstream's lock_for_edit: the payments of a quote before the quote, for the paid hook holds its request while it waits for
 # the quote. Read again with its key, which a plain read forgets.
 def lock_buyer_quote(quote_name: str, key: str | None = None):
 	"""The quote its buyer is about to change: a payment that settles meanwhile is over first, and refuses the change."""
@@ -474,7 +479,7 @@ def price_destination(quotation, updates: dict):
 def place_quote_offline_order(quotation_name: str, method: str):
 	"""Place a quote's order on the offline method chosen on the quote page, idempotent under row lock."""
 	from commera.buyer_standing import check_buyer_standing
-	from commera.checkout.payments import get_checkout_payment_methods
+	from commera.checkout.gateways import get_checkout_payment_methods
 
 	# an invoice paid in parts: the plan chosen on the quote page.
 	from commera.commera_b2b.method_rules import PLAN_FIELD, choose_installment_plan

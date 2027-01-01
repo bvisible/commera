@@ -19,7 +19,7 @@ from commera.builder_themes.renderer import BuilderThemePageRenderer
 from commera.builder_themes.theme import create_builder_theme
 from commera.localization.routing import localize_request
 from commera.shop_themes.render import render_themed_template
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 from commera.tests.test_tag_facet import DOMAINS, PRODUCT, TagCase
 from commera.tests.webshop_catalog_support import IsolatedOnboarding

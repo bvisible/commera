@@ -4,9 +4,6 @@ from contextlib import contextmanager
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _
-
-# //// Neoffice — one list for every web worker: upstream's site_cache left a method switched on unseen by the
-# others for an hour.
 from frappe.utils.caching import redis_cache
 
 from commera.commera_payment_gateways import accounts  # //// Neoffice — what each method needs behind it
@@ -53,7 +50,6 @@ def get_available_payment_modes() -> list[str]:
 	return _get_enabled_payment_modes()
 
 
-# //// Neoffice — redis_cache, not site_cache: the one list every web worker reads (see the import).
 @redis_cache(ttl=60 * 60)
 def _get_enabled_payment_modes() -> list[str]:
 	from commera.commera_b2b.method_display import put_in_order  # //// Neoffice — it reads this module

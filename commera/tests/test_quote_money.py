@@ -8,15 +8,17 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_to_date, flt
 
-from commera import guest_gates, notifications
+from commera import guest_gates
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
 from commera.b2b import quote_print
 from commera.b2b.quotes import list_buyer_quotes
 from commera.checkout.addresses import get_guest_party
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.checkout.payments import resolve_checkout_payment
-from commera.core import COD_PAYMENT_MODE, _create_party_for_user
+from commera.customers.party import _create_party_for_user
+from commera.emails import notifications
 from commera.sdk import account as account_sdk
 from commera.tests import test_cart_tax_rules, test_market_taxes
 from commera.tests.test_quote_pages import QUOTE_PAGE, PageCase

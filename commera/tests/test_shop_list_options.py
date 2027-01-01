@@ -5,7 +5,7 @@
 
 import frappe
 
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.test_category_pages import DOMAINS
 from commera.tests.test_legacy_title_readers import render_page
 from commera.tests.webshop_catalog_support import IsolatedOnboarding

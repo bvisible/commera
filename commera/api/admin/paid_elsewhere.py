@@ -22,8 +22,8 @@ from commera.orders.unpaid_returns import payable_term
 from commera.refunds import is_cancelled
 
 PUT_BACK = Field("amount", table=Table("reconciled"))  # see build_reconciled_query
-# What the page of a customer reads of an order beside upstream's fields: see lifecycle.owes_no_delivery and is_cancelled.
-ORDER_FIELDS = ("skip_delivery_note", "custom_ecommerce_status")
+# What the page of a customer reads of an order beside upstream's fields: see lifecycle.owes_no_delivery.
+ORDER_FIELDS = ("skip_delivery_note",)
 
 
 def leave_cancelled(orders: list) -> list:

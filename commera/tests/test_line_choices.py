@@ -4,12 +4,14 @@ a new line must name one, and the quotation prices the line with it. This app ne
 
 import os
 import unittest
+from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
 import frappe
 
 import commera
-from commera import cart_prices, line_choices
+from commera import line_choices
+from commera.checkout import prices as cart_prices
 
 PACKAGE = os.path.dirname(commera.__file__)
 FIRST, SECOND = "app_one.choices.offer", "app_two.choices.offer"
@@ -30,8 +32,8 @@ def attrs(**functions):
 
 
 class TestAppsOfferAChoice(unittest.TestCase):
-	PRODUCT = {"variants": [{"id": "COURSE-1"}, {"id": "COURSE-2"}]}
-	CHOICE = {"key": "duration", "options": [{"id": "a", "label": "A", "price": 5}], "start": "a"}
+	PRODUCT: ClassVar = {"variants": [{"id": "COURSE-1"}, {"id": "COURSE-2"}]}
+	CHOICE: ClassVar = {"key": "duration", "options": [{"id": "a", "label": "A", "price": 5}], "start": "a"}
 
 	def test_no_app_offers_no_choice(self):
 		with hooked():
@@ -89,13 +91,13 @@ class TestTheCartAsksTheApps(unittest.TestCase):
 		self.assertEqual(order, ["card", "choice"])
 
 	def test_a_new_cart_line_is_checked_by_the_apps_before_anything_else_reads_it(self):
-		source = read("commera_ecommerce", "doctype", "commera_cart", "commera_cart.py")
+		source = read("commera", "doctype", "commera_cart", "commera_cart.py")
 		add_lines = source[source.index("def add_lines") : source.index("def update_lines")]
 		self.assertIn('check_line_choices(line["item_code"], attributes)', add_lines)
 		self.assertLess(add_lines.index("check_line_choices("), add_lines.index("sources.choose_warehouse("))
 
 	def test_a_cart_set_by_quantities_checks_a_new_line_before_it_picks_its_stock(self):
-		source = read("commera_ecommerce", "doctype", "commera_cart", "commera_cart.py")
+		source = read("commera", "doctype", "commera_cart", "commera_cart.py")
 		body = source[source.index("def set_quantities") : source.index("def set_selection")]
 		self.assertIn("check_line_choices(item_code, None)", body)
 		self.assertLess(body.index("check_line_choices("), body.index("sources.choose_warehouse("))
@@ -140,4 +142,4 @@ class TestThePageOffersTheChoice(unittest.TestCase):
 		self.assertIn("if (this.chosen_option) return this.chosen_option.price;", script)
 		self.assertIn("[product.line_choice.key]: this.chosen_choice,", script)
 		sale = read("public", "themes", "commera_standard", "scripts", "storefront.js")
-		self.assertIn("qty: this.qty, ...this.line_extras", " ".join(sale.split()))
+		self.assertIn("add_lines([{ ...line, ...this.line_extras }])", " ".join(sale.split()))

@@ -390,7 +390,7 @@ test.describe('state flows', () => {
 	test('discount editor: no false unsaved prompt, edits are guarded, and Save and Deactivate never show together', async ({
 		page,
 	}) => {
-		const discount = await api.post<{ name: string }>(
+		const discount = await api.post<{ name: string; code: string }>(
 			`${ADMIN_API}discounts.save_discount`,
 			{
 				discount: {
@@ -415,8 +415,9 @@ test.describe('state flows', () => {
 		const saveRoute = (url: URL) =>
 			url.href.includes('discounts.save_discount');
 
+		const savedCodeNotice = `Changing this stops ${discount.code} from working at checkout as soon as you save.`;
 		await page.goto(editorUrl);
-		await expect(body).toContainText('Setup');
+		await expect(body).toContainText(savedCodeNotice);
 		await pushRoute(page, '/discounts');
 		await expect(page, 'leaving an untouched discount was blocked').toHaveURL(
 			/\/discounts$/,
@@ -427,7 +428,7 @@ test.describe('state flows', () => {
 		).not.toContainText('Discard unsaved changes?');
 
 		await page.goto(editorUrl);
-		await expect(body).toContainText('Setup');
+		await expect(body).toContainText(savedCodeNotice);
 		const valueBox = await findInputWithValue(page, '5');
 		await valueBox.click();
 		await valueBox.pressSequentially('0');
@@ -451,7 +452,7 @@ test.describe('state flows', () => {
 				toggle,
 				'Deactivate is offered with an unsaved edit',
 			).toBeHidden();
-			await byText(page, 'button', 'Save').click();
+			await byText(page, 'button', 'Save discount').click();
 			await expect(
 				toggle,
 				'Deactivate is offered while Save runs',
@@ -470,7 +471,7 @@ test.describe('state flows', () => {
 			toggle,
 			'Deactivate is offered with an unsaved edit',
 		).toBeHidden();
-		await byText(page, 'button', 'Discard').click();
+		await byText(page, 'button', 'Discard changes').click();
 		await findInputWithValue(page, '50');
 		await expect(toggle, 'Discard left the discount unsaved').toHaveText(
 			'Deactivate',
@@ -617,8 +618,8 @@ test.describe('state flows', () => {
 			await pushRoute(page, '/storefront/pages/E2E%20Page%20B');
 			await expect(page.locator('body')).toContainText('Page not found');
 			await expect(
-				byText(page, 'button', 'Save'),
-				'Save is still offered after the failed load',
+				byText(page, 'button', 'Save page'),
+				'Save page is still offered after the failed load',
 			).toHaveCount(0);
 			await expect(
 				byText(page, 'button', 'Publish'),

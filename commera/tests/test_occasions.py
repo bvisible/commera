@@ -13,7 +13,7 @@ from werkzeug.wrappers import Request
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.shop_themes import theme_resolver
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.shop_sheet_support import mark, use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import listing, preflight

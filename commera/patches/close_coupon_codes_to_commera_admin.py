@@ -8,7 +8,7 @@ from frappe.core.doctype.doctype.doctype import clear_permissions_cache
 from frappe.permissions import reset_perms
 
 from commera.patches.drop_commera_custom_docperms import get_rules
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 
 DOCTYPE = "Coupon Code"
 

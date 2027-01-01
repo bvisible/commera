@@ -2,7 +2,7 @@
 import frappe
 from frappe import _
 
-from commera.seo import apply_title_template, default_seo
+from commera.discovery.seo import apply_title_template, default_seo
 
 no_cache = True
 

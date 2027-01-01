@@ -16,23 +16,24 @@ from frappe.tests import UnitTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import storefront_cache as sfc
+from commera.catalog.collection_products import add_category_collection
+from commera.catalog.grid import get_product_list
 from commera.localization import get_localization, theme_content, theme_store
 from commera.localization.date_formats import DateFormats
 from commera.localization.formatter import Formatter
 from commera.merchant_feed_shop import ShopFeed as MerchantFeed
-from commera.product_collections import add_category_collection
 from commera.sdk import catalog
 from commera.sdk.lines import LineProducts
-from commera.shop_data import translate_categories
 from commera.shop_themes.storefront_header import render_storefront_header
+from commera.storefront import cache as sfc
+from commera.storefront.shop_data import translate_categories
 from commera.tests import webshop_stand_ins
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_localization import (  # //// Neoffice
 	STOREFRONT_CONFIG_PATTERN,
 	use_storefront_languages,
 )
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera.utils import get_product_list
 
 
 class FakeTheme:
@@ -70,13 +71,13 @@ def theme_installed(theme):
 	package = types.ModuleType("neoffice_theme")
 	package.__file__ = __file__  # frappe._ reads an installed app's folder while the stand-in is in place
 	package.localized = theme
-	with patch.dict(sys.modules, {"neoffice_theme": package, "neoffice_theme.localized": theme}):
+	with stand_in({"neoffice_theme": package, "neoffice_theme.localized": theme}):
 		yield theme
 
 
 @contextmanager
 def theme_absent():
-	with patch.dict(sys.modules, {"neoffice_theme": None}):
+	with stand_in({"neoffice_theme": None}):
 		yield
 
 
@@ -386,7 +387,7 @@ class TestThemeContentInTheCaches(UnitTestCase):
 		self.addCleanup(frappe.set_user, frappe.session.user)
 		frappe.set_user("Guest")
 		self.get_request()
-		with patch("commera.storefront_access.is_storefront_published", return_value=True):
+		with patch("commera.storefront.access.is_storefront_published", return_value=True):
 			plain = sfc._ssr_cache_key("products")
 			with theme_installed(FakeTheme("de")):
 				german = sfc._ssr_cache_key("products")

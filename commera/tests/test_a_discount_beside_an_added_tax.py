@@ -6,12 +6,12 @@ import frappe
 from frappe.utils.data import flt
 
 from commera.api.admin.orders import get_order
-from commera.cart_charges import get_charge_summary
-from commera.compat import make_sales_invoice
+from commera.checkout.summary import get_charge_summary
 from commera.discounts.allocations import get_order_discount_rows
-from commera.notifications import get_order_totals
+from commera.emails.notifications import get_order_totals
+from commera.orders.print_views import get_invoice_document
 from commera.orders.return_requests import get_unit_refunds
-from commera.print_views import get_invoice_document
+from commera.platform.compat import make_sales_invoice
 from commera.sdk import orders as sdk_orders
 from commera.tests import test_discount_between_documents as between
 from commera.tests.test_discount_codes import as_role
@@ -32,6 +32,12 @@ class TestADiscountBesideAnAddedTax(between.PackagesCase):
 			cart.update({"apply_discount_on": "Grand Total", **on_the_sale})
 			cart.save()
 		return cart
+
+	def read_letter(self, letter):
+		"""What the e-mail writes between the goods and the total, but the rounding of a currency without its cents."""
+		return [
+			row["amount"] for row in letter["discounts"] + letter["charges"] if row.get("label") != "Rounding"
+		]
 
 	def assert_reads(self, summary, discounts, tax, total):
 		self.assertEqual([row["amount"] for row in summary["discounts"]], discounts)
@@ -61,7 +67,7 @@ class TestADiscountBesideAnAddedTax(between.PackagesCase):
 		self.assertEqual(
 			([row["amount"] for row in merchant["order_discounts"]], merchant["tax"]), ([90], 65.61)
 		)
-		self.assertEqual([row["amount"] for row in letter["discounts"] + letter["charges"]], [90, 65.61])
+		self.assertEqual(self.read_letter(letter), [90, 65.61])
 		self.assertEqual(
 			shared["order_discounts"],
 			[{"title": None, "amount": 90, "discount_class": "Order"}],
@@ -104,7 +110,7 @@ class TestADiscountBesideAnAddedTax(between.PackagesCase):
 		self.assertEqual(
 			([row["amount"] for row in merchant["order_discounts"]], merchant["tax"]), ([90, 50], 65.61)
 		)
-		self.assertEqual([row["amount"] for row in letter["discounts"] + letter["charges"]], [90, 50, 65.61])
+		self.assertEqual(self.read_letter(letter), [90, 50, 65.61])
 
 	def test_prices_with_their_tax_are_read_as_before(self):
 		cart = self.fill(vat={**self.vat, "included_in_print_rate": 1}, additional_discount_percentage=10)

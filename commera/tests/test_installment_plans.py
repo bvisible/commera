@@ -7,8 +7,8 @@ import frappe
 from frappe.utils import add_days, flt, getdate
 
 from commera.api.admin.payments import get_payment_method_rules, save_payment_method_rules
-from commera.cart_charges import get_checkout_summary
 from commera.checkout.payments import open_checkout, resolve_checkout_payment
+from commera.checkout.totals import get_checkout_summary
 from commera.commera_b2b import method_rules
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER
 from commera.sdk.types import CheckoutSummary

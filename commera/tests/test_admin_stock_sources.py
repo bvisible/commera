@@ -10,7 +10,7 @@ from frappe.tests import IntegrationTestCase
 
 from commera.api.admin import stock_sources
 from commera.doctype_owner import is_doctype_loadable
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 
 MERCHANT = "stock-merchant@example.com"
 SHOPPER = "stock-shopper@example.com"

@@ -9,11 +9,11 @@ import frappe
 from frappe.utils import create_batch
 from frappe.utils.nestedset import get_root_of
 
-from commera import product_collections as collections
+from commera.catalog import collection_products as collections
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.search.build import enqueue_full_rebuild
 from commera.search.source_sync import queue_variants
-from commera.storefront_cache import bump_catalog
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.storefront.cache import bump_catalog
 from commera.webshop_catalog.category_groups import COLLECTION, get_group_map, get_page_group
 
 PAGE = "Style Attribute Variant"

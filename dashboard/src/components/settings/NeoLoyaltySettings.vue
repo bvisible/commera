@@ -12,7 +12,7 @@ import EmptyState from '../EmptyState.vue'
 import { useAdminRead } from '../../data/api'
 import { count, fullMoney, symbolFor } from '../../data/format'
 import { errorMessage } from '../../data/errors'
-import { asTyped, loyaltyApi, moneyAsTyped, toNumber } from '../../data/giftCards'
+import { asTyped, loyaltyApi, moneyAsTyped, toNumber } from '../../data/neoGiftCards'
 import { __ } from '../../data/translation'
 
 const LEVELS_AT_MOST = 6

@@ -11,7 +11,7 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.utils.data import add_days, flt, getdate, today
 
-from commera import neo_storefront_access, refunds, storefront_access
+from commera import neo_storefront_access, refunds
 from commera.api.admin import customer_emails
 from commera.api.admin.orders import fulfil_order, get_orders
 from commera.api.admin.orders import get_order as read_admin_order
@@ -19,16 +19,20 @@ from commera.commera_loyalty import account, cards, emails, ledger, sales
 from commera.commera_loyalty.cart import TAKEN as CARD_TAKEN
 from commera.commera_loyalty.orders import JOURNAL as CARD_JOURNAL
 from commera.commera_loyalty.sales import SOLD_INVOICE, SOLD_ROW, VALUE, VOIDED_BY
-from commera.compat import make_sales_return
-from commera.notifications import get_order_context, render_customer_email
-from commera.order_access import set_order_access_key
+from commera.emails.notifications import get_order_context, render_customer_email
+from commera.orders.access import set_order_access_key
 from commera.orders.cancellation import get_cancel_block_reason
 from commera.orders.fulfilment_actions import fulfil_order_items, start_packing_package
-from commera.print_views import get_order_confirmation_view
+from commera.orders.print_views import get_order_confirmation_view
+from commera.orders.shopper_view import order_detail as orders_view
+from commera.orders.shopper_view import order_list
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.compat import make_sales_return
 from commera.sdk.account import get_order
-from commera.shop_themes import neo_orders_view, orders_view
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.shop_themes import neo_orders_view
+from commera.storefront import access as storefront_access
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_gift_card_account import render_account_page
 from commera.tests.test_gift_card_sales import CARD_ITEM, GiftCardSaleCase
 from commera.tests.test_offline_payments import make_staff
@@ -125,7 +129,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 
 	def test_cards_alone_are_never_prepared_nor_shipped(self):
 		order = self.order(50, 100)
-		self.assertEqual(self.find_tab(order), [("unpaid", "On hold")])
+		self.assertEqual(self.find_tab(order), [("unpaid", "Awaiting payment")])
 		waiting = self.view(order)
 		self.assertEqual((waiting["hero_headline"], waiting["stepper"]), ("Order placed", []))
 
@@ -203,7 +207,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		try:
 			for items, drawn in ((CARD_ITEM, True), ("ZZ-ANOTHER-ITEM", False)):
 				with patch("commera.commera_loyalty.card_page.get_card_item", return_value=items):
-					rows = {row["name"]: row for row in orders_view.build_order_list_view()["orders"]}
+					rows = {row["name"]: row for row in order_list.build_order_list_view()["orders"]}
 					page = render_account_page("pages/account/orders/index.html", "/account/orders")
 				card = rows[order.name]["product_summary"]["card"]
 				self.assertEqual((bool(card), "<svg" in (card or "")), (drawn, drawn))
@@ -414,7 +418,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 			_refuse_a_spent_card=lambda _card, _note: frappe.throw("ZZ used"),
 		)
 		with (
-			patch.dict(sys.modules, {"webshop.webshop.shopping_cart.gift_card_sale": old_shop}),
+			stand_in({"webshop.webshop.shopping_cart.gift_card_sale": old_shop}),
 			patch("commera.commera_loyalty.sales.has_other_cards", return_value=True),
 			patch("commera.listed_addresses.is_webshop_installed", return_value=True),
 		):
@@ -436,7 +440,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		entry.submit()
 		frappe.set_user("Administrator")
 		self.assertEqual(account.get_sold_cards(order.name), [])
-		self.assertEqual(self.find_tab(order), [("unpaid", "On hold")])
+		self.assertEqual(self.find_tab(order), [("unpaid", "Awaiting payment")])
 		steps = {step["key"]: step["state"] for step in read_admin_order(order.name)["progress"]}
 		self.assertEqual((steps["to_fulfil"], steps["delivered"]), ("current", "upcoming"))
 

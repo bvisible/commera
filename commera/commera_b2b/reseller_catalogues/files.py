@@ -18,7 +18,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from commera.commera_b2b.reseller_catalogues.lines import BOTH, COST, NO_PRICE, SELLING
-from commera.merchant_feed import (
+from commera.discovery.merchant_feed import (
 	GOOGLE_NAMESPACE,
 	MAX_ADDITIONAL_IMAGES,
 	MAX_DESCRIPTION_LENGTH,
@@ -27,7 +27,7 @@ from commera.merchant_feed import (
 	add_google,
 	merchant_id,
 )
-from commera.product_schema import is_colour_attribute
+from commera.discovery.product_schema import is_colour_attribute
 
 AMOUNTS = ("price", "purchase_price")
 TEXTS_THAT_WRAP = ("description", "more_images")

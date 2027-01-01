@@ -1,5 +1,5 @@
 import { language } from '../../data/boot.js'
-import { count, formatDate } from '../../data/format.js'
+import { count, formatDate, statusTheme } from '../../data/format.js'
 import { __ } from '../../data/translation.js'
 import { pickupTheme } from './pickupView.js' //// Neoffice
 
@@ -13,6 +13,12 @@ export const PACKAGE_STATUS = {
   returned: { label: () => __('Returned'), theme: 'gray', icon: 'lucide-undo-2' },
 }
 
+const PICKUP_PACKAGE_STATUS = {
+  ...PACKAGE_STATUS,
+  fulfilled: { label: () => __('Ready for pickup'), theme: 'blue', icon: 'lucide-package-check' },
+  delivered: { label: () => __('Picked up'), theme: 'green', icon: 'lucide-circle-check' },
+}
+
 export const ORDER_STATUS_META = {
   confirmation_pending: { label: () => __('Confirmation pending'), theme: 'amber' },
   unfulfilled: { label: () => __('To ship'), theme: 'amber' },
@@ -21,9 +27,20 @@ export const ORDER_STATUS_META = {
   fulfilled: { label: () => __('Shipped'), theme: 'gray' },
   delivered: { label: () => __('Delivered'), theme: 'green' },
   cancelled: { label: () => __('Cancelled'), theme: 'red' },
+  closed: { label: () => __('Closed'), theme: 'gray' },
   partially_returned: { label: () => __('Partially returned'), theme: 'gray' },
   returned: { label: () => __('Returned'), theme: 'gray' },
 }
+
+const PICKUP_ORDER_STATUS_META = {
+  ...ORDER_STATUS_META,
+  unfulfilled: { label: () => __('To prepare'), theme: 'amber' },
+  partially_fulfilled: { label: () => __('Partly ready'), theme: 'amber' },
+  fulfilled: { label: () => __('Ready for pickup'), theme: 'blue' },
+  delivered: { label: () => __('Picked up'), theme: 'green' },
+}
+
+const DELIVERY_HOLD_REASONS = ['Address needs checking', 'Courier pickup delayed']
 
 export const HOLD_REASONS = [
   'Waiting for stock',
@@ -46,6 +63,9 @@ export const COURIERS = [
   { label: __('Other courier'), value: 'Other', link: '' },
 ]
 
+export const holdReasonsFor = (order) =>
+  order?.is_store_pickup ? HOLD_REASONS.filter((reason) => !DELIVERY_HOLD_REASONS.includes(reason)) : HOLD_REASONS
+
 //// Neoffice — added function: what the tracking window saves. A courier the list does not know keeps the name it had.
 export function trackingOf(form, current) {
   const courier = COURIERS.find((option) => option.value === form.courier)
@@ -61,6 +81,9 @@ export function trackingOf(form, current) {
 
 //// Neoffice — upstream offers UPI, which no Swiss buyer has: a card and TWINT in its place.
 export const PAYMENT_METHODS = ['Cash', 'Card', 'TWINT', 'Bank transfer', 'Courier remittance']
+
+export const paymentMethodsFor = (order) =>
+  order?.is_store_pickup ? PAYMENT_METHODS.filter((method) => method !== 'Courier remittance') : PAYMENT_METHODS
 
 const dayAndMonth = new Intl.DateTimeFormat([language, 'en'], {
   day: 'numeric',
@@ -126,6 +149,11 @@ export function packageStatusOf(pkg) {
   return pkg?.held ? 'on_hold' : pkg?.status || 'in_progress'
 }
 
+export function packageStatusMeta(pkg, isStorePickup = false) {
+  const statuses = isStorePickup ? PICKUP_PACKAGE_STATUS : PACKAGE_STATUS
+  return statuses[packageStatusOf(pkg)] ?? statuses.in_progress
+}
+
 /** "#00012" on phones for "SAL-ORD-2026-00012", otherwise the full name. */
 export function shortOrderName(name) {
   const match = String(name ?? '').match(/-(\d+)$/)
@@ -165,36 +193,41 @@ export function orderDueAmount(order) {
 /** Derive the Order Detail header status badge from real packages and order state. */
 export function deriveOrderFulfilmentStatus(order) {
   const stateKey = order?.state?.key
-  //// Neoffice — an order collected in store has its own steps: the server's words (orders/lifecycle.py).
+  //// Neoffice — an order collected in store has its own steps: the server's words (orders/neo_lifecycle.py).
   if (order?.pickup) {
     return { label: () => order.state.label, theme: pickupTheme(stateKey), icon: 'lucide-store' }
   }
-  if (stateKey === 'cancelled') return ORDER_STATUS_META.cancelled
-  if (stateKey === 'partially_returned') return ORDER_STATUS_META.partially_returned
-  if (stateKey === 'returned') return ORDER_STATUS_META.returned
-  if (stateKey === 'confirmation_pending') return ORDER_STATUS_META.confirmation_pending
-  //// Neoffice — gift cards alone travel by email: the server's own word, nothing is shipped nor delivered.
+  const statusMeta = order?.is_store_pickup ? PICKUP_ORDER_STATUS_META : ORDER_STATUS_META
+  if (stateKey === 'cancelled') return statusMeta.cancelled
+  if (stateKey === 'partially_returned') return statusMeta.partially_returned
+  if (stateKey === 'returned') return statusMeta.returned
+  if (stateKey === 'Closed') return statusMeta.closed
+  if (stateKey === 'confirmation_pending') return statusMeta.confirmation_pending
+
+  //// Neoffice — gift cards alone travel by email: the server's own word, nothing is shipped nor delivered. Before upstream's
+  //// line, which writes one that waits for its payment in gray.
   if (order?.owes_no_delivery && !order.packages?.length) {
     return { label: () => order.state.label, theme: stateKey === 'delivered' ? 'green' : 'amber' }
   }
+  if (order?.needs_shipping === false) return { label: () => order.state.label, theme: statusTheme(stateKey) }
 
   const packages = order?.packages ?? []
   const poolUnits = sumLinesUnits(order?.unfulfilled_lines)
 
   if (!packages.length) {
-    if (stateKey === 'delivered') return ORDER_STATUS_META.delivered
-    if (stateKey === 'fulfilled' || stateKey === 'shipped') return ORDER_STATUS_META.fulfilled
-    return ORDER_STATUS_META.unfulfilled
+    if (stateKey === 'delivered') return statusMeta.delivered
+    if (stateKey === 'fulfilled' || stateKey === 'shipped') return statusMeta.fulfilled
+    return statusMeta.unfulfilled
   }
 
   const statuses = [...packages.map((pkg) => pkg.status), ...(poolUnits > 0 ? ['unfulfilled'] : [])]
-  if (statuses.every((status) => status === 'delivered')) return ORDER_STATUS_META.delivered
-  if (statuses.every((status) => status === 'fulfilled' || status === 'delivered')) return ORDER_STATUS_META.fulfilled
+  if (statuses.every((status) => status === 'delivered')) return statusMeta.delivered
+  if (statuses.every((status) => status === 'fulfilled' || status === 'delivered')) return statusMeta.fulfilled
   if (statuses.some((status) => status === 'fulfilled' || status === 'delivered')) {
-    return ORDER_STATUS_META.partially_fulfilled
+    return statusMeta.partially_fulfilled
   }
-  if (statuses.includes('in_progress')) return ORDER_STATUS_META.in_progress
-  return ORDER_STATUS_META.unfulfilled
+  if (statuses.includes('in_progress')) return statusMeta.in_progress
+  return statusMeta.unfulfilled
 }
 
 /** Derive the Order Detail header payment badge; null for cancelled uncharged orders. */
@@ -212,9 +245,11 @@ export function deriveOrderPaymentBadge(order) {
     return { label: settled || __('Paid'), theme: 'green' }
   }
   if (key === 'partially_paid') return { label: __('Partly paid'), theme: 'amber' }
-  if (order?.is_cod || key === 'cod') return { label: __('Cash on delivery'), theme: 'amber' }
+  if (order?.is_cod || key === 'cod') {
+    return { label: order?.is_store_pickup ? __('Pay at pickup') : __('Cash on delivery'), theme: 'amber' }
+  }
   if (key === 'at_pickup') return { label: order.payment_state.label, theme: 'amber' } //// Neoffice
-  return { label: __('Payment due'), theme: 'amber' }
+  return { label: __('Payment pending'), theme: 'amber' }
 }
 
 /** Reserve an item-value share for each courier; the final package collects the balance. */

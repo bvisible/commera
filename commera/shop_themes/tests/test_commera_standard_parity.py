@@ -4,11 +4,11 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import storefront_plugins
+from commera.orders.pickup import get_pickup_stores
 from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
-from commera.shop_themes.orders_view import _get_pickup_store
 from commera.shop_themes.tests import test_commera_standard_catalog
 from commera.shop_themes.theme_resolver import load_page_controller
+from commera.storefront import plugins as storefront_plugins
 
 DETAIL_TEMPLATE = "pages/account/orders/detail.html"
 # //// Neoffice — what the reviews of a product nobody reviewed come to.
@@ -141,20 +141,16 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 			"seo": {"title": "About Us", "custom_title": False, "description": "About page", "noindex": 0},
 			"updated_at": "2026-01-01",
 		}
-		# //// Neoffice — only the share image is answered; every other read reaches the database, because a
-		# //// patch answering them all gave the header's Error Log lookup a string for a document.
 		real_get_value = frappe.db.get_value
 
-		def get_value(*args, **kwargs):
-			# //// Neoffice — the page asks for the og_image of its Shop Web Page (pages/shop_web_page.py).
-			if "og_image" in args or kwargs.get("fieldname") == "og_image":
+		def stub_og_image(doctype, *args, **kwargs):
+			if doctype == "Shop Web Page":
 				return "/files/about-og.jpg"
-			return real_get_value(*args, **kwargs)
+			return real_get_value(doctype, *args, **kwargs)
 
 		with (
 			patch("commera.sdk.shop.get_page", return_value=page),
-			# //// Neoffice — answers only the share image read (see get_value above).
-			patch("frappe.db.get_value", side_effect=get_value),
+			patch("frappe.db.get_value", side_effect=stub_og_image),
 		):
 			status, html = self.render("pages/shop_web_page.html", "/en/about-us", route="about-us")
 
@@ -234,7 +230,9 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 		self.assertIn("Track your order", guest_html)
 
 	def test_pickup_store_shows_only_an_enabled_shop_address(self):
-		warehouse = frappe.db.get_value("Warehouse", {"is_group": 0}, "name")
+		warehouse, warehouse_name = frappe.db.get_value(
+			"Warehouse", {"is_group": 0}, ["name", "warehouse_name"]
+		)
 		address = frappe.get_doc(
 			{
 				"doctype": "Address",
@@ -248,15 +246,13 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 				"links": [{"link_doctype": "Warehouse", "link_name": warehouse}],
 			}
 		).insert(ignore_permissions=True)
-		self.assertEqual(_get_pickup_store(warehouse)["address_line1"], "1 ZZ Street")
-		# //// Neoffice — a buyer reads the name of the place, never the id that ends with the company's letters.
-		name = frappe.db.get_value("Warehouse", warehouse, "warehouse_name")
+		self.assertEqual(get_pickup_stores([warehouse])[warehouse]["address_line1"], "1 ZZ Street")
 
 		for values in ({"disabled": 1}, {"disabled": 0, "address_type": "Billing"}):
 			with self.subTest(values):
 				address.db_set(values)
-				store = _get_pickup_store(warehouse)
-				self.assertEqual((store["title"], store["address_line1"]), (name, ""))  # //// Neoffice
+				store = get_pickup_stores([warehouse])[warehouse]
+				self.assertEqual((store["title"], store["address_line1"]), (warehouse_name, ""))
 
 	def test_order_detail_renders_pickup_store_and_return_comment_input(self):
 		view = {
@@ -347,7 +343,7 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 			"support": {"email": None, "href": "/en/contact", "is_email": False},
 			"cancelled_on_label": "",
 		}
-		# The controller keeps the function it imported, so patching orders_view misses a loaded one.
+		# The controller keeps the function it imported, so patching order_detail misses a loaded one.
 		controller = load_page_controller([test_commera_standard_catalog.STARTER_DIR], DETAIL_TEMPLATE)
 		with patch.object(controller, "build_order_detail_view", return_value=view):
 			status, html = self.render(

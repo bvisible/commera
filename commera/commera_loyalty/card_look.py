@@ -14,7 +14,7 @@ from frappe.utils.data import flt
 from commera import shop
 from commera.commera_loyalty import card_art
 from commera.sdk.format import money
-from commera.storefront_access import get_store_name
+from commera.storefront.access import get_store_name
 
 SETTINGS = "Commera Gift Card Settings"
 SITE_CHROME = "Website Header Footer Variant"
@@ -48,8 +48,8 @@ def get_look(stamp: str | None = None, model: str | None = None) -> dict:
 
 def get_site_look(stamp: str | None) -> dict:
 	"""The name, the logo and the colour of a shop: its site's header first, then the shop's theme."""
-	from commera.branding import get_configured_brand_assets
 	from commera.shop_themes.jinja_helpers import get_shop_theme_settings
+	from commera.storefront.branding import get_configured_brand_assets
 
 	name = shop.get_shop_of(stamp) if stamp else shop.get_shop()
 	chrome = {}

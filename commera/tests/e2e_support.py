@@ -7,17 +7,21 @@ from frappe.installer import update_site_config
 from frappe.utils import get_url  # //// Neoffice
 from frappe.utils.password import update_password
 
-from commera import install_neoffice_test_shop, install_store_demo  # //// Neoffice
+from commera import install_neoffice_test_shop  # //// Neoffice
 from commera.api.admin import integrations  # //// Neoffice
 from commera.api.admin.integrations import save_integration
 from commera.api.admin.payments import CHECKOUT_PATH, CONFIRMATION_PATH, get_payment_integration
 from commera.api.admin.theme import activate_theme
 from commera.checkout.payments import get_gateway_payment_request, open_checkout
+from commera.checkout.quotation import get_cart_quotation
 from commera.commera_payment_gateways import neoffice_stripe  # //// Neoffice — Razorpay is off
-from commera.core import get_cart_quotation, get_otp_key, get_user_by_email
-from commera.install import before_tests
-from commera.migrate import DEFAULT_THEME, get_shop_company  # //// Neoffice
-from commera.roles import COMMERA_ADMIN
+from commera.commera_payment_gateways.payment_modes import get_shop_company
+from commera.customers.one_time_codes import get_otp_key
+from commera.customers.party import get_user_by_email
+from commera.platform.roles import COMMERA_ADMIN
+from commera.setup.demo import store as install_store_demo
+from commera.setup.testing import before_tests
+from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import DEFAULT_THEME  # //// Neoffice
 
 EMAIL_ACCOUNT = "E2E Outgoing"
 CUSTOMER_EMAIL = "customer@e2e.commera.test"  # //// Neoffice

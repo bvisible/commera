@@ -10,7 +10,7 @@ from frappe.website.utils import cleanup_page_name
 from commera import merchant_feed_rules as rules
 from commera import old_addresses
 from commera.catalog.completeness import get_points
-from commera.seo import get_gtins, get_store_name, is_gtin
+from commera.discovery.seo import get_gtins, get_store_name, is_gtin
 from commera.webshop_catalog import website_items
 from commera.webshop_catalog.condition import get_conditions
 

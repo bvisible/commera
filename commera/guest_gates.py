@@ -30,16 +30,12 @@ OPEN, CATALOGUE, BUYING = "open", "catalogue", "buying"
 API_CLASSES = {
 	OPEN: (
 		# Sign in, sign up, one-time codes: how a visitor stops being one.
-		"api.signup.send_checkout_otp",
-		"api.signup.send_login_otp",
-		"api.signup.send_signup_otp",
-		"api.signup.verify_checkout_otp",
-		"api.signup.verify_login_otp",
-		"api.signup.verify_signup_otp",
 		"api.storefront.auth.log_in",
 		"api.storefront.auth.log_out",
+		"api.storefront.auth.send_checkout_code",
 		"api.storefront.auth.send_login_code",
 		"api.storefront.auth.send_signup_code",
+		"api.storefront.auth.sign_in_at_checkout",
 		"api.storefront.auth.sign_up",
 		# Words, countries and address formats of the sign-in pages: no catalogue.
 		"api.storefront.translations.get_translations",
@@ -48,7 +44,7 @@ API_CLASSES = {
 		"api.storefront.shop.list_countries",
 		"api.storefront.shop.list_other_market_countries",
 		"api.storefront.shop.get_address_format",
-		"api.analytics.capture",
+		"api.storefront.analytics.capture",
 		# //// Neoffice — the request of a business account, sent from a closed shop: its method says where it is taken. A
 		# //// form's token alone gives nothing, the method that receives its answers has a class of its own.
 		"api.storefront.business_account.send_request",
@@ -58,15 +54,12 @@ API_CLASSES = {
 		# The newsletter and an order a customer follows by the link of his email: they hold no catalogue.
 		"api.storefront.shop.subscribe_to_newsletter",
 		# Opting out of a recovery email by the signed link of that email: it must work in a closed shop too.
-		"api.checkout.confirm_abandoned_checkout_unsubscribe",
+		"api.storefront.abandoned_checkout.confirm_abandoned_checkout_unsubscribe",
 		"api.storefront.account.get_order",
 		"api.storefront.orders.get_order_tracking",
 		"api.storefront.orders.send_order_link",
 		# and the label or the slip of its return, by that same link
 		"api.storefront.papers.download_return_paper",
-		"api.shipping.get_order_tracking",
-		"api.order_link.send_order_link",
-		"api.utils.get_order_detail",
 		# A quote its buyer opens, accepts, pays or declines by the link of its email (b2b/quote_access.py).
 		"api.storefront.quotes.accept_quote",
 		"api.storefront.quotes.download_quote",
@@ -74,15 +67,19 @@ API_CLASSES = {
 		"api.storefront.quotes.set_quote_address",
 		"api.storefront.wholesale.decline_quote",
 		"api.storefront.wholesale.start_quote_payment",
+		# Doors of upstream that lead nowhere here: its gift card, an invitation to the team and a link to its cloud. Each
+		# refuses by itself (sdk/gift_cards.py, api/admin/users.py, cloud/urls.py).
+		"api.store_invite.join_store",
+		"api.storefront.gift_cards.check_balance",
+		"api.storefront.gift_cards.get_card_view",
+		"cloud.link.verify_link",
 		# What a payment provider or a carrier calls: a closed shop still receives its payments.
 		"commera_payment_gateways.api.handle_webhook",
 		"commera_payment_gateways.api.return_from_gateway",
 		"shipping.webhook.handle",
 	),
 	CATALOGUE: (
-		"api.reviews.get_reviews",
-		"api.search.typeahead",
-		"api.utils.get_search_results",
+		"api.storefront.reviews.get_reviews",
 		"api.storefront.collections.get_collection",
 		"api.storefront.collections.get_collections",
 		"api.storefront.images.get_resized_image",
@@ -99,36 +96,38 @@ API_CLASSES = {
 		"api.storefront.neo_gift_card.get_frame",  # the drawing of the card its page sells
 		"api.storefront.search.get_recommendations",
 		"api.storefront.search.get_typeahead",
+		"api.storefront.search.get_typeahead_cards",
 		"api.storefront.shop.get_page",
 		"api.storefront.shop.get_shop",
 		"api.storefront.shop.get_sitemap",
 		"api.storefront.shop.list_pages",
 	),
 	BUYING: (
-		"api.cart.get_detail_for_cart_items",
-		"api.cart.update_variant",
-		"api.cart.validate_cart_stock",
-		"api.checkout.apply_shipping_rule",
+		"api.storefront.browser_cart.get_detail_for_cart_items",
+		"api.storefront.browser_cart.update_variant",
+		"api.storefront.browser_cart.validate_cart_stock",
+		"api.storefront.browser_checkout.apply_shipping_rule",
 		# The checkout's email field and the link of a recovery email both lead back to a cart that buys.
-		"api.checkout.capture_checkout_email",
-		"api.checkout.restore_abandoned_checkout",
-		"api.payments.confirm_payment",
-		"api.payments.initiate_checkout_with_mode",
-		"api.payments.update_quotation_address",
-		"api.server_cart.apply_discount_code",
-		"api.server_cart.get_priced_server_cart",
-		"api.server_cart.get_server_cart",
-		"api.server_cart.remove_discount_code",
-		"api.server_cart.sync_server_cart",
-		"api.shipping.get_shipping_options",
-		"api.shipping.set_delivery_option",
+		"api.storefront.abandoned_checkout.capture_checkout_email",
+		"api.storefront.abandoned_checkout.restore_abandoned_checkout",
+		"api.storefront.browser_checkout.confirm_payment",
+		"api.storefront.browser_checkout.initiate_checkout_with_mode",
+		"api.storefront.browser_checkout.update_quotation_address",
+		"api.storefront.browser_cart.apply_discount_code",
+		"api.storefront.browser_cart.get_server_cart",
+		"api.storefront.browser_cart.remove_discount_code",
+		"api.storefront.browser_cart.sync_server_cart",
+		"api.storefront.browser_checkout.get_shipping_options",
+		"api.storefront.browser_checkout.set_delivery_option",
 		"api.storefront.cart.add_discount_code",
 		"api.storefront.cart.add_lines",
+		"api.storefront.cart.apply_code",
 		"api.storefront.cart.claim_checkout_cart",
 		"api.storefront.cart.get_cart",
 		"api.storefront.cart.get_checkout_url",
 		"api.storefront.cart.open_checkout",
 		"api.storefront.cart.remove_discount_code",
+		"api.storefront.cart.remove_gift_card",
 		"api.storefront.cart.remove_lines",
 		"api.storefront.cart.set_lines",
 		"api.storefront.cart.update_lines",
@@ -153,7 +152,7 @@ API_CLASSES = {
 		"old_shop_quick_order.add_lines",
 		"old_shop_quick_order.get_matrix",
 		# Of a signed-in customer alone: the first three price a cart. Frappe itself refuses them to a visitor.
-		"api.payments.generate_quotation_for_cart",
+		"api.storefront.browser_checkout.generate_quotation_for_cart",
 		"api.storefront.cart.adopt_cart",
 		"api.storefront.neo_loyalty_points.set_cart_points",
 		"api.storefront.cart.adopt_checkout_cart",
@@ -166,12 +165,11 @@ METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items
 REQUEST_CART_METHODS = frozenset(
 	f"commera.{method}"
 	for method in (
-		"api.cart.get_detail_for_cart_items",
-		"api.cart.update_variant",
-		"api.cart.validate_cart_stock",
-		"api.server_cart.get_priced_server_cart",
-		"api.server_cart.get_server_cart",
-		"api.server_cart.sync_server_cart",
+		"api.storefront.browser_cart.get_detail_for_cart_items",
+		"api.storefront.browser_cart.update_variant",
+		"api.storefront.browser_cart.validate_cart_stock",
+		"api.storefront.browser_cart.get_server_cart",
+		"api.storefront.browser_cart.sync_server_cart",
 		"api.storefront.cart.add_lines",
 		"api.storefront.cart.adopt_cart",
 		"api.storefront.cart.get_cart",
@@ -180,7 +178,7 @@ REQUEST_CART_METHODS = frozenset(
 		"api.storefront.cart.update_lines",
 	)
 )
-CONFIRM_PAYMENT = "commera.api.payments.confirm_payment"
+CONFIRM_PAYMENT = "commera.api.storefront.browser_checkout.confirm_payment"
 # The two calls of the page a payment comes back to: the old one, and the one of the shop's own theme.
 PAYMENT_ENDINGS = frozenset({CONFIRM_PAYMENT, "commera.api.storefront.checkout.complete"})
 

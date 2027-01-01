@@ -6,7 +6,7 @@
 import frappe
 
 from commera import neo_core  # //// Neoffice
-from commera.install import TEST_ITEM_GROUP
+from commera.setup.testing import TEST_ITEM_GROUP
 
 # //// Neoffice — the shop does not offer cash on delivery; its code stays and so do its tests, which offer it here.
 neo_core.CASH_ON_DELIVERY_OFFERED = True
@@ -91,13 +91,13 @@ def get_test_configurator() -> str:
 
 
 def pick_test_menu(test, menu_type="Header"):
-	from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+	from commera.commera.doctype.commera_menu.commera_menu import (
 		SLOT_FIELDS,
 		THEME_SETTINGS,
 		create_menu,
 		delete_subtree,
 	)
-	from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+	from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 	def set_slot(menu):
 		frappe.db.set_single_value(THEME_SETTINGS, SLOT_FIELDS[menu_type], menu)
@@ -116,12 +116,8 @@ def pick_test_menu(test, menu_type="Header"):
 # //// fills them as a shop does. Where the Builder has no site menus (upstream) the places keep the shop's own.
 def pick_site_menu(test, menu_type, *entries):
 	"""Put a menu holding these entries, each (title, address, entries under it), in the shop's place."""
-	from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
-		SLOT_FIELDS,
-		THEME_SETTINGS,
-		create_entry,
-	)
-	from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+	from commera.commera.doctype.commera_menu.commera_menu import SLOT_FIELDS, THEME_SETTINGS, create_entry
+	from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 	if not frappe.db.exists("DocType", "Site Menu"):
 		# //// Neoffice — upstream Builder: the places take the shop's own menus, filled the same way

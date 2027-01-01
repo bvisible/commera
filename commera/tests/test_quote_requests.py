@@ -18,15 +18,7 @@ from pypdf.actions import JavaScript
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import (
-	guest_gates,
-	neo_storefront_access,
-	notifications,
-	shop,
-	shop_notices,
-	side_jobs,
-	storefront_access,
-)
+from commera import guest_gates, neo_storefront_access, shop, shop_notices, side_jobs
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
@@ -44,6 +36,8 @@ from commera.b2b import (
 from commera.b2b.quote_reminders import get_reminder_block_reason
 from commera.b2b.quotes import list_buyer_quotes
 from commera.checkout.addresses import get_guest_party
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.guest import GUEST_CART_COOKIE
 from commera.checkout.payments import resolve_checkout_payment
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER
 from commera.commera_payment_gateways import late_payments
@@ -51,9 +45,10 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 	GATEWAY,
 	configure_stripe_gateway,
 )
-from commera.core import COD_PAYMENT_MODE, _create_party_for_user, get_party
-from commera.guest import GUEST_CART_COOKIE
-from commera.storefront_cache import bump_epochs
+from commera.customers.party import _create_party_for_user, get_party
+from commera.emails import notifications
+from commera.storefront import access as storefront_access
+from commera.storefront.cache import bump_epochs
 from commera.tests import test_b2b_quotes, test_cart_checkout
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.test_admin_orders import ensure_fiscal_year
@@ -671,7 +666,7 @@ class TestAShopThatSellsOnQuotes(QuoteRequestCase):
 		self.assertTrue(
 			self.call("api.storefront.quotes.get_quote", quote_name=quotation.name, key=key)["can_pay"]
 		)
-		confirm = f"commera.{'api.payments.confirm_payment'}"
+		confirm = "commera.api.storefront.browser_checkout.confirm_payment"
 		with self.browser(), patch.object(neo_storefront_access, "get_api_method", return_value=confirm):
 			frappe.local.form_dict = frappe._dict(reference_id=quotation.name)
 			neo_storefront_access.guard_api_request()
@@ -1063,7 +1058,7 @@ class TestAQuotePaidByItsLink(QuoteRequestCase):
 			answer = resolve_checkout_payment(self.quotation.name, COD_PAYMENT_MODE)
 		account = self.create_shopper()
 		frappe.db.set_value("User", account, "email", self.email)
-		from commera.order_access import OWNER_ACCESS, get_order_access
+		from commera.orders.access import OWNER_ACCESS, get_order_access
 
 		with self.browser(account, {}):
 			self.assertEqual(get_order_access(answer["order_name"]), OWNER_ACCESS)

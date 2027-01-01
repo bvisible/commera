@@ -6,7 +6,7 @@ import { findNode, loadComponent, mount } from '../helpers/mountVue.js'
 import {
   PACKAGE_STATUS,
   hasSplittableLines,
-  packageStatusOf,
+  packageStatusMeta,
   sumLinesUnits,
   unitsLabel,
   whenTime,
@@ -146,6 +146,7 @@ function mountToShip(lines, extra = {}) {
         lines,
         itemsByDetail,
         packages: extra.packages ?? [],
+        isStorePickup: extra.isStorePickup ?? false,
         canAct: extra.canAct ?? true,
         confirmationPending: extra.confirmationPending ?? false,
         busyAction: extra.busyAction ?? null,
@@ -178,7 +179,7 @@ function mountPackage(pkg, extra = {}) {
     __: __,
     PACKAGE_STATUS,
     hasSplittableLines,
-    packageStatusOf,
+    packageStatusMeta,
     sumLinesUnits,
     unitsLabel,
     whenTime,
@@ -187,6 +188,7 @@ function mountPackage(pkg, extra = {}) {
     render: () =>
       Vue.h(Card, {
         pkg,
+        isStorePickup: extra.isStorePickup ?? false,
         itemsByDetail,
         busyAction: extra.busyAction ?? null,
         onMarkFulfilled: (id) => events.push(['mark-fulfilled', id]),
@@ -341,6 +343,33 @@ test('A package given back in part says so, and may still be marked as delivered
   view.unmount()
 })
 
+test('a pickup order asks for ready and picked up, never a label, courier, or tracking', () => {
+  const pkg = {
+    id: 'DN-002',
+    no: 1,
+    held: null,
+    tracking: null,
+    lines: [{ so_detail: 'line-1', item_code: 'TEE', qty: 1 }],
+  }
+  const packing = mountPackage({ ...pkg, status: 'in_progress' }, { isStorePickup: true })
+  assert.ok(findButton(packing.root, 'Mark as ready for pickup'))
+  assert.doesNotMatch(textOf(packing.root), /label|tracking|ship/i)
+  packing.unmount()
+
+  const ready = mountPackage({ ...pkg, status: 'fulfilled' }, { isStorePickup: true })
+  assert.match(textOf(ready.root), /Ready for pickup/)
+  assert.doesNotMatch(textOf(ready.root), /label|tracking|ship|deliver/i)
+  findButton(ready.root, 'Mark as picked up').props.onClick()
+  assert.deepEqual(ready.events, [['deliver', 'DN-002']])
+  ready.unmount()
+
+  const toPrepare = mountToShip(pkg.lines, { isStorePickup: true })
+  assert.match(textOf(toPrepare.root), /To prepare/)
+  assert.ok(findButton(toPrepare.root, 'Mark as ready for pickup'))
+  assert.doesNotMatch(textOf(toPrepare.root), /ship/i)
+  toPrepare.unmount()
+})
+
 test('FulfilmentItemRow exposes quantity stepper as soon as selectable on multi-unit rows', () => {
   const Row = loadComponent('components/order/FulfilmentItemRow', {
     Vue: testVue,
@@ -466,7 +495,7 @@ test('PackageCard preserves in-progress split selection across an unchanged orde
     __: __,
     PACKAGE_STATUS,
     hasSplittableLines,
-    packageStatusOf,
+    packageStatusMeta,
     sumLinesUnits,
     unitsLabel,
     whenTime,
@@ -568,6 +597,11 @@ test('LabelDialog passes package revision and closes the popup without printing 
         }),
     })
 
+    assert.match(
+      textOf(view.root),
+      /No tracking ID yet\. This label prints the order number as text, with no scannable barcode\./,
+    )
+    assert.doesNotMatch(textOf(view.root), /Summary preview only/)
     findButton(view.root, 'Print label').props.onClick()
     assert.equal(events.length, 1)
     assert.equal(events[0].revision, 'rev-abc123')
@@ -575,6 +609,11 @@ test('LabelDialog passes package revision and closes the popup without printing 
     assert.equal(opened[0].closed, true)
     assert.equal(opened[0].written, '')
 
+    assert.match(
+      textOf(view.root),
+      /No tracking ID yet\. This label prints the order number as text, with no scannable barcode\./,
+    )
+    assert.doesNotMatch(textOf(view.root), /Summary preview only/)
     findButton(view.root, 'Print label').props.onClick()
     events[1].complete(true)
     assert.equal(opened[1].closed, false)
@@ -742,7 +781,11 @@ test('LabelDialog blocks printing a carrier label whose booked COD amount no lon
     })
 
     assert.match(textOf(view.root), /booked to collect ₹200 on delivery, but no cash is due now/)
-    const printBtn = findButton(view.root, 'Print label')
+    assert.match(
+      textOf(view.root),
+      /Summary preview only\. Opening the label loads the carrier's printable file in a new tab\./,
+    )
+    const printBtn = findButton(view.root, 'Open carrier label')
     assert.equal(printBtn.props.disabled, true)
     printBtn.props.onClick()
     assert.equal(events.length, 0)

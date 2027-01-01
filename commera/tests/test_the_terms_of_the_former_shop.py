@@ -12,9 +12,9 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import set_request
 from frappe.website.serve import get_response
 
-from commera.api.payments import generate_quotation_for_cart
+from commera.api.storefront.browser_checkout import generate_quotation_for_cart
+from commera.checkout.quotation import get_cart_quotation
 from commera.commera_b2b import terms
-from commera.core import get_cart_quotation
 from commera.patches import bring_back_the_terms_of_the_former_shop
 from commera.tests.test_the_welcome_before_the_takeover import BUYER, FORMER, MERCHANT, SETTINGS, WelcomeCase
 from commera.webshop_catalog import former_shop, migration

@@ -16,6 +16,7 @@ export const direction = isRtl ? 'rtl' : 'ltr'
 export const isAdmin = bootValue('is_admin', false)
 export const isSystemManager = bootValue('is_system_manager', false)
 export const currentUser = bootValue('user', 'Administrator')
+export const canBuildCustomPlugins = bootValue('can_build_custom_plugins', false)
 export const canUseFlow = bootValue('can_use_flow', false)
 //// Neoffice — the Nora entry that takes Flow's place in the sidebar (commera/www/commera.py can_use_nora).
 export const canUseNora = bootValue('can_use_nora', false)

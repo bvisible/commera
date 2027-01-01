@@ -35,10 +35,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve))
 function openRefundDialog(status) {
   const toasts = []
   const sent = []
-  const refundAction = { data: 'ACC-PAY-0001' }
+  const refundAction = { data: { payment_entry: 'ACC-PAY-0001' } }
   const __ = (text, args = []) => text.replace(/\{(\d+)\}/g, (_, index) => String(args[index] ?? ''))
-  const RefundDialog = loadComponent('components/RefundDialog', {
-    ...moneyFunctionsOf('components/RefundDialog'),
+  const RefundDialog = loadComponent('components/neo/OrderRefundDialog', {
+    ...moneyFunctionsOf('components/neo/OrderRefundDialog'),
     Button: shell,
     Dialog: shell,
     RefundAmount: loadComponent('components/order/RefundAmount', {

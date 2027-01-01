@@ -16,16 +16,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MOVES = [
 	("commera/payment_gateways", "commera/commera_payment_gateways"),
 	(
-		"commera/commera_ecommerce/doctype/content_translation",
-		"commera/commera_ecommerce/doctype/commera_content_translation",
+		"commera/commera/doctype/content_translation",
+		"commera/commera/doctype/commera_content_translation",
 	),
 	(
-		"commera/commera_ecommerce/doctype/commera_content_translation/content_translation.json",
-		"commera/commera_ecommerce/doctype/commera_content_translation/commera_content_translation.json",
+		"commera/commera/doctype/commera_content_translation/content_translation.json",
+		"commera/commera/doctype/commera_content_translation/commera_content_translation.json",
 	),
 	(
-		"commera/commera_ecommerce/doctype/commera_content_translation/content_translation.py",
-		"commera/commera_ecommerce/doctype/commera_content_translation/commera_content_translation.py",
+		"commera/commera/doctype/commera_content_translation/content_translation.py",
+		"commera/commera/doctype/commera_content_translation/commera_content_translation.py",
 	),
 ]
 
@@ -54,7 +54,7 @@ KEEP = {
 	"commera/localization/theme_store.py": ('"""Content Translation (the theme\'s store)',),
 	# //// Neoffice — the module `payments` owns is named "Payment Gateways" on purpose: these two lines name it to hand it over.
 	"commera/patches/rename_payment_gateways_module.py": ('OLD_MODULE = "Payment Gateways"',),
-	"commera/webshop_migration.py": ('PAYMENTS_MODULE = "Payment Gateways"',),
+	"commera/importers/webshop.py": ('PAYMENTS_MODULE = "Payment Gateways"',),
 }
 
 

@@ -8,8 +8,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin.theme import build_menu_group, save_menu_slots
-from commera.commera_ecommerce.doctype.commera_menu import site_menus
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+from commera.commera.doctype.commera_menu import site_menus
+from commera.commera.doctype.commera_menu.commera_menu import (
 	FOOTER,
 	HEADER,
 	MENU_DOCTYPE,
@@ -17,8 +17,8 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	THEME_SETTINGS,
 	create_menu,
 )
-from commera.commera_ecommerce.doctype.commera_menu.legacy_menus import add_default_menus
-from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+from commera.commera.doctype.commera_menu.legacy_menus import add_default_menus
+from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 
 class TestShopMenuPlaces(IntegrationTestCase):

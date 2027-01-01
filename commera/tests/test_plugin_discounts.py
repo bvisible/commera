@@ -2,9 +2,9 @@ from unittest.mock import patch
 
 import frappe
 
-from commera.api.payments import generate_quotation_for_cart
-from commera.checkout.payments import drop_refused_codes
-from commera.checkout_state import CheckoutPriceChangedError
+from commera.api.storefront.browser_checkout import generate_quotation_for_cart
+from commera.checkout.refusals import CheckoutPriceChangedError
+from commera.checkout.review import drop_refused_codes
 
 # //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 from commera.discounts.shop_discount import DiscountCodeError

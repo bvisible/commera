@@ -6,7 +6,7 @@ import frappe
 from frappe.utils import create_batch
 
 from commera import shop
-from commera.storefront_cache import bump_catalog
+from commera.storefront.cache import bump_catalog
 
 SITES = "Website Item Site"
 CHUNK = 1000

@@ -8,6 +8,7 @@ from frappe.utils import cint, cstr, flt
 
 from commera import shop_catalogue, stock_receipt
 from commera.catalog.media import parse_image_urls
+from commera.catalog.option_rules import DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
 from commera.catalog.options import get_variant_values
 from commera.catalog.product_media import read_photos
 from commera.catalog.product_sheet import (
@@ -18,7 +19,6 @@ from commera.catalog.product_sheet import (
 	save_sheet,
 )
 from commera.catalog.products import save_product, save_product_published
-from commera.product_options import DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
 from commera.webshop_catalog import content, shop_sheet
 from commera.webshop_catalog.condition import FIELD, get_conditions, is_kept_on_the_item_too
 from commera.webshop_catalog.stock import get_receiving_warehouse

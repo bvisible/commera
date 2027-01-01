@@ -6,9 +6,10 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests import IntegrationTestCase
 
-from commera.checkout_hooks import PLUGIN_FEE_FIELD
+from commera.checkout.plugin_hooks import PLUGIN_FEE_FIELD
+from commera.orders.snapshot import get_order_snapshot
 from commera.orders.status import update_sales_order_ecommerce_status
-from commera.plugin_events import PLUGINS_USER, get_order_snapshot
+from commera.plugins.user import PLUGINS_USER
 from commera.sdk import STORE_ORDER_TYPE, as_plugin_user, cart, catalog, orders
 from commera.sdk.types import (
 	Address,
@@ -44,6 +45,7 @@ PUBLIC_NAMES = {
 		"catalog",
 		"discounts",
 		"format",
+		"gift_cards",
 		"orders",
 		"shop",
 		"checkout",
@@ -65,18 +67,33 @@ PUBLIC_NAMES = {
 		"send_order_link",
 		"update_profile",
 	],
-	"commera.sdk.auth": ["log_in", "log_out", "send_login_code", "send_signup_code", "sign_up"],
+	"commera.sdk.auth": [
+		"log_in",
+		"log_out",
+		"send_checkout_code",
+		"send_login_code",
+		"send_signup_code",
+		"sign_in_at_checkout",
+		"sign_up",
+	],
 	"commera.sdk.cart": [
 		"add_discount_code",
 		"add_lines",
+		"apply_code",
 		"get_cart",
 		"get_priced_cart",
 		"remove_discount_code",
+		"remove_gift_card",
 		"remove_lines",
 		"set_cart_attributes",
 		"set_cart_fields",
 		"set_lines",
 		"update_lines",
+	],
+	"commera.sdk.gift_cards": [
+		"check_balance",
+		"get_card_view",
+		"list_my_gift_cards",
 	],
 	"commera.sdk.discounts": [
 		"add_code",
@@ -131,6 +148,8 @@ PUBLIC_NAMES = {
 	"commera.sdk.types": [
 		"Address",
 		"AddressFormat",
+		"AppliedCodeCart",
+		"AppliedGiftCard",
 		"Cart",
 		"CartLine",
 		"CartLineProduct",
@@ -147,10 +166,16 @@ PUBLIC_NAMES = {
 		"Discount",
 		"DiscountAllocation",
 		"DiscountInput",
+		"DroppedGiftCard",
 		"ExchangeChoice",  # //// Neoffice
 		"ExchangeChoices",  # //// Neoffice
 		"FacetValue",
 		"FooterSection",
+		"GiftCardBalance",
+		"GiftCardCustomerView",
+		"GiftCardProductView",
+		"GiftCardRecipientView",
+		"GiftCardView",
 		"Language",
 		"Localization",
 		"MarketCountries",
@@ -176,6 +201,8 @@ PUBLIC_NAMES = {
 		"SearchResults",
 		"SelectedOption",
 		"Shop",
+		"ShopperGiftCard",
+		"ShopperGiftCardTransaction",
 		"ShopperOrder",
 		"ShopperOrderDetail",
 		"ShopperOrderPage",
@@ -596,7 +623,7 @@ class TestSdk(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Shipment", shipment, "carrier"), "Delhivery")
 
 	def test_a_partner_shipment_needs_no_provider_and_shows_the_shopper_its_link(self):
-		from commera.api.shipping import get_order_tracking
+		from commera.api.storefront.orders import get_order_tracking
 		from commera.shipping.tests.test_carrier_import import create_test_address
 
 		patch_app_hooks(self, {"commera_events": {"order_fulfilled": [], "order_delivered": []}})

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  filterFields,
   nextSort,
   PRODUCT_TABS,
   productException,
@@ -44,10 +45,18 @@ test('only the exceptions get a badge, and not on the tab that already names the
   assert.equal(productException({ ...live, published_count: 0 }, 'unpublished'), null)
   assert.deepEqual(productException({ ...live, disabled: true }), { label: 'Archived', theme: 'gray' })
   assert.equal(productException({ ...live, disabled: true }, 'archived'), null)
+  assert.equal(productException({ ...live, tracks_stock: false, stock: null, stock_status: null }), null)
+  assert.equal(productException({ ...live, tracks_stock: false, stock: 0, stock_status: 'out' }), null)
 })
 
 test('stock reads red only at zero; a variant cause colours only its note', () => {
   assert.deepEqual(stockSummary(live), { text: '40 in stock', tone: 'text-ink-gray-7', note: '', noteTone: '' })
+  assert.deepEqual(stockSummary({ ...live, tracks_stock: false, stock: null, stock_status: null }), {
+    text: 'Not tracked',
+    tone: 'text-ink-gray-5',
+    note: '',
+    noteTone: '',
+  })
   assert.deepEqual(stockSummary({ ...live, stock: 0, stock_status: 'out' }).tone, 'text-ink-red-7')
   assert.deepEqual(stockSummary({ ...live, stock: 0, stock_status: 'out', published_count: 0 }).tone, 'text-ink-gray-6')
 
@@ -64,10 +73,13 @@ test('the sort button starts on the newest edits', () => {
 })
 
 test('the Filter’s stock labels reach the server as status keys', () => {
+  const stockField = filterFields([]).find((field) => field.fieldname === 'stock_status')
+  assert.equal(stockField.options, 'In stock\nLow stock\nOut of stock')
+
   const wire = [
     ['collection', '=', 'Outerwear'],
-    ['stock_status', '=', 'Running low'],
-    ['stock_status', 'not in', ['Sold out', 'In stock']],
+    ['stock_status', '=', 'Low stock'],
+    ['stock_status', 'not in', ['Out of stock', 'In stock']],
     ['stock_status', 'is', 'set'],
   ]
   assert.deepEqual(toServerConditions(wire), [
@@ -75,6 +87,17 @@ test('the Filter’s stock labels reach the server as status keys', () => {
     ['stock_status', '=', 'low'],
     ['stock_status', 'not in', ['out', 'in_stock']],
     ['stock_status', 'is', 'set'],
+  ])
+})
+
+test('legacy stock filter labels from bookmarked URLs still map to status keys', () => {
+  const wire = [
+    ['stock_status', '=', 'Running low'],
+    ['stock_status', 'not in', ['Sold out', 'Running low']],
+  ]
+  assert.deepEqual(toServerConditions(wire), [
+    ['stock_status', '=', 'low'],
+    ['stock_status', 'not in', ['out', 'low']],
   ])
 })
 

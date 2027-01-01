@@ -13,21 +13,21 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import add_to_date, flt, now_datetime, nowdate
 
 from commera import refunds
-from commera.api.orders import create_refund_payment_entry
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_b2b.offline import TRANSFER
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE, get_gateway_class
-from commera.compat import make_delivery_note, make_sales_invoice
-from commera.core import COD_PAYMENT_MODE
 from commera.orders import neo_returns
 from commera.orders.desk_returns import DEFAULT_REASONS, WINDOW_REASONS, get_shop_return
 from commera.orders.return_requests import DOCTYPE
 from commera.orders.returns import make_return_note
 from commera.orders.sent_refunds import book_sent_refund, get_sent_refund
-from commera.roles import COMMERA_ADMIN
+from commera.platform.compat import make_delivery_note, make_sales_invoice
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests import test_order_refunds
 from commera.tests.hidden_gateways import register_hidden_gateways
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_account_papers import bill, ship
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_discount_codes import DiscountCodeTestCase

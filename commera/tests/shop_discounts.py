@@ -64,5 +64,9 @@ def desk_coupon(code: str, rule: str):
 	)
 
 
+def set_used(code: str, uses: int = 1):
+	frappe.db.set_value("Coupon Code", {"coupon_code": code}, "used", uses)
+
+
 def get_uses(code: str, for_update: bool = False) -> int:
 	return frappe.db.get_value("Coupon Code", {"coupon_code": code}, "used", for_update=for_update)

@@ -26,7 +26,9 @@ import { askLowStockLevel } from '../ia/productActions'
 import { exactMoney } from '../data/format'
 import {
   PLACEHOLDER_ATTRIBUTE,
+  formatNameList,
   hasPrice,
+  isOriginalPriceValid,
   originalPriceError,
   priceInputRates,
   priceInputs,
@@ -47,10 +49,13 @@ import {
   sizeTitle,
   stockRows,
   totalStock,
+  variantsPriceHint,
 } from '../data/variants'
 
 const props = defineProps({ product: { type: Object, required: true } })
 const emit = defineEmits(['saved'])
+const tracksStock = computed(() => props.product.tracks_stock !== false)
+const isGiftCard = computed(() => props.product.is_gift_card)
 
 const selection = ref([])
 
@@ -138,10 +143,13 @@ const variantCount = computed(() => props.product.variants.reduce((sum, variant)
 const optionNoun = computed(() => (optionName.value || __('Option')).toLowerCase())
 const variantsHint = computed(() => {
   const count = variantCount.value === 1 ? __('1 variant.') : __('{0} variants.', [variantCount.value])
-  if (!hasColors.value) return `${count} ${__('Same price for every variant.')}`
-  // Colors with no sizes: each color is one variant, so its price is its own.
-  if (!options.value.sizes.length) return `${count} ${__('Each {0} has its own price.', [optionNoun.value])}`
-  return `${count} ${__('Each {0} has one price for all its variants.', [optionNoun.value])}`
+  const hint = variantsPriceHint({
+    isGiftCard: isGiftCard.value,
+    hasColors: hasColors.value,
+    hasSizes: options.value.sizes.length > 0,
+    optionNoun: optionNoun.value,
+  })
+  return `${count} ${hint}`
 })
 
 // The header counts variants (color × size) and the checkboxes pick colors, so the bulk count names
@@ -162,7 +170,7 @@ function sizeCount(variant) {
 // The line under a color's name; the narrow table has no stock column, so stock joins it. DotList
 // wraps between facts, never inside "0 in stock" or onto a dangling dot.
 function colorFacts(variant) {
-  return [sizeCount(variant), isCompact.value && stockLabel(totalStock(variant))].filter(Boolean)
+  return [sizeCount(variant), tracksStock.value && isCompact.value && stockLabel(totalStock(variant))].filter(Boolean)
 }
 
 const isExpanded = (variant) => props.product.variants.length === 1 || expanded.value.has(variant.name)
@@ -188,9 +196,21 @@ const swatches = computed(() =>
 // Quiet: a refusal is shown once, under the inline price input, which stays open to retype it.
 const priceAction = useAdminAction('catalog.set_variant_price', { quiet: true })
 
-function repricingError(variant, price) {
+function repricingError(variant, price, { bulk = false } = {}) {
   if (!hasPrice(price)) return __('Enter a price above zero.')
-  return originalPriceError({ ...priceInputs(variant.sizes[0]), price })
+  const { originalPrice } = priceInputs(variant.sizes[0])
+  if (isOriginalPriceValid({ price, originalPrice })) return ''
+  const label = colorLabel(variant)
+  if (bulk) {
+    return label
+      ? __("Must be lower than {0}'s regular price ({1}).", [label, exactMoney(originalPrice)])
+      : __('Must be lower than the regular price ({0}).', [exactMoney(originalPrice)])
+  }
+  const target = label || __('the variant')
+  return __('Must be lower than the regular price ({0}). Open {1} to change or remove the discount.', [
+    exactMoney(originalPrice),
+    target,
+  ])
 }
 
 function repriced(variant, price) {
@@ -233,6 +253,16 @@ const bulkOriginalError = computed(() =>
 const bulkPriceReason = computed(() =>
   bulkPriceChanged.value ? bulkPriceError.value || bulkOriginalError.value : __('Nothing has changed yet.'),
 )
+const bulkPriceDescription = computed(() => {
+  const count = bulkSelected.value.reduce((sum, variant) => sum + variant.sizes.length, 0)
+  const colors = formatNameList(bulkSelected.value.map(colorLabel))
+  const base =
+    count === 1
+      ? __('Changes 1 variant in {0}. Saves right away.', [colors])
+      : __('Changes {0} variants across {1}. Saves right away.', [count, colors])
+  if (!bulkShared.value.varies.includes('originalPrice')) return base
+  return `${base} ${__("Leave Price blank to keep each variant's current regular price.")}`
+})
 
 function openBulkPrice() {
   bulkPrice.value = bulkShared.value.values.price
@@ -246,13 +276,13 @@ async function bulkSetPrice() {
   const price = Number(bulkPrice.value)
   const originalPrice = bulkOriginalPrice.value
   const keepsOriginals = bulkShared.value.varies.includes('originalPrice') && !hasPrice(originalPrice)
-  const names = bulkSelected.value.map(colorLabel).join(', ')
+  const names = formatNameList(bulkSelected.value.map(colorLabel))
   bulkPriceOpen.value = false
   await runBulk(
     'Set price',
     bulkSelected.value,
     (variant) => {
-      const error = keepsOriginals ? repricingError(variant, price) : ''
+      const error = keepsOriginals ? repricingError(variant, price, { bulk: true }) : ''
       if (error) return Promise.reject(new Error(error))
       const rates = keepsOriginals ? repriced(variant, price) : priceInputRates({ price, originalPrice })
       return bulkPriceAction.submit({ style_attribute_variant: variant.name, ...rates })
@@ -260,7 +290,7 @@ async function bulkSetPrice() {
     {
       sentences: {
         all: () => __('Price updated for {0}', [names]),
-        some: (done, total, failed) => __('Price updated for {0} of {1}. {2} failed', [done, total, failed]),
+        some: (done, total, failed) => __('Price updated for {0} of {1} selected. {2} failed', [done, total, failed]),
       },
       after: ({ failed }) => {
         selection.value = failed.map(({ item }) => item.name)
@@ -290,7 +320,7 @@ const allPriceOpen = ref(false)
 
 const stockOpen = ref(false)
 const stockTarget = ref([])
-const allStockRows = computed(() => stockRows(props.product.variants))
+const allStockRows = computed(() => (tracksStock.value ? stockRows(props.product.variants) : []))
 
 function addStock(rows) {
   stockTarget.value = rows
@@ -307,7 +337,7 @@ function addStockFromVariant(rows) {
 // In the narrow table the two header buttons wrap to two rows, so they share one menu there.
 const bulkEdits = computed(() =>
   [
-    props.product.variants.length > 1 && {
+    props.product.variants.length > 1 && !isGiftCard.value && {
       label: __('Set one price for all variants'),
       icon: 'lucide-tag',
       onClick: () => (allPriceOpen.value = true),
@@ -360,8 +390,8 @@ function sizeStockActions(variant, size) {
 
 function sizeActions(variant, size) {
   return [
-    { label: __('Edit price and photos'), icon: 'lucide-pencil', onClick: () => openVariant(variant) },
-    ...sizeStockActions(variant, size),
+    { label: isGiftCard.value ? __('Edit photos') : __('Edit price and photos'), icon: 'lucide-pencil', onClick: () => openVariant(variant) },
+    ...(tracksStock.value ? sizeStockActions(variant, size) : []),
   ]
 }
 
@@ -377,8 +407,10 @@ function rowActions(variant) {
   const label = colorLabel(variant)
   return [
     { label: __('Edit {0}', [label]), icon: 'lucide-pencil', onClick: () => openVariant(variant) },
-    { label: __('Add stock'), icon: 'lucide-package-plus', onClick: () => addStock(stockRows([variant])) },
-    ...(variant.sizes.some((size) => size.item_code) ? [colorLowStockAction(variant)] : []),
+    ...(tracksStock.value
+      ? [{ label: __('Add stock'), icon: 'lucide-package-plus', onClick: () => addStock(stockRows([variant])) }]
+      : []),
+    ...(tracksStock.value && variant.sizes.some((size) => size.item_code) ? [colorLowStockAction(variant)] : []),
     variant.is_published
       ? { label: __('Unpublish'), icon: 'lucide-eye-off', onClick: () => togglePublish(variant) }
       : {
@@ -399,7 +431,7 @@ function statusKey(variant) {
 const showsStatus = computed(() => new Set(props.product.variants.map(statusKey)).size > 1)
 
 // The card's own narrow layout, not the phone breakpoint: beside the sidebar a tablet is narrow too.
-const layout = computed(() => variantTableLayout(showsStatus.value))
+const layout = computed(() => variantTableLayout(showsStatus.value, tracksStock.value))
 const isCompact = usePageQuery(() => layout.value.compactQuery)
 
 // The color's name sits after the chevron (on a product with sizes and more than one color), the
@@ -422,10 +454,10 @@ const FULL_BLEED_RULES = [
   'sm:[&_[data-slot=list-header-border]]:-inset-x-2',
 ]
 // Sizes alone have no status of their own: the product's status in the page header is theirs.
-const sizeColumns = {
+const sizeColumns = computed(() => ({
   base: ['minmax(0,1fr)', '2rem'],
-  md: ['minmax(0,1fr)', '7.5rem', '5.5rem', '2rem'],
-}
+  md: tracksStock.value ? ['minmax(0,1fr)', '7.5rem', '5.5rem', '2rem'] : ['minmax(0,1fr)', '7.5rem', '2rem'],
+}))
 </script>
 
 <template>
@@ -493,12 +525,13 @@ const sizeColumns = {
           <template v-else-if="!isCompact">
             <!-- Each color's price is in its row; this sets them all in one go, and saves at once too. -->
             <Button
-              v-if="product.variants.length > 1"
+              v-if="product.variants.length > 1 && !isGiftCard"
               :label="__('Set one price for all variants')"
               icon-left="lucide-tag"
               @click="allPriceOpen = true"
             />
             <Button
+              v-if="tracksStock"
               :label="__('Add stock to all…')"
               icon-left="lucide-package-plus"
               :disabled="!allStockRows.length"
@@ -516,7 +549,7 @@ const sizeColumns = {
           <ListHeader class="text-ink-gray-6">
             <ListHeaderCell>{{ rowOptionsLabel(product) || __('Variant') }}</ListHeaderCell>
             <ListHeaderCell class="justify-end pe-1.5 max-md:hidden">{{ __('Price') }}</ListHeaderCell>
-            <ListHeaderCell class="justify-end pe-1.5 max-md:hidden">{{ __('In stock') }}</ListHeaderCell>
+            <ListHeaderCell v-if="tracksStock" class="justify-end pe-1.5 max-md:hidden">{{ __('In stock') }}</ListHeaderCell>
             <ListHeaderCell />
           </ListHeader>
 
@@ -532,7 +565,9 @@ const sizeColumns = {
                   <span class="block text-sm text-ink-gray-6 tabular-nums md:hidden">
                     <span class="text-ink-gray-8">{{ priceText(size) }}</span>
                     <span v-if="priceInputs(size).originalPrice" class="ms-1 line-through">{{ exactMoney(priceInputs(size).originalPrice) }}</span>
-                    · <span :class="stockTone(size.stock, size.restock_level)">{{ stockText(size.stock, size.restock_level) }}</span>
+                    <template v-if="tracksStock">
+                      · <span :class="stockTone(size.stock, size.restock_level)">{{ stockText(size.stock, size.restock_level) }}</span>
+                    </template>
                   </span>
                 </button>
               </ListCell>
@@ -540,6 +575,7 @@ const sizeColumns = {
                 <EditableValue
                   :ref="(editor) => setPriceEditor(size.item_code, editor)"
                   :model-value="priceInputs(size).price"
+                  :readonly="isGiftCard"
                   :empty-label="__('No price')"
                   :label="__('Price')"
                   :description="priceScopeHint(sizesOnlyVariant)"
@@ -552,7 +588,7 @@ const sizeColumns = {
                   {{ exactMoney(priceInputs(size).originalPrice) }}
                 </span>
               </ListCell>
-              <ListCell class="justify-end max-md:hidden">
+              <ListCell v-if="tracksStock" class="justify-end max-md:hidden">
                 <EditableStock :size="size" :title="size.size" @saved="emit('saved')" />
               </ListCell>
               <ListCell class="justify-end">
@@ -569,11 +605,11 @@ const sizeColumns = {
           </ListRows>
         </List>
 
-        <List v-else v-model:selection="selection" class="list-row-px-2" :class="FULL_BLEED_RULES" selectable :columns="layout.columns">
+        <List v-else v-model:selection="selection" class="list-row-px-2" :class="FULL_BLEED_RULES" :selectable="!isGiftCard" :columns="layout.columns">
           <ListHeader class="text-ink-gray-6">
             <ListHeaderCell :class="nameInset">{{ optionName || __('Option') }}</ListHeaderCell>
             <ListHeaderCell class="justify-end pe-1.5" :class="layout.wideOnly">{{ __('Price') }}</ListHeaderCell>
-            <ListHeaderCell class="justify-end pe-1.5" :class="layout.wideOnly">{{ __('In stock') }}</ListHeaderCell>
+            <ListHeaderCell v-if="tracksStock" class="justify-end pe-1.5" :class="layout.wideOnly">{{ __('In stock') }}</ListHeaderCell>
             <ListHeaderCell v-if="showsStatus">{{ __('Status') }}</ListHeaderCell>
             <ListHeaderCell />
           </ListHeader>
@@ -621,6 +657,7 @@ const sizeColumns = {
                 <EditableValue
                   :ref="(editor) => setPriceEditor(item.name, editor)"
                   :model-value="priceInputs(item.sizes[0]).price"
+                  :readonly="isGiftCard"
                   :empty-label="__('No price')"
                   :label="__('Price')"
                   :description="priceScopeHint(item) || undefined"
@@ -633,7 +670,7 @@ const sizeColumns = {
                   {{ exactMoney(priceInputs(item.sizes[0]).originalPrice) }}
                 </span>
               </ListCell>
-              <ListCell class="justify-end" :class="layout.wideOnly">
+              <ListCell v-if="tracksStock" class="justify-end" :class="layout.wideOnly">
                 <EditableStock
                   v-if="isOneStockItem(item)"
                   :size="item.sizes[0]"
@@ -651,7 +688,7 @@ const sizeColumns = {
                 </span>
               </ListCell>
               <ListCell v-if="showsStatus">
-                <Badge v-if="item.is_published" :label="__('Live')" theme="green" variant="subtle" />
+                <Badge v-if="item.is_published" :label="__('Published')" theme="green" variant="subtle" />
                 <Tooltip v-else-if="item.blockers?.length" :text="item.blockers.join(', ')">
                   <Badge :label="__('Not published')" theme="gray" variant="subtle">
                     <template #suffix><span class="lucide-info size-3" aria-hidden="true" /></template>
@@ -678,17 +715,17 @@ const sizeColumns = {
                 <ListCell class="min-w-0" :class="nameInset">
                   <span class="min-w-0">
                     <span class="block truncate text-base text-ink-gray-8">{{ size.size }}</span>
-                    <span class="block text-sm tabular-nums" :class="[layout.compactOnly, stockTone(size.stock, size.restock_level) || 'text-ink-gray-6']">
+                    <span v-if="tracksStock" class="block text-sm tabular-nums" :class="[layout.compactOnly, stockTone(size.stock, size.restock_level) || 'text-ink-gray-6']">
                       {{ stockText(size.stock, size.restock_level) }}
                     </span>
                   </span>
                 </ListCell>
                 <ListCell :class="layout.wideOnly" />
-                <ListCell class="justify-end" :class="layout.wideOnly">
+                <ListCell v-if="tracksStock" class="justify-end" :class="layout.wideOnly">
                   <EditableStock :size="size" :title="sizeTitle(item, size)" @saved="emit('saved')" />
                 </ListCell>
                 <ListCell class="justify-end" :class="{ 'col-span-2': showsStatus }">
-                  <Dropdown :options="sizeStockActions(item, size)" @click.stop>
+                  <Dropdown v-if="tracksStock" :options="sizeStockActions(item, size)" @click.stop>
                     <Button
                       :ref="(button) => setMenuButton(size.item_code, button)"
                       icon="lucide-ellipsis"
@@ -715,12 +752,13 @@ const sizeColumns = {
     @saved="emit('saved')"
     @add-stock="addStockFromVariant"
   />
-  <ReceiveStockDialog v-model:open="stockOpen" :rows="stockTarget" @received="emit('saved')" />
+  <ReceiveStockDialog v-if="tracksStock" v-model:open="stockOpen" :rows="stockTarget" @received="emit('saved')" />
   <AllVariantsPriceDialog v-model:open="allPriceOpen" :product="product" @saved="emit('saved')" />
   <FormDialog
     v-model:open="bulkPriceOpen"
     size="md"
     :title="__('Set price')"
+    :description="bulkPriceDescription"
     :primary-label="__('Set price')"
     :primary-disabled="Boolean(bulkPriceReason)"
     :reason="bulkPriceReason"

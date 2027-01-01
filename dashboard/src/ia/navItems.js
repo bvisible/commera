@@ -28,6 +28,12 @@ export const NAV_ITEMS = {
   },
   customers: { label: __('Customers'), icon: moduleIcon('customers'), to: '/customers', keywords: ['people', 'buyers', 'shoppers'] },
   discounts: { label: __('Discounts'), icon: moduleIcon('discounts'), to: '/discounts', keywords: ['coupon', 'code', 'promo', 'offer'] },
+  giftCards: {
+    label: __('Gift cards'),
+    icon: moduleIcon('gift-cards'),
+    to: '/gift-cards',
+    keywords: ['gift card', 'gift cards', 'voucher', 'store credit', 'balance'],
+  },
   automations: {
     label: __('Automations'),
     icon: moduleIcon('automations'),
@@ -38,18 +44,16 @@ export const NAV_ITEMS = {
   // itself holds nothing, so opening it lands on the first report.
   analytics: { label: __('Analytics'), icon: moduleIcon('analytics'), to: '/analytics', children: REPORTS }, //// Neoffice — see REPORTS
   products: { label: __('Products'), icon: moduleIcon('products'), to: '/products', keywords: ['catalogue', 'catalog', 'items'] },
-  stock: { label: __('Stock'), icon: moduleIcon('stock'), to: '/inventory', keywords: ['inventory', 'warehouse'] },
+  stock: { label: __('Stock'), icon: moduleIcon('stock'), to: '/inventory', keywords: ['inventory', 'warehouse', 'add stock', 'receive', 'inward', 'grn'] },
   // //// Neoffice — the ERP's category tree (pages/Categories.vue).
   categories: { label: __('Categories'), icon: moduleIcon('categories'), to: '/categories', keywords: ['category', 'tree'] },
   collections: { label: __('Collections'), icon: moduleIcon('collections'), to: '/collections', keywords: collectionWords(['category', 'categories', 'group']) },
   attributes: { label: __('Options'), icon: moduleIcon('options'), to: '/attributes', keywords: ['attribute', 'variant', 'option', 'size', 'colour', 'color'] },
-  // //// Neoffice — every card the shop has to honour (pages/GiftCards.vue).
-  giftCards: { label: __('Gift cards'), icon: moduleIcon('gift-cards'), to: '/gift-cards', keywords: ['gift card', 'voucher', 'balance', 'store credit'] },
   theme: { label: __('Themes'), icon: moduleIcon('themes'), to: '/storefront/theme', keywords: ['design', 'brand', 'template', 'look'] },
   // //// Neoffice — « Menus » opens the site editor: the same menus here and in Builder.
   navigation: { label: __('Menus'), icon: moduleIcon('menus'), to: '/storefront/site/menus', keywords: ['menu', 'navigation', 'header', 'footer', 'links'] },
-  // //// Neoffice — « Info Pages » opens the site editor: the same pages here and in Builder.
-  pages: { label: __('Info Pages'), icon: moduleIcon('pages'), to: '/storefront/site/pages', keywords: ['about', 'policy', 'returns', 'terms', 'privacy', 'content'] },
+  // //// Neoffice — « Info pages » opens the site editor: the same pages here and in Builder.
+  pages: { label: __('Info pages'), icon: moduleIcon('pages'), to: '/storefront/site/pages', keywords: ['about', 'policy', 'returns', 'terms', 'privacy', 'content'] },
   translations: { label: __('Translations'), icon: moduleIcon('translations'), to: '/storefront/translations', keywords: ['translate', 'language', 'arabic', 'localize', 'rtl'] },
   reviews: { label: __('Reviews'), icon: moduleIcon('reviews'), to: '/reviews', keywords: ['ratings', 'feedback', 'testimonials', 'approve'] },
   // //// Neoffice — what visitors ask about the products (pages/Questions.vue).
@@ -61,6 +65,8 @@ const categoryItems = bootValue('neoffice_theme', false) ? [NAV_ITEMS.categories
 // //// Neoffice — there too: the questions are messages of its site, which only who runs the shop reads.
 const questionItems = bootValue('neoffice_theme', false) && bootValue('is_admin', false) ? [NAV_ITEMS.questions] : []
 
+// //// Neoffice — our order, not upstream's groups (Selling, Marketing): the pages of every day first, then the catalogue, then the
+// //// online store with what visitors write. No automations where Frappe has no automation engine (Frappe 15).
 export const CORE_SECTIONS = [
   {
     id: 'primary',
@@ -70,16 +76,14 @@ export const CORE_SECTIONS = [
       NAV_ITEMS.quotes,
       NAV_ITEMS.customers,
       NAV_ITEMS.discounts,
-      // //// Neoffice — the Automations screen reads Frappe 16's automation engine: Frappe 15 has none, so no entry.
       ...(canUseAutomations ? [NAV_ITEMS.automations] : []),
       NAV_ITEMS.analytics,
     ],
   },
-  // //// Neoffice — the Categories page joins the catalogue where neoffice_theme is.
   {
     id: 'catalog',
     label: __('Catalog'),
-    // //// Neoffice — Stock sits in the catalogue, before the categories (ours), beside upstream's collections and attributes.
+    // //// Neoffice — the categories (where neoffice_theme is) after the stock, and the gift cards: products the shop sells.
     items: [NAV_ITEMS.products, NAV_ITEMS.stock, ...categoryItems, NAV_ITEMS.collections, NAV_ITEMS.attributes, NAV_ITEMS.giftCards],
   },
   {

@@ -30,6 +30,20 @@ test('a link field without a description shows no made-up hint', async () => {
   assert.doesNotMatch(html, /Links to/)
 })
 
+test('a service that is off shows its fields, since it needs an id before it is turned on', async () => {
+  const { default: SettingsFieldRows } = await import(moduleUrl(code))
+  const groups = [
+    {
+      label: 'Meta',
+      toggle: { fieldname: 'enable_facebook', label: 'Send events to Meta', fieldtype: 'Check' },
+      fields: [{ fieldname: 'fb_pixel_id', label: 'Pixel ID', fieldtype: 'Data' }],
+    },
+  ]
+  const html = await renderToString(createSSRApp(SettingsFieldRows, { groups, values: { enable_facebook: 0 } }))
+
+  assert.match(html, /Pixel ID/)
+})
+
 test('a secret shows a hint only once it is saved', async () => {
   const { default: SettingsFieldRows } = await import(moduleUrl(code))
   const secret = { fieldname: 'key_secret', label: 'Key Secret', fieldtype: 'Password', is_secret: true }
@@ -40,4 +54,15 @@ test('a secret shows a hint only once it is saved', async () => {
 
   assert.doesNotMatch(await render(false), /Stored/)
   assert.match(await render(true), /Stored\. Leave blank to keep it\./)
+})
+
+test('SettingsLinkControl defers link option fetches until opened so hidden tabs do not fire 403s', async () => {
+  const linkControl = await readFile(
+    new URL('../../src/components/settings/SettingsLinkControl.vue', import.meta.url),
+    'utf8',
+  )
+  const linkSearch = await readFile(new URL('../../src/data/linkSearch.js', import.meta.url), 'utf8')
+  assert.match(linkControl, /useLinkSearch\([\s\S]*immediate:\s*false/)
+  assert.match(linkSearch, /immediate\s*=\s*true/)
+  assert.match(linkSearch, /watch\(open,/)
 })

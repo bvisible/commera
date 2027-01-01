@@ -178,10 +178,10 @@ class TestWhatTheItemSaid(OccasionCase):
 
 
 class TestTheModulesLoadInAnyOrder(TestCase):
-	"""A worker's first request may be any of these: commera.utils, which imports half the shop, is not loaded yet."""
+	"""A worker's first request may be any of these: commera.catalog.grid, which imports half the shop, is not loaded yet."""
 
 	def test_each_loads_first(self):
-		for module in ("commera.catalog.media", "commera.api.admin.product_sheet", "commera.utils"):
+		for module in ("commera.catalog.media", "commera.api.admin.product_sheet", "commera.catalog.grid"):
 			with self.subTest(module):
 				lines = f"import sys; sys.path[:] = {sys.path!r}; import {module}"
 				done = subprocess.run([sys.executable, "-c", lines], capture_output=True, text=True)

@@ -126,7 +126,7 @@ def opens_in_stock() -> bool:
 def get_categories_page() -> dict:
 	"""Every category, brand and collection that has something to show, as tiles. Kept until the catalogue, the stock or a
 	setting changes: the page itself is kept a minute only, and no visitor should pay the count again at each of them."""
-	from commera.storefront_cache import get_or_compute  # it reads modules that import this one
+	from commera.storefront.cache import get_or_compute  # it reads modules that import this one
 	from commera.webshop_catalog.category_pages import CACHE_SECONDS
 
 	groups = get_or_compute(
@@ -215,7 +215,7 @@ def get_collection_tiles() -> dict[str, list[dict]]:
 
 def read_pages_in_order() -> tuple[list[str], dict[str, list[int]]]:
 	"""The pages a visitor finds, in the order a list opens in, and `{product: the places of its pages there}`."""
-	from commera.utils import get_product_base_query
+	from commera.catalog.grid import get_product_base_query
 	from commera.webshop_catalog import ranking
 
 	page = DocType(PAGE)

@@ -2,7 +2,7 @@
 import { computed, reactive } from 'vue'
 import { newRequestKey } from './api'
 import { errorMessage } from './errors'
-import { cardsApi, cardsChanged } from './giftCards'
+import { cardsApi, cardsChanged } from './neoGiftCards'
 import { __ } from './translation'
 
 export const FIELDS = [

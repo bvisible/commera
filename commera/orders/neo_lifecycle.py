@@ -5,8 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
+from commera.catalog.option_rules import DEFAULT_SIZE_VALUE
 from commera.orders import lifecycle as upstream
-from commera.product_options import DEFAULT_SIZE_VALUE
 
 # An order its buyer collects in store climbs the same ladder in its own words: nothing of it ships.
 PICKUP_STEP_SEQUENCE = ("confirmation_pending", "to_fulfil", "delivery_note_drafted", "delivered")
@@ -55,7 +55,7 @@ def is_ready_for_pickup(sales_order):
 
 
 def is_pickup(order) -> bool:
-	"""Its buyer collects it in store: nothing ships, and its steps have their own words (orders/pickup.py)."""
+	"""Its buyer collects it in store: nothing ships, and its steps have their own words (orders/neo_pickup.py)."""
 	return bool(cint(order.get("custom_is_store_pickup")))
 
 
@@ -80,7 +80,7 @@ def describe_pickup_state(order, lifecycle, payment_state: dict | None) -> dict:
 	"""`since`: the moment it was ready, so the list says how long it has been waiting."""
 	key = pick_pickup_stage(order, lifecycle)
 	if key == "to_fulfil" and (payment_state or {}).get("key") == "pending":
-		return {"key": "awaiting_payment", "label": _("On hold"), "pickup": True}
+		return {"key": "awaiting_payment", "label": _("Awaiting payment"), "pickup": True}
 	state = {"key": key, "label": name_pickup_stage(key) or cstr(order.status), "pickup": True}
 	if key == "delivery_note_drafted":
 		state["since"] = cstr(lifecycle.get("ready_on") or "")
@@ -124,14 +124,14 @@ def describe_pickup_progress(order, lifecycle) -> list:
 		if ended and index > reached:
 			break
 		state = "done" if ended or index < reached else "current" if index == reached else "upcoming"
-		step = upstream.build_step(key, state, timestamps)
+		step = upstream.build_step(key, state, timestamps, upstream.STEP_LABELS)
 		if key == "delivery_note_drafted":
 			step["label"] = _("Ready", context="Store pickup")
 		elif key == "delivered":
 			step["label"] = _("Collected", context="Store pickup")
 		steps.append(step)
 	if ended:
-		steps.append(upstream.build_step(stage, "current", timestamps))
+		steps.append(upstream.build_step(stage, "current", timestamps, upstream.STEP_LABELS))
 	elif stage in ("partly_fulfilled", "partially_returned"):
 		steps[reached]["note"] = name_pickup_stage(stage)
 	return steps
@@ -140,6 +140,19 @@ def describe_pickup_progress(order, lifecycle) -> list:
 def owes_no_delivery(order) -> bool:
 	"""Gift cards, a course (shipping/not_shipped.py), a service: the ERP itself waits for no delivery note."""
 	return bool(cint(order.get("skip_delivery_note")))
+
+
+def describe_state_without_delivery(order, key: str, payment_state: dict | None) -> dict | None:
+	"""The words of an order with nothing to deliver, where upstream's speak of a shipment. « Delivered » says it is billed, no
+	more: its cards are sent once it is paid in full."""
+	if not owes_no_delivery(order):
+		return None
+	if key == "delivered":
+		if (payment_state or {}).get("key") in ("pending", "partially_paid"):
+			return {"key": "awaiting_payment", "label": _("Awaiting payment")}
+		return {"key": key, "label": _("Completed", context="Order")}  # nothing was carried to anyone
+	# its money came in apart from an invoice
+	return {"key": key, "label": _("To bill")} if key == "to_fulfil" else None
 
 
 def refuse_without_delivery(order):

@@ -15,17 +15,17 @@ from commera.api.admin.catalog import (
 	get_product,
 	save_product_options,
 )
-from commera.catalog.options import get_template_attributes
-from commera.product_collections import add_store_collections_parent, get_seeded_item_groups
-from commera.product_detail import get_option_label, get_option_names
-from commera.product_options import (
+from commera.catalog.collection_products import add_store_collections_parent, get_seeded_item_groups
+from commera.catalog.option_rules import (
 	DEFAULT_OPTION_ATTRIBUTE,
 	DEFAULT_OPTION_VALUE,
 	DEFAULT_SIZE_VALUE,
 	SIZE_ATTRIBUTE,
 	ensure_attribute_exists,
 )
-from commera.roles import COMMERA_ADMIN
+from commera.catalog.options import get_template_attributes
+from commera.catalog.product_page import get_option_label, get_option_names
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 
 
@@ -54,6 +54,42 @@ class AddProductTestCase(ProductOnboardingTestCase):
 
 
 class TestAddProduct(AddProductTestCase):
+	def get_swatch_colors(self):
+		return {entry["value"]: entry["color"] for entry in get_attribute_values("Color")}
+
+	def test_a_picked_color_is_saved_with_the_product(self):
+		create_user("add-product-merchant@example.com", COMMERA_ADMIN)
+		frappe.set_user("add-product-merchant@example.com")
+		self.addCleanup(frappe.set_user, "Administrator")
+		color = f"murasaki {frappe.generate_hash(length=6)}"
+
+		self.add_product(options=[{"attribute": "Color", "values": [color], "colors": {color: "#884898"}}])
+
+		self.assertEqual(self.get_swatch_colors()[color], "#884898")
+
+	def test_a_picked_color_never_replaces_a_saved_one(self):
+		color = f"murasaki {frappe.generate_hash(length=6)}"
+		self.add_product(options=[{"attribute": "Color", "values": [color], "colors": {color: "#884898"}}])
+
+		self.add_product(
+			options=[{"attribute": "Color", "values": [color.upper()], "colors": {color.upper(): "#000000"}}]
+		)
+
+		self.assertEqual(self.get_swatch_colors()[color], "#884898")
+
+	def test_edit_options_colors_a_value_the_product_already_has(self):
+		color = f"murasaki {frappe.generate_hash(length=6)}"
+		item_template = self.add_product(options=[{"attribute": "Color", "values": [color]}])
+		self.assertFalse(self.get_swatch_colors()[color])
+
+		result = save_product_options(
+			item_template,
+			options=[{"attribute": "Color", "values": [color], "colors": {color: "#884898"}}],
+		)
+
+		self.assertEqual(result, {"created": 0, "disabled": 0, "restored": 0})
+		self.assertEqual(self.get_swatch_colors()[color], "#884898")
+
 	def test_a_merchant_adds_a_product_with_a_price(self):
 		create_user("add-product-merchant@example.com", COMMERA_ADMIN)
 		frappe.set_user("add-product-merchant@example.com")

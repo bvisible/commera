@@ -1,5 +1,7 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 
+import re
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -7,9 +9,9 @@ from commera.api.admin import (
 	customer_emails,
 	neo_email_samples,  # //// Neoffice
 )
+from commera.emails.notifications import get_customer_email_setting, seed_customer_emails
 from commera.localization.formatter import email_money  # //// Neoffice
-from commera.notifications import get_customer_email_setting, seed_customer_emails
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 
@@ -240,3 +242,5 @@ class TestAdminCustomerEmails(IntegrationTestCase):
 		customer_emails.send_test_email("back_in_stock")
 
 		self.assertEqual(self.get_queued_recipients(recipient), [[recipient]])
+
+	# //// Neoffice — upstream's test of its gift card e-mails is taken out: that card is not installed here (gift_cards/settings.py).

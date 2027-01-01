@@ -57,7 +57,7 @@ These belong to Frappe 16 itself and have no counterpart on 15:
 
 ## Running the tests
 
-Run each module on its own on a blank site, after `bench --site <site> execute commera.install.before_tests`.
+Run each module on its own on a blank site, after `bench --site <site> execute commera.setup.testing.before_tests`.
 A few tests commit rows: restore the blank site between modules, or the next module fails on columns it does not find.
 
 ```bash

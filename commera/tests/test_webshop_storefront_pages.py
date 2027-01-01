@@ -9,12 +9,13 @@ from urllib.parse import quote
 import frappe
 from erpnext.stock.utils import get_or_make_bin
 
-from commera import guest_gates, sdk, seo, shop
+from commera import guest_gates, sdk, shop
+from commera.catalog.grid import get_product_list
+from commera.discovery import seo
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera.utils import get_product_list
 from commera.webshop_catalog import shop_sheet, used_units
 from commera.webshop_catalog.storefront import mark_on_request
 
@@ -192,9 +193,9 @@ class TestThePriceIsOnRequest(StorefrontPageCase):
 	def test_the_search_says_it_in_place_of_the_price(self):
 		html = render_themed_template("theme://components/search_results.html", {"commera": sdk})
 
-		self.assertEqual(html.count('x-show="!product.price_on_request" x-html="money(product)"'), 2)
+		self.assertEqual(html.count("""x-show="!product.price_on_request" x-html='money(product, """), 2)
 		self.assertEqual(html.count('x-show="product.price_on_request">Price on request</span>'), 2)
-		self.assertEqual(html.count('x-html="money(product)"'), 2)
+		self.assertEqual(html.count("x-html='money(product, "), 2)
 
 	def test_a_line_whose_price_was_taken_off_is_on_request_and_not_gone(self):
 		lines = [

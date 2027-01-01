@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Alert, toast } from 'frappe-ui'
 import { useAdminAction, trySubmit } from '../data/api'
 import { getCategoryOptions } from '../data/categorySearch'
-import { emptyOptionRow, optionPayload, optionRowChanges, variantLimitError } from '../data/optionSizes'
+import { emptyOptionRow, optionPayload, optionRowChanges, pickedColors, variantLimitError } from '../data/optionSizes'
 import { PLACEHOLDER_ATTRIBUTE, TITLE_MAX_LENGTH } from '../data/product'
 import { __ } from '../data/translation'
 import { startVariantJob } from '../data/variantJob'
@@ -39,7 +39,10 @@ watch(
 
 const live = computed(() => props.product.variants.flatMap((variant) => variant.sizes.map((size) => size.values ?? [])))
 const changes = computed(() => optionRowChanges({ current: current.value, live: live.value, rows: rows.value }))
-const isUnchanged = computed(() => !changes.value.replaces && !changes.value.added && !changes.value.removed)
+const hasPickedColors = computed(() => rows.value.some((row) => Object.keys(pickedColors(row)).length))
+const isUnchanged = computed(
+  () => !changes.value.replaces && !changes.value.added && !changes.value.removed && !hasPickedColors.value,
+)
 
 // Whole sentences, like every other line in the dialog, so each half ends with its own period.
 const summary = computed(() => {
@@ -48,8 +51,8 @@ const summary = computed(() => {
   const parts = []
   if (added === 1) parts.push(__('1 variant will be added.'))
   else if (added) parts.push(__('{0} variants will be added.', [added]))
-  if (removed === 1) parts.push(__('1 will leave the store.'))
-  else if (removed) parts.push(__('{0} will leave the store.', [removed]))
+  if (removed === 1) parts.push(__('1 variant will be disabled.'))
+  else if (removed) parts.push(__('{0} variants will be disabled.', [removed]))
   return parts.join(' ')
 })
 
@@ -73,13 +76,17 @@ const blockedReason = computed(() => {
   return nameError.value
 })
 
+const tracksStock = computed(() => props.product.tracks_stock !== false)
+
 // What saving does, in one quiet paragraph under the summary rather than a stack of alerts.
 const consequenceHint = computed(() => {
   if (changes.value.replaces) return ''
   const firstName = (rows.value[0]?.attribute ?? '').toLowerCase()
   return [
     changes.value.removed &&
-      __('Variants you remove leave the store but are not deleted: past orders keep them, and adding the value again brings it back with its stock and price.'),
+      (tracksStock.value
+        ? __('Variants you remove leave the store but are not deleted: past orders keep them, and adding the value again brings it back with its stock and price.')
+        : __('Variants you remove leave the store but are not deleted: past orders keep them, and adding the value again brings it back with its price.')),
     changes.value.added &&
       __('A new variant takes the price of its {0}. A new {0} takes the product price and starts as not published.', [firstName]),
   ]
@@ -88,23 +95,38 @@ const consequenceHint = computed(() => {
 })
 
 const currentStock = computed(() =>
-  props.product.variants.reduce((total, variant) => total + variant.sizes.reduce((sum, size) => sum + (size.stock ?? 0), 0), 0),
+  tracksStock.value
+    ? props.product.variants.reduce((total, variant) => total + variant.sizes.reduce((sum, size) => sum + (size.stock ?? 0), 0), 0)
+    : 0,
 )
 const replaceHint = computed(() => {
+  if (!tracksStock.value) {
+    return hasOptions.value
+      ? __(
+          'The current variants go off sale and keep their past orders. New variants start unpublished with no photos — add photos and publish them after saving.',
+        )
+      : __(
+          'The current item goes off sale and keeps its past orders. New variants start unpublished with no photos — add photos and publish them after saving.',
+        )
+  }
   if (!hasOptions.value) {
     return currentStock.value
       ? __(
-          'The current item goes off sale and keeps its {0} in stock and its past orders. The new variants start with no stock: use Add stock after saving.',
+          'The current item goes off sale and keeps its {0} in stock and its past orders. New variants start unpublished with no stock or photos — add photos, restock, and publish them after saving.',
           [currentStock.value],
         )
-      : __('The current item goes off sale and keeps its past orders. The new variants start with no stock.')
+      : __(
+          'The current item goes off sale and keeps its past orders. New variants start unpublished with no stock or photos — add photos, restock, and publish them after saving.',
+        )
   }
   return currentStock.value
     ? __(
-        'The current variants go off sale and keep their {0} in stock and their past orders. The new variants start with no stock: use Add stock after saving.',
+        'The current variants go off sale and keep their {0} in stock and their past orders. New variants start unpublished with no stock or photos — add photos, restock, and publish them after saving.',
         [currentStock.value],
       )
-    : __('The current variants go off sale and keep their past orders. The new variants start with no stock.')
+    : __(
+        'The current variants go off sale and keep their past orders. New variants start unpublished with no stock or photos — add photos, restock, and publish them after saving.',
+      )
 })
 
 const saveAction = useAdminAction('catalog.save_product_options')
@@ -129,10 +151,10 @@ async function save() {
   const { created, disabled, restored } = result
   const parts = [
     created && __('{0} added', [created]),
-    restored && __('{0} back in the store', [restored]),
-    disabled && __('{0} taken out of the store', [disabled]),
+    restored && __('{0} restored', [restored]),
+    disabled && __('{0} disabled', [disabled]),
   ].filter(Boolean)
-  toast.success(__('Variants updated: {0}', [parts.join(', ')]))
+  toast.success(parts.length ? __('Variants updated: {0}', [parts.join(', ')]) : __('Product updated'))
   open.value = false
   emit('saved')
 }
@@ -142,7 +164,7 @@ async function save() {
   <FormDialog
     v-model:open="open"
     :title="hasOptions ? __('Edit options') : __('Add options')"
-    :primary-label="__('Save changes')"
+    :primary-label="changes.replaces ? __('Replace variants') : __('Save options')"
     :primary-disabled="Boolean(blockedReason)"
     :reason="blockedReason"
     :loading="saveAction.loading"

@@ -104,11 +104,13 @@ def get_primary_warehouse(item_code):
 
 
 def get_bin_quantity(item_code, warehouse):
-	"""What a warehouse can still sell of a stock item, in its sales unit: what it holds less what orders reserved, the
-	till sold and not yet consolidated, and expired batches. A group is the sum of its warehouses, none below zero."""
+	"""What a warehouse can still sell of a stock item, in its sales unit: what it holds less what orders reserved,
+	orders not confirmed yet hold, the till sold and not yet consolidated, and expired batches. A group is the sum of its
+	warehouses, none below zero."""
 	from erpnext.accounts.doctype.pos_invoice.pos_invoice import get_pos_reserved_qty
 
-	# commera.utils, which it imports, reads this engine.
+	# commera.catalog.grid, which it imports, reads this engine.
+	from commera.catalog.stock import get_held_qtys
 	from commera.webshop_catalog import stock
 
 	if not warehouse or not frappe.db.get_value("Item", item_code, "is_stock_item"):
@@ -117,11 +119,13 @@ def get_bin_quantity(item_code, warehouse):
 	for leaf in leaves:
 		held = frappe.db.get_value(
 			"Bin", {"item_code": item_code, "warehouse": leaf}, ["actual_qty", "reserved_qty"]
-		)
-		if not held or (flt(held[0]) <= 0 and flt(held[1]) <= 0):
+		) or (0, 0)
+		unconfirmed = get_held_qtys([item_code], leaf).get(item_code, 0)
+		if flt(held[0]) <= 0 and flt(held[1]) <= 0 and not unconfirmed:
 			continue
 		taken = (
 			flt(held[1])
+			+ unconfirmed
 			+ flt(get_pos_reserved_qty(item_code, leaf))
 			+ stock.get_held_for_other_lines([item_code], leaf).get(item_code, 0)
 			+ stock.get_expired_batch_qtys([item_code], leaf).get(item_code, 0)

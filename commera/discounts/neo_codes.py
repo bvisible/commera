@@ -32,6 +32,26 @@ def get_coupon(code: str, fields: list[str] | None = None, for_update: bool = Fa
 	)
 
 
+def get_code_rule(code: str, or_retired: bool = False) -> str | None:
+	"""The shop's Pricing Rule a code is of; one that was replaced gives it only to who reads past orders."""
+	coupon = get_coupon(code, ["pricing_rule", "custom_shop_retired"])
+	if not coupon or not coupon.pricing_rule or (coupon.custom_shop_retired and not or_retired):
+		return None
+	is_shop_rule = frappe.get_cached_value("Pricing Rule", coupon.pricing_rule, "custom_applied_by_shop")
+	return coupon.pricing_rule if is_shop_rule else None
+
+
+def retire(coupon: str):
+	"""A used code that was replaced stays for its orders. The till and the ERP read no mark of ours: to them it has run out."""
+	values = {"custom_shop_retired": 1, "valid_upto": add_days(today(), -1)}
+	frappe.db.set_value("Coupon Code", coupon, values)
+
+
+def put_back(coupon: str, rule: str):
+	values = {"custom_shop_retired": 0, **code_terms(frappe.get_cached_doc("Pricing Rule", rule))}
+	frappe.db.set_value("Coupon Code", coupon, values)
+
+
 def validate_code_shape(code: str):
 	if not code or len(code) > MAX_CODE_LENGTH or any(char.isspace() for char in code):
 		frappe.throw(_("A code needs 1 to {0} characters and no spaces.").format(MAX_CODE_LENGTH))

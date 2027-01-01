@@ -3,8 +3,8 @@ from urllib.parse import urlencode
 import frappe
 from frappe import _
 
-from commera import seo
 from commera.account_menu import quick_order_is_offered  # //// Neoffice — the way to the quick order
+from commera.discovery import seo
 from commera.referral_links import apply_link_code  # //// Neoffice — a link that carries a discount code
 from commera.sdk.format import url
 

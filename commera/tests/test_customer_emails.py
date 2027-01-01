@@ -10,20 +10,20 @@ from frappe.utils import add_days, now_datetime
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera.core import send_otp
-from commera.notifications import (
+from commera.customers.one_time_codes import send_otp
+from commera.emails.notifications import (
 	get_back_in_stock_context,
 	get_customer_email_setting,
-	get_order_context,  # //// Neoffice — the first name of the contact
+	get_order_context,
 	seed_customer_emails,
 	send,
 	send_customer_email,
 	validate_customer_emails,
 )
-from commera.order_access import email_order_link
+from commera.orders.access import email_order_link
 from commera.patches import delete_default_email_templates
 from commera.sdk.events import CommeraEvent
-from commera.storefront_access import get_store_name
+from commera.storefront.access import get_store_name
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 
 SHOPPER = "emails-shopper@example.com"
@@ -129,6 +129,8 @@ class TestCustomerEmails(IntegrationTestCase):
 		[email] = self.get_queued_emails(sales_order.name)
 		self.assertEqual(email["subject"], f"تم تأكيد الطلب {sales_order.name}")
 		self.assertIn('dir="rtl"', email["html"])
+		self.assertIn("margin-left:10px", email["html"])
+		self.assertNotIn("margin-right:10px", email["html"])
 
 	def test_a_turned_off_email_sends_nothing(self):
 		self.set_email_row("order_confirmation", enabled=0)
@@ -275,7 +277,8 @@ class TestCustomerEmails(IntegrationTestCase):
 				},
 			),
 			patch(
-				"commera.notifications.get_configured_brand_assets", return_value={"logo": "/files/logo.png"}
+				"commera.emails.notifications.get_configured_brand_assets",
+				return_value={"logo": "/files/logo.png"},
 			),
 		):
 			if confirmation:
@@ -289,6 +292,24 @@ class TestCustomerEmails(IntegrationTestCase):
 		self.assertIn(f'src="{expected_origin}/files/logo.png"', email["html"])
 		self.assertIn(key, email["html"])
 		self.assertNotIn("evil.example", email["html"])
+
+	def test_the_totals_in_an_order_email_add_up_after_rounding(self):
+		for rate, disabled, expected in ((99.6, 0, [0.4]), (99.4, 0, [-0.4]), (99, 0, []), (99.6, 1, [])):
+			with self.subTest(rate=rate, disabled=disabled):
+				sales_order = frappe.copy_doc(self.make_order())
+				sales_order.update({"disable_rounded_total": disabled, "contact_email": SHOPPER})
+				sales_order.items[0].update({"qty": 1, "rate": rate, "price_list_rate": rate})
+				sales_order.insert()
+
+				totals = get_order_context(sales_order)["order"]["totals"]
+				rounding = [row["amount"] for row in totals["charges"] if row["label"] == "Rounding"]
+				lines = totals["subtotal"] + sum(row["amount"] for row in totals["charges"])
+				self.assertEqual([round(amount, 2) for amount in rounding], expected)
+				self.assertAlmostEqual(lines, totals["total"], places=2)
+
+				self.send_event("order_placed", sales_order)
+				[email] = self.get_queued_emails(sales_order.name)
+				self.assertEqual("Rounding" in email["html"], bool(expected))
 
 	def test_back_in_stock_names_the_store(self):
 		item_code = make_item()
@@ -305,6 +326,9 @@ class TestCustomerEmails(IntegrationTestCase):
 		[email] = self.get_queued_emails(item_code)
 		self.assertEqual(email["subject"], "ZZ Restocked Jacket is back in stock")
 		self.assertIn(frappe.utils.escape_html(get_store_name()), email["html"])
+		# Gift card styles leave the shared button and heading alone.
+		self.assertIn("padding:12px 20px", email["html"])
+		self.assertNotIn('class="email-', email["html"])
 
 	def test_a_broken_custom_sign_in_code_falls_back_to_the_built_in_email(self):
 		template = frappe.get_doc(

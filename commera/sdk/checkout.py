@@ -3,41 +3,31 @@ from frappe import _
 from frappe.utils.data import cstr, flt
 
 from commera.abandoned_checkout.tracker import record_checkout_activity
-from commera.automation.follow_ups import NOTICE_FIELD  # //// Neoffice — the emails after an order
-from commera.cart_charges import (
-	get_cart_shipping_options,
-	get_priced_checkout_summary,
-	save_locked_delivery_option,
-)
-from commera.checkout.addresses import save_guest_cart, save_quotation_address
-from commera.checkout.payments import (
-	get_checkout_payment_methods,
-	open_checkout,
-	resolve_checkout_payment,
-)
-from commera.checkout_state import (
-	REVIEWED_CHECKOUT_FIELD,
-	CheckoutPriceChangedError,
-	_generate_quotation_for_cart,
-	cart_needs_refresh,
-	checkout_payment_start_lock,
-	checkout_write_lock_by_name,
-	get_checkout_cart,
-	get_checkout_version,
-	get_cod_total_key,
+from commera.checkout.addresses import save_checkout_address
+from commera.checkout.approval import get_checkout_version, is_cod_approved
+from commera.checkout.cod import COD_PAYMENT_MODE, is_cod
+from commera.checkout.delivery import get_cart_shipping_options
+from commera.checkout.gateways import get_checkout_payment_methods
+from commera.checkout.guest import is_guest, validate_guest_checkout_enabled
+from commera.checkout.payments import open_reviewed_checkout, resolve_checkout_payment
+from commera.checkout.quotation import get_open_cart_quotation_meta
+from commera.checkout.session import (
+	choose_delivery_option,
 	get_open_gateway_payment_request,
-	get_quotation_for_cart,
 	rebuild_changed_checkout,
-	validate_checkout_version,
 )
+from commera.checkout.totals import get_priced_checkout_summary
 from commera.commera_b2b.offline import CHOICE_FIELD, describe_method  # //// Neoffice
 from commera.commera_payment_gateways.connectors import is_phone_collected
 from commera.commera_swiss_payments.actions import get_payment_action, page_draws_forms  # //// Neoffice
-from commera.core import COD_PAYMENT_MODE, is_cod, is_shoppers_address
-from commera.guest import is_guest, validate_guest_checkout_enabled
+from commera.customers.addresses import is_shoppers_address
+from commera.customers.party import get_user_email
+from commera.gift_cards.checkout import has_gift_card_items, is_digital_only_doc
+from commera.gift_cards.redemption import get_cod_refusal_reason
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.orders.packages import payable_total
 from commera.pickup_places import describe_places  # //// Neoffice
+from commera.plugins.hooks import get_handlers
 from commera.sdk.cart import get_open_cart_quotation
 from commera.sdk.lines import LineProducts
 from commera.sdk.types import (
@@ -49,8 +39,8 @@ from commera.sdk.types import (
 	ShippingOption,
 	ShippingOptions,
 )
+from commera.shipping.pickup import get_pickup_warehouses  # //// Neoffice — the addresses: see pickup_places
 from commera.taxes.business import get_billing_identity_input
-from commera.utils import get_pickup_warehouses  # //// Neoffice — the addresses: see pickup_places
 
 __all__ = [
 	"complete",
@@ -88,6 +78,7 @@ CHECKOUT_ADDRESS_KEYS = {
 }
 # //// Neoffice — "nothing_to_ship": gift cards, a course (shipping/not_shipped.py).
 NO_OPTIONS_REASONS = (
+	"digital_only",
 	"store_pickup",
 	"nothing_to_ship",
 	"connector_missing",
@@ -126,7 +117,7 @@ def set_addresses(
 	}
 	if shipping_address is not None:
 		address["shipping_address"] = get_address_input(shipping_address, email)
-	return save_checkout_address(address, email)
+	return get_checkout_state(save_checkout_address(address, email))
 
 
 def set_store_pickup(
@@ -140,7 +131,7 @@ def set_store_pickup(
 		"billing_address": {"email": email, **get_collector_input(collector)},  # //// Neoffice — `collector`
 		"billing_identity": get_business_input(business),
 	}
-	return save_checkout_address(address, email)
+	return get_checkout_state(save_checkout_address(address, email))
 
 
 # //// Neoffice — added function
@@ -177,40 +168,7 @@ def list_pickup_locations() -> list[PickupLocation]:
 	return [place for place in places.values() if place["lines"]]
 
 
-def save_checkout_address(address: dict, email: str | None) -> CheckoutState:
-	from commera.core import get_open_cart_quotation_meta
-
-	if meta := get_open_cart_quotation_meta(["name"]):
-		with checkout_write_lock_by_name(meta.name) as quotation:
-			if is_guest():
-				quotation = save_guest_cart(
-					{},
-					email,
-					defer_save=True,
-					billing_address=address.get("billing_address"),
-					existing_quotation=quotation,
-				)
-			else:
-				quotation = get_quotation_for_cart(get_checkout_cart({}), quotation, defer_save=True)
-			save_quotation_address(quotation, address, guarded=True, include_response=False)
-			return get_checkout_state(quotation)
-
-	if is_guest():
-		quotation = save_guest_cart(
-			{},
-			email,
-			defer_save=True,
-			billing_address=address.get("billing_address"),
-		)
-	else:
-		quotation = _generate_quotation_for_cart({}, defer_save=True)
-	save_quotation_address(quotation, address, include_response=False)
-	return get_checkout_state(quotation)
-
-
 def get_checkout_email(email: str | None) -> str | None:
-	from commera.core import get_user_email
-
 	return (cstr(email).strip() or None) if is_guest() else get_user_email()
 
 
@@ -256,24 +214,16 @@ def get_shipping_option(option: dict) -> ShippingOption:
 
 
 def set_shipping_option(option_id: str | None) -> CheckoutState:
-	from commera.core import get_open_cart_quotation_meta
-
 	if is_guest():
 		validate_guest_checkout_enabled()
 	meta = get_open_cart_quotation_meta(["name"])
 	if not meta:
 		frappe.throw(_("Enter your address first."), frappe.DoesNotExistError)
-	with checkout_write_lock_by_name(meta.name) as quotation:
-		if cart_needs_refresh(quotation):
-			get_quotation_for_cart(get_checkout_cart({}), quotation)
-		save_locked_delivery_option(quotation, cstr(option_id) or None, include_response=False)
-		return get_checkout_state(quotation)
+	quotation = choose_delivery_option(meta.name, cstr(option_id) or None, follow_cart=True)
+	return get_checkout_state(quotation)
 
 
 def list_payment_methods() -> list[PaymentMethod]:
-	from commera.core import get_open_cart_quotation_meta
-	from commera.plugin_events import get_handlers
-
 	quotation = None
 	if not get_handlers("commera_hooks", "payment_methods") and is_guest():
 		quotation = get_open_cart_quotation_meta(
@@ -287,15 +237,22 @@ def list_payment_methods() -> list[PaymentMethod]:
 				"custom_is_store_pickup",
 				"custom_delivery_option",
 				"shipping_address_name",
+				"commera_contains_gift_card",
+				"commera_digital_only",
+				"commera_gift_card_amount",
+				"commera_gift_card_allocations",
 			]
 		)
 	else:
 		quotation = get_open_checkout()
-	if quotation and payable_total(quotation) == 0:
+	if quotation and (
+		payable_total(quotation) == 0
+		or flt(quotation.get("commera_gift_card_amount")) >= payable_total(quotation)
+	):
 		# A shipping rule or fee may have changed since the cart was saved.
 		if not quotation.get("doctype"):
 			quotation = get_open_checkout()
-		if quotation and get_priced_checkout_summary(quotation)["total"] == 0:
+		if quotation and get_priced_checkout_summary(quotation)["amount_due"] == 0:
 			return []
 	return [
 		{
@@ -320,28 +277,15 @@ def start_payment(
 	"""`expected_version` is the checkout version the buyer reviewed; any change since is refused.
 	`payment_phone` is the number to charge when the method collects a phone, such as M-Pesa."""
 	quotation = get_checkout_quotation()
-	with checkout_payment_start_lock(quotation) as requests:
-		if cart_needs_refresh(quotation):
-			frappe.throw(
-				_("Your cart has changed. Please choose your delivery again before placing your order."),
-				title=_("Cart Changed"),
-				exc=CheckoutPriceChangedError,
-			)
-		validate_checkout_version(quotation, expected_version)
-		# //// Neoffice — kept on the order: without it no email leaves after it (automation/follow_ups.py)
-		if follow_up_notice:
-			quotation.db_set(NOTICE_FIELD, 1, update_modified=False)
-		with page_draws_forms(draws_payment_form):  # //// Neoffice
-			session = open_checkout(
-				quotation,
-				cstr(payment_method),
-				quotation.custom_delivery_option,
-				expected_total,
-				is_reviewed=expected_version is not None,
-				# //// Neoffice — upstream's payment phone and the payment requests held by the start lock ride the checkout.
-				payment_phone=cstr(payment_phone).strip() or None,
-				pending_requests=requests,
-			)
+	with page_draws_forms(draws_payment_form):  # //// Neoffice
+		session = open_reviewed_checkout(
+			quotation,
+			cstr(payment_method),
+			expected_total,
+			expected_version,
+			payment_phone=cstr(payment_phone).strip() or None,
+			follow_up_notice=follow_up_notice,  # //// Neoffice
+		)
 	# //// Neoffice — beside the address, what to do with it (commera_swiss_payments/actions.py).
 	return {
 		"redirect_url": session["order_url"],
@@ -376,12 +320,7 @@ def get_payment_mode(reference_id: str) -> str | None:
 	# //// Neoffice — the offline method the buyer chose is placed by the confirmation (commera_b2b).
 	if method := frappe.db.get_value("Quotation", reference_id, CHOICE_FIELD):
 		return method
-	if frappe.cache.get_value(get_cod_total_key(reference_id)) is not None:
-		return COD_PAYMENT_MODE
-	# A reviewed start keeps its marker on the quotation, so a lost cache key still finds cash on delivery.
-	if frappe.db.get_value("Quotation", reference_id, REVIEWED_CHECKOUT_FIELD):
-		return COD_PAYMENT_MODE
-	return None
+	return COD_PAYMENT_MODE if is_cod_approved(reference_id) else None
 
 
 def get_open_checkout():
@@ -409,6 +348,8 @@ def get_checkout_state(quotation) -> CheckoutState:
 				fields=["name", *ADDRESS_FIELDS, *street.house_number_fields()],
 			)
 		}
+	summary = get_priced_checkout_summary(quotation)
+	cod_enabled = frappe.get_cached_value("Commera Settings", "Commera Settings", "cod_enabled")
 	return {
 		"cart": quotation.name,
 		"version": get_checkout_version(quotation, addresses=addresses),
@@ -427,7 +368,14 @@ def get_checkout_state(quotation) -> CheckoutState:
 		else None,
 		"shipping_option": quotation.custom_delivery_option or None,
 		"business": get_billing_identity_input(quotation),
-		"summary": get_priced_checkout_summary(quotation),
+		"summary": summary,
+		"applied_gift_cards": summary["applied_gift_cards"],
+		"gift_card_total": summary["gift_card_total"],
+		"amount_due": summary["amount_due"],
+		"digital_only": is_digital_only_doc(quotation),
+		"contains_gift_card": has_gift_card_items(quotation),
+		"cod_refusal_reason": get_cod_refusal_reason(quotation) if cod_enabled else None,
+		"dropped_gift_cards": list(quotation.flags.get("dropped_gift_cards") or []),
 		"po_no": quotation.get("commera_b2b_po_no") or None,
 	}
 

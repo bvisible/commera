@@ -8,11 +8,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera import hooks
-from commera.commera_ecommerce.doctype.commera_menu import legacy_menus
+from commera.commera.doctype.commera_menu import legacy_menus
 
 PACKAGE = Path(__file__).resolve().parent.parent
-SETTINGS = PACKAGE / "commera_ecommerce/doctype/commera_settings/commera_settings.json"
-SPACES = ("sidebar", "workspace")
+SETTINGS = PACKAGE / "commera/doctype/commera_settings/commera_settings.json"
+SPACES = {"sidebar": "commera", "workspace": "commera_ecommerce"}
 
 
 class TestFooterEditorGone(IntegrationTestCase):
@@ -21,9 +21,7 @@ class TestFooterEditorGone(IntegrationTestCase):
 		self.assertFalse((PACKAGE / "public/js/extends/footer_manager.js").exists())
 
 	def test_the_editor_calls_of_the_settings_are_gone(self):
-		self.assertFalse(
-			(PACKAGE / "commera_ecommerce/doctype/commera_settings/footer/footer_preview.py").exists()
-		)
+		self.assertFalse((PACKAGE / "commera/doctype/commera_settings/footer/footer_preview.py").exists())
 
 	def test_the_settings_has_no_footer_editor_field(self):
 		fields = {field["fieldname"] for field in json.loads(SETTINGS.read_text())["fields"]}
@@ -33,8 +31,8 @@ class TestFooterEditorGone(IntegrationTestCase):
 		self.assertIn("footer_sections", fields)
 
 	def test_no_space_offers_the_old_footer_sections(self):
-		for kind in SPACES:
-			path = PACKAGE / f"commera_ecommerce/{kind}/commera_ecommerce/commera_ecommerce.json"
+		for kind, name in SPACES.items():
+			path = PACKAGE / f"commera/{kind}/{name}/{name}.json"
 			self.assertNotIn("Footer Section Config", path.read_text(), kind)
 
 	def test_the_old_documents_stay_for_the_update_that_copies_them(self):

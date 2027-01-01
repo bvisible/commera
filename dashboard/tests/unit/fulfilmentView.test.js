@@ -7,7 +7,9 @@ import {
   deriveOrderFulfilmentStatus,
   deriveOrderPaymentBadge,
   emailBreakParts,
+  holdReasonsFor,
   orderDueAmount,
+  paymentMethodsFor,
   sentenceCase,
   shortOrderName,
   trackingOf, //// Neoffice
@@ -42,7 +44,7 @@ test('an order nothing is shipped for says what the server says', () => {
     ['delivered', 'Completed', 'green'],
     ['awaiting_payment', 'On hold', 'amber'],
   ]) {
-    const status = deriveOrderFulfilmentStatus({ owes_no_delivery: true, state: { key, label }, packages: [] })
+    const status = deriveOrderFulfilmentStatus({ owes_no_delivery: true, needs_shipping: false, state: { key, label }, packages: [] })
     assert.deepEqual([status.label(), status.theme], [label, theme])
   }
   const cancelled = { owes_no_delivery: true, state: { key: 'cancelled', label: 'Cancelled' }, packages: [] }
@@ -90,6 +92,14 @@ test('deriveOrderFulfilmentStatus reflects to ship, packing, partial, shipped, a
     deriveOrderFulfilmentStatus({ state: { key: 'cancelled' }, packages: [], unfulfilled_lines: [] }).label(),
     'Cancelled',
   )
+  assert.equal(
+    deriveOrderFulfilmentStatus({
+      state: { key: 'Closed' },
+      packages: [],
+      unfulfilled_lines: [{ qty: 1 }],
+    }).label(),
+    'Closed',
+  )
   assert.deepEqual(
     Object.fromEntries(Object.entries(PACKAGE_STATUS).map(([key, meta]) => [key, meta.label()])),
     { in_progress: 'Packing', on_hold: 'On hold', fulfilled: 'Shipped', delivered: 'Delivered', partially_returned: 'Partially returned', returned: 'Returned' }, //// Neoffice — returned
@@ -107,7 +117,7 @@ test('deriveOrderPaymentBadge handles paid, COD, due, refunded, and cancelled un
   )
   assert.deepEqual(
     deriveOrderPaymentBadge({ grand_total: 1000, paid_amount: 0, is_cod: false, payment_state: { key: 'pending' } }),
-    { label: 'Payment due', theme: 'amber' },
+    { label: 'Payment pending', theme: 'amber' },
   )
   assert.equal(
     deriveOrderPaymentBadge({ state: { key: 'cancelled' }, payment_state: { key: 'not_charged' } }),
@@ -190,4 +200,33 @@ test('a courier without a public link keeps its name and the link the merchant p
   assert.equal(trackingOf({ courier: 'Other', number: '1', url: '' }).courier, 'Courier')
   assert.equal(trackingOf({ courier: 'Other', number: '1', url: '' }, { courier: 'Our van' }).courier, 'Our van')
   assert.equal(trackingOf({ courier: 'Other', number: '1', url: '' }, { courier: 'DHL' }).courier, 'Courier')
+})
+
+test('deriveOrderFulfilmentStatus uses the server wording for an order with nothing to ship', () => {
+  const order = {
+    needs_shipping: false,
+    state: { key: 'gift_card_scheduled', label: 'Scheduled' },
+    packages: [],
+    unfulfilled_lines: [],
+  }
+  const status = deriveOrderFulfilmentStatus(order)
+  assert.deepEqual([status.label(), status.theme], ['Scheduled', 'blue'])
+  assert.equal(deriveOrderFulfilmentStatus({ ...order, state: { key: 'cancelled' } }).label(), 'Cancelled')
+})
+
+test('pickup orders read as prepare, ready, and picked up, and drop courier choices', () => {
+  const pickup = { is_store_pickup: true, state: { key: 'to_fulfil' }, packages: [], unfulfilled_lines: [{ qty: 2 }] }
+  const label = (order) => deriveOrderFulfilmentStatus({ ...pickup, ...order }).label()
+  assert.equal(label({}), 'To prepare')
+  assert.equal(label({ packages: [{ status: 'fulfilled' }] }), 'Partly ready')
+  assert.equal(label({ packages: [{ status: 'fulfilled' }], unfulfilled_lines: [] }), 'Ready for pickup')
+  assert.equal(label({ packages: [{ status: 'delivered' }], unfulfilled_lines: [] }), 'Picked up')
+  assert.equal(label({ state: { key: 'cancelled' } }), 'Cancelled')
+  const unpaid = { is_cod: true, payment_state: { key: 'cod' } }
+  assert.equal(deriveOrderPaymentBadge({ ...pickup, ...unpaid }).label, 'Pay at pickup')
+  assert.equal(deriveOrderPaymentBadge(unpaid).label, 'Cash on delivery')
+  assert.ok(!holdReasonsFor(pickup).some((reason) => /address|courier/i.test(reason)))
+  assert.ok(holdReasonsFor({}).includes('Address needs checking'))
+  assert.ok(!paymentMethodsFor(pickup).includes('Courier remittance'))
+  assert.ok(paymentMethodsFor({}).includes('Courier remittance'))
 })

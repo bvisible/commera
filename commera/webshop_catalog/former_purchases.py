@@ -7,7 +7,7 @@ import frappe
 from frappe.utils import cstr
 
 from commera import closure
-from commera.order_access import PLACEHOLDER_PREFIX
+from commera.orders.access import PLACEHOLDER_PREFIX
 from commera.webshop_catalog import takeover
 
 FILLS_ITS_CART = "webshop.webshop.shopping_cart.cart.update_cart"

@@ -1,0 +1,133 @@
+import frappe
+from frappe import _
+from frappe.website.utils import build_response
+
+from commera import neo_storefront_access  # //// Neoffice
+from commera.builder_themes.pages import is_builder_theme_path
+from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
+from commera.localization.routing import get_api_method, is_page_path
+from commera.platform.roles import has_app_permission
+
+SETTINGS_DOCTYPE = "Commera Settings"
+
+# First segments of the storefront pages after the language prefix; sitemap*, llms.txt and feeds list the catalogue.
+STOREFRONT_SEGMENTS = frozenset(
+	{
+		"",
+		"index",
+		"index.md",
+		"products",
+		"products.md",
+		"cart",
+		"account",
+		"b2b",
+		"page",
+		"gift-cards",
+		"track-order",
+		"storefront-cart",
+		"storefront-login",
+		"og-image",
+		"og_image_render",  # //// Neoffice — the files behind /og-image and /page answer at their own names too
+		"shop_web_page",  # //// Neoffice — see above
+		"llms.txt",
+		"llms-full.txt",
+		"feeds",
+	}
+)
+
+# The guest APIs that serve the storefront. A private store answers them for staff only.
+STOREFRONT_API_PREFIX = "commera.api.storefront."
+# Staff sign in to preview the store, and a shopper who paid before it closed sees the payment land.
+OPEN_STOREFRONT_API_METHODS = frozenset(
+	{
+		"commera.api.storefront.auth.send_login_code",
+		"commera.api.storefront.auth.log_in",
+		"commera.api.storefront.auth.log_out",
+		"commera.api.storefront.browser_checkout.confirm_payment",
+	}
+)
+
+
+def get_store_name() -> str:
+	return (
+		frappe.get_cached_doc(SETTINGS_DOCTYPE).store_name
+		or neo_storefront_access.get_unnamed_shop_name()  # //// Neoffice — upstream: the app name
+		or ""
+	)
+
+
+def is_storefront_published() -> bool:
+	from commera.storefront.cache import get_epoch_cached
+
+	# //// Neoffice — closed too while the old shop's products wait: it would show an empty list
+	if neo_storefront_access.takeover.is_awaited():
+		return False
+	return bool(
+		get_epoch_cached(
+			"storefront_published",
+			(),
+			("shop", "prices"),
+			lambda: int(bool(frappe.get_cached_doc(SETTINGS_DOCTYPE).storefront_published)),
+			ttl=60,
+		)
+	)
+
+
+def is_storefront_hidden() -> bool:
+	"""The storefront is closed to this user: not open yet, closed for now, or for signed-in customers only."""
+	return neo_storefront_access.get_closure() is not None  # //// Neoffice
+
+
+def is_storefront_api(method: str) -> bool:
+	return method.startswith(STOREFRONT_API_PREFIX) and method not in OPEN_STOREFRONT_API_METHODS
+
+
+def block_private_storefront_api():
+	"""auth_hooks hook: a private store's pages show "coming soon", so its storefront APIs refuse too.
+	Runs after the API key check, so staff who preview the store with a key pass."""
+	method = get_api_method()
+	# //// Neoffice — is_storefront_hidden() also says closed for now and signed-in customers only here: neo_storefront_access
+	# //// .guard_api_request answers for those, and keeps an order or a quote opened by its link
+	closure = method and is_storefront_api(method) and neo_storefront_access.get_api_closure(method)
+	if closure == "unpublished":
+		frappe.throw(_("We're getting the store ready. Check back soon."), frappe.PermissionError)
+
+
+def is_storefront_path(path: str) -> bool:
+	"""A language-prefixed page path, a storefront page or a page of the active theme.
+	The theme test takes the path as is: the renderer keeps the prefix of /ar/private/x too."""
+	path = "/" + path.strip("/")
+	language, rest = strip_language_prefix(path, include_unpublished=True)
+	if language and is_page_path(rest):
+		return True
+	segment = path.strip("/").split("/", 1)[0]
+	return segment in STOREFRONT_SEGMENTS or segment.startswith("sitemap") or has_theme_page(path)
+
+
+# //// Neoffice — `language_code`: the page as a prefix asks for it (is_website_page). Upstream reads the default alone.
+def has_theme_page(path: str, language_code: str | None = None) -> bool:
+	"""A page of the active theme at `path` in the default language, which has no prefix."""
+	from commera.shop_themes.theme_resolver import find_theme_page
+
+	# //// Neoffice — see above
+	language_code = language_code or StorefrontLanguages.load().default.code
+	return find_theme_page(path.strip("/"), language_code) is not None
+
+
+class PrivateStorefrontPage:
+	def __init__(self, path, http_status_code=None):
+		self.path = path
+
+	def can_render(self):
+		# //// Neoffice — upstream shuts every page of a shop not open yet; ours has more reasons, and pages that stay open.
+		return neo_storefront_access.get_page_closure(self.path) is not None
+
+	def render(self):
+		return neo_storefront_access.render_closed_page(  # //// Neoffice
+			self.path, neo_storefront_access.get_page_closure(self.path)
+		)
+
+
+# //// Neoffice — the pages of the shop typed with capitals (/PRODUCTS, /Products/x) were answered by the old shop's
+# //// own pages, with prices, a cart and none of the gates: they go to the address the shop serves.
+CASED_SEGMENTS = STOREFRONT_SEGMENTS - {"", "index"}

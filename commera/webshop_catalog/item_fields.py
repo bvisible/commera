@@ -13,13 +13,22 @@ def create_custom_fields(custom_fields: dict, **kwargs) -> None:
 
 
 def leave_item_alone(custom_fields: dict) -> dict:
-	kept = {}
+	kept, left_out = {}, set()
 	for doctypes, fields in custom_fields.items():
 		if isinstance(doctypes, str):
 			doctypes = (doctypes,)
+		if ITEM in doctypes:
+			left_out |= {f"item_code.{field['fieldname']}" for field in fields}
 		if others := tuple(doctype for doctype in doctypes if doctype != ITEM):
 			kept[others if len(others) > 1 else others[0]] = fields
-	return kept
+	return {
+		doctypes: [read_nothing(field, left_out) for field in fields] for doctypes, fields in kept.items()
+	}
+
+
+def read_nothing(field: dict, left_out: set[str]) -> dict:
+	"""A line that fetches its value from a field the Item has not got refuses every save of its document."""
+	return {name: value for name, value in field.items() if name != "fetch_from" or value not in left_out}
 
 
 # The fields of the Item a merchant writes from Commera, and why each is the ERP's own. The shop writes no other: its texts,

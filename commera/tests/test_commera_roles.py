@@ -8,7 +8,6 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 from frappe.website.serve import get_response
 
-from commera.api.permission import has_app_permission
 from commera.patches import (
 	add_commera_admin_to_item_writers,
 	grant_commera_admin_delivery_note_cancel_delete,
@@ -20,13 +19,14 @@ from commera.patches import (
 	grant_commera_admin_supplier_order_and_invoice_drafts,
 	grant_commera_admin_translation_rights,
 )
-from commera.roles import (
+from commera.platform.roles import (
 	ADMIN_PERMISSIONS,
 	AUTOMATION_DOCTYPES,  # //// Neoffice — Frappe 16 doctypes
 	COMMERA_ADMIN,
 	COMMERA_USER,
 	add_admin_permission,
 	add_commera_roles,
+	has_app_permission,
 	remove_commera_permissions,
 	save_commera_default_app,
 )
@@ -142,7 +142,7 @@ class TestDashboardGate(PluginTestCase):
 				with (
 					self.subTest(user=user, hidden=hidden),
 					patch.object(dashboard, "is_storefront_hidden", return_value=hidden),
-					patch("commera.storefront_access.get_store_name", return_value="Corner Shop"),
+					patch("commera.storefront.access.get_store_name", return_value="Corner Shop"),
 				):
 					status, html = self.get_refusal(user)
 					self.assertEqual(status, 403)

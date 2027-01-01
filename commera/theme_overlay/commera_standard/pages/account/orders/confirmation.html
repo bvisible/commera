@@ -6,7 +6,7 @@
 {# //// Neoffice — the points the order earned. #}
 {% from "components/macros/loyalty.html" import moved_up, order_points %}
 {# //// Neoffice — the gift cards it bought, and what is left on the one that paid. #}
-{% from "components/macros/gift_card.html" import bought_cards, cards_due, left_on_card %}
+{% from "components/neo/gift_card.html" import bought_cards, cards_due, left_on_card %}
 
 {% block components %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endblock %}
 

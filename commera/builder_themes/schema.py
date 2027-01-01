@@ -23,6 +23,7 @@ CARD = fields(
 	"is_on_sale",
 	"is_available",
 	"is_sold_out",
+	"is_gift_card",
 	"rating",
 	"review_count",
 )
@@ -84,6 +85,7 @@ PAGE_KEYS = {
 				"price",
 				"is_available",
 				"is_sold_out",
+				"is_gift_card",
 				"image",
 				"color",
 				"color_label",

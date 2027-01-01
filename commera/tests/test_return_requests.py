@@ -17,9 +17,8 @@ from PIL import Image
 
 from commera import shop_notices
 from commera.api.storefront import orders as shop_orders
-from commera.compat import make_delivery_note_return
-from commera.order_access import set_order_access_key
 from commera.orders import return_requests
+from commera.orders.access import set_order_access_key
 from commera.orders.return_requests import (
 	ACCEPTED,
 	CANCELLED,
@@ -31,7 +30,8 @@ from commera.orders.return_requests import (
 	estimate_refund,
 	read_requests,
 )
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.compat import make_delivery_note_return
 from commera.shop_themes.theme_resolver import load_page_controller
 from commera.tests.test_account_menu import render_starter_page
 from commera.tests.test_account_papers import bill, join_portal, pay, ship
@@ -68,7 +68,7 @@ class ReturnCase(IntegrationTestCase):
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.enterContext(patch.object(shop_notices, "enqueue_create_notification"))
-		self.mails = self.enterContext(patch("commera.notifications.send_order_email"))
+		self.mails = self.enterContext(patch("commera.emails.notifications.send_order_email"))
 		self.set_store(return_period=30, custom_online_returns_off=0)
 		self.set_reasons(REASONS)
 		self.shopper, self.other = make_website_user(), make_website_user()

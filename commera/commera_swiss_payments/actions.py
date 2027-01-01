@@ -5,7 +5,7 @@ from contextlib import contextmanager
 import frappe
 from frappe.utils.data import flt
 
-from commera.checkout_state import (
+from commera.checkout.session import (
 	get_open_gateway_payment_request,  # //// Neoffice — moved out of commera.api.payments
 )
 from commera.commera_payment_gateways.connectors import (
@@ -59,9 +59,9 @@ def get_provider_fields() -> dict[str, dict]:
 
 def open_cart_fields(payment_method: str) -> dict | None:
 	"""For a provider that draws its fields on a payment of its own (Wallee): the visitor's cart as it stands."""
-	from commera.cart_charges import get_charge_amount
+	from commera.checkout.charges import get_charge_amount
+	from commera.checkout.gateways import get_checkout_payment_methods, get_gateway_customer
 	from commera.checkout.neo_payments import get_gateway_address
-	from commera.checkout.payments import get_checkout_payment_methods, get_gateway_customer
 	from commera.sdk.checkout import get_checkout_quotation
 
 	quotation = get_checkout_quotation()

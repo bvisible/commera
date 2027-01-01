@@ -6,10 +6,10 @@ from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import utils
+from commera.catalog import grid as utils
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 PRODUCT = "Style Attribute Variant"

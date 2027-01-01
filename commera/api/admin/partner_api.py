@@ -7,8 +7,8 @@ from frappe import _
 from frappe.query_builder.functions import Count
 from frappe.utils import cint
 
-from commera.api.permission import has_app_permission
 from commera.commera_b2b.partner_api import SETTING, access, journal, quantity
+from commera.platform.roles import has_app_permission
 from commera.shop import get_default_name
 
 SETTINGS = "Commera Settings"

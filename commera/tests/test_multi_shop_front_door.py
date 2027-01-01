@@ -8,12 +8,13 @@ import frappe
 from frappe.utils import set_request
 
 from commera import hooks as commera_hooks
-from commera import shop, storefront_cache
+from commera import shop
 from commera.checkout.payments import open_checkout, resolve_checkout_payment
 from commera.commera_b2b import offline
+from commera.customers.sign_in import SIGNUP, create_shopper_user, enqueue_shopper_otp
 from commera.localization import routing
-from commera.onboarding import get_default_company
-from commera.shopper_auth import create_shopper_user, enqueue_shopper_otp
+from commera.setup.onboarding import get_default_company
+from commera.storefront import cache as storefront_cache
 from commera.tests import test_offline_payments as offline_tests
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.guest_gate_support import CUSTOMER, STAFF, VISITOR, set_gate
@@ -66,7 +67,7 @@ class TestAShopForBusinesses(PageCase):
 		use_shop(self, b2b_only=1)
 		frappe.set_user(VISITOR)
 		with self.assertRaises(frappe.PermissionError):
-			enqueue_shopper_otp(NEW_SHOPPER, signup=True)
+			enqueue_shopper_otp(NEW_SHOPPER, signup=True, purpose=SIGNUP)
 		with self.assertRaises(frappe.PermissionError):
 			create_shopper_user(NEW_SHOPPER, "ZZ Newcomer")
 		self.assertFalse(frappe.db.exists("User", NEW_SHOPPER))

@@ -2,8 +2,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr
 
-from commera.api.admin.price_gap import get_wholesale_price_gap  # noqa: F401  //// Neoffice — read at this address
-from commera.api.permission import has_app_permission
+from commera.api.admin.price_gap import (
+	get_wholesale_price_gap,
+)
 from commera.b2b.card import get_card  # //// Neoffice
 from commera.b2b.quotes import (
 	decline_quote as decline_quote_doc,
@@ -18,6 +19,9 @@ from commera.b2b.quotes import (
 from commera.b2b.settings import is_b2b_enabled, validate_wholesale_list
 from commera.commera_b2b import customer_list  # //// Neoffice
 from commera.commera_b2b.refused_accounts import note_answer  # //// Neoffice
+from commera.emails.notifications import send_wholesale_approved_email
+from commera.platform.db import retry_on_deadlock
+from commera.platform.roles import has_app_permission
 
 
 def check_access(customer: str, permission: str):
@@ -54,9 +58,11 @@ def get_customer_b2b(customer: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def save_customer_b2b(customer: str, b2b_status: str | None = None, price_list: str | None = None):
 	check_access(customer, "write")
 	doc = frappe.get_doc("Customer", customer, for_update=True)
+	was_approved = doc.commera_b2b_status == "Approved"
 	if b2b_status is not None:
 		if b2b_status not in ("Approved", "Rejected", doc.commera_b2b_status or ""):
 			frappe.throw(_("Choose a valid wholesale status."))
@@ -76,7 +82,22 @@ def save_customer_b2b(customer: str, b2b_status: str | None = None, price_list: 
 			frappe.throw(_("Select a price list and enable this customer before approving wholesale access."))
 		validate_wholesale_list(name)
 	doc.save()
-	return get_customer_b2b(customer)
+	emailed_to = None
+	# //// Neoffice — the answer to a request has a letter of its own, already sent (account_requests.py)
+	if (
+		doc.commera_b2b_status == "Approved"
+		and not was_approved
+		and not frappe.flags.commera_answered_by_letter
+	):
+		try:
+			emailed_to = send_wholesale_approved_email(doc)
+		except Exception:
+			frappe.log_error(
+				title="Could not send the wholesale_approved email",
+				reference_doctype="Customer",
+				reference_name=doc.name,
+			)
+	return {**get_customer_b2b(customer), "emailed_to": emailed_to}
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -114,6 +135,7 @@ def get_quote(quote: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def save_quote_pricing(
 	quote: str,
 	items: list[dict] | str | None = None,
@@ -135,6 +157,7 @@ def save_quote_pricing(
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def send_quote(
 	quote: str,
 	items: list[dict] | str | None = None,
@@ -154,12 +177,14 @@ def send_quote(
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def revise_quote(quote: str):
 	check_quote_access(quote=quote, permission="write")
 	return revise_admin_quote(quote)
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def decline_quote(quote: str, reason: str | None = None):
 	check_quote_access(quote=quote, permission="write")
 	doc = frappe.get_doc("Quotation", quote)

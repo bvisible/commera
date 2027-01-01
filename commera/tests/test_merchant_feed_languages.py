@@ -7,7 +7,7 @@ from frappe.utils import get_url
 
 from commera import merchant_feed_languages as languages
 from commera.api.admin.google_feed import get_feed_report
-from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE
+from commera.discovery.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE
 from commera.merchant_feed_languages import Text
 from commera.tests import test_merchant_feed, webshop_stand_ins
 from commera.tests.test_merchant_feed_rules import FeedRulesCase, settings

@@ -9,6 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.order_documents import get_order_documents
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_admin_orders import make_test_sales_order
 
 
@@ -20,7 +21,7 @@ class TestWithoutThePortal(IntegrationTestCase):
 		spec = importlib.util.find_spec("commera.account_menu")
 		account_menu = importlib.util.module_from_spec(spec)
 
-		with patch.dict(sys.modules, {real.__name__: without}):
+		with stand_in({real.__name__: without}):
 			spec.loader.exec_module(account_menu)
 
 		self.assertEqual(account_menu.get_portal_sidebar_items(), [])
@@ -38,7 +39,7 @@ class TestWithoutThePortal(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 
-		with patch.dict(sys.modules, {"erpnext.templates.pages.order": None}):
+		with stand_in({"erpnext.templates.pages.order": None}):
 			documents = get_order_documents(order, payable=True)
 
 		self.assertIsNone(documents["pay_url"])

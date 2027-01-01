@@ -1,15 +1,16 @@
 # //// Neoffice — added file (no upstream equivalent)
 """An order collected in store, for the shop admin: set aside, told, handed over and paid at the counter, or taken back.
 
-The work is in orders/pickup.py and orders/till.py; here only the rights, and one answer for one click.
+The work is in orders/neo_pickup.py and orders/till.py; here only the rights, and one answer for one click.
 """
 
 import frappe
 from frappe.utils.data import cstr, flt
 
-from commera.core import run_once_per_request_key
-from commera.orders import pickup, till
+from commera.orders import neo_pickup as pickup
+from commera.orders import till
 from commera.orders.payments import require_payment_permission
+from commera.platform.request_keys import run_once_per_request_key
 
 
 @frappe.whitelist()

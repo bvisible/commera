@@ -16,12 +16,12 @@ from commera.api.admin.shipping_rates import (
 	save_rule_row,
 )
 from commera.commera_b2b.method_rules import GROUPS_FIELD, SHOPS_FIELD  # //// Neoffice
-from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
+from commera.platform.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
+from commera.platform.store_config import get_store_currency
 from commera.shipping.audience import attach_audience, read_rules, write_rules  # //// Neoffice
 from commera.shipping.fee_vat import get_fee_vat_gap  # //// Neoffice
 from commera.shipping.providers import find_offline_profile, get_enabled_profiles, is_offline_provider
 from commera.shipping.shown_total import ShopSums  # //// Neoffice
-from commera.utils import get_store_currency
 
 SERVICE_DOCTYPE = "Shipping Service"
 
@@ -89,6 +89,7 @@ def get_editable_docfield_map() -> dict:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_delivery_options() -> dict:
 	frappe.only_for(("System Manager", COMMERA_ADMIN))  # //// Neoffice — reads only
 
@@ -197,6 +198,7 @@ def delete_shipping_rule_row(name: str) -> dict:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def preview_delivery(country: str, subtotal: float, weight: float = 0) -> list[dict]:
 	"""Price local services with checkout's saved bands, without sending a test address to a carrier."""
 	from math import isfinite

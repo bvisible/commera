@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate
 
-from commera.core import COD_PAYMENT_MODE
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.frappe15 import get_default_bank_cash_account  # ERPNext 15 has no fetch_balance
 
 CASH_METHODS = ("Cash", "Cash on delivery")

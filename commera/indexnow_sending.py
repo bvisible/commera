@@ -8,12 +8,13 @@ import requests
 from frappe.utils import cint, create_batch, cstr, get_url
 
 from commera import closure, guest_gates, shop, shop_catalogue
+from commera.catalog.stock import get_available_stocks
 from commera.commera_b2b.partner_api.catalogue import in_shop
+from commera.discovery.sitemap import SEGMENT_CONFIG, URL_SAFE_CHARACTERS
 from commera.indexnow import GONE, MOVED, PAGES, get_active_key
 from commera.localization.urls import SiteLocales, alternates
-from commera.sitemap import SEGMENT_CONFIG, URL_SAFE_CHARACTERS
-from commera.storefront_access import is_storefront_published
-from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_available_stocks
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
+from commera.storefront.access import is_storefront_published
 from commera.webshop_catalog.sources import get_shop_warehouse
 
 ENDPOINT = "https://api.indexnow.org/indexnow"

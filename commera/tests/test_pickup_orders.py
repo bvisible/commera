@@ -11,17 +11,20 @@ from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt, getdate, now_datetime
 
-from commera import notifications
 from commera.api.admin import fulfilment, neo_pickup, orders
 from commera.api.admin.payments import save_payment_integration
-from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.commera_b2b.offline import PICKUP
-from commera.orders import erp_delivery, pickup, till
+from commera.emails import notifications
+from commera.orders import erp_delivery, till
+from commera.orders import neo_pickup as pickup
 from commera.orders.invoicing import get_order_due
 from commera.orders.refunds import get_order_payments
-from commera.roles import COMMERA_ADMIN
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.roles import COMMERA_ADMIN
 from commera.shop_themes.neo_orders_view import is_payable
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.tests.refund_support import create_refund_payment_entry
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_account_papers import pay
 from commera.tests.test_admin_fulfilment import locking_reads_before_insert, record_queries
 from commera.tests.test_admin_orders import COMPANY, ensure_fiscal_year
@@ -193,7 +196,7 @@ class PickupCase(IntegrationTestCase):
 		with (
 			patch.object(till, "is_here", lambda: True),
 			patch.object(till, "_modes_of_the_tills", lambda company: set()),
-			patch.dict("sys.modules", {"pos_next": package, "pos_next.counter_payments": fake}),
+			stand_in({"pos_next": package, "pos_next.counter_payments": fake}),
 		):
 			yield fake
 
@@ -385,7 +388,7 @@ class TestReadyForPickup(PickupCase):
 		queries = record_queries(lambda: self.make_ready(order))
 
 		locks = locking_reads_before_insert(queries, "Delivery Note")
-		self.assertTrue(any("`tabbin`" in query for query in locks))
+		self.assertTrue(any('"tabbin"' in query for query in locks))
 		self.assertGreater(frappe.db.get_value("Bin", shelf, "modified"), before)
 
 	def test_one_item_on_two_lines_held_in_two_places_is_ready(self):
@@ -576,7 +579,7 @@ class TestReadyForPickup(PickupCase):
 			]
 
 		unpaid, paid = write(paid_amount=0), write(paid_amount=62)
-		self.assertIn("There is nothing to collect", unpaid)
+		self.assertIn("There is nothing to pick up", unpaid)
 		self.assertNotIn("shipped", unpaid)
 		self.assertNotIn("refund", unpaid)
 		self.assertIn("Questions about your refund", paid)

@@ -126,7 +126,7 @@ def add_street_keys(result: dict, address=None) -> dict:
 
 def get_delivery(quotation, addresses: dict) -> dict | None:
 	"""The delivery address of a checkout, its first line the name it is sent to: a buyer sends a gift to somebody else."""
-	from commera.core import get_recipient_name  # core imports this module
+	from commera.customers.addresses import get_recipient_name  # core imports this module
 
 	address = addresses.get(quotation.shipping_address_name)
 	if not address:

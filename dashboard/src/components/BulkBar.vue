@@ -8,7 +8,7 @@ defineProps({
   // Whole sentences from the caller, so each translates with its own noun and plural.
   selectedLabel: { type: String, required: true },
   emptyLabel: { type: String, required: true },
-  // A bulk action is running: every action, and Done, waits for it rather than racing it.
+  // A bulk action is running: every action, and exiting selection, waits for it rather than racing it.
   busy: { type: Boolean, default: false },
   //// Neoffice — the boxes stand there without a mode to leave: the way out is a cross that unticks, not « Done ».
   ticks: { type: Boolean, default: false },
@@ -47,7 +47,7 @@ const centred = computed(() => (width.value ? { left: `${left.value}px`, right: 
           <div class="min-w-0">
             <p class="truncate text-base text-ink-gray-8">{{ count ? selectedLabel : emptyLabel }}</p>
             <p v-if="!count" class="text-sm text-ink-gray-5 max-sm:hidden">
-              {{ __('Rows pick instead of opening while this is on.') }}
+              {{ __('Clicking a row selects it instead of opening it.') }}
             </p>
           </div>
         </div>
@@ -59,7 +59,7 @@ const centred = computed(() => (width.value ? { left: `${left.value}px`, right: 
           </fieldset>
           <!-- //// Neoffice — outlined, or a cross beside boxes that stay: the bar's one ink button is its first action. -->
           <Button v-if="ticks" icon="lucide-x" variant="ghost" :label="__('Untick all')" :tooltip="__('Untick all')" :disabled="busy" @click="emit('done')" />
-          <Button v-else :label="__('Done')" icon-left="lucide-check" variant="outline" theme="gray" :disabled="busy" @click="emit('done')" />
+          <Button v-else :label="__('Exit selection')" variant="outline" theme="gray" :disabled="busy" @click="emit('done')" />
         </div>
       </div>
     </div>

@@ -168,7 +168,7 @@ const limitError = computed(() => variantLimitError(rows.value))
 <template>
   <div :class="rows.length ? 'space-y-4' : 'space-y-3'">
     <p v-if="!rows.length" class="text-p-sm text-ink-gray-6">
-      {{ __('Sold as one item. Add an option if it comes in more than one color, size or style.') }}
+      {{ __('Sold as one item. Add an option if it comes in more than one color, size, or style.') }}
     </p>
     <div v-else>
       <Transition
@@ -220,6 +220,7 @@ const limitError = computed(() => variantLimitError(rows.value))
                 <AttributeMultiSelect
                   v-model="row.values"
                   v-model:open="row.open"
+                  v-model:colors="row.colors"
                   class="min-w-0 flex-1"
                   :attribute="row.attribute"
                   :is-new="row.isNew"

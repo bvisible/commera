@@ -7,9 +7,9 @@ import frappe
 from erpnext.accounts.doctype.pricing_rule import utils as engine
 from frappe.utils import flt
 
-from commera import cart_taxes
-from commera.cart_charges import get_charge_amount
-from commera.core import COD_PAYMENT_MODE
+from commera.checkout import taxes as cart_taxes
+from commera.checkout.charges import get_charge_amount
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout
@@ -74,7 +74,7 @@ class TestACartAtZero(ShippingRuleTestCase):
 
 	def bill(self, order):
 		"""Its invoice, made with a free order and by the merchant for the others."""
-		from commera.compat import make_sales_invoice
+		from commera.platform.compat import make_sales_invoice
 
 		its_own = {
 			"sales_order": order.name,
@@ -160,7 +160,7 @@ class TestACartAtZero(ShippingRuleTestCase):
 		self.make_rule(**{**ALL_OF_IT, "discount_percentage": 10}, items=[{"item_code": self.item}])
 		self.set_settings(shipping_rule=self.rule.name)
 		ours, theirs = (
-			"commera.doc_events.cart_totals.stop_at_the_goods",
+			"commera.orders.cart_totals.stop_at_the_goods",
 			f"{__name__}.sell_at_everybodys_price",
 		)
 		self.fill(self.item)

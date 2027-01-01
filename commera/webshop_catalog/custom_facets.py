@@ -63,7 +63,7 @@ def is_source_here(doctype: str) -> bool:
 
 
 def get_source_fields(doctype: str) -> list:
-	# Imported here: catalog.media, which it needs, imports commera.utils, which imports this module.
+	# Imported here: catalog.media, which it needs, imports commera.catalog.grid, which imports this module.
 	from commera.webshop_catalog.shop_sheet import CONDITION_FIELDS
 
 	if not is_source_here(doctype):
@@ -243,7 +243,7 @@ def variant_matches(variant, key: str, values: list[str]):
 
 def get_pairs(definition: dict, filters: dict) -> list[tuple[str, str]]:
 	"""(value, page) for every visible page that carries a value, under `filters`."""
-	from commera.utils import get_product_base_query
+	from commera.catalog.grid import get_product_base_query
 
 	variant, size = DocType(PAGE), DocType("Color Size Item")
 
@@ -284,7 +284,7 @@ def get_pairs(definition: dict, filters: dict) -> list[tuple[str, str]]:
 def shape(definition: dict, pairs: list[tuple[str, str]]) -> list[dict]:
 	"""The values with the visible pages that carry each, a page once: a Select's in the order of its options, the
 	others in the order sizes are sorted (numbers by value, letters as sizes go, the rest by name)."""
-	from commera.product_options import size_sort_key
+	from commera.catalog.option_rules import size_sort_key
 
 	pages_by_value: dict[str, set[str]] = {}
 	for value, page in pairs:

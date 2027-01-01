@@ -7,13 +7,16 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import guest_gates, utils
+from commera import guest_gates
+from commera.catalog import grid as utils
+from commera.catalog.grid import get_product_list
+from commera.localization import currency_signs
 from commera.sdk import catalog
 from commera.search import record_builder
+from commera.storefront import product_listing
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.themes.commera_standard.pages.products import list as shop_page
-from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
 
 EXTRA_PARTS = ("ranking", "image_alt", "trust_items")
@@ -112,7 +115,7 @@ class TestRankingOnTheShopPage(ExtrasCase):
 	def test_recommended_is_not_offered_when_no_page_has_a_ranking(self):
 		frappe.db.set_value("Style Attribute Variant", {"custom_ranking": ("!=", 0)}, "custom_ranking", 0)
 
-		options = shop_page.get_sort_options(False)
+		options = product_listing.get_sort_options(False)
 
 		self.assertNotIn("default", dict(options))
 		self.assertEqual(options[0][0], "new_arrival")
@@ -127,7 +130,7 @@ class TestCurrencySymbol(ExtrasCase):
 						patch.object(guest_gates, "get_rule", return_value=chosen),
 						patch.object(frappe.defaults, "get_global_default", return_value=of_the_erp),
 					):
-						self.assertEqual(utils.is_currency_symbol_hidden(), hidden)
+						self.assertEqual(currency_signs.is_currency_symbol_hidden(), hidden)
 
 
 class TestImageAlt(ExtrasCase):
@@ -166,6 +169,8 @@ class TestImageAlt(ExtrasCase):
 class TestTrust(ExtrasCase):
 	def setUp(self):
 		super().setUp()
+		# a shop that only shows its products promises neither: the default another test rolled back may still be cached
+		frappe.db.set_default(guest_gates.PURCHASE_OFF, None)
 		settings = frappe.get_doc("Commera Settings")
 		settings.custom_delivery_delay = "2 to 4 working days"
 		settings.custom_return_days = 30

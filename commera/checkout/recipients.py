@@ -7,10 +7,9 @@ import frappe
 from frappe import _
 from frappe.utils.data import cstr
 
-from commera.core import get_checkout_address_title, get_recipient_name
-from commera.guest import is_guest
+from commera.checkout.guest import is_guest
+from commera.customers.addresses import get_checkout_address_title, get_recipient_name
 from commera.localization import street
-from commera.shopper_auth import get_placeholder_first_name, validate_user_names
 
 KINDS = {"billing_address": "Billing", "shipping_address": "Shipping"}
 COLLECTOR_FIELDS = ("commera_pickup_person", "commera_pickup_phone")
@@ -140,6 +139,8 @@ def set_collector(quotation, address: dict, save_contact_details) -> None:
 	)
 	if not first_name:
 		return
+	from commera.customers.sign_in import validate_user_names  # it writes e-mails, which read a name here
+
 	validate_user_names(first_name, last_name)
 	names = " ".join(name for name in (first_name, last_name) if name)
 	quotation.update(dict(zip(COLLECTOR_FIELDS, (names, phone[:MAX_PHONE_LENGTH]), strict=True)))
@@ -161,6 +162,8 @@ def leave_out_their_phones(party_name: str, address: dict) -> dict:
 
 def get_own_names(names: list[str], address: dict) -> list[str]:
 	"""An account still named after its e-mail takes the first billing name typed (replace_placeholder_names)."""
+	from commera.customers.sign_in import get_placeholder_first_name
+
 	billing = address.get("billing_address") or {}
 	email = billing.get("email") if is_guest() else frappe.session.user
 	unnamed = get_placeholder_first_name(cstr(email))

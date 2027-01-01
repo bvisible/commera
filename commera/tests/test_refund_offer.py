@@ -11,17 +11,19 @@ from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt, nowdate
 
-from commera.api.orders import cancel_order, create_refund_payment_entry, get_sales_order_refund_status
-from commera.compat import make_sales_return
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.orders import refund_offer
 from commera.orders.invoicing import create_sales_invoice
-from commera.roles import COMMERA_ADMIN
+from commera.orders.refunds import cancel_shopper_order
+from commera.platform.compat import make_sales_return
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests import test_gift_card_orders as cards
 from commera.tests import test_invoice_payments as invoices
 from commera.tests import test_order_refunds as orders
 from commera.tests import test_swiss_payments as swiss
 from commera.tests.hidden_gateways import register_hidden_gateways
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import ITEM_RATE, acting_as, make_test_sales_order
 from commera.tests.test_order_access import make_staff_user, make_website_user
 from commera.tests.test_order_refunds import CASH_ACCOUNT, GATEWAY, credit_part_of, invoice_of
@@ -404,7 +406,7 @@ class TestACancelledOrder(OfferCase):
 		order = self.make_paid_order()
 		total = flt(order.grand_total)
 		self.act_as_shopper_of(order)
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		status = self.assert_asks_nothing(order, total)
 		self.give_back(order, status["refundable_amount"], status)
 		self.assertEqual(self.amounts_of(order), [total])
@@ -416,7 +418,7 @@ class TestACancelledOrder(OfferCase):
 		self.give_back(order, status["came_back"], status)
 		frappe.set_user("Administrator")
 		self.act_as_shopper_of(order)
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		status = self.assert_asks_nothing(order, ITEM_RATE)
 		self.give_back(order, status["refundable_amount"], status)
 		self.assertEqual(self.amounts_of(order), [ITEM_RATE, ITEM_RATE])

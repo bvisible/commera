@@ -46,9 +46,8 @@ site_paths=(
 	'commera/patches/**'
 	'commera/hooks.py'
 	'commera/modules.txt'
-	'commera/install*.py'
-	'commera/migrate.py'
-	'commera/roles.py'
+	'commera/setup/**'
+	'commera/platform/roles.py'
 	'commera/shop_themes/**'
 	'commera/themes/**'
 	'.github/scripts/setup-mariadb-sites.sh'
@@ -60,6 +59,7 @@ if [[ "$mode" == "e2e" ]]; then
 		'commera/public/images/**'
 	)
 fi
+site_year="$(TZ=Asia/Kolkata date +%Y)"
 site_hash="$(git ls-files -s -- "${site_paths[@]}" | sha256sum | cut -c1-12)"
 
 {
@@ -69,8 +69,8 @@ site_hash="$(git ls-files -s -- "${site_paths[@]}" | sha256sum | cut -c1-12)"
 	# //// Neoffice — v2: the site snapshots of v1 were made on Frappe 17 and were restored by their prefix under version-16,
 	# //// where a Check of then is a Select of now (the store setup failed on Hide Currency Symbol "0"). Bump this number
 	# //// whenever the bench changes Frappe line, or the way a site is made (v3: Commera awake at install).
-	echo "site_prefix=commera-site-v3-${mode}-${os}-${arch}-py${py_ver}-"
-	echo "site_key=commera-site-v3-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${site_hash}"
+	echo "site_prefix=commera-site-v3-${mode}-${os}-${arch}-py${py_ver}-${site_year}-"
+	echo "site_key=commera-site-v3-${mode}-${os}-${arch}-py${py_ver}-${site_year}-${upstream_hash}-${site_hash}"
 } >> "$GITHUB_OUTPUT"
 
 if [[ "$mode" == "e2e" ]]; then

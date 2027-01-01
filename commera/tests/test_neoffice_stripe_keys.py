@@ -11,6 +11,7 @@ from commera.api.admin.payments import get_payment_integration, save_payment_int
 from commera.commera_payment_gateways import neoffice_stripe
 from commera.commera_payment_gateways.accounts import list_ready
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_market_payment_methods import make_gateway
 from commera.tests.test_payment_migration import (
@@ -164,7 +165,7 @@ class TestNeofficeStripeKeys(PaymentMigrationCase):
 		values = {"doctype": "Webhook Event Log", "status": "Queued", "event_type": event_type}
 		values |= {"event_id": f"evt_{frappe.generate_hash()}", "signature_valid": signed}
 		values["raw_payload"] = json.dumps({"data": {"object": paid}})
-		with patch("commera.jobs.sweep_payment_request") as read:
+		with patch("commera.checkout.jobs.sweep_payment_request") as read:
 			log = frappe.get_doc(values).insert(ignore_permissions=True, ignore_mandatory=True)
 		self.assertTrue(frappe.db.exists("Webhook Event Log", log.name), "the event was lost")
 		return [call.args[0] for call in read.call_args_list]
@@ -252,7 +253,7 @@ class TestNeofficeStripeKeys(PaymentMigrationCase):
 		save_payment_integration("stripe", 1, {"public_key": OWN_PUBLIC, "private_key": OWN_SECRET})
 		self.connect_in_neoffice()
 
-		with patch.dict("sys.modules", {"payments.api.stripe_setup": None}):
+		with stand_in({"payments.api.stripe_setup": None}):
 			self.assertEqual(list_ready(["Stripe"]), ["Stripe"])
 			self.assert_paid_with(OWN_PUBLIC, OWN_SECRET)
 

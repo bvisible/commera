@@ -15,7 +15,7 @@ from openpyxl import load_workbook
 from commera.api.admin import order_export
 from commera.api.admin.order_export import download_orders, get_export_count
 from commera.api.admin.orders import get_orders
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_order_access import make_website_user

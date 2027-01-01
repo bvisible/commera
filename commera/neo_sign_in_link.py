@@ -6,7 +6,7 @@ of its own. A commit during the sign-in, or `frappe.local.flags.commit`, would v
 import frappe
 from frappe.auth import SAFE_HTTP_METHODS
 
-from commera.guest import get_guest_cart_key
+from commera.checkout.guest import get_guest_cart_key
 
 NOT_KEPT = "Cart of a sign-in by a link not kept"
 
@@ -24,7 +24,7 @@ def keep_guest_cart_of_a_link(response=None):
 	# An answer that is an error let nobody in: the cart stays the visitor's.
 	if not cart_key or response is None or response.status_code >= 400:
 		return
-	from commera.commera_ecommerce.doctype.commera_cart.commera_cart import adopt_guest_cart
+	from commera.commera.doctype.commera_cart.commera_cart import adopt_guest_cart
 
 	# The webhooks of the request went with it, but not their list, and Frappe sends none while it holds something.
 	frappe.local._webhook_queue = []

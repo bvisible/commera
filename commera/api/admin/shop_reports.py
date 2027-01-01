@@ -12,7 +12,7 @@ from commera.api.admin.analytics import (
 	report_buckets,
 	report_window,
 )
-from commera.roles import SHOP_OWNER_ROLES
+from commera.platform.roles import SHOP_OWNER_ROLES
 
 
 @frappe.whitelist(methods=["GET"])

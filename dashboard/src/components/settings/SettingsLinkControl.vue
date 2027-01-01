@@ -24,10 +24,12 @@ const emit = defineEmits(['update:modelValue'])
 //// Neoffice — a country is kept by its English name and read in the merchant's language, as the server's options are.
 const chosen = computed(() => (props.field.options === 'Country' ? __(props.modelValue) : props.modelValue))
 
+// Defer fetching until the combobox opens so hidden settings panels never fire background reads.
 const search = useLinkSearch(
   props.optionsPath,
   () => ({ doctype: props.field.options }),
   () => chosen.value, //// Neoffice — what the control shows is no search
+  { immediate: false },
 )
 
 // A search returns only what matches the query, so the stored value is merged in or it vanishes

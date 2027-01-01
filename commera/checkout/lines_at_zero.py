@@ -8,23 +8,23 @@ from erpnext.accounts.doctype.pricing_rule.utils import get_applied_pricing_rule
 from frappe import _
 from frappe.utils import flt
 
-from commera.cart_charges import get_charge_amount
-from commera.cart_prices import describe_items, get_line_price, price_regular_lines
-from commera.checkout_state import (
-	CheckoutPriceChangedError,
+from commera.checkout.charges import get_charge_amount
+from commera.checkout.item_price_guard import skip_auto_item_price
+from commera.checkout.prices import describe_items, get_line_price, price_regular_lines
+from commera.checkout.refusals import CheckoutPriceChangedError
+from commera.checkout.session import (
 	get_pending_cart_payment_requests,
 	release_cart_payment_requests,
 	save_cart_quotation,
 )
 from commera.commera_loyalty.product import price_gift_card_lines
-from commera.core import system_user_session
 from commera.discounts.selection import get_discount_codes, get_unusable_code_reason
-from commera.doc_events.given_lines import get_note, is_open_cart
-from commera.doc_events.web_cart import get_rules_without_a_price
-from commera.item_price_guard import skip_auto_item_price
 from commera.line_choices import price_choice_lines
 from commera.localization.formatter import email_money
 from commera.localization.market_prices import MarketPrices
+from commera.orders.given_lines import get_note, is_open_cart
+from commera.orders.web_cart import get_rules_without_a_price
+from commera.platform.session import system_user_session
 
 NOT_WEIGHED = {
 	"price_list_rate": None,

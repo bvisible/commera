@@ -9,7 +9,7 @@ from frappe.utils import cint, create_batch, cstr, now
 
 from commera import doctype_owner, old_addresses
 from commera.catalog.media import can_be_reduced
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import slug
 from commera.webshop_catalog.put_online import COPIED_FIELDS, make_website_item
 
@@ -287,7 +287,7 @@ def apply_publication(website_item) -> None:
 		return
 
 	from commera.api.admin.catalog import get_publish_blockers
-	from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
+	from commera.catalog.publish import publish_variants
 
 	changed = publish_variants(published, names=pages)
 	blocked = {}
@@ -330,7 +330,7 @@ def refresh_pages(pages: list) -> None:
 	if not pages:
 		return
 	from commera.search.sync import enqueue_upsert_many
-	from commera.storefront_cache import bump_catalog
+	from commera.storefront.cache import bump_catalog
 
 	enqueue_upsert_many(PAGE, pages)
 	bump_catalog()

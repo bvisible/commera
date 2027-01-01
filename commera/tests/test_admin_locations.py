@@ -18,7 +18,7 @@ from commera.api.admin.settings import (
 	save_warehouse_pickup,
 )
 from commera.localization.street import HOUSE_NUMBER_FIELD  # //// Neoffice
-from commera.roles import COMMERA_ADMIN, COMMERA_USER  # //// Neoffice
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER  # //// Neoffice
 from commera.tests.test_swiss_address import ensure_house_number_field  # //// Neoffice
 
 # //// Neoffice — who runs the shop, and who only sells

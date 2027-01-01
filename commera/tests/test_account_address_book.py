@@ -9,8 +9,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import cint
 from frappe.utils.jinja import get_jenv
 
-from commera.api.users import delete_user_address
-from commera.core import get_party
+from commera.customers.party import get_party
 from commera.sdk import account
 from commera.shop_themes.template_overlay import find_drawn
 from commera.shop_themes.theme_resolver import get_theme_environment
@@ -63,7 +62,7 @@ class TestAccountAddressBook(IntegrationTestCase):
 		self.assertIn("ask_remove(address)", html)
 		self.assertIn("Delete this address?", html)
 		self.assertIn("Keep address", html)
-		self.assertIn("Yes, delete address", html)
+		self.assertIn("Delete address", html)
 		self.assertIn("form.is_shipping_address", html)
 		self.assertIn("Use as my preferred delivery address", html)
 		self.assertIn("Preferred delivery address", html)
@@ -98,7 +97,7 @@ class TestAccountAddressBook(IntegrationTestCase):
 	def test_the_confirmation_is_shown_for_one_address_only(self):
 		html = render_account_address()
 
-		self.assertIn("confirm_remove === address.name", html)
+		self.assertIn("confirming_delete === address.name", html)
 
 	def test_a_preferred_delivery_address_takes_the_place_of_the_one_before(self):
 		first = self.save(self.shopper, **WORK, is_shipping_address=1)
@@ -146,7 +145,6 @@ class TestAccountAddressBook(IntegrationTestCase):
 					lambda: account.save_address({"name": shared, "address_line1": "Rue Elsewhere 1"}),
 					lambda: account.save_address({"name": shared, "is_shipping_address": 1}),
 					lambda: account.delete_address(shared),
-					lambda: delete_user_address(shared),
 				):
 					with self.assertRaisesRegex(frappe.ValidationError, "contact us"):
 						act()

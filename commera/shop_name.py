@@ -20,7 +20,9 @@ def get_unnamed_shop_name() -> str:
 
 def get_shop_details(localization=None) -> frappe._dict:
 	"""Upstream's, with a name for a shop its merchant has not named: page titles, search, API."""
-	from commera import store_frame  # it reads the menus, which load the notifications, which read this name
+	from commera.storefront import (
+		frame as store_frame,  # it reads the menus, which load the notifications, which read this name
+	)
 
 	details = store_frame.get_shop_details(localization)
 	details.name = details.name or get_unnamed_shop_name()
@@ -31,7 +33,7 @@ def write_sender(name: str | None = None) -> str | None:
 	"""Who an e-mail of the shop comes from: `name`, else the shop, at the address the site already writes from. Without it
 	the ERP writes the name of the company, beside the logo and the words of a shop that may have a name of its own."""
 	if not name:
-		from commera.storefront_access import get_store_name  # it reads this module
+		from commera.storefront.access import get_store_name  # it reads this module
 
 		name = get_store_name()
 	# the address our `frappe.sendmail` writes from, whatever the sender it is given: only the name changes

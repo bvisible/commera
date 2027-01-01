@@ -3,9 +3,7 @@ from urllib.parse import quote  # //// Neoffice — see get_context (brand pages
 import frappe
 from frappe.utils.data import cint
 
-from commera.localization.urls import SiteLocales
-from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
-from commera.sitemap import (
+from commera.discovery.sitemap import (
 	DEFAULT_URLS_PER_SITEMAP,
 	SEGMENT_CONFIG,
 	URL_SAFE_CHARACTERS,
@@ -18,7 +16,9 @@ from commera.sitemap import (
 	latest_lastmod,
 	segment_page_count,
 )
-from commera.storefront_access import is_storefront_hidden  # //// Neoffice
+from commera.localization.urls import SiteLocales
+from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
+from commera.storefront.access import is_storefront_hidden  # //// Neoffice
 from commera.webshop_catalog.listing import get_brand_sitemap_rows  # //// Neoffice
 
 # //// Neoffice — the segment of the brand pages: no document of its own to page through.

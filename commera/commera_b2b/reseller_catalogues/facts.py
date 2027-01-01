@@ -7,7 +7,7 @@ import math
 from frappe import _
 from frappe.utils import cstr
 
-from commera.merchant_feed import plain_text
+from commera.discovery.merchant_feed import plain_text
 from commera.webshop_catalog.content import get_product_content
 
 MAX_FACTS, MAX_FACT = 10, 120

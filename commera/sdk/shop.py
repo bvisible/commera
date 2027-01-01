@@ -6,16 +6,17 @@ from commera import (  # //// Neoffice — the menus of a closed shop
 	localization,
 	neo_storefront_access,  # //// Neoffice
 	newsletter,
-	storefront_access,
 )
-from commera.branding import get_brand_assets
-from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import (
+from commera.commera.doctype.shop_web_page.shop_web_page import (
 	get_page_by_route,
 	get_translated_page,
 	translate_pages,
 )
+from commera.customers.addresses import get_country_list
+from commera.discovery.sitemap import SEGMENT_CONFIG, get_segment_filters, get_urls_per_page
 from commera.localization import address_states
 from commera.localization.address_countries import AddressCountries
+from commera.platform.store_config import get_store_company, get_store_currency
 from commera.sdk import neo_shop  # //// Neoffice
 from commera.sdk.catalog import get_seo
 from commera.sdk.types import (
@@ -32,11 +33,11 @@ from commera.sdk.types import (
 	Sitemap,
 	SitemapEntry,
 )
-from commera.shop_data import get_storefront_menu
 from commera.shop_name import get_shop_details  # //// Neoffice — upstream: store_frame
-from commera.sitemap import SEGMENT_CONFIG, get_segment_filters, get_urls_per_page
-from commera.store_frame import get_storefront_footer
-from commera.utils import get_country_list, get_store_company, get_store_currency
+from commera.storefront import access as storefront_access
+from commera.storefront.branding import get_brand_assets
+from commera.storefront.frame import get_storefront_footer
+from commera.storefront.shop_data import get_storefront_menu
 
 __all__ = [
 	"get_address_format",

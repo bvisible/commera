@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). What the shop writes about a gift card.
 """The buyer of a card gets its code, the holder of one that paid learns what is left: two of the shop's e-mails
-(commera/notifications.py), sent once the payment or the order is committed."""
+(commera/emails/notifications.py), sent once the payment or the order is committed."""
 
 import frappe
 from frappe import _
@@ -11,7 +11,7 @@ from commera import shop
 from commera.commera_loyalty import ledger
 from commera.commera_loyalty.card_look import get_look, say_amount
 from commera.commera_loyalty.points import say_money
-from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
+from commera.orders.access import get_order_email_origin, get_order_link, set_order_access_key
 from commera.sdk.format import date
 
 CARD_EMAIL = "gift_card"
@@ -89,7 +89,7 @@ def send_card_codes(invoice: str, cards: list[str]):
 def send_card(name: str, recipient: str, *, reference=None):
 	"""One card to one address. The card says where its code went, so that nobody has to read it to know."""
 	from commera.commera_loyalty.account import get_card_stamp
-	from commera.notifications import deliver_customer_email
+	from commera.emails.notifications import deliver_customer_email
 
 	card = frappe.get_doc("Coupon Code", name)
 	reference = reference or card
@@ -133,7 +133,7 @@ def get_card_args(card, stamp: str | None, company: str | None) -> dict:
 
 def get_shop_args(company: str | None = None, stamp: str | None = None) -> dict:
 	from commera.commera_loyalty.card_page import is_taken_at_till
-	from commera.notifications import get_brand_context
+	from commera.emails.notifications import get_brand_context
 
 	origin = get_order_email_origin(stamp)
 	return {
@@ -159,7 +159,7 @@ def draw_picture(amount: float, stamp: str | None = None) -> bytes | None:
 
 def send_balance(card: str, order: str, spent: float, left: float):
 	"""What a card paid of a shop order and what it holds now. Never the whole code."""
-	from commera.notifications import send_customer_email
+	from commera.emails.notifications import send_customer_email
 
 	held = frappe.db.get_value("Coupon Code", card, ["coupon_code", "valid_upto"], as_dict=True)
 	if not held or not frappe.db.exists("Sales Order", order):
@@ -195,7 +195,7 @@ def get_template() -> frappe._dict | None:
 
 def send_as_written(recipient: str, template: frappe._dict, card, reference):
 	from commera.commera_loyalty.account import get_card_stamp
-	from commera.notifications import send_in_shop_frame
+	from commera.emails.notifications import send_in_shop_frame
 
 	context = {"doc": card}
 	send_in_shop_frame(

@@ -3,7 +3,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint
 
-from commera.seo import apply_title_template, default_seo
+from commera.discovery.seo import apply_title_template, default_seo
 from commera.shop_themes.papers_view import build_delivery_list_view
 
 no_cache = True

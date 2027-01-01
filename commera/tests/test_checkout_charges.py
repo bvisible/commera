@@ -6,11 +6,15 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.payments import generate_quotation_for_cart
-from commera.cart_charges import add_cod_charge, get_checkout_summary, get_cod_charge
-from commera.checkout_state import save_cart_quotation
-from commera.core import COD_PAYMENT_MODE, get_cart_quotation, get_party
+from commera.api.storefront.browser_checkout import generate_quotation_for_cart
+from commera.checkout.charges import add_cod_charge, get_cod_charge
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.quotation import get_cart_quotation
+from commera.checkout.session import save_cart_quotation
+from commera.checkout.totals import get_checkout_summary
+from commera.customers.party import get_party
 from commera.install_neoffice_test_shop import get_test_rule_vat  # //// Neoffice
+from commera.platform.store_config import get_store_company
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout
 from commera.shipping.pricing import get_live_amount, price_service
@@ -18,7 +22,6 @@ from commera.tests import test_cart_checkout, test_plugin_events
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_market_cart import MarketCartTestCase
 from commera.tests.test_sdk_checkout import BILLING_ADDRESS
-from commera.utils import get_store_company
 
 SHIPPING_AMOUNT = 25
 COD_FEE = 15
@@ -112,7 +115,7 @@ class TestCashOnDeliveryAccount(ShippingRuleTestCase):
 		self.assertEqual([row.commera_cart_charge for row in rows], ["cod", "shipping_rule"])
 
 	def test_missing_shipping_row_is_created_before_cod_recalculation(self):
-		from commera.cart_charges import remove_shipping_rule_row
+		from commera.checkout.charges import remove_shipping_rule_row
 
 		self.fill_cart()
 		checkout.set_addresses(BILLING_ADDRESS)
@@ -133,8 +136,8 @@ class TestCashOnDeliveryAccount(ShippingRuleTestCase):
 		self.assertEqual([row.tax_amount for row in quotation.taxes], [COD_FEE, SHIPPING_AMOUNT])
 
 	def test_plugin_fees_stay_before_shipping_after_a_template_refresh(self):
-		from commera.cart_taxes import set_tax_template
-		from commera.checkout_hooks import apply_plugin_fees
+		from commera.checkout.charges import apply_plugin_fees
+		from commera.checkout.taxes import set_tax_template
 
 		self.fill_cart()
 		checkout.set_addresses(BILLING_ADDRESS)
@@ -147,7 +150,7 @@ class TestCashOnDeliveryAccount(ShippingRuleTestCase):
 			return (lambda quotation: [fee]) if path == "test.fee" else get_attr(path, *args, **kwargs)
 
 		with (
-			patch("commera.checkout_hooks.get_handlers", return_value=["test.fee"]),
+			patch("commera.checkout.charges.get_handlers", return_value=["test.fee"]),
 			# //// Neoffice — upstream stubs get_attr for every path; ours answers only test.fee and lets
 			# the other paths through (see get_the_fee_handler).
 			patch("frappe.get_attr", new=get_the_fee_handler),
@@ -162,7 +165,10 @@ class TestCashOnDeliveryAccount(ShippingRuleTestCase):
 			"tax_amount": 3,
 			"included_in_print_rate": 0,
 		}
-		with patch("commera.cart_taxes.get_template_rows", return_value=[template_row]):
+		with (
+			patch("commera.checkout.taxes.get_template_rows", return_value=[template_row]),
+			patch("commera.checkout.charges.get_template_rows", return_value=[template_row]),
+		):
 			set_tax_template(quotation, None)
 		quotation.calculate_taxes_and_totals()
 		self.assertEqual([row.tax_amount for row in quotation.taxes], [3, 7, COD_FEE, SHIPPING_AMOUNT])

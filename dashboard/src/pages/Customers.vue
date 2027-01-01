@@ -167,7 +167,7 @@ const columns = computed(() => {
 
 <template>
   <!-- No header actions: a customer record is created the moment a shopper checks out
-       (commera/core.py's _create_party_for_user), and there is no export endpoint. -->
+       (commera/customers/party.py's _create_party_for_user), and there is no export endpoint. -->
   <!-- //// Neoffice — the customers of the website, not every customer of the ERP -->
   <AppPageHeader :title="__('Website customers')" />
 

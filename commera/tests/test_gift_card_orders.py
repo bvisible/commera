@@ -9,26 +9,31 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from frappe import _
 from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
-from frappe.utils.data import flt
+from frappe.utils.data import flt, nowdate
 
 from commera import refunds  # //// Neoffice
 from commera.api.admin.customers import get_customer, get_customers  # //// Neoffice
-from commera.api.admin.fulfilment import fulfil_items  # //// Neoffice
-from commera.api.admin.orders import get_order, get_orders  # //// Neoffice
+from commera.api.admin.fulfilment import fulfil_items, record_payment  # //// Neoffice
+from commera.api.admin.orders import cancel_order, get_order, get_orders  # //// Neoffice
 from commera.api.admin.payments import save_payment_integration
-from commera.api.orders import cancel_order, create_refund_payment_entry  # //// Neoffice
-from commera.checkout.payments import place_order  # //// Neoffice — moved by upstream
+from commera.api.admin.refunds import get_sales_order_refund_status
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.placement import place_order  # //// Neoffice — moved by upstream
 from commera.commera_loyalty import emails, ledger
-from commera.compat import make_sales_invoice, make_sales_return  # //// Neoffice
-from commera.core import COD_PAYMENT_MODE
-from commera.doc_events.delivery_note import save_credit_note  # //// Neoffice
+from commera.order_notice import get_money_to_send  # //// Neoffice
+from commera.orders.credit_notes import save_credit_note  # //// Neoffice
 from commera.orders.invoicing import get_order_due  # //// Neoffice — moved by upstream
 from commera.orders.payments import describe_payment_state, read_paid_orders  # //// Neoffice
-from commera.shop_themes.orders_view import build_order_detail_view  # //// Neoffice
+from commera.orders.refunds import cancel_shopper_order, close_refunded_order  # //// Neoffice
+from commera.orders.shopper_view.order_detail import build_order_detail_view  # //// Neoffice
+from commera.platform.compat import make_sales_invoice, make_sales_return  # //// Neoffice
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.refund_support import create_refund_payment_entry, credit_pieces
 from commera.tests.test_admin_orders import acting_as  # //// Neoffice
 from commera.tests.test_gift_cards import GiftCardCartCase, balance_of, make_card
 from commera.tests.test_offline_payments import make_staff
+from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
 from commera.tests.test_swiss_payments import ensure_bank_account
 
@@ -105,6 +110,29 @@ class TestGiftCardAsDiscount(GiftCardOrderCase):
 		self.cancel(order)
 		self.assertEqual(balance_of(card), 100)
 
+	def test_an_order_closed_once_paid_back_whole_gives_the_card_back(self):
+		"""Closed and not cancelled: no hook of a cancel runs."""
+		card = make_card(30)
+		order = self.place(card)
+		with patch("commera.orders.refunds.is_refunded_before_shipping", return_value=True):
+			close_refunded_order(order.name)
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "Closed")
+		self.assertEqual(balance_of(card), 30)
+		with self.assertRaisesRegex(frappe.ValidationError, "its gift card got its money back"):
+			frappe.get_doc("Sales Order", order.name).update_status("Draft")
+
+	def test_an_invoiced_order_whose_credit_note_gave_the_card_back_stays_closed(self):
+		card = make_card(30)
+		order = self.place(card, GATEWAY, self.total() - 30)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		cancel_order(order.name)
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "Closed")
+		self.assertEqual(balance_of(card), 30)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "its gift card got its money back"):
+			frappe.get_doc("Sales Order", order.name).update_status("Draft")
+
 	def test_a_duplicate_of_the_order_takes_neither_the_card_nor_its_discount(self):
 		card = make_card(100)
 		order = self.place(card)
@@ -179,6 +207,73 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		self.assertEqual(flt(invoice.outstanding_amount), 0)
 		self.assertEqual(flt(invoice.rounded_total or invoice.grand_total, 2), self.total())
 
+	def test_the_team_cancels_an_order_a_card_paid_and_the_card_gets_its_part_back(self):
+		for gateway_amount in (None, self.total() - 30):
+			with self.subTest(gateway_amount=gateway_amount):
+				card = self.sold_without_vat(30 if gateway_amount else self.total())
+				order = self.place(card, GATEWAY if gateway_amount else "Gift Card", gateway_amount)
+				worth = flt(order.custom_gift_card_amount)
+				frappe.set_user(make_staff_user(COMMERA_ADMIN))
+				asked = get_sales_order_refund_status(order.name)["cancellation"]
+				self.assertEqual(asked["gift_card_refund"], worth)
+				self.assertEqual(
+					asked["gateway_refund"] + asked["manual_refund"], flt(gateway_amount or 0, 2)
+				)
+				cancel_order(order.name, expected_version=asked["version"])
+				frappe.set_user("Administrator")
+				self.assertEqual(balance_of(card), worth)
+				self.quotation = self.create_cart_quotation()
+
+	def test_an_order_all_credited_closes_once_its_money_is_back_too(self):
+		"""The credit note gives the card its part: the cash alone is left, and the order is over once it is back."""
+		rest = flt(self.total() / 2, 2)
+		card = self.sold_without_vat(rest)
+		order = self.place(card)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		record_payment(order.name, rest)
+		self.assertIsNone(get_sales_order_refund_status(order.name)["cancellation"])
+		credit_pieces(order, self.total())
+		self.assertEqual(balance_of(card), rest)
+
+		create_refund_payment_entry(order.name, amount=rest)
+
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "Closed")
+		self.assertEqual(balance_of(card), rest)
+
+	def test_once_the_money_part_is_back_a_cancel_gives_the_card_its_part(self):
+		"""No invoice yet, so no credit note: the card still pays for its goods, and the merchant may end the order."""
+		save_payment_integration("transfer_before_shipping", 1, {})
+		rest = flt(self.total() / 2, 2)
+		card = self.sold_without_vat(rest)
+		order = self.place(card, "Transfer Before Shipping")
+		with acting_as("accountant"):
+			entry = get_payment_entry("Sales Order", order.name, party_amount=rest)
+			entry.update({"mode_of_payment": GATEWAY, "reference_no": "ZZ-DESK", "reference_date": nowdate()})
+			entry.insert()
+			entry.submit()
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		create_refund_payment_entry(order.name, amount=rest)
+		self.assertNotEqual(frappe.db.get_value("Sales Order", order.name, "status"), "Closed")
+
+		asked = get_sales_order_refund_status(order.name)["cancellation"]
+		sent = (asked["gateway_refund"], asked["manual_refund"], asked["gift_card_refund"])
+		self.assertEqual((sent, asked["fully_refunded"]), ((0, 0, rest), False))
+		cancel_order(order.name, expected_version=asked["version"])
+		frappe.set_user("Administrator")
+		self.assertEqual(balance_of(card), rest)
+
+	def test_a_shopper_cancels_what_a_card_paid_in_part_while_no_cash_was_taken(self):
+		card = self.sold_without_vat(30)
+		order = self.place(card)
+		shopper = create_user("zz-card-shopper@example.com", "Customer").name
+		order.db_set("owner", shopper, update_modified=False)
+		frappe.set_user(shopper)
+		self.assertTrue(build_order_detail_view(order.name)["can_cancel"])
+		cancel_shopper_order(order.name)
+		frappe.set_user("Administrator")
+		self.assertEqual(balance_of(card), 30)
+
 	def test_a_cards_own_journal_is_not_the_customers_money(self):
 		"""The part of a card given back that no credit note took sits on the customer: it is the card's."""
 		card = self.sold_without_vat(30)
@@ -222,7 +317,7 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		order = self.place(card, "Transfer Before Shipping")
 		frappe.set_user("Guest")
 		from commera.commera_b2b.offline import hold_for_payment
-		from commera.core import system_user_session
+		from commera.platform.session import system_user_session
 
 		with system_user_session():
 			hold_for_payment(frappe.get_doc("Sales Order", order.name))
@@ -237,7 +332,7 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		shopper = create_user("zz-card-shopper@example.com", "Customer").name
 		order.db_set("owner", shopper, update_modified=False)
 		frappe.set_user(shopper)
-		cancel_order(order.name)
+		cancel_shopper_order(order.name)
 		frappe.set_user("Administrator")
 
 	def said_of(self, order):
@@ -420,6 +515,70 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
 			fulfil_items(order.name)
 		frappe.set_user("Administrator")
+
+	def test_an_order_a_card_paid_alone_ends_with_its_credit_note(self):
+		"""No money moved, so no refund ever closes it: its goods stay in the shop, and the merchant may end the order."""
+		card = self.sold_without_vat(self.total())
+		order = self.place(card, "Gift Card")
+		with acting_as("accountant"):
+			invoice = self.invoice_of(order) or make_sales_invoice(order.name)
+			if invoice.docstatus == 0:
+				invoice.insert()
+				invoice.submit()
+			note = make_sales_return(invoice.name)
+			note.insert()
+			note.submit()
+		self.assertEqual(balance_of(card), self.total())
+
+		frappe.set_user(make_staff())
+		frappe.db.savepoint("before_the_goods_leave")
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(order.name)
+		frappe.db.rollback(save_point="before_the_goods_leave")  # as the refused request does
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		asked = get_sales_order_refund_status(order.name)["cancellation"]
+		sent = (asked["gateway_refund"], asked["manual_refund"], asked["gift_card_refund"])
+		self.assertEqual(sent, (0, 0, 0))
+		cancel_order(order.name, expected_version=asked["version"])
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "Closed")
+		self.assertEqual(balance_of(card), self.total(), "the card is credited once")
+
+	def test_no_cancel_is_offered_when_the_credit_notes_cannot_take_the_rest(self):
+		"""A price given back on every unit leaves no quantity to credit: the cancel would be refused on the click."""
+		order, money = self.mixed_order()
+		with acting_as("accountant"):
+			credit_part_of(order, money)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		create_refund_payment_entry(order.name, amount=money)
+		self.assertIsNone(get_sales_order_refund_status(order.name)["cancellation"])
+		frappe.set_user("Administrator")
+
+		self.quotation = self.create_cart_quotation()
+		order = self.place(self.sold_without_vat(self.total()), "Gift Card")
+		with acting_as("accountant"):
+			credit_part_of(order, 20)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		self.assertIsNone(get_sales_order_refund_status(order.name)["cancellation"], "no money ever moved")
+		frappe.set_user("Administrator")
+
+	def test_the_cash_of_an_order_is_seen_once_its_card_has_its_part_back(self):
+		"""The shop still holds the cash: its buyer asks for it, the cancel is not theirs."""
+		rest = flt(self.total() / 2, 2)
+		order = self.place(self.sold_without_vat(rest))
+		shopper = create_user("zz-card-shopper@example.com", "Customer").name
+		order.db_set("owner", shopper, update_modified=False)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		record_payment(order.name, rest)
+		credit_pieces(order, self.total())
+		frappe.set_user(shopper)
+		self.assertFalse(build_order_detail_view(order.name)["can_cancel"])
+		frappe.set_user("Administrator")
+
+	def test_the_email_of_a_cancel_names_the_money_alone(self):
+		"""The card's part goes back to the card: it is no money on its way."""
+		order, money = self.mixed_order()
+		self.assertEqual(get_money_to_send(order.name), money)
 
 	def test_cancelling_the_order_cancels_the_journal_and_gives_the_card_back(self):
 		card = self.sold_without_vat(30)

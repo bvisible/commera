@@ -10,18 +10,19 @@ from frappe.utils.jinja import get_jenv
 
 from commera.api.admin.customers import format_address
 from commera.b2b.quotes import format_address_summary
+from commera.customers.addresses import format_addresses
 from commera.localization import street
 from commera.orders.packages import (
 	format_order_address,
 	get_company_ship_from_address,
 	get_shipping_address,
 )
-from commera.plugin_events import SHIPPING_ADDRESS_FIELDS
-from commera.plugin_events import get_shipping_address as read_order_address
+from commera.orders.snapshot import SHIPPING_ADDRESS_FIELDS
+from commera.orders.snapshot import get_shipping_address as read_order_address
 from commera.sdk import account
+from commera.shipping.pickup import get_pickup_addresses
 from commera.shop_themes.theme_resolver import get_theme_environment
 from commera.tests.test_swiss_address import ensure_house_number_field
-from commera.utils import format_addresses, get_pickup_addresses
 
 STARTER_THEME = Path(__file__).resolve().parents[1] / "themes" / "commera_standard"
 

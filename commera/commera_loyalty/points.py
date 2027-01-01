@@ -21,7 +21,7 @@ FIRST_USED = "neoffice_points_as_first_used"  # neoffice_theme: hook, see as_fir
 
 def get_portal_customer(user: str) -> str | None:
 	# Imported late: core loads the plugin registry, which loads the discounts that load this module.
-	from commera.core import get_cached_portal_customer
+	from commera.customers.party import get_cached_portal_customer
 
 	return get_cached_portal_customer(user)
 

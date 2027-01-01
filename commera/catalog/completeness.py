@@ -8,10 +8,10 @@ from frappe.utils import create_batch, cstr, nowdate, strip_html
 from commera import merchant_feed_rules as feed
 from commera.booked_items import get_booked_items
 from commera.commera_loyalty.sales import get_card_items
-from commera.merchant_feed import get_images
-from commera.seo import get_gtins
-from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_dirty
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.discovery.merchant_feed import get_images
+from commera.discovery.seo import get_gtins
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
+from commera.storefront.cache import epoch_stamp, is_cache_enabled, is_domain_dirty
 from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.condition import get_conditions
 from commera.webshop_catalog.storefront import find_unpriced_sizes

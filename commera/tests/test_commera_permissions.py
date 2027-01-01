@@ -8,15 +8,16 @@ from frappe.modules.utils import get_doc_path
 from frappe.permissions import add_permission, setup_custom_perms, update_permission_property  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 
+from commera.api.admin.desk_forms import FORM_SETTINGS_FIELDS, get_form_settings
+
 # //// Neoffice — get_store_settings: our own test of who reads the store settings (TestCommeraSettingsReaders).
 from commera.api.admin.settings import get_link_options, get_store_settings
-from commera.api.utils import FORM_SETTINGS_FIELDS, get_form_settings
 from commera.patches import (
 	close_coupon_codes_to_commera_admin,  # //// Neoffice
 	drop_all_read_from_commera_settings,
 	drop_commera_custom_docperms,
 )
-from commera.roles import ADMIN_PERMISSIONS, COMMERA_ADMIN, add_commera_roles
+from commera.platform.roles import ADMIN_PERMISSIONS, COMMERA_ADMIN, add_commera_roles
 
 COMMERA_ADMIN_USER = "permissions-commera-admin@example.com"
 WEBSITE_MANAGER = "permissions-website-manager@example.com"

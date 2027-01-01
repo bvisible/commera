@@ -116,7 +116,7 @@ frappe.ui.form.on('Sales Order', {
 async function get_refund_status(order_id) {
 	try {
 		const res = await frappe.call({
-			method: 'commera.api.orders.get_sales_order_refund_status',
+			method: 'commera.api.admin.refunds.get_sales_order_refund_status',
 			args: { order_id },
 		});
 		return res.message;
@@ -151,7 +151,7 @@ async function confirm_and_process_refund(frm, amount, review) {
 async function write_refund(frm, amount, review) {
 	// //// Neoffice — upstream's call, unchanged
 	const response = await frappe.call({
-		method: 'commera.api.orders.create_refund_payment_entry',
+		method: 'commera.api.admin.refunds.create_order_refund',
 		error: () => frm.reload_doc(),
 		args: {
 			order_id: frm.doc.name,
@@ -161,11 +161,12 @@ async function write_refund(frm, amount, review) {
 	});
 
 	// //// Neoffice — still upstream's
-	if (response.message) {
+	const payment_entry = response.message?.payment_entry;
+	if (payment_entry) {
 		frappe.msgprint(
 			__(
 				"Refund Payment Entry <a href='/app/payment-entry/{0}'>{1}</a> created",
-				[response.message, response.message],
+				[payment_entry, payment_entry],
 			),
 		);
 		frm.reload_doc();

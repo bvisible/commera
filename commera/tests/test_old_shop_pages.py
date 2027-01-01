@@ -7,9 +7,9 @@ from frappe.utils import set_request
 from frappe.website.serve import get_response
 
 from commera import old_addresses
+from commera.discovery.merchant_feed import get_product_link
 from commera.localization.languages import StorefrontLanguages
 from commera.localization.routing import StorefrontRedirect, localize_request
-from commera.merchant_feed import get_product_link
 from commera.patches import record_the_retired_pages_of_the_old_shop
 from commera.tests import webshop_stand_ins
 from commera.webshop_catalog import migration

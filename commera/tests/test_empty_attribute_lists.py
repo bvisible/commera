@@ -3,7 +3,7 @@ from frappe.tests import IntegrationTestCase
 
 # //// Neoffice — these moved out of api/admin/catalog.py in the upstream split (#865).
 from commera.catalog.attributes import get_attribute_usage_counts, get_value_usage
-from commera.product_options import get_value_usage_counts
+from commera.catalog.option_rules import get_value_usage_counts
 
 
 class TestUsageOfNoAttribute(IntegrationTestCase):

@@ -9,7 +9,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import utils
+from commera.catalog import grid as utils
 from commera.search import spellings, sqlite_product_search
 from commera.search.catalogue_fixtures import SearchCatalogue
 from commera.search.engine_cache import clear_search_engine, get_search_engine

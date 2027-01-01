@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils import cint
 
 from commera import shop
-from commera.storefront_cache import bump_catalog
+from commera.storefront.cache import bump_catalog
 from commera.webshop_catalog import shop_listing
 
 

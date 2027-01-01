@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt, format_date, nowdate
 
-from commera.base_prices import get_sales_units
+from commera.catalog.base_prices import get_sales_units
 from commera.catalog.completeness import get_pages, get_sizes
 from commera.catalog.pricing import (
 	add_pricing_comment,
@@ -16,7 +16,7 @@ from commera.catalog.pricing import (
 	upsert_item_prices,
 )
 from commera.localization.formatter import get_fraction_precision
-from commera.utils import get_store_currency
+from commera.platform.store_config import get_store_currency
 from commera.webshop_catalog.storefront import get_on_request_item_codes
 
 SET, RAISE, LOWER = "set", "raise", "lower"

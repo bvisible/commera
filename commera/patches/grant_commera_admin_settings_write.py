@@ -6,7 +6,7 @@ import frappe
 from frappe.core.doctype.doctype.doctype import clear_permissions_cache
 
 from commera.patches.grant_commera_admin_translation_rights import grant_rights
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 
 DOCTYPE = "Commera Settings"
 

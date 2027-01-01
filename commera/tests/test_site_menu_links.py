@@ -9,14 +9,10 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.website import utils as website_utils
 
-from commera import storefront_access
+from commera.commera.doctype.commera_menu.commera_menu import create_entry, create_menu, get_menu_tree
 from commera.commera_b2b import terms
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
-	create_entry,
-	create_menu,
-	get_menu_tree,
-)
 from commera.site_menu_links import search_categories
+from commera.storefront import access as storefront_access
 from commera.tests import test_shop_category_tree as category_case
 from commera.tests.test_category_pages import CategoryCase
 from commera.webshop_catalog import takeover

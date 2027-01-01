@@ -9,9 +9,9 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import delete_custom_fields
 from frappe.utils import create_batch, cstr, now_datetime
 
-from commera import product_collections as collections
-from commera.storefront_cache import bump_catalog
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.catalog import collection_products as collections
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
+from commera.storefront.cache import bump_catalog
 from commera.webshop_catalog import content, shop_sheet, website_items
 from commera.webshop_catalog.fields import install_fields, is_ours
 

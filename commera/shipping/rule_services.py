@@ -4,10 +4,10 @@
 import frappe
 from frappe.utils.data import cint, cstr
 
+from commera.platform.store_config import get_store_company
 from commera.shipping.coverage import get_store_shipping_rule
 from commera.shipping.pricing import clear_enabled_services
 from commera.shipping.providers import is_offline_provider
-from commera.utils import get_store_company
 
 SERVICE = "Shipping Service"
 OFFER_FIELD = "custom_offer_in_shop"

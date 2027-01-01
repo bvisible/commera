@@ -8,8 +8,8 @@ import frappe
 from frappe import _
 from frappe.utils import cstr
 
-from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
-from commera.storefront_cache import bump_catalog
+from commera.catalog.publish import publish_variants
+from commera.storefront.cache import bump_catalog
 from commera.webshop_catalog import (
 	migration,
 	preflight,

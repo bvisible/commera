@@ -8,12 +8,12 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import flt, nowdate
 
 from commera.api.admin.fulfilment import record_payment
-from commera.api.orders import create_refund_payment_entry
 from commera.commera_b2b import offline
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD
 from commera.orders.early_discount import read_given, read_taken
 from commera.orders.invoicing import get_order_due
 from commera.orders.payments import describe_payment, read_orders_payments_batch
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_a_deleted_order_keeps_its_number import put_the_counter_back
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
 from commera.tests.test_early_discount import DiscountCase

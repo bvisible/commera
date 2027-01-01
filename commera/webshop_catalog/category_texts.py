@@ -78,7 +78,9 @@ def dress(collection: dict, page: dict | None) -> dict:
 
 def with_store_name(title: str) -> str:
 	"""The old shop's rule: the store's name after the title, unless the merchant wrote it in."""
-	from commera.seo import get_store_name  # it reads the listing, whose module is read by the catalogue
+	from commera.discovery.seo import (
+		get_store_name,  # it reads the listing, whose module is read by the catalogue
+	)
 
 	store = cstr(get_store_name()).strip()
 	return title if not store or store.casefold() in title.casefold() else f"{title} | {store}"

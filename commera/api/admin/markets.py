@@ -10,7 +10,6 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from commera import telemetry
 from commera.localization.language_names import get_choice  # //// Neoffice
 from commera.localization.languages import StorefrontLanguages
 from commera.localization.market_setup import market_field
@@ -21,8 +20,9 @@ from commera.localization.markets import (
 	get_primary_tax_template,
 	get_store_country,
 )
-from commera.roles import is_commera_admin
-from commera.utils import get_store_company, get_store_currency
+from commera.platform import telemetry
+from commera.platform.roles import is_commera_admin
+from commera.platform.store_config import get_store_company, get_store_currency
 
 TAX_TEMPLATE_FIELD = "tax_template"
 EDITABLE_FIELDS = (
@@ -51,6 +51,7 @@ def market_validation_response(action):
 
 # Not GET-only: the dashboard reads it through createAdminCaller, which POSTs.
 @frappe.whitelist()
+@frappe.read_only()
 def get_markets() -> list[dict]:
 	"""The primary market first, then the other markets in the order they were made."""
 	require_store_admin()
@@ -59,6 +60,7 @@ def get_markets() -> list[dict]:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_market_choices() -> dict:
 	require_store_admin()
 	return {
@@ -203,7 +205,9 @@ def get_market_for_update(handle: str):
 	require_store_admin()
 	if handle == PRIMARY_MARKET:
 		frappe.throw(
-			_("The primary market is your store. Edit its prices in General and its languages in Languages."),
+			_(
+				"The primary market is your store. Edit its price lists in Advanced and its languages in Languages."
+			),
 			title=_("Primary Market"),
 		)
 	return frappe.get_doc(MARKET_DOCTYPE, handle, for_update=True)
@@ -239,4 +243,4 @@ def parse_list(value) -> list[str]:
 
 def require_store_admin():
 	if not is_commera_admin():
-		frappe.throw(_("Only store administrators can manage markets."), frappe.PermissionError)
+		frappe.throw(_("Only store admins can manage markets."), frappe.PermissionError)

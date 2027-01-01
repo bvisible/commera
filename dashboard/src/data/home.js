@@ -1,4 +1,3 @@
-import { language } from './boot.js'
 import { buildGoogleTask, buildLeftBehindTask, describeShop } from './neoHome.js' //// Neoffice
 import { __ } from './translation.js'
 
@@ -8,7 +7,6 @@ export function buildHomeTasks(home, domain, siteHost, readiness = null) {
   const tasks = [
     {
       key: 'products',
-      noun: __('products'),
       title: __('Add your products'),
       description: __('Your store has nothing to sell until you add a product and publish it.'),
       action: __('Add product'),
@@ -17,7 +15,6 @@ export function buildHomeTasks(home, domain, siteHost, readiness = null) {
     },
     {
       key: 'payments',
-      noun: __('payments'),
       title: home.cod_enabled ? __('Take online payments') : __('Set up payments'),
       description: home.cod_enabled ? __('Cash on delivery is on. Add an online method if you want to take prepaid orders.') : __('Connect an online payment method, or offer bank transfer.') /* //// Neoffice — no COD, no Razorpay */,
       action: __('Set up payments'),
@@ -94,10 +91,29 @@ export function describeDomains(domains) {
   return { status: 'none', name: null }
 }
 
-const LIST = new Intl.ListFormat([language, 'en'], { type: 'conjunction' })
-
-export function listBlockers(tasks) {
-  return LIST.format(tasks.map((task) => task.noun))
+export function describePublishWarning(blockers) {
+  const keys = new Set(blockers.map((task) => task.key))
+  const missingProducts = keys.has('products')
+  const missingPayments = keys.has('payments')
+  if (missingProducts && missingPayments) {
+    return {
+      title: __('Publish before you can sell?'),
+      message: __('You have no published products and no payment method turned on yet. Visitors will see an empty storefront and cannot check out.'),
+    }
+  }
+  if (missingProducts) {
+    return {
+      title: __('Publish an empty store?'),
+      message: __('You have not published any products yet. Visitors can open your storefront, but there will be nothing to buy.'),
+    }
+  }
+  if (missingPayments) {
+    return {
+      title: __('Publish without payments?'),
+      message: __('You have not turned on a payment method yet. Visitors can browse your products, but checkout will not work.'),
+    }
+  }
+  return null
 }
 
 export function storeSlug(storeName) {

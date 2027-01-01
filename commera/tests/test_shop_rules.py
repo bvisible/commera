@@ -9,9 +9,10 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.utils import add_days, cint, now_datetime, set_request
 from frappe.utils.nestedset import get_root_of
 
-from commera import core, guest_gates, hooks, neo_storefront_access
+from commera import guest_gates, hooks, neo_storefront_access
 from commera.closure import OF_ALL
-from commera.commera_ecommerce.doctype.commera_settings import commera_settings
+from commera.commera.doctype.commera_settings import commera_settings
+from commera.customers import party as core
 from commera.patches import drop_free_delivery_amount, show_the_attribute_filters_of_a_shop_taken_over
 from commera.tests.guest_gate_support import (
 	CUSTOMER,

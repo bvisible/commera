@@ -12,14 +12,17 @@ from frappe import _
 from frappe.utils.data import cint, cstr, flt, today
 
 from commera import listed_addresses  # //// Neoffice
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_loyalty import emails, ledger, points
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
-from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
+from commera.platform.db import latest_committed_reads
+from commera.platform.session import system_user_session
 
 JOURNAL = "custom_gift_card_journal"
 ORIGIN = "pos_next_origin"  # POS Next's columns on Coupon Code: without them a card is always a discount
 SALE_ACCOUNT = "pos_next_sale_account"
 SOLD_WITHOUT_VAT = "Sold without VAT"
+A_FEW_CENTS = 0.05  # what rounding leaves
 
 
 def get_total(order) -> float:
@@ -181,6 +184,47 @@ def give_card_back(order, method=None):
 			entry.cancel()
 		return
 	ledger.give_back(order.get(CARD), order.name, order.get(TAKEN))
+
+
+def stay_closed(order, method=None):
+	"""Sales Order before_change, which ERPNext's reopening runs alone. An order closed once paid back gave its card its
+	money back, and a card pays an order once: reopened, it would leave at its discounted price for nothing."""
+	if order.docstatus != 1 or order.status == "Closed" or not order.get(CARD):
+		return
+	if frappe.db.get_value("Sales Order", order.name, "status") != "Closed":
+		return
+	if ledger.was_noted(order.get(CARD), f"back {order.name}") or (
+		flt(order.get(TAKEN)) and get_part_given_back(order) >= flt(order.get(TAKEN), 2)
+	):
+		frappe.throw(
+			_("This order stays closed: its gift card got its money back. Make a new order instead.")
+		)
+
+
+def get_part_by_card(order) -> float:
+	"""What a card paid of the order as money, by journal."""
+	return flt(sum(amount for _order, _entry, amount, _details in get_card_receipts({order.name: order})), 2)
+
+
+def get_part_given_back(order) -> float:
+	"""What the order gave back to its card already, its credit notes' parts with it."""
+	return flt(sum(row.amount for row in ledger.get_given_back(order.get(CARD), order.name)), 2)
+
+
+def is_paid_by_a_discount_card(order) -> bool:
+	"""A card that lowered the price still pays for the goods: the lines of the invoice never say it, and no payment does."""
+	if not order.get(CARD) or flt(order.get(ADDED)) <= 0:
+		return False
+	given = ledger.get_given_back(order.get(CARD), order.name)
+	if any(row.whole for row in given):
+		return False
+	return flt(order.get(TAKEN)) - sum(row.amount for row in given) > A_FEW_CENTS
+
+
+def get_part_left_on_card(order) -> float:
+	"""What the card still pays of the order, its part given back left out."""
+	part = get_part_by_card(order)
+	return max(flt(part - get_part_given_back(order), 2), 0.0) if part else 0.0
 
 
 # //// Neoffice — an invoiced order keeps its invoice, which took the card's journal as an advance: the journal

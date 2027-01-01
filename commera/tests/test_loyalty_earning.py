@@ -8,9 +8,9 @@ import frappe
 from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
 from frappe.utils.data import add_days, flt, today
 
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_loyalty import buyer, earning, points
-from commera.core import COD_PAYMENT_MODE
-from commera.doc_events.delivery_note import save_credit_note
+from commera.orders.credit_notes import save_credit_note
 from commera.tests import test_gift_card_orders as card_orders
 from commera.tests import test_gift_card_sales as card_sales
 from commera.tests import test_loyalty_points as loyalty

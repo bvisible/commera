@@ -6,9 +6,9 @@ from frappe.utils import create_batch
 from frappe.utils.data import flt
 
 from commera.catalog import options as upstream
+from commera.catalog.option_rules import SIZE_ATTRIBUTE
 from commera.option_kinds import SIZE, get_designations, resolve_kind
-from commera.product_options import SIZE_ATTRIBUTE
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 
 
 def add_variant_erp_prices(item_template: str, price, buying_price) -> None:

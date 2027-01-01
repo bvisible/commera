@@ -3,8 +3,8 @@ import frappe
 from frappe import _
 
 from commera import quick_order
+from commera.discovery.seo import apply_title_template, default_seo
 from commera.sdk.format import url
-from commera.seo import apply_title_template, default_seo
 
 no_cache = True
 

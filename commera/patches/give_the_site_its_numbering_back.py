@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent).
 import frappe
 
-from commera.naming import RETURN_SERIES, TRANSACTION_SERIES, get_series_options
+from commera.orders.naming import RETURN_SERIES, TRANSACTION_SERIES, get_series_options
 
 
 def execute():

@@ -17,7 +17,7 @@ from commera.abandoned_checkout import neo_closed_shop, tracker
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE
 from commera.automation import quest_flows
 from commera.automation.engine import quest_is_installed
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 
 try:
 	from frappe.tests.roles import as_role
@@ -221,7 +221,7 @@ class TestQuestReminderWaits(IntegrationTestCase):
 
 		with (
 			patch.object(closure, "find", return_value=closed),
-			patch("commera.notifications.deliver_customer_email") as deliver,
+			patch("commera.emails.notifications.deliver_customer_email") as deliver,
 		):
 			self.end_the_wait(run_id)
 			neo_closed_shop.start_again()

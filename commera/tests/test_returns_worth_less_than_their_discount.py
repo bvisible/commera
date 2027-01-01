@@ -7,8 +7,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
 from commera.commera_loyalty.cart import take_off
-from commera.compat import make_delivery_note, make_sales_invoice
 from commera.orders.desk_returns import get_shop_return
+from commera.platform.compat import make_delivery_note, make_sales_invoice
 from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_discount_codes import CAP_RATE, SHIRT_RATE, DiscountCodeTestCase
 

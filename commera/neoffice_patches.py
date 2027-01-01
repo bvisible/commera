@@ -13,8 +13,21 @@ NOT_RUN_HERE = frozenset(
 		"commera.patches.grant_commera_admin_dashboard_reads",
 		# It fills the table of collections upstream gives the Item: ours holds nothing of the shop (item_fields.py).
 		"commera.patches.add_products_to_their_collection",
+		# Upstream's gift card is off (gift_cards/settings.py): its doctypes are not installed, its settings and the Item have
+		# none of the fields these two read, and the second would stop the migrate.
+		"commera.patches.grant_commera_admin_gift_card_permissions",
+		"commera.patches.remove_tax_from_gift_card_products",
+		# It adds an expense account for the charge of cash on delivery, which no shop offers here (neo_core.py).
+		"commera.patches.add_missing_cod_charge_account",
+		# They offer skills in the picker of Frappe's assistant, Flow: the only assistant here is Nora.
+		"commera.patches.enable_custom_plugins_flow_skill",
+		"commera.patches.enable_merchant_flow_skills",
+		"commera.patches.enable_customers_and_reports_flow_skill",
 	}
 )
+
+# What a site where the shop sleeps runs all the same: it touches no data, only the module its doctypes are filed under.
+RUN_ASLEEP = frozenset({"commera.patches.merge_ecommerce_module_into_commera"})
 
 
 def with_ours(upstream: list[str], patch_type=None) -> list[str]:

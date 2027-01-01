@@ -19,11 +19,11 @@ from commera.commera_b2b.reseller_catalogues import access, book, choice, lines,
 from commera.commera_b2b.reseller_catalogues.facts import fit_facts
 from commera.commera_b2b.reseller_catalogues.pricing import Pricing
 from commera.commera_b2b.reseller_catalogues.refusals import Refused
+from commera.emails.notifications import get_brand_context
 from commera.localization.market_prices import MarketPrices
-from commera.notifications import get_brand_context
+from commera.platform.store_config import get_store_company
 from commera.sdk.format import date as write_day
 from commera.sdk.format import money
-from commera.store_config import get_store_company
 from commera.taxes.service import are_prices_tax_inclusive
 from commera.webshop_catalog.product_page import NOTHING, get_main_settings
 

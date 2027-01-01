@@ -8,13 +8,13 @@ from frappe.utils.data import add_days, flt, today
 
 from commera.api.admin import discounts as admin_discounts
 from commera.api.admin import gift_cards as admin_cards
-from commera.cart_charges import get_order_charge_lines
+from commera.checkout.charges import get_order_charge_lines
 from commera.commera_loyalty import cards, ledger
-from commera.compat import make_sales_invoice
 from commera.discounts.neo_pricing import is_typed_at_the_desk, take_shop_coupon
-from commera.notifications import get_order_totals
+from commera.emails.notifications import get_order_totals
 from commera.patches import close_coupon_codes_to_commera_admin
-from commera.roles import add_admin_permission
+from commera.platform.compat import make_sales_invoice
+from commera.platform.roles import add_admin_permission
 from commera.tests import shop_discounts
 from commera.tests.test_discount_codes import SHIRT_RATE, DiscountCodeTestCase, as_role
 
@@ -524,7 +524,13 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 			description="VAT 8.1%",
 			account_head="VAT",
 		)
-		order = frappe._dict(taxes=[tax], items=[], doctype="Sales Order", discount_amount=0)
+		order = frappe._dict(
+			taxes=[tax],
+			items=[],
+			doctype="Sales Order",
+			discount_amount=0,
+			is_rounded_total_disabled=lambda: True,
+		)
 
 		totals = get_order_totals(order, [{"amount": 90}], 90)
 

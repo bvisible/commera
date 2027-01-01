@@ -3,8 +3,12 @@ from urllib.parse import urlencode
 import frappe
 from frappe import _
 
-from commera import order_access, seo
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.discovery import seo
 from commera.localization.resolver import get_request_path
+from commera.orders import access as order_access
+from commera.orders.digital import needs_shipping
+from commera.orders.payments import describe_payment_method
 from commera.sdk import account
 from commera.sdk.format import url
 
@@ -42,6 +46,12 @@ def get_owned_order_summary(order_id):
 	if not order_id or order_access.get_order_access(order_id) != order_access.OWNER_ACCESS:
 		return None, None
 	raw = account.get_order(order_id)
+	so = (
+		frappe.get_cached_doc("Sales Order", raw["name"])
+		if frappe.db.exists("Sales Order", raw["name"])
+		else None
+	)
+	is_digital_only = not needs_shipping(so) if so else bool(raw.get("is_digital_only"))
 	order = {
 		"name": raw["name"],
 		"link": f"{url('/account/orders/detail')}?{urlencode({'order_id': raw['name']})}",
@@ -56,29 +66,40 @@ def get_owned_order_summary(order_id):
 				"title": item["title"],
 				"size": item["size"],
 				"qty": item["qty"],
+				"is_gift_card": bool(item.get("is_gift_card")),
 				"amount": item["amount"],
+				"attributes": item.get("attributes") or {},
 				"gift_card": item.get("gift_card"),  # //// Neoffice — it shows itself (commera_loyalty)
 			}
 			for item in raw["items"]
 		],
-		"total": raw["total"],
+		"total": raw["total"] + sum(item.get("discount") or 0 for item in raw["items"]),
 		# //// Neoffice — the one of no code too, and before the VAT where the prices are
 		"discounts": raw.get("order_discounts", raw["discounts"]),
 		"shipping": raw["shipping"],
+		"is_digital_only": is_digital_only,
+		"is_store_pickup": bool(raw.get("is_store_pickup")),
+		"pickup_store": raw.get("pickup_store"),
 		"plugin_fees": raw["plugin_fees"],
 		"taxes": raw["taxes"],
 		"cod_charge": raw["cod_charge"],
 		"rounding_adjustment": raw["rounding_adjustment"],
-		"payment_mode": raw["payment_mode"],
+		"payment_mode": _("Pay at pickup")
+		if raw.get("is_store_pickup") and raw["payment_mode"] == COD_PAYMENT_MODE
+		else describe_payment_method(raw["payment_mode"]),
 		"payment_name": raw.get("payment_name"),  # //// Neoffice — « Credit Card », not « Stripe »
 		# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py).
 		"payment_instructions": raw.get("payment_instructions"),
 		"payment_slip_url": raw.get("payment_slip_url"),
 		"pickup": raw.get("pickup"),  # //// Neoffice — where it is collected (sdk/account.py)
-		"nothing_to_ship": raw.get("nothing_to_ship"),  # //// Neoffice — no line for the delivery (sdk/orders.py)
+		"nothing_to_ship": raw.get(
+			"nothing_to_ship"
+		),  # //// Neoffice — no line for the delivery (sdk/orders.py)
 		"payment_state": raw.get("payment_state"),
 		"payment_receipt": raw.get("payment_receipt"),
 		"payment_receipt_label": raw.get("payment_receipt_label"),
+		"gift_card_amount": raw.get("gift_card_amount") or 0,
+		"applied_gift_cards": raw.get("applied_gift_cards") or [],
 		"deductions": raw["deductions"],  # //// Neoffice — the points used, the gift card.
 		"loyalty": raw.get("loyalty"),  # //// Neoffice — the points it earned (commera_loyalty/buyer.py).
 		# //// Neoffice — the gift cards it bought, and what is left on the one that paid (commera_loyalty/account.py).

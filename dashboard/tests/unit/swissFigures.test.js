@@ -7,11 +7,11 @@ import { test } from 'node:test'
 Object.assign(globalThis, { lang: 'fr', currency: 'CHF', number_format: "#'###.##", currency_symbols: { CHF: 'CHF' } })
 const { chartFigure } = await import('../../src/data/format.js')
 
-// discounts.js reads the server through the build's own imports: its two functions are taken from its text.
+// discounts.js reads the server through the build's own imports: the function is taken from its text.
 const source = readFileSync(new URL('../../src/data/discounts.js', import.meta.url), 'utf8')
-const [functions] = source.match(/const usesInTotal[\s\S]*?\nexport function limitLines[\s\S]*?\n}\n/)
+const [declaration] = source.match(/export function limitLines[\s\S]*?\n}\n/)
 const say = (text, values = []) => text.replace(/\{(\d)\}/g, (_, index) => values[index])
-const limitLines = new Function('__', `${functions.replace('export ', '')} return limitLines`)(say)
+const limitLines = new Function('__', 'count', `${declaration.replace('export ', '')} return limitLines`)(say, String)
 
 test("a chart writes its figures with the site's separators, not the browser's", () => {
   assert.equal(chartFigure(2633), "2'633")

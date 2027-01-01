@@ -1,10 +1,10 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What the test shop of upstream's commera/install.py needs here, seeded after it (hook `before_tests`)."""
+"""What the test shop of upstream's commera/setup/testing.py needs here, seeded after it (hook `before_tests`)."""
 
 import frappe
 from frappe.utils import add_years, getdate
 
-from commera.install import TEST_COMPANY
+from commera.setup.testing import TEST_COMPANY
 
 
 def before_tests():

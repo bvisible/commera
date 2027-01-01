@@ -7,8 +7,8 @@ from frappe import _
 from frappe.utils.data import cint, cstr
 
 from commera.api.admin.swiss_post import may_order_labels
-from commera.core import retry_on_deadlock
 from commera.orders import return_sheet
+from commera.platform.db import retry_on_deadlock
 
 MAX_PARCELS = 100
 PAPERS = {"both": (True, True), "slip": (True, False), "sheet": (False, True)}

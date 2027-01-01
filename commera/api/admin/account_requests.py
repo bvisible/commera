@@ -16,7 +16,7 @@ from commera.commera_b2b import account_requests
 from commera.commera_b2b.account_requests import ACCEPTED, CUSTOMER, REQUEST, WAITING
 from commera.commera_b2b.customer_list import get_list_to_approve
 from commera.commera_b2b.refused_accounts import REFUSAL_REASON, note_answer
-from commera.roles import is_commera_admin
+from commera.platform.roles import is_commera_admin
 
 REASON_MAX = 500
 # What the answer did to the prices: opened, or worth nothing without a price list, or stopped by an error, or left as they
@@ -119,7 +119,13 @@ def accept_customer(name: str, group: str) -> dict:
 	doc = frappe.get_doc("Customer", name)
 	if doc.customer_group != group:
 		save_customer_group(name, group)
-	save_customer_b2b(name, "Approved")
+	frappe.flags.commera_answered_by_letter = (
+		True  # the one below, not upstream's "Wholesale approved" beside it
+	)
+	try:
+		save_customer_b2b(name, "Approved")
+	finally:
+		frappe.flags.commera_answered_by_letter = False
 	stamp, language = doc.get("commera_b2b_requested_shop"), doc.get("language")
 	words = account_requests.write_acceptance(language, stamp)
 	return {

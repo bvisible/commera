@@ -1,14 +1,15 @@
 # Copyright (c) 2026, ivend and Contributors
 # Tests for the product detail page price fallback (commera/www/products/details.py
-# and commera/product_detail.py). Real-DB, auto-rolled-back.
+# and commera/catalog/product_page.py). Real-DB, auto-rolled-back.
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.nestedset import get_root_of  # //// Neoffice — see make_item_group
 
-from commera.product_detail import DEFAULT_PRODUCT_IMAGE, get_product_detail
+from commera.catalog.card_prices import get_discount_percent  # //// Neoffice — see setUp
+from commera.catalog.product_page import DEFAULT_PRODUCT_IMAGE, get_product_detail
+from commera.platform.store_config import get_store_company
 from commera.tests import make_test_configurator
-from commera.utils import get_discount_percent, get_store_company  # //// Neoffice — see setUp
 from commera.www.products import details
 
 

@@ -1,30 +1,24 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 # Permission tests for the storefront order endpoints; Sales Order names are sequential and enumerable.
 
-import importlib
 from pathlib import Path
 
 import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
+from frappe.utils.data import add_days, now_datetime
 
 from commera.api.admin import orders as admin_orders  # //// Neoffice
-from commera.api.orders import (
-	cancel_order,
-	create_refund_payment_entry,
-	get_sales_order_refund_status,
-)
-from commera.api.utils import ORDER_DETAIL_FIELDS, get_order_detail
+from commera.api.admin.refunds import create_order_refund, get_sales_order_refund_status, return_items
+from commera.api.storefront.orders import cancel_order
+from commera.customers.sign_in import verify_otp
+from commera.orders.access import reset_order_access_key
 from commera.orders.packages import can_read_order_address  # //// Neoffice
-from commera.orders.refunds import make_refund_payment_entry, resolve_refund_amount
+from commera.orders.refunds import refund_order, resolve_refund_amount
+from commera.orders.shopper_view.order_detail import build_order_detail_view
 from commera.patches import set_guest_order_link_days
-from commera.roles import COMMERA_ADMIN  # //// Neoffice
-from commera.shopper_auth import verify_otp
+from commera.platform.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.sdk import account
 from commera.tests.test_admin_orders import make_test_sales_order
-
-LEAKED_FIELDS = ("contact_email", "contact_phone", "address_display", "customer")
-
-# `return` is a keyword, so commera.api.return can only be reached by string path.
-return_api = importlib.import_module("commera.api.return")
 
 
 def make_website_user() -> str:
@@ -58,15 +52,11 @@ class TestOrderAccess(IntegrationTestCase):
 		self.outsider = make_website_user()
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def test_order_detail_rejects_another_user(self):
-		frappe.set_user(self.outsider)
-		with self.assertRaises(frappe.PermissionError):
-			get_order_detail(self.sales_order.name)
-
-	def test_order_detail_rejects_guest(self):
-		frappe.set_user("Guest")
-		with self.assertRaises(frappe.PermissionError):
-			get_order_detail(self.sales_order.name)
+	def test_order_detail_rejects_another_user_and_a_guest(self):
+		for user in (self.outsider, "Guest"):
+			with self.subTest(user=user), self.assertRaises(frappe.PermissionError):
+				frappe.set_user(user)
+				account.get_order(self.sales_order.name)
 
 	# //// Neoffice — `Guest` owns what any guest session made (a QR-code table order): owning it proves
 	# nothing for a guest, who may not open it (upstream lets the owner in).
@@ -76,25 +66,43 @@ class TestOrderAccess(IntegrationTestCase):
 		frappe.set_user("Guest")
 
 		with self.assertRaises(frappe.PermissionError):
-			get_order_detail(self.sales_order.name)
+			account.get_order(self.sales_order.name)
 
-	def test_order_detail_returns_only_allowlisted_fields(self):
-		detail = get_order_detail(self.sales_order.name)["sales_order"]
+	def test_an_expired_link_hides_who_the_gift_is_for(self):
+		gift = {
+			"send_to_recipient": "1",
+			"recipient_name": "Maya Ali",
+			"recipient_email": "maya@example.com",
+			"recipient_message": "Enjoy your day",
+			"engraving": "M.A.",
+		}
+		frappe.db.set_value(
+			"Sales Order Item",
+			self.sales_order.items[0].name,
+			{"custom_line_attributes": frappe.as_json(gift), "commera_is_gift_card": 1},
+		)
+		self.sales_order.reload()
+		key = reset_order_access_key(self.sales_order)
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		frappe.db.set_single_value("Commera Settings", "guest_order_link_days", 7)
+		frappe.set_user("Guest")
 
-		self.assertEqual(detail["name"], self.sales_order.name)
-		self.assertEqual(set(detail) - {"items"}, set(ORDER_DETAIL_FIELDS))
-		for fieldname in LEAKED_FIELDS:
-			self.assertNotIn(fieldname, detail)
+		fresh = account.get_order(self.sales_order.name, key)
+		self.assertEqual((fresh["access"], fresh["items"][0]["attributes"]), ("full", gift))
+		self.assertIn("maya@example.com", frappe.as_json(build_order_detail_view(self.sales_order.name, key)))
+
+		self.sales_order.db_set("custom_order_access_key_issued_on", add_days(now_datetime(), -10))
+		expired = account.get_order(self.sales_order.name, key)
+		self.assertEqual(expired["access"], "limited")
+		self.assertEqual(expired["items"][0]["attributes"], {"send_to_recipient": "1", "engraving": "M.A."})
+		view = frappe.as_json(build_order_detail_view(self.sales_order.name, key))
+		for private in ("Maya Ali", "maya@example.com", "Enjoy your day"):
+			self.assertNotIn(private, view)
 
 	def test_return_items_rejects_another_user(self):
 		frappe.set_user(self.outsider)
 		with self.assertRaises(frappe.PermissionError):
-			return_api.return_items(self.sales_order.name, [{"item_code": "ZZ", "reason": "Damaged"}])
-
-	def test_returned_items_rejects_another_user(self):
-		frappe.set_user(self.outsider)
-		with self.assertRaises(frappe.PermissionError):
-			return_api.get_returned_items(self.sales_order.name)
+			return_items(self.sales_order.name, [{"item_code": "ZZ", "reason": "Damaged"}])
 
 	def test_refund_status_rejects_another_user(self):
 		frappe.set_user(self.outsider)
@@ -105,21 +113,21 @@ class TestOrderAccess(IntegrationTestCase):
 		"""The refund endpoint is a staff action; owning the order is not enough to trigger a payout."""
 		frappe.set_user(self.outsider)
 		with self.assertRaises(frappe.PermissionError):
-			create_refund_payment_entry(self.sales_order.name, amount=999999)
+			create_order_refund(self.sales_order.name, amount=999999)
 
 	def test_refund_rejects_staff_who_may_not_record_payments(self):
 		"""Sales Order write alone used to submit the refund Payment Entry and refund the gateway."""
 		frappe.set_user(make_staff_user("Sales User"))
 		self.assertTrue(frappe.has_permission("Sales Order", "write", doc=self.sales_order.name))
 		with self.assertRaises(frappe.PermissionError):
-			create_refund_payment_entry(self.sales_order.name)
+			create_order_refund(self.sales_order.name)
 
 	def test_refund_rejects_the_owner_without_roles(self):
 		"""Guards the fix itself: relaxing this to `read` would hand every shopper a payout button."""
 		frappe.db.set_value("Sales Order", self.sales_order.name, "owner", self.outsider)
 		frappe.set_user(self.outsider)
 		with self.assertRaises(frappe.PermissionError):
-			create_refund_payment_entry(self.sales_order.name)
+			create_order_refund(self.sales_order.name)
 
 
 class TestShopperCancel(IntegrationTestCase):
@@ -251,11 +259,11 @@ class TestRefundEntryPoints(UnitTestCase):
 		"""The whole split rests on this: only the permission-checked wrapper may be called remotely."""
 		whitelisted = {f"{method.__module__}.{method.__name__}" for method in frappe.whitelisted}
 		self.assertNotIn(
-			f"{make_refund_payment_entry.__module__}.{make_refund_payment_entry.__name__}",
+			f"{refund_order.__module__}.{refund_order.__name__}",
 			whitelisted,
 		)
-		self.assertNotIn("commera.api.orders.make_refund_payment_entry", whitelisted)
-		self.assertIn("commera.api.orders.create_refund_payment_entry", whitelisted)
+		self.assertNotIn("commera.api.admin.refunds.refund_order", whitelisted)
+		self.assertIn("commera.api.admin.refunds.create_order_refund", whitelisted)
 
 
 class TestSignupOtp(UnitTestCase):

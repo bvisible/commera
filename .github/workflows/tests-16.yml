@@ -42,7 +42,7 @@ jobs:
       frappe_major: "fleet-16"
       python-version: "3.14"
       node_version: "24"
-      # the site is born empty: commera.install.before_tests passes the setup wizard itself
+      # the site is born empty: commera.setup.testing.before_tests passes the setup wizard itself
       erpnext_bootstrap: false
       switch_on_keys: commera_active
       also_compile: frappe

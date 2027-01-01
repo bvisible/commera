@@ -5,9 +5,9 @@ from frappe.deferred_insert import save_to_db
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_html_for_route, now_datetime, set_request
 
-from commera import storefront_plugins
 from commera.api.admin.plugins import set_storefront_enabled
-from commera.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.platform.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.storefront import plugins as storefront_plugins
 from commera.tests.test_admin_markets import make_user  # //// Neoffice
 from commera.tests.test_localization import use_storefront_languages
 

@@ -12,14 +12,14 @@ from frappe.utils.data import flt
 
 from commera import invoice_payments
 from commera.account_papers import INVOICE
-from commera.api.payments import confirm_payment
 from commera.api.storefront import invoices as api
-from commera.checkout_state import CheckoutPriceChangedError
+from commera.api.storefront.browser_checkout import confirm_payment
+from commera.checkout.refusals import CheckoutPriceChangedError
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD
 from commera.commera_payment_gateways.api import return_from_gateway
-from commera.compat import make_sales_return
-from commera.doc_events.neo_delivery_note import take_off_the_invoice
 from commera.localization import url
+from commera.orders.neo_delivery_note import take_off_the_invoice
+from commera.platform.compat import make_sales_return
 from commera.shop_themes.papers_view import build_invoice_list_view
 from commera.tests import test_payment_hooks as hooks
 from commera.tests import test_swiss_payments as swiss
@@ -782,7 +782,7 @@ class TestAPaidInvoiceIsRefunded(InvoiceCase):
 		self.assertEqual(self.read(invoice, request.name)["status"], "refunded")
 
 	def test_the_refund_of_a_shop_order_finds_the_payment_of_its_invoice(self):
-		from commera.api.orders import create_refund_payment_entry
+		from commera.tests.refund_support import create_refund_payment_entry
 
 		invoice = self.make_invoice(order_type="Shopping Cart")
 		request = self.settle(self.start(invoice)["reference_id"])

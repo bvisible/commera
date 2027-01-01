@@ -8,7 +8,7 @@ import frappe
 
 from commera import guest_gates
 from commera.sdk import catalog
-from commera.shop_themes import listing as shop_listing
+from commera.storefront import product_listing
 from commera.tests.page_scope import scope_to_the_two_pages
 from commera.tests.shop_support import use_shop
 from commera.tests.test_multi_shop_catalogue import ELSEWHERE, MAIN, list_for
@@ -119,13 +119,13 @@ class TestDiscountTranches(PromotionCase):
 		self.assertNotIn("min_discount", page["facets"])
 
 	def test_two_tranches_ticked_keep_the_highest_alone(self):
-		selected = shop_listing.get_selected_filters({"min_discount": "10,30,12"})
+		selected = product_listing.get_selected_filters({"min_discount": "10,30,12"})
 
 		self.assertEqual(selected.min_discount, ["30"])
-		self.assertEqual(shop_listing.get_selected_filters({"min_discount": "12"}).min_discount, [])
+		self.assertEqual(product_listing.get_selected_filters({"min_discount": "12"}).min_discount, [])
 
 	def test_a_visitor_who_sees_no_price_has_no_tranche_in_the_address(self):
 		with patch.object(guest_gates, "hides_prices", return_value=True):
-			selected = shop_listing.get_selected_filters({"min_discount": "20"})
+			selected = product_listing.get_selected_filters({"min_discount": "20"})
 
 		self.assertEqual(selected.min_discount, [])

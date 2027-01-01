@@ -11,7 +11,7 @@ import { useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { pendingCustomerEmail } from '../../data/customerEmails'
 import { bareMoney, count, fullMoney, symbolFor } from '../../data/format'
-import { CARD_MODELS, asTyped, cardsApi, moneyAsTyped, toNumber, useCardPreview } from '../../data/giftCards'
+import { CARD_MODELS, asTyped, cardsApi, moneyAsTyped, toNumber, useCardPreview } from '../../data/neoGiftCards'
 import { __ } from '../../data/translation'
 import { openSettings } from '../../ia/settingsRoute'
 

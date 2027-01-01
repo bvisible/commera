@@ -8,10 +8,10 @@ import frappe
 from erpnext.stock.utils import get_or_make_bin
 from frappe.tests import UnitTestCase
 
+from commera.catalog.stock import get_available_stock
 from commera.sdk import catalog
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera.utils import get_available_stock
 from commera.webshop_catalog.product_bundle import describe_bundle, describe_bundles
 
 
@@ -121,7 +121,7 @@ class TestBundlePage(BundleCase):
 	def test_a_bundle_that_changes_is_read_again(self):
 		self.pack.items[1].qty = 6
 
-		with patch("commera.storefront_cache.bump_epochs") as bump:
+		with patch("commera.storefront.cache.bump_epochs") as bump:
 			self.pack.save()
 
 		self.assertIn(call("catalog"), bump.mock_calls)

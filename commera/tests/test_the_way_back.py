@@ -9,24 +9,19 @@ import frappe
 from frappe.utils import add_to_date, cstr, now_datetime, set_request
 from frappe.utils.data import cint, flt
 
-from commera import (
-	invoice_payments,
-	neo_storefront_access,
-	site_menu_links,
-	storefront_access,
-	unplaced_payments,
-)
+from commera import invoice_payments, neo_storefront_access, site_menu_links, unplaced_payments
 from commera.api.admin.payments import save_payment_integration
 from commera.checkout.payments import open_checkout
 from commera.commera_b2b.offline import CHOICE_FIELD, get_qr_modes
 from commera.commera_b2b.terms import record_acceptance
-from commera.core import system_user_session
 from commera.discounts import records
 from commera.discounts.codes import add_code
-from commera.onboarding import get_default_company
-from commera.order_access import set_order_access_key
+from commera.orders.access import set_order_access_key
 from commera.orders.status import get_fulfilment_status
-from commera.storefront_cache import bump_epochs
+from commera.platform.session import system_user_session
+from commera.setup.onboarding import get_default_company
+from commera.storefront import access as storefront_access
+from commera.storefront.cache import bump_epochs
 from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.guest_gate_support import VISITOR, get_page_of_the_shop
@@ -412,7 +407,7 @@ class TestTheMenusOfTheSite(WayBackCase):  # role-check: ok we run the way back,
 		if not roots or not frappe.db.exists("DocType", "Site Menu"):
 			self.skipTest("no menu of the site was made here")
 		refused = MagicMock(side_effect=frappe.LinkExistsError)
-		with patch("commera.commera_ecommerce.doctype.commera_menu.site_menus.forget_copies", refused):
+		with patch("commera.commera.doctype.commera_menu.site_menus.forget_copies", refused):
 			report = migration.rollback()
 		self.assertEqual(report["categories"]["menus_kept"], [migration.MENU_TITLE])
 		self.assertEqual(takeover.get_progress(), takeover.GIVEN_BACK)
@@ -427,7 +422,7 @@ class PaymentCase(WayBackCase):
 	create_shopper_user = hooks.TestPaymentHookIdempotency.create_shopper_user
 	create_pending_payment_request = hooks.TestPaymentHookIdempotency.create_pending_payment_request
 	submitted_sales_orders = hooks.TestPaymentHookIdempotency.submitted_sales_orders
-	ENDINGS = (f"{API}checkout.complete", "commera.api.payments.confirm_payment")
+	ENDINGS = (f"{API}checkout.complete", "commera.api.storefront.browser_checkout.confirm_payment")
 
 	@classmethod
 	def setUpClass(cls):
@@ -680,7 +675,7 @@ class TestWhoeverIsPaying(PaymentCase):
 			REQUEST, request.name, "creation", add_to_date(now_datetime(), minutes=-(way_back.WAIT + 5))
 		)
 		with patch(
-			"commera.jobs.sweep_payment_request",
+			"commera.checkout.jobs.sweep_payment_request",
 			side_effect=lambda name, act: frappe.db.set_value(REQUEST, name, "status", "Cancelled"),
 		) as swept:
 			report = migration.rollback()  # role-check: ok we run the way back, or a job

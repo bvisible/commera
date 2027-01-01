@@ -7,14 +7,15 @@ GST registration changes also require ERPNext permissions."""
 import frappe
 from frappe import _
 
-from commera.taxes import service
+from commera.platform.store_config import get_store_company
+from commera.taxes import rates, service
 from commera.taxes.regional import india
-from commera.utils import get_store_company
 
 SETTINGS_DOCTYPE = "Commera Settings"
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def get_tax_settings() -> dict:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	return service.get_tax_settings()
@@ -53,6 +54,17 @@ def save_tax_settings(
 
 
 @frappe.whitelist(methods=["POST"])
+def add_tax_rate(title: str, rate: float | str) -> dict:
+	frappe.has_permission(SETTINGS_DOCTYPE, ptype="write", throw=True)
+	company = get_store_company()
+	if not company:
+		frappe.throw(_("Set a business in General settings first."))
+	rates.add_tax_rate(company, title, rate)
+	service.bump_tax_caches()
+	return service.get_tax_settings()
+
+
+@frappe.whitelist(methods=["POST"])
 def save_company_gst_address(
 	address_line1: str, city: str, state: str, pincode: str, gstin: str | None = None
 ) -> dict:
@@ -79,12 +91,14 @@ def look_up_store_gstin(gstin: str) -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def get_product_tax_options(hint: str | None = None) -> dict:
 	frappe.has_permission("Item", ptype="read", throw=True)
 	return service.get_product_tax_options(hint)
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def search_hsn_codes(query: str = "", hint: str | None = None) -> dict:
 	frappe.has_permission("Item", ptype="read", throw=True)
 	return india.search_hsn_codes(query=query, hint=hint)

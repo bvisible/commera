@@ -109,8 +109,8 @@ def groups_of(value: str | None) -> list[str]:
 
 
 def listing_address(groups: list[str]) -> str:
-	from commera.commera_ecommerce.doctype.commera_menu.menu_links import get_listing_href
-	from commera.product_collections import get_subcategory_handles
+	from commera.catalog.collection_products import get_subcategory_handles
+	from commera.commera.doctype.commera_menu.menu_links import get_listing_href
 
 	return get_listing_href("", get_subcategory_handles(groups))
 
@@ -269,7 +269,7 @@ def search_collections(text: str, website_profile: str | None = None) -> list:
 
 
 def product_addresses(values: list) -> dict:
-	from commera.commera_ecommerce.doctype.commera_menu.menu_links import get_linked_products
+	from commera.commera.doctype.commera_menu.menu_links import get_linked_products
 
 	return {
 		name: url(f"/products/{quote(product.route)}")
@@ -279,7 +279,7 @@ def product_addresses(values: list) -> dict:
 
 
 def product_names(values: list) -> dict:
-	from commera.commera_ecommerce.doctype.commera_menu.menu_links import get_linked_products
+	from commera.commera.doctype.commera_menu.menu_links import get_linked_products
 
 	return {name: product.label for name, product in get_linked_products(values).items()}
 
@@ -320,7 +320,7 @@ def menu_entries(menu: str, enabled_only: bool = False) -> tuple[list, dict]:
 		return [], {}
 	from builder.site_menu import MAX_DEPTH, link_types, tree
 
-	from commera.commera_ecommerce.doctype.commera_menu.menu_links import add_link_targets
+	from commera.commera.doctype.commera_menu.menu_links import add_link_targets
 
 	rows = sorted(tree.entries(menu), key=lambda row: row.lft)
 	if enabled_only:
@@ -428,12 +428,7 @@ def translate_entries(nodes: list):
 
 def shop_places() -> dict:
 	"""{menu of the site: where the shop shows it}, for the site editor (hook site_menu_places)."""
-	from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
-		FOOTER,
-		HEADER,
-		SLOT_FIELDS,
-		THEME_SETTINGS,
-	)
+	from commera.commera.doctype.commera_menu.commera_menu import FOOTER, HEADER, SLOT_FIELDS, THEME_SETTINGS
 
 	if not frappe.db.exists("DocType", "Site Menu"):
 		return {}

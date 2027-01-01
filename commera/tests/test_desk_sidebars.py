@@ -15,7 +15,7 @@ except (
 ):  # //// Neoffice — the Sidebar doctype is Frappe 16; Frappe 15 still has the shipped files to check.
 	get_sidebar_bases = None
 
-MODULES = ("Commera Ecommerce", "Shop Themes", "Discounts", "Shipping")
+MODULES = ("Commera", "Shop Themes", "Discounts", "Shipping")
 
 # //// Neoffice — the shop's menus are the site's (Site Menu), edited in the site editor: the former records are
 # //// kept and no screen offers them. The footer editor is gone the same way: its documents stay for the update

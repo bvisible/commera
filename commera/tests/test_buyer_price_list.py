@@ -12,12 +12,13 @@ from commera.api.storefront import checkout as checkout_api
 from commera.api.storefront import wholesale as wholesale_api
 from commera.b2b.quotes import is_buyer_for_quote
 from commera.b2b.settings import get_b2b_context
-from commera.cart_prices import get_document_prices
-from commera.cart_stock import get_cart_price
-from commera.core import get_cart_quotation, get_party
+from commera.checkout.prices import get_document_prices
+from commera.checkout.quotation import get_cart_quotation
+from commera.checkout.stock import get_cart_price
+from commera.customers.party import get_party
 from commera.localization.market_prices import MarketPrices
 from commera.sdk import cart as cart_sdk
-from commera.storefront_cache import is_retail_cache_user
+from commera.storefront.cache import is_retail_cache_user
 from commera.tests import test_cart_checkout
 from commera.tests.guest_gate_support import VISITOR
 from commera.tests.shop_support import use_shop

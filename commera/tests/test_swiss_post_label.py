@@ -29,16 +29,17 @@ from commera.api.admin.fulfilment import (
 )
 from commera.api.admin.orders import fulfil_order, get_order
 from commera.api.admin.shipping import get_shipping_registry
-from commera.core import get_checkout_address_title, system_user_session
+from commera.customers.addresses import get_checkout_address_title
 from commera.orders import labels, picking
 from commera.orders.lifecycle import read_order_lifecycles
+from commera.orders.shopper_view.order_detail import build_order_detail_view
 from commera.orders.status import update_sales_order_ecommerce_status
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
+from commera.platform.session import system_user_session
 from commera.shipping import shipment as shipments
 from commera.shipping import swiss_post
 from commera.shipping.fulfilment import new_shipment
 from commera.shipping.tracking import read_order_tracking
-from commera.shop_themes.orders_view import build_order_detail_view
 from commera.shop_themes.papers_view import build_delivery_list_view
 from commera.tests.test_admin_fulfilment import make_multi_item_order
 from commera.tests.test_cart_checkout import deadlock_once_after, roll_back_retries_to_a_savepoint

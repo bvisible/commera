@@ -20,9 +20,11 @@ from commera.account_papers import (
 	require_own_paper,
 )
 from commera.buyer_standing import ask_if_frozen_or_disabled
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.checkout.neo_payments import ask_again
 from commera.checkout.payments import sync_pending_request
-from commera.checkout_state import CheckoutPriceChangedError, get_current_cart_payment_requests
+from commera.checkout.refusals import CheckoutPriceChangedError
+from commera.checkout.session import get_current_cart_payment_requests
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD, is_offered
 from commera.commera_b2b.offline import PICKUP, get_method_name, get_method_settings, is_offline
 from commera.commera_payment_gateways.connectors import (
@@ -39,7 +41,7 @@ from commera.commera_swiss_payments.actions import (
 	payment_label,
 )
 from commera.commera_swiss_payments.twint_account import paid_to
-from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
+from commera.events.outbox import fire_event
 from commera.localization import url
 from commera.localization.formatter import Formatter
 from commera.neo_order_access import read_exchange_invoices
@@ -47,10 +49,12 @@ from commera.orders.early_discount import read_taken
 from commera.orders.invoicing import create_payment_entry, get_order_due
 from commera.orders.neo_payments import read_taken_off
 from commera.orders.payment_modes import create_advance_entry
-from commera.plugin_events import STORE_ORDER_TYPE, fire_event
+from commera.platform.db import latest_committed_reads
+from commera.platform.session import system_user_session
+from commera.platform.store_config import get_store_company
+from commera.sdk import STORE_ORDER_TYPE
 from commera.sdk.format import money
 from commera.shop_notices import in_team_language
-from commera.store_config import get_store_company
 from commera.unplaced_payments import (
 	FLAG,
 	REQUEST_DOCTYPE,

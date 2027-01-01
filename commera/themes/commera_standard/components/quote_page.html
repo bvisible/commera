@@ -112,7 +112,7 @@
 			</div>
 			<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] text-ink-gray-6">
 				{% if quote.valid_till and quote.status in ("Quoted", "Expired") %}
-				<span class="whitespace-nowrap">{{ _("Valid until {0}").format(commera.format.date(quote.valid_till, "long")) }}</span>
+				<span class="whitespace-nowrap">{{ (_("Expired {0}") if quote.status == "Expired" else _("Valid until {0}")).format(commera.format.date(quote.valid_till, "long")) }}</span>
 				{% else %}
 				<span class="whitespace-nowrap">{{ _("Requested {0}").format(commera.format.date(quote.date, "long")) }}</span>
 				{% endif %}
@@ -304,6 +304,7 @@
 				{% if waiting %}
 				<p class="text-sm text-ink-gray-7">{{ _("Withdrawing closes this request so the seller will not price it.") }}</p>
 				{% else %}
+				<p class="text-sm text-ink-gray-7">{{ _("Declining closes this quote permanently. You'll need to request a new quote to order at custom pricing.") }}</p>
 				<label class="grid gap-1.5"><span class="field-label">{{ _("Reason") }} <span class="font-normal text-ink-gray-6">({{ _("optional") }})</span></span><textarea x-ref="declineReason" x-model="decline_reason" rows="2" placeholder="{{ _('Note for the seller') }}" class="field min-h-16 py-2"></textarea></label>
 				{% endif %}
 				<div class="flex flex-wrap gap-2">

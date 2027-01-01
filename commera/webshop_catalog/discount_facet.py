@@ -8,7 +8,7 @@ from frappe.query_builder import DocType
 from frappe.utils import cint, flt
 
 from commera import guest_gates, shop
-from commera.storefront_cache import get_epoch_cached, get_or_compute
+from commera.storefront.cache import get_epoch_cached, get_or_compute
 from commera.webshop_catalog.facet_cache import cached_facet
 from commera.webshop_catalog.shown_prices import get_cache_part
 
@@ -29,7 +29,7 @@ def asked_percent(filters) -> int:
 def narrow(query, card, filters):
 	"""The pages of the tranche asked: the price cut their card shows, or a Pricing Rule that takes off as much for one
 	piece."""
-	from commera.card_prices import card_discount_percent
+	from commera.catalog.card_prices import card_discount_percent
 	from commera.webshop_catalog import promotion
 
 	if not (tranche := asked_percent(filters)):
@@ -110,13 +110,13 @@ def read_promoted_pages() -> dict[str, int]:
 def get_counts(filters: dict) -> dict[int, int]:
 	"""{tranche: the visible products that reach it}, under every filter but the tranche: a page that reaches a tranche
 	reaches every lower one. Only the pages with a price cut, or under a rule, are asked for."""
-	from commera.localization.market_prices import MarketPrices
-	from commera.utils import (
+	from commera.catalog.grid import (
 		filtered_products_query,
 		get_product_base_query,
 		has_price_filter,
 		searches_a_secondary_market,
 	)
+	from commera.localization.market_prices import MarketPrices
 
 	prices = MarketPrices.current()
 	shares = dict(read_promoted_pages())

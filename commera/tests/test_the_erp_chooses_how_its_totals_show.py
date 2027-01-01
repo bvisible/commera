@@ -9,8 +9,8 @@ from erpnext.setup.doctype.global_defaults import global_defaults
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.tests import IntegrationTestCase
 
-from commera import customizations
 from commera.patches import give_the_totals_back_to_the_erp as repair
+from commera.setup import customizations
 
 DEFAULTS = "Global Defaults"
 IN_WORDS, ROUNDED = "disable_in_words", "disable_rounded_total"

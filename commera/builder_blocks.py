@@ -16,20 +16,22 @@ from pypika import Order, Table
 from pypika.functions import NullIf
 from pypika.terms import ExistsCriterion, ValueWrapper
 
-from commera import guest_gates  # //// Neoffice — see get_product_names
-from commera import shop  # //// Neoffice — see get_site_brands
-from commera.localization import url
-from commera.product_collections import (
+from commera import (
+	guest_gates,  # //// Neoffice — see get_product_names
+	shop,  # //// Neoffice — see get_site_brands
+)
+from commera.catalog.collection_products import (
 	CATEGORY,
 	COLLECTION_PRODUCT,
 	variant_in_categories,
 	variant_in_collections,
 )
+from commera.catalog.grid import get_product_base_query
+from commera.localization import url
 from commera.sdk import catalog
 from commera.sdk.format import image_url, money_html, product_url
 from commera.search.facets import get_facet_counts_qb
-from commera.storefront_access import is_storefront_hidden
-from commera.utils import get_product_base_query
+from commera.storefront.access import is_storefront_hidden
 from commera.webshop_catalog import takeover
 
 PRODUCT_LIMIT = 8

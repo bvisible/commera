@@ -7,31 +7,29 @@ import frappe
 from frappe import _
 from frappe.contacts.doctype.address.address import get_address_display, get_default_address
 from frappe.integrations.utils import make_get_request
-from frappe.utils.data import cint, cstr, flt, getdate
+from frappe.rate_limiter import rate_limit
+from frappe.utils.data import cint, cstr, flt, getdate, today
+from frappe.utils.password import check_password
 
 from commera import pickup_places  # //// Neoffice
 from commera.b2b.quote_settings import ANSWER_FIELD, REQUESTS_FIELD, VALIDITY_FIELD  # //// Neoffice
 from commera.b2b.settings import B2B_SETTINGS_FIELDS
 from commera.b2b.visitor_request import ADDRESSES_FIELD  # //// Neoffice
+from commera.catalog.product_taxonomy import CATEGORY_OPTIONS
+from commera.catalog.store_options import add_store_options
 from commera.commera_b2b.offline import PICKUP  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_available_payment_modes  # //// Neoffice
-from commera.data.product_taxonomy import CATEGORY_OPTIONS
-from commera.install_store_demo import can_install_demo
+from commera.customers.addresses import format_addresses, get_address_lines, get_untranslated_address_name
 from commera.localization import street  # //// Neoffice
 from commera.localization.country_names import get_country_options  # //// Neoffice
 from commera.orders.return_requests import SWITCH  # //// Neoffice
-from commera.roles import has_app_permission
+from commera.platform.roles import has_app_permission
+from commera.platform.store_config import get_store_company  # //// Neoffice
+from commera.setup.demo.store import can_install_demo
+from commera.setup.onboarding import has_password, needs_password_setup
+from commera.shipping.pickup import PICKUP_ADDRESS_FIELDS, get_pickup_addresses
 from commera.shop_contact import get_contact  # //// Neoffice
 from commera.shop_notices import NOTICES_FIELD  # //// Neoffice
-from commera.store_config import get_store_company  # //// Neoffice
-from commera.store_options import add_store_options
-from commera.utils import (
-	PICKUP_ADDRESS_FIELDS,
-	format_addresses,
-	get_address_lines,
-	get_pickup_addresses,
-	get_untranslated_address_name,
-)
 
 SETTINGS_DOCTYPE = "Commera Settings"
 BRANDING_DOCTYPE = "Website Settings"
@@ -189,7 +187,7 @@ def write_branding_fields(values):
 
 
 def validate_store_details(values):
-	"""Guard store_name: commera.seo falls back to the literal "Store", silently rebranding every <title>."""
+	"""Guard store_name: commera.discovery.seo falls back to the literal "Store", silently rebranding every <title>."""
 	if "store_name" in values and not cstr(values["store_name"]).strip():
 		frappe.throw(frappe._("Store Name is required"), frappe.MandatoryError)
 	if "store_category" in values and values["store_category"] not in STORE_CATEGORIES:
@@ -202,6 +200,7 @@ def read_contact_shown() -> dict:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_store_settings():
 	"""Branding and contact details - the fields a store owner touches most."""
 	return (
@@ -226,6 +225,7 @@ def get_tab_fields(tab: str) -> tuple[str, ...]:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_tab_settings(tab: str):
 	return read_settings_fields(get_tab_fields(tab))
 
@@ -248,6 +248,29 @@ def get_advanced_docfields():
 		docfields.append(docfield)
 
 	return docfields
+
+
+@frappe.whitelist(methods=["GET"])
+def get_installed_apps() -> list[dict]:
+	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
+	apps = [
+		{
+			"name": app,
+			"title": frappe.get_hooks("app_title", default=[app], app_name=app)[0],
+			"version": getattr(frappe.get_module(app), "__version__", ""),
+			"logo": get_app_logo(app),
+		}
+		for app in frappe.get_installed_apps(_ensure_on_bench=True)
+		# //// Neoffice — upstream lists every app. Each instance carries them all: one that is switched off is named nowhere.
+		if app in ("builder", "payments")
+	]
+	return sorted(apps, key=lambda app: app["title"].casefold())
+
+
+def get_app_logo(app: str) -> str | None:
+	apps_screen = frappe.get_hooks("add_to_apps_screen", app_name=app)
+	logos = [entry.get("logo") for entry in apps_screen] + frappe.get_hooks("app_logo_url", app_name=app)
+	return next((logo for logo in logos if logo), None)
 
 
 @frappe.whitelist()
@@ -416,8 +439,13 @@ def get_company_profile():
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_locations():
 	"""Every active warehouse, and whether shoppers can collect an order from it."""
+	return read_locations()
+
+
+def read_locations():
 	settings = read_settings_fields(("ecommerce_warehouse", "store_pickup_enabled"))
 
 	warehouses = frappe.get_list(
@@ -476,7 +504,7 @@ def format_pickup_address(address) -> dict | None:
 @frappe.whitelist(methods=["POST"])
 def save_store_pickup(enabled: int):
 	write_settings_fields(("store_pickup_enabled",), {"store_pickup_enabled": enabled})
-	return get_locations()
+	return read_locations()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -484,7 +512,7 @@ def save_warehouse_pickup(warehouse: str, allow_pickup: int):
 	warehouse_doc = pickup_places.open_place(warehouse)  # //// Neoffice
 	warehouse_doc.custom_store_pickup = cint(allow_pickup)
 	warehouse_doc.save()
-	return get_locations()
+	return read_locations()
 
 
 # //// Neoffice — added method: an order collected in store may be paid there (commera_b2b/offline.py)
@@ -493,7 +521,7 @@ def save_pay_at_pickup(enabled: int):
 	from commera.api.admin.payments import save_payment_integration  # it reads this module
 
 	save_payment_integration("pay_at_pickup", cint(enabled))
-	return get_locations()
+	return read_locations()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -511,7 +539,7 @@ def save_pickup_address(
 
 	existing = get_pickup_addresses([warehouse]).get(warehouse)
 	if pickup_places.is_unchanged(existing, values):  # //// Neoffice
-		return get_locations()
+		return read_locations()
 	existing = pickup_places.leave_shared_address(warehouse_doc, existing)  # //// Neoffice
 	if existing:
 		address = frappe.get_doc("Address", existing.name)
@@ -530,7 +558,7 @@ def save_pickup_address(
 		address.insert(set_name=get_untranslated_address_name(address))
 	else:
 		address.save()
-	return get_locations()
+	return read_locations()
 
 
 @frappe.whitelist()
@@ -589,6 +617,7 @@ def get_profile():
 		"first_name": user.first_name,
 		"last_name": user.last_name,
 		"user_image": user.user_image,
+		"password_action": get_password_action(user.name),
 	}
 
 
@@ -606,6 +635,42 @@ def save_profile(first_name: str | None = None, last_name: str | None = None, us
 	user.save(ignore_permissions=True)
 
 	return get_profile()
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=10, seconds=600, user_based=True)
+def change_password(new_password: str, current_password: str | None = None):
+	check_profile_access()
+	user = frappe.get_doc("User", frappe.session.user)
+	action = get_password_action(user.name)
+	if not action:
+		frappe.throw(_("You do not log in to this store with a password."))
+	if not new_password:
+		frappe.throw(_("Choose a password."))
+	if action == "change":
+		check_current_password(user.name, current_password)
+		if new_password == current_password:
+			frappe.throw(_("Choose a password you are not using now."))
+
+	user.new_password = new_password
+	user.logout_all_sessions = 1
+	user.last_password_reset_date = today()
+	user.save(ignore_permissions=True)
+
+
+def check_current_password(user_name: str, current_password: str | None):
+	try:
+		check_password(user_name, current_password or "", delete_tracker_cache=False)
+	except frappe.AuthenticationError:
+		frappe.throw(_("Your current password is not right."))
+
+
+def get_password_action(user_name: str) -> str | None:
+	if frappe.get_system_settings("disable_user_pass_login"):
+		return None
+	if has_password(user_name):
+		return "change"
+	return "set" if needs_password_setup(user_name) else None
 
 
 def check_profile_access():

@@ -7,7 +7,8 @@ from frappe.contacts.doctype.contact.contact import get_contact_name
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests import IntegrationTestCase
 
-from commera.core import GUEST_CHECKOUT_FIELD, get_cart_quotation, get_party
+from commera.checkout.quotation import get_cart_quotation
+from commera.customers.party import GUEST_CHECKOUT_FIELD, get_party
 from commera.neo_core import (
 	TAKEN_BACK_FIELD,
 	get_established_customer,

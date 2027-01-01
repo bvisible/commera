@@ -82,7 +82,7 @@ test.describe('shopper pays with Stripe', () => {
 		await openCheckout(page);
 		await saveAddress(page, makeAddress(email));
 		await chooseDelivery(page);
-		await choosePayment(page, CARD);
+		await choosePayment(page, CARD); // //// Neoffice
 		const total = await getShownTotal(page);
 		await placeOrder(page);
 		expect(realProblems(problems)).toEqual([]);

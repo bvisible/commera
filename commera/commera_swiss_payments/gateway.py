@@ -14,7 +14,7 @@ from frappe import _
 from frappe.utils import get_url
 from frappe.utils.data import flt
 
-from commera.checkout_state import get_opening_page
+from commera.checkout.refusals import get_opening_page
 from commera.commera_payment_gateways.lost_refunds import REFUND, UNANSWERED
 from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
 from commera.commera_swiss_payments import wallee_fields

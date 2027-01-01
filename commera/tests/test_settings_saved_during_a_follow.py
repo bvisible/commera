@@ -5,7 +5,7 @@ the shop noted meanwhile of its pages."""
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_website_item_follow import FollowCase
 from commera.webshop_catalog import migration
 

@@ -3,22 +3,21 @@ from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt
 
-from commera.cart_charges import get_charge_lines, read_order_taxes
+from commera.checkout.charges import get_charge_lines, read_order_taxes
 from commera.commera_loyalty.cart import get_gift_card_rows  # //// Neoffice
 from commera.commera_loyalty.points import get_points_discount_rows  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_allocations
 from commera.discounts.neo_allocations import get_confirmed_discounts  # //// Neoffice
+from commera.gift_cards.allocations import get_gift_card_allocations
 from commera.orders import neo_lifecycle  # //// Neoffice
-from commera.orders.lifecycle import (
-	MAX_PAGE_LENGTH,
-	describe_state,
-	read_orders,
-)
+from commera.orders.lifecycle import MAX_PAGE_LENGTH, describe_state, read_orders
 from commera.orders.neo_lifecycle import get_kept_size, refuse_without_delivery  # //// Neoffice
 from commera.orders.neo_lines import complete_lines  # //// Neoffice
 from commera.orders.payments import describe_payment_state, read_paid_orders
-from commera.plugin_events import read_shipping_addresses, validate_plugin_fieldnames
+from commera.orders.pickup import is_store_pickup
+from commera.orders.snapshot import read_shipping_addresses
+from commera.plugins.fields import validate_plugin_fieldnames
 from commera.refunds import is_cancelled  # //// Neoffice
 from commera.sdk.lines import LineProducts
 from commera.sdk.types import Order
@@ -129,6 +128,7 @@ def get_order_result(
 		# //// Neoffice — an invoiced order is cancelled by a credit note, its document stays submitted.
 		"is_cancelled": is_cancelled(order),
 		"nothing_to_ship": neo_lifecycle.owes_no_delivery(order),  # //// Neoffice — gift cards, a course
+		"is_store_pickup": is_store_pickup(order),
 		"status": order.custom_ecommerce_status,
 		"stage": describe_state(order, order.lifecycle),
 		"shipping": charge_lines["shipping"],
@@ -140,13 +140,16 @@ def get_order_result(
 			{
 				"line_id": line.name,
 				"item_code": line.item_code,
-				"title": products.get_order_title(line.item_code, line.item_name),
+				"title": products.get_order_title(
+					line.item_code, line.item_name, with_options=not line.commera_is_gift_card
+				),
 				"size": line.size,
 				"qty": flt(line.qty),
 				"delivered_qty": flt(line.delivered_qty),
 				"rate": flt(line.rate),
 				"amount": flt(line.amount),
 				"image": line.image,
+				"is_gift_card": bool(line.commera_is_gift_card),
 				"discount": flt(line.custom_code_discount) * flt(line.qty),
 				"attributes": frappe.parse_json(line.custom_line_attributes or "{}"),
 			}
@@ -156,6 +159,8 @@ def get_order_result(
 		"order_discounts": get_confirmed_discounts(priced),  # //// Neoffice — see neo_types.py
 		# //// Neoffice — what the points and a gift card took off, which no allocation holds (commera_loyalty).
 		"deductions": [*get_points_discount_rows(priced), *get_gift_card_rows(priced)],
+		"gift_card_amount": flt(order.get("commera_gift_card_amount")),
+		"applied_gift_cards": get_gift_card_allocations(order),
 		"attributes": frappe.parse_json(order.custom_cart_attributes or "{}"),
 		"tags": order.tags,
 		"plugin_fields": {fieldname: order.get(fieldname) for fieldname in extra_fields},

@@ -16,10 +16,7 @@ from commera.api.admin.catalog import (
 	rename_attribute_value,
 	set_swatch,
 )
-
-# //// Neoffice — for the seller test below.
-from commera.roles import COMMERA_ADMIN, add_commera_roles
-from commera.swatches import (
+from commera.catalog.swatches import (
 	CACHE_KEY,
 	COLOUR_ATTRIBUTE,
 	DEFAULT_SWATCHES,
@@ -29,6 +26,9 @@ from commera.swatches import (
 	get_default_colour,
 	get_swatch_map,
 )
+
+# //// Neoffice — for the seller test below.
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 
 
 class SwatchTestCase(IntegrationTestCase):
@@ -256,13 +256,28 @@ class TestDefaultSwatches(SwatchTestCase):
 
 
 class TestDuplicateColourAttribute(IntegrationTestCase):
-	def test_the_setup_wizard_leaves_one_colour_attribute(self):
+	def make_colour_attribute(self):
+		# //// Neoffice — one transaction holds the whole class here: the swatch of the other test would keep the attribute.
+		frappe.db.delete("Swatch", {"attribute": DUPLICATE_COLOUR_ATTRIBUTE})
 		if not frappe.db.exists("Item Attribute", DUPLICATE_COLOUR_ATTRIBUTE):
 			attribute = frappe.new_doc("Item Attribute")
 			attribute.attribute_name = DUPLICATE_COLOUR_ATTRIBUTE
 			attribute.append("item_attribute_values", {"attribute_value": "Red", "abbr": "RED"})
 			attribute.insert()
 
+	def test_the_setup_wizard_leaves_one_colour_attribute(self):
+		self.make_colour_attribute()
+
 		drop_unused_colour_attribute()
 
 		self.assertFalse(frappe.db.exists("Item Attribute", DUPLICATE_COLOUR_ATTRIBUTE))
+
+	def test_colour_attribute_with_a_swatch_is_preserved(self):
+		self.make_colour_attribute()
+		self.addCleanup(frappe.cache.hdel, CACHE_KEY, DUPLICATE_COLOUR_ATTRIBUTE)
+		set_swatch(DUPLICATE_COLOUR_ATTRIBUTE, "Red", color="#C81E1E")
+
+		drop_unused_colour_attribute()
+
+		self.assertTrue(frappe.db.exists("Item Attribute", DUPLICATE_COLOUR_ATTRIBUTE))
+		self.assertEqual(get_swatch_map(DUPLICATE_COLOUR_ATTRIBUTE)["Red"]["color"], "#C81E1E")

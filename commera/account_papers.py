@@ -12,11 +12,7 @@ from frappe.utils import cint, cstr, flt, getdate
 from pypika import Order
 
 from commera.neo_order_access import get_customer_order_condition, get_portal_customers
-from commera.order_access import (
-	OWNER_ACCESS,
-	get_order_access,
-	get_shopper_order_condition,
-)
+from commera.orders.access import OWNER_ACCESS, get_order_access, get_shopper_order_condition
 
 INVOICE, DELIVERY = "Sales Invoice", "Delivery Note"
 RETURN_RECORD = "Customer Return"
@@ -159,7 +155,7 @@ def get_invoice_print_format() -> str:
 	"""The layout of the shop's invoices: the ERP's own, the one the office prints. Upstream's « Commera Invoice » only
 	stands in where the ERP has none: its migration writes that name in the settings of every site, so there it is
 	nobody's choice. Another format is the merchant's, and stays."""
-	from commera.notifications import INVOICE_PRINT_FORMAT
+	from commera.emails.notifications import INVOICE_PRINT_FORMAT
 
 	chosen = frappe.get_cached_value("Commera Settings", "Commera Settings", "print_format")
 	if chosen and chosen not in ("Standard", INVOICE_PRINT_FORMAT):
@@ -182,7 +178,7 @@ def get_format_of_invoice(name: str) -> str:
 def get_print_format(doc) -> str:
 	"""An invoice with money due prints as the ERP prints it, whatever the merchant chose for the paid ones: on a Swiss
 	site that format carries the QR bill."""
-	from commera.print_views import PACKING_SLIP_PRINT_FORMAT
+	from commera.orders.print_views import PACKING_SLIP_PRINT_FORMAT
 
 	erp_format = frappe.get_meta(doc.doctype).default_print_format
 	if doc.doctype == DELIVERY:
@@ -193,7 +189,7 @@ def get_print_format(doc) -> str:
 
 
 def is_of_the_shop(doc) -> bool:
-	from commera.plugin_events import STORE_ORDER_TYPE
+	from commera.sdk import STORE_ORDER_TYPE
 
 	orders = {row.get(ORDER_FIELDS[doc.doctype]) for row in doc.items} - {None, ""}
 	return bool(

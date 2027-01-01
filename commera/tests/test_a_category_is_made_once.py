@@ -8,7 +8,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.product_collections import CATEGORY, add_category_collection
+from commera.catalog.collection_products import CATEGORY, add_category_collection
 from commera.search.typeahead import get_category_links
 from commera.webshop_catalog import migration
 

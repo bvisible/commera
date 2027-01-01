@@ -7,9 +7,9 @@ import frappe
 from erpnext.stock.utils import get_or_make_bin
 from frappe.utils import add_days, today
 
+from commera.catalog.stock import get_available_stocks
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera.utils import get_available_stocks
 from commera.webshop_catalog import shop_sheet
 
 BATCHES_ON = "enable_serial_and_batch_no_for_item"
@@ -250,7 +250,7 @@ class TestBackorder(StockSeamCase):
 		self.assertEqual((stock["in_stock"], stock["unlimited"], stock["backorder"]), (1, 1, 1))
 
 	def test_the_cart_accepts_a_quantity_beyond_the_stock_of_a_flagged_item(self):
-		from commera.api.cart import get_stock_shortfalls
+		from commera.checkout.stock import get_stock_shortfalls
 
 		shop_sheet.write_item(self.item, {"on_backorder": 1})
 		lines = [{"variant": {"item_code": self.item}, "qty": 5, "item": {"display_name": self.item}}]

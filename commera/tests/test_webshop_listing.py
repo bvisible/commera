@@ -11,15 +11,16 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from commera import sdk
+from commera.catalog.grid import get_product_list
 from commera.sdk import catalog
 from commera.sdk.catalog import FACETS_CACHE_PREFIX
 from commera.shop_themes import theme_resolver
 from commera.shop_themes.render import render_themed_template
+from commera.storefront import product_listing
 
 # //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
 from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera.utils import get_product_list
 from commera.webshop_catalog import listing, migration
 from commera.webshop_catalog.fields import install_fields
 
@@ -222,13 +223,9 @@ class TestThemeAddresses(ListingPageCase):
 	def test_a_brand_with_a_comma_in_its_name_is_one_filter(self):
 		brand = f"Maker {self.suffix}, Ltd"
 		frappe.get_doc({"doctype": "Brand", "brand": brand}).insert()
-		theme_dir = frappe.get_app_path("commera", "themes", "commera_standard")
-		controller = theme_resolver.load_page_controller([theme_dir], "pages/products/list.html")
 
-		self.assertEqual(controller.get_selected_filters(frappe._dict(brands=brand)).brands, [brand])
-		self.assertEqual(
-			controller.get_selected_filters(frappe._dict(brands="One,Two")).brands, ["One", "Two"]
-		)
+		self.assertEqual(product_listing.get_selected_filters({"brands": brand}).brands, [brand])
+		self.assertEqual(product_listing.get_selected_filters({"brands": "One,Two"}).brands, ["One", "Two"])
 
 
 class TestSlideLinks(ListingPageCase):

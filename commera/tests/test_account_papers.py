@@ -9,14 +9,15 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, nowdate
 
-from commera import account_menu, account_papers, invoice_payments, notifications
+from commera import account_menu, account_papers, invoice_payments
 from commera.account_papers import DELIVERY, INVOICE
 from commera.api.storefront import orders, papers
 from commera.commera_b2b.offline import PICKUP, TRANSFER
-from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
+from commera.emails import notifications
 from commera.localization import url
 from commera.orders.neo_payments import read_taken_off
-from commera.print_views import get_credit_note_view
+from commera.orders.print_views import get_credit_note_view
+from commera.platform.compat import make_delivery_note, make_sales_invoice, make_sales_return
 from commera.refunds import set_against
 from commera.shop_themes import papers_view
 from commera.shop_themes.papers_view import (

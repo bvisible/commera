@@ -37,7 +37,7 @@ def module_of(path):
 		path = path.rpartition(".")[0]
 
 paths = {path for value in list(vars(commera.hooks).values()) for path in names(value)}
-modules = sorted({module_of(path) for path in paths} - {None} | {"commera.jobs", "commera.storefront_cache"})
+modules = sorted({module_of(path) for path in paths} - {None} | {"commera.checkout.jobs", "commera.storefront.cache"})
 broken = {}
 for name in modules:
 	forget()

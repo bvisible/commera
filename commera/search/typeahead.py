@@ -10,7 +10,7 @@ from commera.localization import url
 from commera.search import engine_limits  # //// Neoffice — see get_typeahead
 from commera.search.engine_cache import get_search_engine
 from commera.search.query import read_or_fall_back
-from commera.shop_data import get_storefront_menu, translate_categories
+from commera.storefront.shop_data import get_storefront_menu, translate_categories
 from commera.webshop_catalog import closed_categories  # //// Neoffice — see get_hidden_collection_nodes
 
 DEFAULT_LIMIT = 6
@@ -46,7 +46,7 @@ def get_typeahead(query: str, limit: int = DEFAULT_LIMIT) -> Typeahead:
 			return {"query": query, **ranked}
 
 	# SQLite skips short terms and unindexed Arabic, and a failing server ranks nothing: list frappe.qb matches.
-	from commera.utils import get_product_list
+	from commera.catalog.grid import get_product_list
 
 	result["products"] = get_product_list(filters={"search": query}, page_length=limit)
 	return result

@@ -13,7 +13,7 @@ from frappe.utils.jinja import get_jenv
 
 from commera.localization import url
 from commera.sdk.format import money_html, product_url
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.test_dormant import load_hooks, site_config
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog.fields import MODULE

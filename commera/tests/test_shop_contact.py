@@ -11,9 +11,9 @@ from frappe.tests import IntegrationTestCase
 from commera import guest_gates, shop_contact
 from commera.api.admin.settings import get_store_settings, save_store_settings
 from commera.neo_storefront_access import render_closed_page
-from commera.roles import COMMERA_ADMIN
-from commera.shop_themes import orders_view
-from commera.store_config import get_store_company
+from commera.platform.roles import COMMERA_ADMIN
+from commera.platform.store_config import get_store_company
+from commera.shop_themes import neo_orders_view
 
 SHOP, FIRM = "shop@example.test", "firm@example.test"
 SHOP_PHONE, FIRM_PHONE = "+41 21 000 00 01", "+41 21 000 00 02"
@@ -133,18 +133,18 @@ class TestThePagesOfTheShop(ContactCase):
 
 	def test_the_support_link_of_an_order_is_the_same_contact(self):
 		self.set_contact(firm_email=FIRM)
-		support = orders_view._get_support_contact("SO-1")
+		support = neo_orders_view.get_support_contact("SO-1")
 		self.assertEqual(support["email"], FIRM)
 		self.assertTrue(support["href"].startswith(f"mailto:{FIRM}?subject="))
 
 		self.set_contact()
-		support = orders_view._get_support_contact("SO-1")
+		support = neo_orders_view.get_support_contact("SO-1")
 		self.assertEqual((support["email"], support["href"], support["is_email"]), (None, "/contact", False))
 
 	def test_an_order_offers_no_link_when_the_shop_gives_none(self):
 		self.switch_off_the_contact_page()
 
-		self.assertIsNone(orders_view._get_support_contact("SO-1")["href"])
+		self.assertIsNone(neo_orders_view.get_support_contact("SO-1")["href"])
 
 	def test_a_single_button_writes_calls_or_leads_to_the_contact_page(self):
 		"""The one of the API page and of an order."""

@@ -10,16 +10,16 @@ from frappe.utils.data import cint, cstr, flt, getdate
 from commera import shop
 from commera.api.admin import neo_carts
 from commera.api.admin import orders as upstream
-from commera.cart_charges import read_order_taxes
+from commera.checkout.charges import read_order_taxes
 from commera.commera_loyalty.points import KIND, MARKER
-from commera.compat import make_delivery_note
-from commera.list_query import parse_list_conditions
 from commera.orders import labels, return_sheet, store_returns
 from commera.orders.neo_lifecycle import is_pickup, is_ready_for_pickup
 from commera.orders.packages import read_order_packages
 from commera.orders.picking import build_delivery_note_for_picks, compute_order_pick_ratio
 from commera.orders.queries import get_permitted_orders_query
 from commera.orders.unpaid_returns import get_owing_orders  # asked for by orders.py
+from commera.platform.compat import make_delivery_note
+from commera.platform.list_query import parse_list_conditions
 from commera.search.spellings import anywhere
 from commera.webshop_catalog import supply
 from commera.webshop_catalog.quantities import get_reader_locale
@@ -44,6 +44,8 @@ ROW_FIELDS = (
 	"skip_delivery_note",  # see lifecycle.owes_no_delivery
 	"custom_is_store_pickup",  # see lifecycle.is_pickup
 	"custom_ecommerce_status",  # see refunds.is_cancelled: the list said « Closed », its page « Cancelled »
+	"commera_contains_gift_card",  # with the next one: see lifecycle.pick_stage
+	"commera_digital_only",
 )
 
 

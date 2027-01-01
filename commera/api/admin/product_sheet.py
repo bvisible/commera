@@ -8,7 +8,7 @@ from frappe.utils.data import cint, cstr
 from commera.catalog.product_media import save_photo
 from commera.catalog.product_sheet import read_specifications, save_sheet, search_products
 from commera.catalog.product_used import sell_used_unit as put_used_unit_on_sale
-from commera.core import run_once_per_request_key
+from commera.platform.request_keys import run_once_per_request_key
 from commera.search.spellings import anywhere
 from commera.stock_receipt import takes_serial_numbers
 

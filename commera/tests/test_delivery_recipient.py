@@ -7,15 +7,15 @@ import frappe
 from frappe.utils import nowdate
 
 from commera.api.admin.orders import get_order
-from commera.notifications import get_order_addresses
+from commera.customers.sign_in import get_placeholder_first_name
+from commera.emails.notifications import get_order_addresses
 from commera.orders.packages import build_label_order_context
-from commera.print_views import get_billed_addresses, get_packing_slip_view
+from commera.orders.print_views import get_billed_addresses, get_packing_slip_view
+from commera.orders.shopper_view.order_detail import build_order_detail_view
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout
 from commera.shipping.swiss_post import get_parcel_recipient, get_recipient
 from commera.shipping.utils import get_address_payload
-from commera.shop_themes.orders_view import build_order_detail_view
-from commera.shopper_auth import get_placeholder_first_name
 from commera.tests import test_offline_payments, test_sdk_checkout
 
 OWN = {**test_sdk_checkout.BILLING_ADDRESS, "first_name": "Marie", "last_name": "Rochat"}

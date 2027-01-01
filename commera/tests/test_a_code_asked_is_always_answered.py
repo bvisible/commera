@@ -7,17 +7,16 @@ from unittest.mock import MagicMock, patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.signup import send_checkout_otp, send_login_otp, verify_checkout_otp, verify_login_otp
 from commera.api.storefront import account, auth
 from commera.b2b import visitor_request
-from commera.core import create_party, get_otp_attempts_key, get_otp_key, get_party
+from commera.customers.one_time_codes import get_otp_attempts_key, get_otp_key
+from commera.customers.party import create_party, get_party
+from commera.customers.sign_in import CHECKOUT, LOGIN, SIGNUP, enqueue_shopper_otp, verify_otp
 from commera.neo_core import MAX_OTP_SENDS_PER_HOUR, get_otp_sends_key
-from commera.shopper_auth import CHECKOUT, LOGIN, SIGNUP, enqueue_shopper_otp, verify_otp
 from commera.tests.shop_support import use_shop
 from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_partner_account_pages import render_page
 
-DOORS = (send_login_otp, auth.send_login_code)
 NO_CODE = "commera_no_code"
 
 
@@ -114,18 +113,14 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 		return order.name, customer.name
 
 	def test_an_address_without_account_gets_a_code_that_opens_one(self):
-		for door, sign_in in ((DOORS[0], verify_login_otp), (DOORS[1], auth.log_in)):
-			with self.subTest(door=door.__module__):
-				code = str(self.ask(door)["args"]["code"])
+		code = str(self.ask(auth.send_login_code)["args"]["code"])
 
-				sign_in(self.email, code)
+		auth.log_in(self.email, code)
 
-				self.assertEqual(frappe.session.user, self.email)
-				frappe.set_user("Administrator")
-				self.assertEqual(frappe.db.get_value("User", self.email, "first_name"), self.local_part)
-				self.assertEqual(frappe.db.get_value("User", self.email, "user_type"), "Website User")
-				frappe.delete_doc("User", self.email, force=True, ignore_permissions=True)
-				frappe.set_user("Guest")
+		self.assertEqual(frappe.session.user, self.email)
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("User", self.email, "first_name"), self.local_part)
+		self.assertEqual(frappe.db.get_value("User", self.email, "user_type"), "Website User")
 
 	def test_the_account_shows_what_was_ordered_before_it(self):
 		order, customer = self.place_an_order_without_account()
@@ -147,9 +142,9 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 
 	def test_the_checkouts_account_takes_it_too(self):
 		self.place_an_order_without_account()
-		send_checkout_otp(self.email)
+		auth.send_checkout_code(self.email)
 
-		verify_checkout_otp(self.email, str(self.sendmail.call_args.kwargs["args"]["code"]))
+		auth.sign_in_at_checkout(self.email, str(self.sendmail.call_args.kwargs["args"]["code"]))
 
 		names = frappe.db.get_value("User", self.email, ["first_name", "last_name"])
 		self.assertEqual(names, ("Asha", "Rao"))
@@ -179,7 +174,7 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 				continue
 			if purpose == CHECKOUT:
 				try:
-					send_checkout_otp(self.email)
+					auth.send_checkout_code(self.email)
 				except frappe.RateLimitExceededError as refused:
 					said.append(str(refused))
 				continue
@@ -214,7 +209,8 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 			with self.subTest(way):
 				self.forget_the_codes()
 				self.assertEqual(self.play(*steps), new[way])
-		self.assertEqual(len(set(new["one code"])), 2)
+		# Upstream's sign-in says « Invalid code » to the end; the checkout says when the tries are used up.
+		self.assertEqual(len(set(new["one code"])), 1)
 		self.forget_the_codes()
 
 	def test_the_tries_end_with_the_code_whoever_asked(self):
@@ -254,12 +250,11 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 
 	def test_a_shop_for_businesses_says_where_an_account_is_asked_for(self):
 		use_shop(self, b2b_only=1)
-		for door in DOORS:
-			with self.subTest(door=door.__module__):
-				message = self.read(self.ask(door))
 
-				self.assertIsNone(self.get_code())
-				self.assertIn("/b2b/request", message)
+		message = self.read(self.ask(auth.send_login_code))
+
+		self.assertIsNone(self.get_code())
+		self.assertIn("/b2b/request", message)
 
 	def test_a_site_that_opens_no_account_says_there_is_none(self):
 		self.set_disable_signup(1)
@@ -273,21 +268,19 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 
 	def test_an_account_of_the_team_is_sent_to_its_password(self):
 		self.create_user("System Manager")
-		for door in DOORS:
-			with self.subTest(door=door.__module__):
-				message = self.read(self.ask(door))
 
-				self.assertIsNone(self.get_code())
-				self.assertIn('/login"', message)
+		message = self.read(self.ask(auth.send_login_code))
+
+		self.assertIsNone(self.get_code())
+		self.assertIn('/login"', message)
 
 	def test_a_disabled_account_is_told_to_ask_the_shop(self):
 		self.create_user(enabled=0)
-		for door in DOORS:
-			with self.subTest(door=door.__module__):
-				message = self.read(self.ask(door))
 
-				self.assertIsNone(self.get_code())
-				self.assertNotIn('/login"', message)
+		message = self.read(self.ask(auth.send_login_code))
+
+		self.assertIsNone(self.get_code())
+		self.assertNotIn('/login"', message)
 
 	def test_the_checkout_answers_them_too(self):
 		for roles, enabled in ((("System Manager",), 1), ((), 0)):
@@ -295,7 +288,7 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 				self.create_user(*roles, enabled=enabled)
 				self.sendmail.reset_mock()
 
-				self.assertIsNone(send_checkout_otp(self.email))
+				self.assertIsNone(auth.send_checkout_code(self.email))
 
 				self.assertIsNone(self.get_code(CHECKOUT))
 				self.read(self.sendmail.call_args.kwargs)
@@ -306,7 +299,7 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 		"""Upstream mailed one to a new address, and refused it once typed."""
 		self.set_disable_signup(1)
 
-		self.assertIsNone(send_checkout_otp(self.email))
+		self.assertIsNone(auth.send_checkout_code(self.email))
 
 		self.assertIsNone(self.get_code(CHECKOUT))
 		self.read(self.sendmail.call_args.kwargs)
@@ -328,11 +321,10 @@ class TestACodeAskedIsAlwaysAnswered(IntegrationTestCase):
 		for made in (False, True):
 			if made:
 				self.create_user("Customer")
-			for door in DOORS:
-				with patch("frappe.enqueue") as enqueue:
-					self.assertIsNone(door(self.email))
-				asked.append(enqueue.call_args)
-		self.assertEqual(asked[:2], asked[2:])
+			with patch("frappe.enqueue") as enqueue:
+				self.assertIsNone(auth.send_login_code(self.email))
+			asked.append(enqueue.call_args)
+		self.assertEqual(*asked)
 		self.sendmail.assert_not_called()
 
 	def test_an_address_is_not_written_to_without_end(self):

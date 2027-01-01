@@ -12,19 +12,19 @@ from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _, _lt
 from frappe.utils.data import cint, cstr, flt, getdate
 
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_b2b.method_display import get_first_name, get_own_name
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
-from commera.core import COD_PAYMENT_MODE, system_user_session
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
+from commera.platform.session import system_user_session
 
 TRANSFER = "Transfer Before Shipping"
 ACCOUNT = "On Account"
 GIFT_CARD = "Gift Card"  # a cart its gift card pays in full (commera_loyalty): nothing to charge
 LOYALTY = "Loyalty Points"  # a cart the shopper's points pay in full (commera_loyalty)
-PICKUP = (
-	"Pay at Pickup"  # an order collected in store, paid there when its buyer comes for it (orders/pickup.py)
-)
+PICKUP = "Pay at Pickup"  # an order collected in store, paid there when its buyer comes for it (orders/neo_pickup.py)
 OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD, LOYALTY, PICKUP)
+UNPAID_AT_FIRST = (TRANSFER, ACCOUNT, PICKUP)  # the money comes after the order, or never
 # The buyer reads these names on the checkout, translated by sdk/checkout.py: listed for the template.
 METHOD_TITLES = (
 	_lt("Transfer Before Shipping"),
@@ -186,32 +186,26 @@ def remember_offline_choice(quotation, method: str | None):
 
 def place_offline_order(quotation_name: str, method: str, *, partner_order: dict | None = None):
 	"""Place the cart's order outside any gateway, as the buyer chose it on the checkout."""
-	# //// Neoffice — the checkout engine moved out of commera.api.payments (upstream's decomposition of the API
+	# //// Neoffice — the checkout engine moved out of commera.api.storefront.browser_checkout (upstream's decomposition of the API
 	# modules, which leaves no upward imports in the domain modules): each helper is read from its new module.
 	from commera.buyer_standing import check_buyer_standing  # it imports this module
-	from commera.checkout.addresses import (
-		update_delivery_charges,
-		validate_checkout_addresses,
-		validate_persisted_address_countries,
-	)
-	from commera.checkout.payments import (
+	from commera.checkout.addresses import validate_checkout_addresses, validate_persisted_address_countries
+	from commera.checkout.approval import validate_cod_total, validate_reviewed_checkout
+	from commera.checkout.gateways import get_checkout_payment_methods
+	from commera.checkout.item_price_guard import skip_auto_item_price
+	from commera.checkout.placement import place_order
+	from commera.checkout.refusals import refuse_payment
+	from commera.checkout.review import (
 		drop_refused_codes,
-		get_checkout_payment_methods,
-		place_order,
+		update_delivery_charges,
 		validate_cart,
 		validate_cart_hooks,
 		validate_cart_market,
 		validate_invoice_currency,
 	)
-	from commera.checkout_state import (
-		recheck_cart_checkout,
-		refuse_payment,
-		validate_cod_total,
-		validate_reviewed_checkout,
-	)
+	from commera.checkout.session import recheck_cart_checkout
 	from commera.commera_b2b.method_rules import PLAN_FIELD, apply_method_fee, choose_installment_plan
 	from commera.commera_b2b.terms import require_accepted_terms
-	from commera.item_price_guard import skip_auto_item_price
 
 	quotation = frappe.get_doc("Quotation", quotation_name, for_update=True)
 	quotation.flags.partner_order = bool(partner_order)
@@ -300,7 +294,7 @@ def take_order_terms(invoice, method=None):
 	from erpnext.accounts.party import get_payment_terms_template
 
 	from commera.orders.early_discount import get_templates_with_discount
-	from commera.plugin_events import STORE_ORDER_TYPE
+	from commera.sdk import STORE_ORDER_TYPE
 
 	names = list({row.sales_order for row in invoice.items if row.sales_order})
 	if not names or invoice.get("is_return") or not invoice.is_new():

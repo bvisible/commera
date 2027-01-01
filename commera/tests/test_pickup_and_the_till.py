@@ -10,8 +10,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
 from commera.api.admin import neo_pickup
-from commera.api.orders import create_refund_payment_entry
 from commera.orders import till
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import COMPANY
 from commera.tests.test_pickup_orders import MERCHANT, PickupCase
 

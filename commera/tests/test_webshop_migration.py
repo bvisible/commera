@@ -4,23 +4,30 @@ import frappe
 from frappe.utils import now, set_request  # //// Neoffice — set_request: the old address is visited
 from frappe.website.path_resolver import resolve_redirect
 
-from commera import erpnext_import, old_addresses, webshop_migration  # //// Neoffice
+from commera import old_addresses
 from commera.api.admin.onboarding import get_existing_store
+from commera.catalog.option_rules import SIZE_ATTRIBUTE, ensure_attribute_exists
 from commera.catalog.options import add_missing_attribute_values
-from commera.onboarding import adopt_existing_company
-from commera.product_options import SIZE_ATTRIBUTE, ensure_attribute_exists
-from commera.swatches import COLOUR_ATTRIBUTE
+from commera.catalog.swatches import COLOUR_ATTRIBUTE
+from commera.importers import erpnext_items as erpnext_import  # //// Neoffice
+from commera.importers import webshop as webshop_migration
+from commera.setup.onboarding import adopt_existing_company
 from commera.tests import test_erpnext_import
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 
-COMMON_COLUMNS = "name varchar(140) primary key, creation datetime(6), modified datetime(6)"
+
+def common_columns() -> str:
+	ts_type = "timestamp(6)" if frappe.db.db_type == "postgres" else "datetime(6)"
+	return f"name varchar(140) primary key, creation {ts_type}, modified {ts_type}"
+
+
 CHILD_COLUMNS = "parent varchar(140), parenttype varchar(140)"
 WEBSHOP_TABLES = {
 	"Website Item": "item_code varchar(140), variant_of varchar(140), web_item_name varchar(140), route text, slideshow varchar(140), "
-	"website_image text, web_long_description longtext, website_warehouse varchar(140), published int",
-	"Item Review": "item varchar(140), user varchar(140), rating decimal(3,2), review_title varchar(140), "
+	"website_image text, web_long_description text, website_warehouse varchar(140), published int",
+	"Item Review": "item varchar(140), `user` varchar(140), rating decimal(3,2), review_title varchar(140), "
 	"comment text",
-	"Wishlist": "user varchar(140)",
+	"Wishlist": "`user` varchar(140)",
 	"Wishlist Item": f"{CHILD_COLUMNS}, item_code varchar(140)",
 	"Website Offer": f"{CHILD_COLUMNS}, offer_title varchar(140)",
 }
@@ -39,27 +46,31 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 			doctype for doctype in WEBSHOP_TABLES if not frappe.db.table_exists(doctype, cached=False)
 		]
 		for doctype in cls.created_tables:
-			frappe.db.sql_ddl(f"create table `tab{doctype}` ({COMMON_COLUMNS}, {WEBSHOP_TABLES[doctype]})")
+			frappe.db.sql_ddl(f"create table `tab{doctype}` ({common_columns()}, {WEBSHOP_TABLES[doctype]})")
 		# //// Neoffice — upstream adds both columns or none; a site with Commera alone has show_in_website without route.
 		cls.added_category_columns = []
 		for column, kind in (("route", "varchar(140)"), ("show_in_website", "int")):
 			if not frappe.db.has_column("Item Group", column):
-				frappe.db.sql_ddl(f"alter table `tabItem Group` add {column} {kind}")
+				frappe.db.sql_ddl(f"alter table `tabItem Group` add column {column} {kind}")
 				cls.added_category_columns.append(column)
+		if frappe.db.db_type == "postgres":
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit
 		cls.clear_schema_cache()
 
 	@classmethod
 	def clear_schema_cache(cls):
-		frappe.client_cache.delete_value("db_tables")
-		frappe.client_cache.delete_value("table_columns::tabItem Group")
+		frappe.client_cache.delete_keys("db_tables*")
+		frappe.client_cache.delete_keys("table_columns::tabItem Group")
 
 	@classmethod
 	def tearDownClass(cls):
 		frappe.db.rollback()
 		for column in cls.added_category_columns:  # //// Neoffice
-			frappe.db.sql_ddl(f"alter table `tabItem Group` drop {column}")
+			frappe.db.sql_ddl(f"alter table `tabItem Group` drop column {column}")
 		for doctype in cls.created_tables:
 			frappe.db.sql_ddl(f"drop table `tab{doctype}`")
+		if frappe.db.db_type == "postgres":
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit
 		cls.clear_schema_cache()
 		super().tearDownClass()
 
@@ -389,7 +400,7 @@ class TestSwitchOffWebshop(ProductOnboardingTestCase):
 	# //// same apps and a client keeps Webshop until its own move is decided: installing Commera removes nothing.
 	def test_installing_commera_leaves_webshop_installed(self):
 		self.assertNotIn(
-			"commera.webshop_migration.switch_off_webshop",
+			"commera.importers.webshop.switch_off_webshop",
 			frappe.get_hooks("before_install", app_name="commera"),
 		)
 

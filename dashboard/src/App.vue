@@ -96,12 +96,10 @@ provide(routeLocationKey, shallowReactive(injectedRoute))
     </div>
 
     <!-- Both shells share these dialogs. Settings and search fetch on mount and must wait for onboarding. -->
-    <!-- //// Neoffice — the shell's search bar replaces the palette, for every person: the field and ⌘K are on every page, and
-         one without the admin right had a field that opened nothing. What it offers them: ia/searchScope.js. -->
+    <AppSettingsDialog v-if="!onboardingOpen" />
+    <!-- //// Neoffice — the shell's search bar replaces the palette, for every person, admin or not (ia/searchScope.js). -->
     <ShellSearch v-if="!onboardingOpen" />
     <template v-if="isAdmin">
-      <!-- //// Neoffice — the settings dialog waits for onboarding on its own: the bar above is no longer inside this block -->
-      <AppSettingsDialog v-if="!onboardingOpen" />
       <ImportDialog />
       <AddProductDialog v-if="canAddProducts" />
       <AddProductChoice v-if="canAddProducts" /><!-- //// Neoffice — asked before the form above -->

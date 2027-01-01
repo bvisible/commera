@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import utils
+from commera.catalog import grid as utils
 from commera.search import engine_limits
 from commera.search import query as search_query
 from commera.search.engine_cache import clear_search_engine

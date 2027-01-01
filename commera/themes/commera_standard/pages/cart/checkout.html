@@ -48,7 +48,7 @@
 			</div>
 			{{ skeleton("h-12 w-full rounded-lg") }}
 		</div>
-		<div class="order-first rounded-2xl bg-surface-gray-1 p-6 lg:order-none">
+		<div class="order-first rounded-2xl bg-surface-gray-1 p-4 sm:p-6 lg:order-none">
 			<div class="flex min-h-12 items-center justify-between gap-3 lg:hidden">
 				{{ skeleton("h-5 w-32 rounded-sm") }}
 				{{ skeleton("h-7 w-24 rounded-sm") }}
@@ -117,10 +117,10 @@
 							{{ icon("store", "size-5") }}{{ _("Pick up", context="Store pickup") }} {# //// Neoffice — a repair is picked up too #}
 						</label>
 					</div>
-					<div x-show="delivery_method === 'pickup'" role="radiogroup" class="flex flex-col gap-2">
+					<div x-show="!is_digital_only && delivery_method === 'pickup'" role="radiogroup" class="flex flex-col gap-2">
 						{% for location in pickup_locations %}
 						<label class="choice-card items-start">
-							<input type="radio" name="pickup_location" value="{{ location.id }}" x-model="pickup_location" :required="delivery_method === 'pickup'" class="mt-1 size-4">
+							<input type="radio" name="pickup_location" value="{{ location.id }}" x-model="pickup_location" :required="!is_digital_only && delivery_method === 'pickup'" class="mt-1 size-4">
 							<span class="flex flex-1 flex-col gap-0.5 text-md">
 								<span class="font-medium"><bdi>{{ location.title }}</bdi></span>
 								<span class="text-ink-gray-6"><bdi>{{ location.lines | join(", ") | e }}</bdi></span>{# //// Neoffice — as its country writes it (localization/street.py) #}
@@ -135,8 +135,17 @@
 					{% include "components/neo/pickup_collector.html" %}{# //// Neoffice — who comes for it, and that it may be paid there #}
 					{% endif %}
 
-					<div x-show="delivery_method === 'ship'" class="flex flex-col gap-5">
-						<template x-if="delivery_method === 'ship'">
+					<div x-show="is_digital_only" class="flex flex-col gap-3">
+						<p class="text-base text-ink-gray-6">{{ _("Digital gift cards are delivered by email. No shipping address is needed.") }}</p>
+						<template x-if="is_digital_only">
+							<div class="flex flex-col gap-5">
+								{{ address_picker("billing", countries, saved_addresses, other_markets) }}
+							</div>
+						</template>
+					</div>
+
+					<div x-show="!is_digital_only && delivery_method === 'ship'" class="flex flex-col gap-5">
+						<template x-if="!is_digital_only && delivery_method === 'ship'">
 							<div class="flex flex-col gap-5">
 								{{ address_picker("shipping", countries, saved_addresses, other_markets, checkout_config.swiss) }}{# //// Neoffice — the Swiss address form (localization/street.py) reaches the picker as `swiss`. #}
 								<label x-show="!nothing_to_ship" class="flex items-center gap-2 text-md text-ink-gray-8">{# //// Neoffice — nothing_to_ship #}
@@ -175,7 +184,12 @@
 					</div>
 					{% endif %}
 					{{ market_offer("accept_market_switch()") }}
-					<button type="submit" :disabled="busy" :aria-busy="busy === 'address'" class="button-primary relative w-full">{{ _("Continue") }}{{ spinner("busy === 'address'", "size-5 text-on-brand") }}</button>
+					<button type="submit" :disabled="busy" :aria-busy="busy === 'address'" class="button-primary relative w-full">
+						{# //// Neoffice — nothing_to_ship: gift cards, a course (see above) #}
+						<span x-show="!is_digital_only && !nothing_to_ship && delivery_method !== 'pickup'">{{ _("Continue to delivery options") }}</span>
+						<span x-cloak x-show="is_digital_only || nothing_to_ship || delivery_method === 'pickup'">{{ _("Continue to payment") }}</span>
+						{{ spinner("busy === 'address'", "size-5 text-on-brand") }}
+					</button>
 				</div>
 				<p x-show="error && step === 'address'" x-text="error" role="alert" class="text-base text-ink-red-7"></p>
 			</form>
@@ -208,7 +222,11 @@
 			<form x-show="!editing_address" @submit.prevent="(window.commera_terms_request || Promise.resolve()).then(() => pay())" class="flex flex-col gap-4 border-t border-outline-gray-2 py-6 sm:py-8">
 				<h2 class="text-3xl">{{ _("Payment") }}</h2>
 				<p x-show="needs_shipping_option" class="text-md text-ink-gray-6">{{ _("Choose a delivery option first.") }}</p>
-				<p x-cloak x-show="!needs_shipping_option && !delivery_unavailable && no_payment_due" role="status" class="text-md text-ink-gray-6">{{ _("No payment required.") }}</p>
+				<p x-cloak x-show="!needs_shipping_option && !delivery_unavailable && no_payment_due && !covered_by_gift_card" role="status" class="text-md text-ink-gray-6">{{ _("No payment required.") }}</p>
+				<div x-cloak x-show="!needs_shipping_option && !delivery_unavailable && covered_by_gift_card" role="status" class="flex items-center gap-2.5 rounded-xl border border-outline-green-3 bg-surface-green-1 px-4 py-3 text-md font-medium text-ink-green-8">
+					{{ icon("gift", "size-5 shrink-0") }}
+					<span>{{ _("Covered by gift card.") }}</span>
+				</div>
 				{# //// Neoffice — moved out of here: an invoice of the account is paid by the same block (pages/account/invoice_payment.html). #}
 				{% include "components/payment_methods.html" %}
 				<div x-cloak x-show="!needs_shipping_option && collects_phone" class="flex flex-col gap-2">
@@ -233,23 +251,46 @@
 				<button type="submit" x-show="!payment_form && !shows_provider_button" :disabled="busy || needs_shipping_option || delivery_unavailable || needs_payment_method || $store.cart.has_unavailable || is_payment_phone_missing || provider_button_loading" :aria-busy="busy === 'pay'" class="button-primary relative w-full">
 					{# //// Neoffice — is_paid_later: nothing is paid by this button #}
 					<span x-show="no_payment_due || !payment_method || is_cash_on_delivery || is_paid_later">{{ _("Place order") }}</span>
-					<span x-show="!no_payment_due && payment_method && !is_cash_on_delivery && !is_paid_later">{{ _("Pay") }}<span x-show="!delivery_unavailable">&nbsp;<span x-html="money(total)"></span></span></span>
+					<span x-show="!no_payment_due && payment_method && !is_cash_on_delivery && !is_paid_later">{{ _("Pay") }}<span x-show="!delivery_unavailable">&nbsp;<span x-html="money(amount_due)"></span></span></span>
 					{{ spinner("busy === 'pay'", "size-5 text-on-brand") }}
 				</button>
 			</form>
 		</div>
 
-		<aside class="order-first rounded-2xl bg-surface-gray-1 p-6 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:order-none">
+		<aside class="order-first rounded-2xl bg-surface-gray-1 p-4 sm:p-6 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:order-none">
 			{% set checkout_banner = plugin_slot("checkout_banner") %}
 			{% if checkout_banner %}<div class="mb-4">{{ checkout_banner }}</div>{% endif %}
-			<button type="button" @click="summary_open = !summary_open" :aria-expanded="summary_open" class="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 lg:hidden">
-				<span class="flex min-w-0 items-center gap-1 text-start text-md">{{ _("Order summary") }}<span :class="summary_open && 'rotate-180'" class="transition-transform duration-200 motion-reduce:transition-none">{{ icon("down", "size-4") }}</span></span>
-				<span x-show="!delivery_unavailable" class="tabular shrink-0 text-2xl font-medium" x-html="money(total)"></span>
+			<button type="button" x-ref="summary_toggle" @click="summary_open = !summary_open" :aria-expanded="summary_open" class="flex min-h-12 w-full items-center justify-between gap-3 lg:hidden">
+				<span class="inline-flex min-w-0 items-center gap-1.5 text-start text-md font-medium text-ink-gray-9">
+					<span class="truncate">{{ _("Order summary") }}</span>
+					<span :class="summary_open && 'rotate-180'" class="shrink-0 transition-transform duration-200 motion-reduce:transition-none">{{ icon("down", "size-4") }}</span>
+				</span>
+				<span x-show="!delivery_unavailable" class="tabular shrink-0 whitespace-nowrap text-2xl font-medium" x-html="money(amount_due)"></span>
 			</button>
+			<div x-cloak x-show="!summary_open" class="mt-1 border-t border-outline-gray-2 pt-1 lg:hidden">
+				<div x-show="applied_gift_cards.length > 0" class="flex items-center justify-between gap-3">
+					<span class="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-ink-green-8">
+						{{ icon("gift", "size-4 shrink-0") }}
+						{% set gc_applied_parts = _("Gift card {0} applied").split("{0}", 1) %}
+						<span x-show="applied_gift_cards.length === 1" class="min-w-0 truncate">{{ gc_applied_parts[0] | e }}<bdi dir="ltr">•••• <span class="font-mono tabular" x-text="applied_gift_card_last4"></span></bdi>{{ (gc_applied_parts[1] if gc_applied_parts | length > 1 else "") | e }}</span>
+						<span
+							x-show="applied_gift_cards.length > 1"
+							class="min-w-0 truncate"
+							data-template="{{ _('{0} gift cards applied') | e }}"
+							x-text="$el.dataset.template.replace('{0}', applied_gift_cards.length)"
+						></span>
+					</span>
+					<button type="button" @click="summary_open = true; $nextTick(() => $refs.summary_toggle?.focus())" class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Change", context="Edit a choice") }}</button>
+				</div>
+				<button type="button" x-show="applied_gift_cards.length === 0" @click="open_code_input()" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-gray-7 hover:text-ink-gray-9">
+					{{ icon("gift", "size-4 shrink-0 text-ink-gray-6") }}
+					<span>{{ _("Add discount or gift card") if takes_gift_cards() else _("Discount code") }}</span>{# //// Neoffice — a shop without cards names none #}
+				</button>
+			</div>
 			<div :class="summary_open || 'max-lg:hidden'" class="max-lg:mt-5">
 				<h2 class="mb-5 text-3xl max-lg:hidden">{{ _("Order summary") }}</h2>
 				{% include "components/checkout_lines.html" %}
-				{% call order_summary(total="total", unavailable="delivery_unavailable", plugin_fees=false) %}
+				{% call order_summary(total="total", unavailable="delivery_unavailable", plugin_fees=false, amount_due="amount_due") %}
 				{% include "components/neo/summary_delivery.html" %}{# //// Neoffice — the delivery, a pickup, or no line at all #}
 				<template x-for="(discount, index) in shipping_pending ? [] : summary?.shipping_discounts ?? []" :key="index">
 					<div class="flex justify-between gap-3 text-ink-gray-7">

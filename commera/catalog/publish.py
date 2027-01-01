@@ -6,14 +6,16 @@ from frappe import _
 from frappe.utils import cint, create_batch
 from frappe.utils.data import cstr
 
-# //// Neoffice — get_buyable_rates is read by find_unpriced_sizes, in our storefront.py.
+from commera.catalog.collection_products import variant_in_collections
+from commera.catalog.option_rules import DEFAULT_OPTION_VALUE
+
+# //// Neoffice — upstream's get_buyable_rates is not imported: find_unpriced_sizes reads it, in our storefront.py.
+from commera.events.catalog_events import add_changed_products
+from commera.events.outbox import get_event_handlers
 from commera.indexnow import note_withdrawn  # //// Neoffice
-from commera.plugin_events import add_changed_products, get_handlers
-from commera.product_collections import variant_in_collections
-from commera.product_options import DEFAULT_OPTION_VALUE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.search.sync import enqueue_upsert_many
-from commera.storefront_cache import bump_catalog
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.storefront.cache import bump_catalog
 from commera.webshop_catalog.storefront import find_unpriced_sizes  # //// Neoffice
 from commera.webshop_catalog.website_items import get_off_sale  # //// Neoffice
 
@@ -120,7 +122,7 @@ def get_variants_to_publish(publish, names=None, item_groups=None, require_compl
 
 def save_publish_state(publish, changed_names) -> list[str]:
 	"""Bulk-write `is_published` and sync search index since `frappe.db.set_value` skips doc events."""
-	announce_products = bool(get_handlers("commera_events", "product_updated"))
+	announce_products = bool(get_event_handlers("product_updated"))
 	item_templates = set()
 	for chunk in create_batch(changed_names, IN_CLAUSE_CHUNK_SIZE):
 		frappe.db.set_value(PRODUCT_DOCTYPE, {"name": ["in", chunk]}, {"is_published": publish})

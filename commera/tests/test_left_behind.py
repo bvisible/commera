@@ -14,7 +14,7 @@ from commera.api.admin.home import get_home
 from commera.api.admin.integrations import save_profile
 from commera.api.admin.payments import get_payment_integration
 from commera.commera_b2b import method_rules
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.shipping import collected, free_delivery, rule_services
 from commera.shipping.pricing import get_enabled_services
 from commera.tests.test_dashboard_refuses_the_others import acting_as

@@ -8,14 +8,10 @@ from frappe.utils import set_request
 
 from commera import dormant
 from commera.api.admin import catalog as admin_catalog
-from commera.category_tree import add_item_group
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
-	create_entry,
-	create_menu,
-	get_menu_tree,
-)
-from commera.commera_ecommerce.doctype.commera_menu.menu_links import add_link_targets
-from commera.product_collections import add_store_collections_parent
+from commera.catalog.category_tree import add_item_group
+from commera.catalog.collection_products import add_store_collections_parent
+from commera.commera.doctype.commera_menu.commera_menu import create_entry, create_menu, get_menu_tree
+from commera.commera.doctype.commera_menu.menu_links import add_link_targets
 from commera.sdk import catalog
 from commera.tests.test_category_pages import CategoryCase
 from commera.webshop_catalog import category_pages, listing

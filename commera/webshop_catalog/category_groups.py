@@ -5,7 +5,7 @@ collections alone say which products they hold (item_fields.py), and the one tha
 import frappe
 from frappe.utils import create_batch
 
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 
 COLLECTION, MEMBER, PRODUCT = "Commera Collection", "Collection Product", "Style Attribute Configurator"
 

@@ -2,8 +2,8 @@
 import frappe
 from frappe import _
 
-from commera import seo
 from commera.commera_swiss_payments.twint_page import get_page_data
+from commera.discovery import seo
 from commera.sdk.format import money
 
 no_cache = True

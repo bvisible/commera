@@ -24,10 +24,11 @@ from frappe.utils.data import add_days, cint, flt, get_datetime, getdate, now_da
 from pypika.terms import Values, ValueWrapper
 
 from commera import shop
-from commera.cart_prices import MARKET_FIELD
-from commera.core import latest_committed_reads, system_user_session
+from commera.checkout.prices import MARKET_FIELD
 from commera.neo_order_access import is_not_a_placeholder
-from commera.store_config import get_store_currency
+from commera.platform.db import latest_committed_reads
+from commera.platform.session import system_user_session
+from commera.platform.store_config import get_store_currency
 
 RECORD = "Commera Cart Record"
 # Who writes a record. The shopper would stay named in it after their account is deleted.

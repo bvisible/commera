@@ -12,8 +12,8 @@ import frappe
 from frappe.model import delete_doc
 from frappe.website import utils as website_utils
 
-from commera.commera_ecommerce.doctype.commera_menu import site_menus
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import create_entry, create_menu
+from commera.commera.doctype.commera_menu import site_menus
+from commera.commera.doctype.commera_menu.commera_menu import create_entry, create_menu
 from commera.search import sync
 from commera.search.test_search_price_events import PriceJobTestCase
 from commera.search.test_search_prices import PRODUCT
@@ -654,7 +654,7 @@ class TestAnAppIsToldOfEachProduct(QueueCase):  # role-check: ok we run the take
 		products = [self.template, self.plain]
 		frappe.db.commit.side_effect = commit
 		with (
-			patch("commera.catalog.publish.get_handlers", return_value=["an app"]),
+			patch("commera.catalog.publish.get_event_handlers", return_value=["an app"]),
 			patch("commera.catalog.publish.add_changed_products", tell),
 			patch.object(lots, "AT_ONCE", 1),
 		):

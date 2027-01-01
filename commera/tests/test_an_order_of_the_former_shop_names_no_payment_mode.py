@@ -9,10 +9,10 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from erpnext.selling.doctype.quotation.quotation import _make_sales_order
 from frappe.utils import add_to_date, set_request, today
 
-from commera.cart_prices import MARKET_FIELD
+from commera.checkout.prices import MARKET_FIELD
 from commera.commera_b2b.customizations import VIA_API_FIELD
-from commera.order_access import set_order_access_key
 from commera.orders import labels
+from commera.orders.access import set_order_access_key
 from commera.orders.payments import describe_payment, describe_payment_method
 from commera.tests.test_admin_customers import COMPANY, CURRENCY, make_webshop_order
 from commera.tests.test_the_way_back import WayBackCase

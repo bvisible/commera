@@ -59,7 +59,7 @@ def variant_has_tags(variant, tags: list[str]):
 
 def get_tag_rows(filters: dict) -> list[tuple[str, str]]:
 	"""(tag, product) for every tag the visible products carry, under every filter but the tags."""
-	from commera.utils import get_product_base_query
+	from commera.catalog.grid import get_product_base_query
 
 	narrowed = {key: value for key, value in filters.items() if key != "tags"}
 	variant, link = DocType("Style Attribute Variant"), DocType(TAG_LINK)

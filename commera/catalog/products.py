@@ -9,6 +9,13 @@ from frappe.utils.data import cint, cstr, flt
 from commera import stock_receipt  # //// Neoffice
 from commera.amount_limit import AMOUNT_LIMIT  # //// Neoffice — see save_product
 from commera.catalog import neo_pricing  # //// Neoffice
+from commera.catalog.collection_products import (
+	add_category_collection,
+	add_collection_products,
+	save_legacy_collections,
+	set_collections,
+	sync_mirrored_categories,  # //// Neoffice — a product without options gets its page in save_product
+)
 from commera.catalog.collections import (
 	add_to_category_collection,
 	parse_collections,
@@ -18,6 +25,16 @@ from commera.catalog.collections import (
 )
 from commera.catalog.listing import get_product_chain
 from commera.catalog.neo_options import add_variant_erp_prices, set_items_value  # //// Neoffice
+from commera.catalog.option_rules import (
+	DEFAULT_OPTION_ATTRIBUTE,  # //// Neoffice
+	DEFAULT_OPTION_VALUE,  # //// Neoffice
+	DEFAULT_SIZE_VALUE,
+	SIZE_ATTRIBUTE,
+	TITLE_MAX_LENGTH,
+	ensure_attribute_exists,
+	get_default_stock_uom,
+	get_new_product_title_limit,
+)
 from commera.catalog.options import (
 	get_option_axes,
 	get_wanted_combinations,
@@ -28,33 +45,23 @@ from commera.catalog.options import (
 from commera.catalog.pricing import apply_variant_prices, require_variant_pricing_permissions
 from commera.catalog.product_media import delete_slideshows  # //// Neoffice — see its header
 from commera.catalog.product_sheet import write_shown_description  # //// Neoffice
-from commera.catalog.publish import get_publish_blockers
+from commera.catalog.publish import get_publish_blockers, save_publish_state
 from commera.catalog.variant_jobs import ASYNC_VARIANT_THRESHOLD, enqueue_product_variants
 from commera.catalog.variants import get_category
-from commera.core import get_unreserved_name
+from commera.customers.party import get_unreserved_name
+from commera.gift_cards.checkout import is_gift_card_item
 
 # //// Neoffice — colour and size are designated on the attribute (option_kinds.py).
 from commera.option_kinds import is_size_attribute
-from commera.product_collections import (
-	add_category_collection,
-	add_collection_products,
-	save_legacy_collections,
-	set_collections,
-	sync_mirrored_categories,  # //// Neoffice — a product without options gets its page in save_product
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE, get_store_company
+from commera.storefront.cache import bump_catalog
+from commera.taxes.service import (
+	apply_product_tax,
+	get_base_tax_row,
+	set_new_product_hsn,
+	set_new_product_tax,
+	sync_variants,
 )
-from commera.product_options import (
-	DEFAULT_OPTION_ATTRIBUTE,  # //// Neoffice
-	DEFAULT_OPTION_VALUE,  # //// Neoffice
-	DEFAULT_SIZE_VALUE,
-	SIZE_ATTRIBUTE,
-	TITLE_MAX_LENGTH,
-	ensure_attribute_exists,
-	get_default_stock_uom,
-	get_new_product_title_limit,
-)
-from commera.storefront_cache import bump_catalog
-from commera.taxes.service import apply_product_tax, set_new_product_hsn, set_new_product_tax, sync_variants
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import (  # //// Neoffice — every product has its Website Item
 	shop_sheet,
 	website_items,
@@ -225,7 +232,7 @@ def save_product(
 		configurator.insert()
 	else:
 		# Imported late: the importer reads this module.
-		from commera.erpnext_import import add_product, plan_products
+		from commera.importers.erpnext_items import add_product, plan_products
 
 		ensure_attribute_exists(DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, "STD")
 		configurator = add_product(plan_products([item.name])[0])
@@ -271,6 +278,13 @@ def save_product(
 	return {"name": item.name}  # //// Neoffice — `item` is the product's item, with or without variants
 
 
+def check_gift_card_tax(item, tax_template: str):
+	"""Tax is charged on what a gift card buys, so a rate on the card itself would tax the shopper twice."""
+	base = get_base_tax_row(item.taxes, get_store_company())
+	if cstr(tax_template).strip() != (base.item_tax_template if base else ""):
+		frappe.throw(_("Gift cards are sold without tax. Tax is charged when the card is spent."))
+
+
 def update_product_doc(
 	item_template: str,
 	title: str | None = None,
@@ -305,6 +319,8 @@ def update_product_doc(
 	previous_disabled = cint(item.disabled)  # //// Neoffice
 	if disabled is not None:
 		item.disabled = cint(disabled)
+	if tax_template is not None and is_gift_card_item(item.name):
+		check_gift_card_tax(item, tax_template)
 	changes_tax = tax_template is not None or gst_hsn_code is not None
 	previous_tax = (
 		apply_product_tax(item, tax_template=tax_template, hsn_code=gst_hsn_code) if changes_tax else None
@@ -332,8 +348,26 @@ def update_product_doc(
 		save_variant_collections([item.name])
 		# //// Neoffice — the group the settings sell it under, as on its page
 		add_to_category_collection(item.name, get_page_group(item.item_group))
+	if disabled is not None and cint(disabled) == 1:
+		unpublish_product_variants(item.name)
 
 	return {"name": item.name}
+
+
+def unpublish_product_variants(item_template: str) -> None:
+	configurators = frappe.get_all(
+		"Style Attribute Configurator", filters={"item_template": item_template}, pluck="name"
+	)
+	if not configurators:
+		return
+	published = frappe.get_all(
+		"Style Attribute Variant",
+		filters={"configurator": ["in", configurators], "is_published": 1},
+		pluck="name",
+	)
+	if published:
+		save_publish_state(0, published)
+		website_items.sync_published(published)  # //// Neoffice — the bulk write fires no event
 
 
 def check_product_has_no_history(title: str, item_codes: list) -> None:
@@ -426,6 +460,8 @@ def set_product_restock_level(
 	level = cint(level)
 	if level < 0:
 		frappe.throw(_("A restock level cannot be negative."))
+	if not cint(frappe.db.get_value("Item", item_template, "is_stock_item")):
+		frappe.throw(_("Stock is not tracked for this product."))
 
 	product_item_codes = get_product_chain(item_template)["item_codes"]
 	if not product_item_codes:

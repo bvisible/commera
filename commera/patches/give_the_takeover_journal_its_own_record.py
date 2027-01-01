@@ -13,7 +13,7 @@ FORMER_FIELD = "custom_webshop_migration_journal"
 
 def execute():
 	# Before the types are migrated: the patches that follow read the journal, and would start another one.
-	frappe.reload_doc("commera_ecommerce", "doctype", "commera_takeover_journal")
+	frappe.reload_doc("commera", "doctype", "commera_takeover_journal")
 	if former := frappe.db.get_singles_dict(SETTINGS).get(FORMER_FIELD):
 		former = frappe.parse_json(former)
 		if not migration.get_journal():

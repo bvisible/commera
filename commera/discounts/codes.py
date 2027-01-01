@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils.data import cint, cstr
 
 from commera.discounts import neo_codes  # //// Neoffice
-from commera.plugin_events import get_handlers, handle_hook_error
+from commera.plugins.hooks import get_handlers, handle_hook_error
 
 MAX_GENERATED_CODES = 5000
 MAX_CODES_IN_REQUEST = 200
@@ -21,10 +21,15 @@ def normalize_code(code: str | None) -> str:
 	return cstr(code).strip().upper()
 
 
-def get_code_discount(code: str) -> str | None:
+def get_code_owner(code: str) -> str | None:
+	"""The discount a code belongs to, even a retired one that past orders still name."""
 	# //// Neoffice — a shop code is ERPNext's Coupon Code, not a row of upstream's doctype.
-	rule = frappe.db.get_value("Coupon Code", {"coupon_code": normalize_code(code)}, "pricing_rule")
-	return rule if rule and frappe.get_cached_value("Pricing Rule", rule, "custom_applied_by_shop") else None
+	return neo_codes.get_code_rule(code, or_retired=True)
+
+
+def get_code_discount(code: str) -> str | None:
+	"""The discount a shopper gets by entering this code now."""
+	return neo_codes.get_code_rule(code)  # //// Neoffice — see above
 
 
 def add_code(discount: str, code: str, is_generated: bool = False) -> str:

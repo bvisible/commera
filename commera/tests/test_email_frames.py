@@ -8,12 +8,8 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.notifications import (
-	deliver_customer_email,
-	put_in_shop_frame,
-	send_account_exists_email,
-	send_in_shop_frame,
-)
+from commera import neo_sign_in
+from commera.emails.notifications import deliver_customer_email, put_in_shop_frame, send_in_shop_frame
 from commera.tests import test_customer_emails  # the module: a class named here would be played twice
 
 ERP_MARK, SHOP_MARK = 'class="email-body"', "max-width:600px"
@@ -44,7 +40,7 @@ class TestEmailFrames(IntegrationTestCase):
 		self.assertEqual(self.read_frames(), (1, 0))
 
 	def test_an_email_of_the_shop_has_the_shops_frame_alone(self):
-		send_account_exists_email(self.recipient, "https://shop.example.com/login")
+		neo_sign_in.send_the_way_in(self.recipient, None, neo_sign_in.read_door(), "https://shop.example.com")
 		self.assertEqual(self.read_frames(), (0, 1))
 
 	def test_an_order_confirmation_has_the_shops_frame_alone(self):
@@ -79,6 +75,6 @@ class TestEmailFrames(IntegrationTestCase):
 		self.assertEqual(put_in_shop_frame(page, "A subject"), page)
 
 	def test_the_erps_next_email_has_its_frame_again(self):
-		send_account_exists_email(f"before_{self.recipient}", "https://shop.example.com/login")
+		send_in_shop_frame(f"before_{self.recipient}", "Your API access is open", "<p>Words</p>")
 		frappe.sendmail(recipients=[self.recipient], subject="A reminder", message="<p>Words</p>")
 		self.assertEqual(self.read_frames(), (1, 0))

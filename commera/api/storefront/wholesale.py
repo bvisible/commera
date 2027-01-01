@@ -21,20 +21,18 @@ from commera.b2b.quotes import (
 # //// Neoffice — plain_line: what a buyer types is kept without markup
 from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled
 from commera.b2b.visitor_request import announce_customer_request  # //// Neoffice
+from commera.checkout.approval import get_checkout_version, validate_checkout_version
 from commera.checkout.refused_rights import keep_refused_right  # //// Neoffice
-from commera.checkout_state import (
-	checkout_write_lock,
-	get_checkout_version,
-	save_cart_quotation,
-	validate_checkout_version,
-)
-from commera.core import get_existing_party_ref, get_party, retry_on_deadlock
+from commera.checkout.session import lock_for_edit, save_cart_quotation
+from commera.customers.party import get_existing_party_ref, get_party
 from commera.localization.market_prices import MarketPrices  # //// Neoffice
+from commera.platform.db import retry_on_deadlock
 from commera.sdk.cart import get_open_cart_quotation
 
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=10, seconds=3600, user_based=True)
+@retry_on_deadlock
 def apply_for_b2b(company_name: str, notes: str | None = None) -> dict:
 	"""The applicant may request review of their own account, never edit its ERP identity or terms."""
 	if frappe.session.user == "Guest" or not is_b2b_enabled():
@@ -70,6 +68,7 @@ def apply_for_b2b(company_name: str, notes: str | None = None) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=60, seconds=3600, user_based=True)
+@retry_on_deadlock
 def set_checkout_po_number(po_no: str | None = None, expected_version: str | None = None) -> dict:
 	customer = get_wholesale_customer()
 	if not customer:
@@ -80,26 +79,27 @@ def set_checkout_po_number(po_no: str | None = None, expected_version: str | Non
 	value = plain_line(po_no)  # //// Neoffice
 	if len(value) > 140:
 		frappe.throw(_("Use at most 140 characters for your PO number."))
-	with checkout_write_lock(quotation):
-		if (
-			quotation.docstatus
-			or quotation.party_name != customer.name
-			or not quotation.commera_is_wholesale
-			# //// Neoffice — the list this buyer is charged now, which may be the shop's.
-			or quotation.selling_price_list != MarketPrices.current().sale_price_list
-		):
-			raise frappe.PermissionError
-		validate_checkout_version(quotation, expected_version)
-		if value != (quotation.commera_b2b_po_no or ""):
-			# //// Neoffice — upstream lets the cart be paid, then ERPNext refuses its order
-			validate_order_number(quotation, value)
-			quotation.commera_b2b_po_no = value or None
-			save_cart_quotation(quotation)
-		return {"po_no": value, "version": get_checkout_version(quotation)}
+	lock_for_edit(quotation)
+	if (
+		quotation.docstatus
+		or quotation.party_name != customer.name
+		or not quotation.commera_is_wholesale
+		# //// Neoffice — the list this buyer is charged now, which may be the shop's.
+		or quotation.selling_price_list != MarketPrices.current().sale_price_list
+	):
+		raise frappe.PermissionError
+	validate_checkout_version(quotation, expected_version)
+	if value != (quotation.commera_b2b_po_no or ""):
+		# //// Neoffice — upstream lets the cart be paid, then ERPNext refuses its order
+		validate_order_number(quotation, value)
+		quotation.commera_b2b_po_no = value or None
+		save_cart_quotation(quotation)
+	return {"po_no": value, "version": get_checkout_version(quotation)}
 
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=30, seconds=3600, user_based=True)
+@retry_on_deadlock
 def request_quote(
 	po_no: str | None = None,
 	needed_by: str | None = None,
@@ -175,6 +175,7 @@ def start_quote_payment(
 # //// Neoffice — allow_guest, `key`: declined by the link of its e-mail too
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=30, seconds=3600, user_based=True)
+@retry_on_deadlock
 # //// Neoffice — permission-check: ok the quote's own customer, or the key of its email
 def decline_quote(quote_name: str, reason: str | None = None, key: str | None = None) -> dict:
 	quotation, _ = load_buyer_quote(quote_name, key=key)  # //// Neoffice — key

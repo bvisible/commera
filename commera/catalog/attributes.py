@@ -6,7 +6,23 @@ from frappe import _
 from frappe.query_builder.functions import Count
 from frappe.utils.data import cstr
 
-from commera.data.product_taxonomy import SUPERSEDED_VALUES
+from commera.catalog.option_rules import (
+	DEFAULT_OPTION_ATTRIBUTE,
+	DEFAULT_OPTION_VALUE,
+	DEFAULT_SIZE_VALUE,
+	SIZE_ATTRIBUTE,
+	get_value_usage_counts,
+	make_unique_abbreviation,
+	size_sort_key,
+)
+from commera.catalog.product_taxonomy import SUPERSEDED_VALUES
+from commera.catalog.swatches import (
+	COLOUR_ATTRIBUTE,
+	DUPLICATE_COLOUR_ATTRIBUTE,
+	ensure_default_swatch,
+	get_default_colour,
+	get_swatch_map,
+)
 
 # //// Neoffice — colour and size are designated on the attribute (option_kinds.py).
 from commera.option_kinds import (
@@ -17,22 +33,6 @@ from commera.option_kinds import (
 	is_colour_attribute,
 	is_own_attribute,
 	resolve_kind,
-)
-from commera.product_options import (
-	DEFAULT_OPTION_ATTRIBUTE,
-	DEFAULT_OPTION_VALUE,
-	DEFAULT_SIZE_VALUE,
-	SIZE_ATTRIBUTE,
-	get_value_usage_counts,
-	make_unique_abbreviation,
-	size_sort_key,
-)
-from commera.swatches import (
-	COLOUR_ATTRIBUTE,
-	DUPLICATE_COLOUR_ATTRIBUTE,
-	ensure_default_swatch,
-	get_default_colour,
-	get_swatch_map,
 )
 
 
@@ -195,9 +195,28 @@ def save_swatch(attribute: str, value: str, color: str | None = None, image: str
 	swatch.attribute_value = value
 	swatch.color = color
 	swatch.image = image
-	swatch.save()
+	swatch.save(ignore_permissions=True)
 
 	return {"value": value, "color": swatch.color, "image": swatch.image}
+
+
+def save_missing_swatches(attribute: str, values: list, colors: dict) -> None:
+	if not isinstance(colors, dict):
+		frappe.throw(_("Options could not be read"))
+
+	color_by_key = {cstr(value).strip().casefold(): color for value, color in colors.items()}
+	swatches = get_swatch_map(attribute)
+	missing = {
+		value: color_by_key[value.casefold()]
+		for value in values
+		if value not in swatches and color_by_key.get(value.casefold())
+	}
+	if not missing:
+		return
+
+	frappe.has_permission("Item Attribute", doc=attribute, ptype="write", throw=True)
+	for value, color in missing.items():
+		save_swatch(attribute, value, color)
 
 
 def rename_attribute_value_record(attribute: str, value: str, new_value: str) -> dict:
@@ -211,6 +230,12 @@ def rename_attribute_value_record(attribute: str, value: str, new_value: str) ->
 
 	used_by = get_value_usage_counts([attribute]).get((attribute, value), 0)
 	if used_by:
+		if used_by == 1:
+			frappe.throw(
+				_("{0} is used by 1 product. Renaming it would leave its SKUs and links saying {0}.").format(
+					frappe.bold(value)
+				)
+			)
 		frappe.throw(
 			_("{0} is used by {1} products. Renaming it would leave their SKUs and links saying {0}.").format(
 				frappe.bold(value), used_by

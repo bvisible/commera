@@ -8,9 +8,9 @@ from commera.api.admin.settings import save_pickup_address, save_warehouse_picku
 from commera.api.storefront import checkout as checkout_api
 from commera.checkout.payments import open_checkout, resolve_checkout_payment
 from commera.commera_b2b.offline import PICKUP
+from commera.customers.sign_in import get_placeholder_first_name
 from commera.neo_core import get_or_create_user_contact
 from commera.sdk import checkout
-from commera.shopper_auth import get_placeholder_first_name
 from commera.tests import test_offline_payments, test_sdk_checkout
 
 COLLECTOR = {"first_name": "Lou", "last_name": "Berger", "phone": "079 555 01 23"}

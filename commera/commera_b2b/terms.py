@@ -17,7 +17,7 @@ from frappe.website.page_renderers.not_found_page import NotFoundPage
 from frappe.website.page_renderers.template_page import TemplatePage
 from frappe.website.path_resolver import resolve_from_map
 
-from commera.core import system_user_session
+from commera.platform.session import system_user_session
 from commera.webshop_catalog import takeover
 
 SETTING = "custom_checkout_terms"
@@ -169,7 +169,7 @@ def forget_the_pages(doc=None, method=None):
 	so they are drawn again when the shop's terms change, or a page of the site at their address."""
 	if doc is not None and not is_about_the_terms(doc, method):
 		return
-	from commera.storefront_cache import bump_shop
+	from commera.storefront.cache import bump_shop
 
 	clear_the_pages()
 	frappe.db.after_commit.add(clear_the_pages)
@@ -202,8 +202,8 @@ def is_about_the_terms(doc, method: str | None = None) -> bool:
 def require_accepted_terms(quotation):
 	terms = get_checkout_terms()
 	if terms and not (quotation.get("tc_name") == terms and quotation.get(ACCEPTED_FIELD)):
-		# //// Neoffice — refuse_payment moved from commera.api.payments to the checkout state module (upstream's decomposition).
-		from commera.checkout_state import refuse_payment
+		# //// Neoffice — refuse_payment moved from commera.api.storefront.browser_checkout to the checkout state module (upstream's decomposition).
+		from commera.checkout.refusals import refuse_payment
 
 		refuse_payment(_("Please accept the terms and conditions to place your order."), quotation.name)
 
@@ -226,12 +226,10 @@ def record_acceptance(quotation, accepted: bool = True):
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=200, seconds=60 * 60)
 def accept_terms(accepted: int = 1):  # permission-check: ok guest checkout, the caller's own cart only
-	from commera.checkout_state import (
-		cart_write_lock,  # //// Neoffice — moved out of commera.api.payments by upstream
-	)
+	from commera.checkout.session import lock_quotation
 	from commera.sdk.checkout import get_open_checkout
 
 	quotation = get_open_checkout()
-	with cart_write_lock(quotation):
-		record_acceptance(quotation, bool(cint(accepted)))
+	lock_quotation(quotation)
+	record_acceptance(quotation, bool(cint(accepted)))
 	return {"accepted": bool(cint(accepted))}

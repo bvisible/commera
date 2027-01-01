@@ -9,12 +9,12 @@ import frappe
 from bs4 import BeautifulSoup
 from frappe.tests import IntegrationTestCase
 
-from commera import cart_charges
-from commera.checkout import addresses
+from commera.checkout import charges as cart_charges
+from commera.checkout import delivery, review
 from commera.commera_b2b import offline
+from commera.emails.notifications import get_order_context, get_order_facts, render_customer_email
 from commera.neo_cart_charges import has_nothing_to_ship
-from commera.notifications import get_order_context, get_order_facts, render_customer_email
-from commera.print_views import get_order_confirmation_view
+from commera.orders.print_views import get_order_confirmation_view
 from commera.shipping.cart_delivery import describe_cart_delivery
 from commera.shipping.free_delivery import NOTHING
 from commera.tests.test_admin_customers import make_customer, make_webshop_order
@@ -66,11 +66,11 @@ class TestTheCart(OtherApp, IntegrationTestCase):
 		cart = fill_cart(self.course)
 
 		self.assertTrue(has_nothing_to_ship(cart))
-		self.assertEqual(cart_charges.get_cart_shipping_options(cart)["options"], [])
+		self.assertEqual(delivery.get_cart_shipping_options(cart)["options"], [])
 		self.assertEqual(describe_cart_delivery(cart, PROMISED), NOTHING)
 		rules = {"has_rule_options": True, "get_store_shipping_rule": None}
-		with patch.multiple(addresses, **{name: lambda *a, r=result: r for name, result in rules.items()}):
-			addresses.validate_delivery_available(cart)
+		with patch.multiple(review, **{name: lambda *a, r=result: r for name, result in rules.items()}):
+			review.validate_delivery_available(cart)
 
 	def test_beside_an_article_that_travels_it_leaves_the_delivery(self):
 		self.hands_over({self.course: OPENS})

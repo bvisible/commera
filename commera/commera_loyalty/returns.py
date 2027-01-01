@@ -13,7 +13,8 @@ from commera.commera_loyalty import ledger, points
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
 from commera.commera_loyalty.orders import JOURNAL, get_paid_line, get_total, leave_the_credit_limit
 from commera.commera_loyalty.points_orders import get_points_orders, read_points_left
-from commera.core import latest_committed_reads, system_user_session
+from commera.platform.db import latest_committed_reads
+from commera.platform.session import system_user_session
 
 GIVES_BACK = (
 	"custom_commera_credit_note"  # on a Journal Entry: the credit note whose points and card it books

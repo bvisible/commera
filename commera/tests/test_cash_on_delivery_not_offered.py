@@ -6,8 +6,10 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import core, neo_core
-from commera.checkout.payments import get_checkout_payment_methods
+from commera import neo_core
+from commera.checkout import cod
+from commera.checkout.gateways import get_checkout_payment_methods
+from commera.customers import party as core
 
 
 class TestCashOnDeliveryNotOffered(IntegrationTestCase):
@@ -15,5 +17,5 @@ class TestCashOnDeliveryNotOffered(IntegrationTestCase):
 		frappe.db.set_single_value("Commera Settings", "cod_enabled", 1)
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 		with patch.object(neo_core, "CASH_ON_DELIVERY_OFFERED", False):
-			self.assertNotIn(core.COD_PAYMENT_MODE, get_checkout_payment_methods(None))
-		self.assertIn(core.COD_PAYMENT_MODE, get_checkout_payment_methods(None))
+			self.assertNotIn(cod.COD_PAYMENT_MODE, get_checkout_payment_methods(None))
+		self.assertIn(cod.COD_PAYMENT_MODE, get_checkout_payment_methods(None))

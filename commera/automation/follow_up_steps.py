@@ -192,7 +192,7 @@ def skipped(reason: str, recipient: str = "") -> dict:
 
 def send(order, params: dict, context: dict, *, automation: str, step: str, outputs: dict) -> dict:
 	"""One email of one automation for one order, at most once."""
-	from commera.notifications import get_order_recipient
+	from commera.emails.notifications import get_order_recipient
 
 	if follow_ups.was_sent(order.name, automation, step):
 		return skipped("already_sent")
@@ -224,7 +224,7 @@ def send(order, params: dict, context: dict, *, automation: str, step: str, outp
 
 def render_follow_up(order, params: dict, context: dict, items: list[str]) -> tuple[str, dict]:
 	"""In the design, the language and the shop of the order, with a link to refuse the next ones."""
-	from commera.notifications import get_brand_context, get_order_recipient
+	from commera.emails.notifications import get_brand_context, get_order_recipient
 
 	products = follow_ups.describe_products(order, items)
 	button_url = cstr(params.get("button_url")).strip()

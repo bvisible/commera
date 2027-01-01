@@ -10,7 +10,7 @@ import frappe
 from frappe.email.doctype.notification.notification import evaluate_alert
 from frappe.utils.data import cstr, evaluate_filters, flt
 
-from commera.item_price_guard import SKIP_FLAG
+from commera.checkout.item_price_guard import SKIP_FLAG
 from commera.sdk import STORE_ORDER_TYPE
 from commera.side_jobs import do_and_save
 from commera.webshop_catalog import takeover
@@ -38,7 +38,7 @@ STOPPED = "stopped_notices"
 def read_notices() -> dict[str, list[str]]:
 	"""The notices that confirm an order of the shop to its buyer: `stops`, those that do nothing else, and `goes_on`."""
 	# Not at the top: notifications.py loads a good part of the shop.
-	from commera.notifications import is_customer_email_enabled
+	from commera.emails.notifications import is_customer_email_enabled
 
 	found = {"stops": [], "goes_on": []}
 	if not is_customer_email_enabled(CONFIRMATION):

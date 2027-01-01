@@ -7,10 +7,11 @@ from unittest.mock import patch
 import frappe
 from frappe.model.base_document import get_controller
 
-from commera import core, guest_gates, shop_chrome
+from commera import guest_gates, shop_chrome
 from commera import shop as shops_module
 from commera.api.admin import shops
 from commera.commera_loyalty import buyer
+from commera.customers import party as core
 from commera.neo_storefront_access import guard_api_request
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
@@ -194,7 +195,11 @@ class TestHowOneBuysInAShop(ShopRulesCase):
 			frappe.db.set_single_value("Commera Settings", field, value)
 		frappe.db.set_single_value("Commera Settings", "custom_promise_note", "Ask us in the workshop.")
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
-		promises = ("Delivered to you in 2 to 4", "Returns within 30 days", "options are shown at checkout")
+		promises = (
+			"Delivered to you in 2 to 4",
+			"Returns within 30 days",
+			"shipping rates are shown at checkout",
+		)
 
 		for buying, says in (("online", self.assertIn), ("catalogue", self.assertNotIn)):
 			self.save(buying=buying)

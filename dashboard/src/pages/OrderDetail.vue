@@ -6,11 +6,12 @@ import { Badge, Breadcrumbs, Button, Dropdown, ScrollArea, Skeleton, toast } fro
 import AppPageHeader from '../components/AppPageHeader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PageBody from '../components/PageBody.vue'
+import StatusBadge from '../components/StatusBadge.vue'
 import OrderPluginFailures from '../components/OrderPluginFailures.vue'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
 import PluginSlot from '../components/PluginSlot.vue'
 import ReturnDialog from '../components/order/ReturnDialog.vue'
-import RefundDialog from '../components/RefundDialog.vue'
+import RefundDialog from '../components/neo/OrderRefundDialog.vue' //// Neoffice — ours: the till, the part that came back
 import UnfulfilledCard from '../components/order/UnfulfilledCard.vue'
 import PackageCard from '../components/order/PackageCard.vue'
 import ReturnRequestCard from '../components/order/ReturnRequestCard.vue' //// Neoffice
@@ -47,14 +48,16 @@ import {
 } from '../components/order/fulfilmentView'
 import { useAdminAction, useAdminRead, useMethodRead, trySubmit } from '../data/api'
 import { erpnextLink, printUrl } from '../data/erpnext'
-import { askConfirm } from '../utils/confirmDialog' //// Neoffice
 import { errorMessage } from '../data/errors'
 import { moneyIn, shortDate } from '../data/format'
+import { compactMaskedCode, giftCardStatusKey } from '../data/giftCards'
+import { describeCancellation } from '../data/orderCancellation'
 import { emailCustomer } from '../data/recordEmail'
 import { useRecordPlugins } from '../data/recordPlugins'
 import { __ } from '../data/translation'
+import { askConfirm } from '../utils/confirmDialog'
 import { useIsMobile } from '../utils/useIsMobile'
-import { orderRoute } from '../ia/routes'
+import { giftCardRoute, orderRoute } from '../ia/routes'
 import { listRoute, orderNeighbours } from '../utils/useListQuery'
 
 const route = useRoute()
@@ -67,11 +70,15 @@ const orderRequest = useAdminRead('orders.get_order', {
 })
 const order = computed(() => orderRequest.data)
 
-const refundStatusRequest = useMethodRead('commera.api.orders.get_sales_order_refund_status', {
+const refundStatusRequest = useMethodRead('commera.api.admin.refunds.get_sales_order_refund_status', {
   params: () => ({ order_id: route.params.id }),
   refetch: true,
 })
 const refundStatus = computed(() => refundStatusRequest.data ?? {})
+// The Refund action is hidden once a gift card sold on this order is used, so say why.
+const usedGiftCardReason = computed(() =>
+  !refundStatus.value.can_refund && refundStatus.value.purchased_gift_cards?.length ? refundStatus.value.reason : '',
+)
 const refundOpen = ref(false)
 const returnOpen = ref(false)
 watch(() => route.params.id, () => {
@@ -100,11 +107,26 @@ const itemsByDetail = computed(() => {
   return map
 })
 
+const isStorePickup = computed(() => Boolean(order.value?.is_store_pickup))
 const packages = computed(() => order.value?.packages ?? [])
 const unfulfilledLines = computed(() => order.value?.unfulfilled_lines ?? [])
 const supplierItems = computed(() => (order.value?.items ?? []).filter((item) => item.delivered_by_supplier))
+const giftCardItems = computed(() => (order.value?.items ?? []).filter((item) => item.is_gift_card))
+const issuedGiftCards = computed(() => order.value?.issued_gift_cards ?? [])
+const issuedGiftCardsByLine = computed(() => {
+  const byLine = {}
+  for (const card of issuedGiftCards.value) {
+    if (!card.sales_order_item) continue
+    byLine[card.sales_order_item] ??= []
+    byLine[card.sales_order_item].push(card)
+  }
+  return byLine
+})
+const refundIssuedGiftCards = computed(() =>
+  issuedGiftCards.value.filter((card) => !card.sales_order_item),
+)
 const isConfirmationPending = computed(() => order.value?.state?.key === 'confirmation_pending')
-const isCancelledOrReturned = computed(() => ['cancelled', 'returned'].includes(order.value?.state?.key))
+const isCancelledOrReturned = computed(() => ['cancelled', 'returned', 'Closed'].includes(order.value?.state?.key))
 
 const unfulfilledUnits = computed(() => sumLinesUnits(unfulfilledLines.value))
 const shippedUnits = computed(() =>
@@ -135,8 +157,9 @@ const canActOnPool = computed(
 const metaLine = computed(() => {
   if (!order.value) return ''
   const parts = [__('Placed {0}', [shortDate(order.value.placed_on)])]
-  if (order.value.delivery_option) parts.push(sentenceCase(order.value.delivery_option))
-  if (order.value.is_cod) parts.push(__('Cash on delivery'))
+  if (isStorePickup.value) parts.push(__('Store pickup'))
+  else if (order.value.delivery_option) parts.push(sentenceCase(order.value.delivery_option))
+  if (order.value.is_cod) parts.push(isStorePickup.value ? __('Pay at pickup') : __('Cash on delivery'))
   // A buyer's own PO number often starts with "PO" already, so the prefix is added only when missing.
   const po = order.value.po_no
   if (po) parts.push(/^PO\b/i.test(po) ? po : __('PO {0}', [po]))
@@ -183,7 +206,7 @@ const orderActions = [
   {
     label: __('Print packing slip'),
     icon: 'lucide-file-text',
-    condition: () => order.value?.state?.key !== 'cancelled',
+    condition: () => order.value?.needs_shipping && order.value.state?.key !== 'cancelled',
     onClick: () => printPackingSlip(),
   },
   {
@@ -197,6 +220,13 @@ const orderActions = [
     icon: 'lucide-rotate-ccw',
     condition: () => Boolean(!refundStatusRequest.loading && !refundStatusRequest.error && refundStatus.value.can_refund && order.value?.can_record_payment),
     onClick: () => (refundOpen.value = true),
+  },
+  {
+    label: __('Cancel order'),
+    icon: 'lucide-ban',
+    theme: 'red',
+    condition: () => Boolean(!refundStatusRequest.loading && !refundStatusRequest.error && refundStatus.value.cancellation),
+    onClick: handleCancelOrder,
   },
 ]
 
@@ -241,6 +271,7 @@ const activePackage = computed(() => packages.value.find((pkg) => pkg.id === ui.
 
 // Admin write actions.
 const confirmAction = useAdminAction('orders.confirm_order')
+const cancelOrderAction = useAdminAction('orders.cancel_order')
 const markProcessingAction = useAdminAction('fulfilment.mark_processing')
 // //// Neoffice — a refused shipment says which line is short and what to do: 4 seconds do not read it.
 const SHIPPING_REFUSAL = { errorDuration: 15000 }
@@ -261,11 +292,12 @@ const recordPaymentAction = useAdminAction('fulfilment.record_payment')
 const recordLabelAction = useAdminAction('fulfilment.record_label_printed')
 const cancelLabelAction = useAdminAction('swiss_post.cancel_label') //// Neoffice
 
+const moreActionsButton = ref(null)
 const busyAction = ref(null)
 const confirming = ref(false)
 const dialogBusy = ref(false)
 
-async function runAction(key, action, params, successMessage, { reloadRefund = false } = {}) {
+async function runAction(key, action, params, successMessage) {
   if (busyAction.value) return false
   busyAction.value = key
   try {
@@ -275,7 +307,7 @@ async function runAction(key, action, params, successMessage, { reloadRefund = f
     if (typeof message === 'string' && message) toast.success(message)
     else if (message?.title) toast.success(message.title, message.options)
     await orderRequest.reload()
-    if (reloadRefund) refundStatusRequest.reload()
+    refundStatusRequest.reload()
     return true
   } finally {
     busyAction.value = null
@@ -293,6 +325,40 @@ async function confirmOrder() {
   } finally {
     confirming.value = false
   }
+}
+
+const shippedMessage = (no, units) =>
+  isStorePickup.value
+    ? __('Package {0} is ready for pickup · {1}', [no, unitsLabel(units)])
+    : __('Package {0} marked as shipped · {1}', [no, unitsLabel(units)])
+
+const deliveredMessage = (no) =>
+  isStorePickup.value ? __('Package {0} picked up', [no]) : __('Package {0} marked as delivered', [no])
+
+const unpackedMessage = (no) =>
+  isStorePickup.value
+    ? __('Package {0} unpacked · items back in To prepare', [no])
+    : __('Package {0} unpacked · items back in To ship', [no])
+
+async function handleCancelOrder() {
+  if (busyAction.value) return
+  const salesOrder = order.value.name
+  const { cancellation, currency, precision } = refundStatus.value
+  const confirmed = await askConfirm({
+    title: __('Cancel this order?'),
+    message: describeCancellation(cancellation, (amount) => moneyIn(amount, currency, precision)),
+    confirmLabel: __('Cancel order'),
+    cancelLabel: __('Keep order'),
+    returnFocus: () => moreActionsButton.value?.$el?.focus({ preventScroll: true }),
+  })
+  if (!confirmed) return
+  const cancelled = await runAction(
+    'cancel_order',
+    cancelOrderAction,
+    { sales_order: salesOrder, expected_version: cancellation.version },
+    __('Order cancelled'),
+  )
+  if (!cancelled) reloadAfterRefund()
 }
 
 function handleMarkProcessing(items) {
@@ -313,7 +379,7 @@ function handleFulfilNow(items) {
     'fulfil_items',
     fulfilItemsAction,
     { sales_order: order.value.name, items: items ? JSON.stringify(items) : undefined },
-    (res) => __('Package {0} marked as shipped · {1}', [res?.package_no ?? nextNo, unitsLabel(units)]),
+    (res) => shippedMessage(res?.package_no ?? nextNo, units),
   )
 }
 
@@ -378,7 +444,7 @@ function handleRemoveFromPackage({ deliveryNote, items }) {
     },
     (res) => {
       const no = res?.package_no ?? pkg?.no ?? ''
-      if (res?.unpacked) return __('Package {0} unpacked · items back in To ship', [no])
+      if (res?.unpacked) return unpackedMessage(no)
       return res?.label_invalidated
         ? {
             title: __('Removed {0} from Package {1}', [unitsLabel(units), no]),
@@ -395,7 +461,7 @@ function handleMarkPackageFulfilled(deliveryNote) {
     `fulfil:${deliveryNote}`,
     markPackageFulfilledAction,
     { sales_order: order.value.name, delivery_note: deliveryNote },
-    __('Package {0} marked as shipped · {1}', [pkg?.no ?? '', unitsLabel(sumLinesUnits(pkg?.lines))]),
+    shippedMessage(pkg?.no ?? '', sumLinesUnits(pkg?.lines)),
   )
 }
 
@@ -405,17 +471,39 @@ function handleUnpack(deliveryNote) {
     `unpack:${deliveryNote}`,
     unpackPackageAction,
     { sales_order: order.value.name, delivery_note: deliveryNote },
-    __('Package {0} unpacked · items back in To ship', [pkg?.no ?? '']),
+    unpackedMessage(pkg?.no ?? ''),
   )
 }
 
-function handleCancelFulfilment(deliveryNote) {
+async function handleCancelFulfilment(deliveryNote) {
+  if (busyAction.value) return
   const pkg = packages.value.find((entry) => entry.id === deliveryNote)
+  const no = pkg?.no ?? ''
+  const confirmed = await askConfirm(
+    isStorePickup.value
+      ? {
+          title: __('Mark Package {0} as not ready?', [no]),
+          message: __('Returns these items to To prepare, restores their stock in ERPNext, and cancels this Delivery Note.'),
+          confirmLabel: __('Mark as not ready'),
+          cancelLabel: __('Keep ready'),
+        }
+      : {
+          title: __('Cancel Package {0} shipment?', [no]),
+          message: __(
+            'Returns these items to To ship, restores their stock in ERPNext, and cancels this Delivery Note. Re-shipping creates a new package.',
+          ),
+          confirmLabel: __('Cancel shipment'),
+          cancelLabel: __('Keep shipped'),
+        },
+  )
+  if (!confirmed) return
   runAction(
     `cancel:${deliveryNote}`,
     cancelFulfilmentAction,
     { sales_order: order.value.name, delivery_note: deliveryNote },
-    __('Shipment of Package {0} cancelled · items back in To ship', [pkg?.no ?? '']),
+    isStorePickup.value
+      ? __('Package {0} is no longer ready · items back in To prepare', [no])
+      : __('Shipment of Package {0} cancelled · items back in To ship', [no]),
   )
 }
 
@@ -439,18 +527,41 @@ function handleDeliverClick(deliveryNote) {
     `deliver:${deliveryNote}`,
     markDeliveredAction,
     { sales_order: order.value.name, delivery_note: deliveryNote },
-    __('Package {0} marked as delivered', [pkg?.no ?? '']),
-    { reloadRefund: true },
+    deliveredMessage(pkg?.no ?? ''),
   )
 }
 
-function handleNotDelivered(deliveryNote) {
+async function handleNotDelivered(deliveryNote) {
+  if (busyAction.value) return
   const pkg = packages.value.find((entry) => entry.id === deliveryNote)
+  const no = pkg?.no ?? ''
+  const confirmed = await askConfirm(
+    isStorePickup.value
+      ? {
+          title: __('Mark Package {0} as not picked up?', [no]),
+          message: __(
+            'Moves Package {0} back to Ready for pickup. Any payment or invoice already recorded stays in place, and the customer is not emailed.',
+            [no],
+          ),
+          confirmLabel: __('Mark as not picked up'),
+          cancelLabel: __('Keep picked up'),
+        }
+      : {
+          title: __('Mark Package {0} as not delivered?', [no]),
+          message: __(
+            'Moves Package {0} back to Shipped. Any payment or invoice already recorded stays in place, and the customer is not emailed.',
+            [no],
+          ),
+          confirmLabel: __('Mark as not delivered'),
+          cancelLabel: __('Keep delivered'),
+        },
+  )
+  if (!confirmed) return
   runAction(
     `undeliver:${deliveryNote}`,
     markNotDeliveredAction,
     { sales_order: order.value.name, delivery_note: deliveryNote },
-    __('Package {0} marked as not delivered', [pkg?.no ?? '']),
+    isStorePickup.value ? __('Package {0} marked as not picked up', [no]) : __('Package {0} marked as not delivered', [no]),
   )
 }
 
@@ -514,7 +625,7 @@ async function handleConfirmDeliver({ deliveryNote, collected, amount, requestKe
     })
     if (!ok) return
     ui.dialog = null
-    toast.success(__('Package {0} marked as delivered', [pkg?.no ?? '']))
+    toast.success(deliveredMessage(pkg?.no ?? ''))
     await orderRequest.reload()
     refundStatusRequest.reload()
   } finally {
@@ -523,6 +634,7 @@ async function handleConfirmDeliver({ deliveryNote, collected, amount, requestKe
 }
 
 async function handleLabelPrinted({ deliveryNote, paperSize, revision, complete }) {
+  const pkg = packages.value.find((entry) => entry.id === deliveryNote)
   dialogBusy.value = true
   let ok = false
   try {
@@ -542,7 +654,11 @@ async function handleLabelPrinted({ deliveryNote, paperSize, revision, complete 
     return
   }
   ui.dialog = null
-  toast.success(__('Label sent to the printer'))
+  toast.success(
+    pkg?.label_url
+      ? __('Carrier label opened and marked as printed')
+      : __('Print dialog opened and label marked as printed'),
+  )
   await orderRequest.reload()
 }
 
@@ -612,7 +728,7 @@ async function handleCancelLabel(deliveryNote) {
 }
 //// Neoffice — end
 
-//// Neoffice — an order its buyer collects in store (orders/pickup.py): set aside, handed over, and what undoes each step.
+//// Neoffice — an order its buyer collects in store (orders/neo_pickup.py): set aside, handed over, and what undoes each step.
 const undoReadyAction = useAdminAction('neo_pickup.undo_pickup_ready')
 const undoHandoverAction = useAdminAction('neo_pickup.undo_pickup_handover')
 const resendPickupAction = useAdminAction('neo_pickup.resend_pickup_email')
@@ -662,9 +778,7 @@ async function handleUndoHandover(deliveryNote) {
     cancelLabel: __('Cancel'),
   })
   if (isSure) {
-    runAction(`undo:${deliveryNote}`, undoHandoverAction, packageCall(deliveryNote), __('Handover undone', null, 'Store pickup'), {
-      reloadRefund: true,
-    })
+    runAction(`undo:${deliveryNote}`, undoHandoverAction, packageCall(deliveryNote), __('Handover undone', null, 'Store pickup'))
   }
 }
 //// Neoffice — end
@@ -775,6 +889,7 @@ const loadFailure = computed(() =>
         />
         <Dropdown :options="moreActions" align="end">
           <Button
+            ref="moreActionsButton"
             icon="lucide-ellipsis"
             :label="__('More actions')"
             class="max-sm:relative max-sm:before:absolute max-sm:before:-inset-1"
@@ -797,6 +912,7 @@ const loadFailure = computed(() =>
             <p v-else-if="refundStatus?.pending" role="status" class="text-sm text-ink-gray-7">
               {{ __('A refund is pending confirmation from the payment provider.') }}
             </p>
+            <p v-if="usedGiftCardReason" class="text-sm text-ink-gray-7">{{ usedGiftCardReason }}</p>
             <!-- //// Neoffice — a cancelled order whose money is to be sent back; sent_by, as above -->
             <MoneyToGiveBack v-if="refundStatus.to_give_back && !refundStatusRequest.loading" :amount="refundStatus.to_give_back" :currency="order.currency" :customer="order.customer" :payout="refundStatus.perhaps_given_back || ''" @refund="refundOpen = true" />
             <p v-if="refundStatus?.sent_by && order?.can_record_payment" role="status" class="text-sm text-ink-gray-7">
@@ -827,7 +943,11 @@ const loadFailure = computed(() =>
                 <!-- //// Neoffice — `pickup`: collected, never shipped -->
                 <p v-if="partlyFulfilled && !pickup" class="hidden text-sm text-ink-gray-6 sm:block">
                   <span class="tabular-nums text-ink-gray-9">{{ shippedUnits }}</span>
-                  {{ __('of {0} shipped', [unitsLabel(totalStoreUnits)]) }}
+                  {{
+                    isStorePickup
+                      ? __('of {0} ready or picked up', [unitsLabel(totalStoreUnits)])
+                      : __('of {0} shipped', [unitsLabel(totalStoreUnits)])
+                  }}
                 </p>
               </div>
             </div>
@@ -869,6 +989,7 @@ const loadFailure = computed(() =>
                 :items-by-detail="itemsByDetail"
                 :packages="packages"
                 :can-act="canActOnPool"
+                :is-store-pickup="isStorePickup"
                 :confirmation-pending="isConfirmationPending"
                 :busy-action="busyAction"
                 :pickup="pickup /* //// Neoffice — collected in store, with @ready */"
@@ -901,6 +1022,7 @@ const loadFailure = computed(() =>
                 v-for="pkg in pickup ? [] : packages /* //// Neoffice — see above */"
                 :key="pkg.id"
                 :pkg="pkg"
+                :is-store-pickup="isStorePickup"
                 :items-by-detail="itemsByDetail"
                 :busy-action="busyAction"
                 @tracking="openDialog('tracking', $event)"
@@ -938,6 +1060,79 @@ const loadFailure = computed(() =>
                     :qty="item.qty"
                     :currency="order.currency"
                   />
+                </ul>
+              </section>
+
+              <section
+                v-if="giftCardItems?.length && !isCancelledOrReturned"
+                key="gift-card-items"
+                class="overflow-hidden rounded-5 border border-outline-gray-2 bg-surface-base"
+              >
+                <header class="flex min-h-11 items-center gap-2.5 px-4 py-2">
+                  <h2 class="text-base font-semibold text-ink-gray-9">{{ __('Digital gift cards') }}</h2>
+                  <span class="text-sm tabular-nums text-ink-gray-5">
+                    {{ unitsLabel(sumLinesUnits(giftCardItems)) }}
+                  </span>
+                </header>
+                <ul class="divide-y divide-outline-gray-1 border-t border-outline-gray-1">
+                  <li
+                    v-for="(item, index) in giftCardItems"
+                    :key="item.so_detail || `${item.item_code}-${index}`"
+                  >
+                    <FulfilmentItemRow :currency="order.currency" :item="item" :qty="item.qty" show-discounts />
+                    <div
+                      v-if="(issuedGiftCardsByLine?.[item.so_detail] ?? []).length"
+                      class="space-y-1.5 border-t border-outline-gray-1 bg-surface-gray-1 px-4 py-2.5"
+                    >
+                      <router-link
+                        v-for="card in issuedGiftCardsByLine[item.so_detail]"
+                        :key="card.name"
+                        :to="giftCardRoute(card.name)"
+                        class="flex flex-wrap items-center justify-between gap-2 rounded-4 px-2 py-1 text-sm hover:bg-surface-gray-2"
+                      >
+                        <div class="flex min-w-0 items-center gap-2">
+                          <span class="lucide-gift size-3.5 shrink-0 text-ink-gray-5" aria-hidden="true" />
+                          <span class="font-mono font-medium text-ink-gray-9" dir="ltr">{{ compactMaskedCode(card) }}</span>
+                          <StatusBadge :status="giftCardStatusKey(card.status)" />
+                          <span v-if="card.recipient_email" class="truncate text-ink-gray-6">
+                            · {{ card.recipient_email }}
+                          </span>
+                        </div>
+                        <span class="inline-flex items-center gap-1 tabular-nums text-ink-gray-7">
+                          {{ moneyIn(card.initial_value, card.currency) }}
+                          <span class="lucide-chevron-right size-3.5 text-ink-gray-4 rtl:-scale-x-100" aria-hidden="true" />
+                        </span>
+                      </router-link>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+
+              <section
+                v-if="refundIssuedGiftCards?.length"
+                key="refund-gift-cards"
+                class="overflow-hidden rounded-5 border border-outline-gray-2 bg-surface-base"
+              >
+                <header class="flex min-h-11 items-center gap-2.5 px-4 py-2">
+                  <h2 class="text-base font-semibold text-ink-gray-9">{{ __('Refund gift cards issued') }}</h2>
+                </header>
+                <ul class="divide-y divide-outline-gray-1 border-t border-outline-gray-1">
+                  <li v-for="card in refundIssuedGiftCards" :key="card.name">
+                    <router-link
+                      :to="giftCardRoute(card.name)"
+                      class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm hover:bg-surface-gray-1"
+                    >
+                      <div class="flex min-w-0 items-center gap-2">
+                        <span class="lucide-gift size-3.5 shrink-0 text-ink-gray-5" aria-hidden="true" />
+                        <span class="font-mono font-medium text-ink-gray-9" dir="ltr">{{ compactMaskedCode(card) }}</span>
+                        <StatusBadge :status="giftCardStatusKey(card.status)" />
+                      </div>
+                      <span class="inline-flex items-center gap-1 tabular-nums text-ink-gray-8">
+                        {{ moneyIn(card.balance, card.currency) }}
+                        <span class="lucide-chevron-right size-3.5 text-ink-gray-4 rtl:-scale-x-100" aria-hidden="true" />
+                      </span>
+                    </router-link>
+                  </li>
                 </ul>
               </section>
 
@@ -1003,6 +1198,7 @@ const loadFailure = computed(() =>
     />
     <HoldDialog
       v-model:open="holdOpen"
+      :order="order"
       :pkg="activePackage"
       :loading="dialogBusy"
       @save="handleSaveHold"

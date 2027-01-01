@@ -13,21 +13,21 @@ from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
 from openpyxl.utils.exceptions import InvalidFileException
 
 from commera.amount_limit import AMOUNT_LIMIT  # //// Neoffice — see read_amounts
-from commera.catalog.variants import get_category
-from commera.core import get_unreserved_name
-from commera.option_kinds import COLOUR, get_shop_attribute  # //// Neoffice
-from commera.product_options import (
+from commera.catalog.option_rules import (
 	DEFAULT_OPTION_ATTRIBUTE,
 	DEFAULT_OPTION_VALUE,
 	get_default_stock_uom,
 	get_new_product_title_limit,
 )
+from commera.catalog.variants import get_category
+from commera.customers.party import get_unreserved_name
+from commera.option_kinds import COLOUR, get_shop_attribute  # //// Neoffice
 
 THOUSANDS_SEPARATED = re.compile(r"^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$")
 
 TEMPLATE_HEADERS = [
 	"Product Title",
-	"Collection",
+	"Category",
 	"Color",
 	"Size",
 	"Price",
@@ -43,7 +43,7 @@ TEMPLATE_HEADERS = [
 # name; the rest are other spellings a file's header row is matched against (see suggest_mapping).
 FIELD_SYNONYMS = {
 	"title": ["product title", "title", "product name", "name"],
-	"collection": ["collection", "category", "item group"],
+	"collection": ["category", "collection", "item group"],
 	"color": ["color", "colour"],
 	"size": ["size"],
 	"sale_price": ["price", "selling price", "sale price", "discounted price"],
@@ -67,7 +67,7 @@ FIELD_SYNONYMS = {
 	"description": ["description", "product description", "long description", "body html"],  # //// Neoffice
 }
 FIELD_LABELS = dict(zip(FIELD_SYNONYMS, TEMPLATE_HEADERS, strict=True))
-# Collection is required too, unless the merchant picks one collection for every row instead.
+# Category is required too, unless the merchant picks one category for every row instead.
 REQUIRED_FIELDS = ["title", "sale_price"]
 
 # Older Commera templates and many shops export "Price" next to a "Discounted price": there the plain
@@ -300,6 +300,10 @@ class RowChecker:
 		for index, header in enumerate(headers):
 			if mapping.get(header):
 				self.column_index_by_field.setdefault(mapping[header], index)
+		self.has_discount_column = any(
+			mapping.get(header) == "sale_price" and normalize_header(header) in DISCOUNT_HEADERS
+			for header in headers
+		)
 		self.seen_variants = {}
 		self.product_first_row = {}
 		self.described_by = {}  # //// Neoffice — see check_description
@@ -325,6 +329,8 @@ class RowChecker:
 			"description": read_description(self.cell(row, "description")),  # //// Neoffice
 		}
 		issue = self.read_amounts(row, parsed)
+		if self.has_discount_column and not self.text(row, "sale_price"):
+			parsed["sale_price"], parsed["compare_at_price"] = parsed["compare_at_price"], 0
 		issue = (
 			issue
 			or self.check_required(row, parsed)
@@ -371,10 +377,10 @@ class RowChecker:
 		if not parsed["title"]:
 			return error(_("Product title is missing."))
 		if not parsed["collection"]:
-			return error(_("Collection is missing."))
+			return error(_("Category is missing."))
 		if not self.has_collection(parsed["collection"]):
-			return error(_('Collection "{0}" does not exist. Create it first.').format(parsed["collection"]))
-		if not self.text(row, "sale_price"):
+			return error(_('Category "{0}" does not exist.').format(parsed["collection"]))
+		if not parsed["sale_price"] and not self.text(row, "sale_price"):
 			return error(_("Price is missing."))
 		# The same rule, in the same words, as the Add product dialog.
 		if parsed["sale_price"] <= 0:
@@ -457,7 +463,7 @@ class RowChecker:
 		key = (parsed["title"].casefold(), parsed["color"].casefold(), parsed["size"].casefold())
 		if key in self.seen_variants:
 			return error(
-				_("Repeats row {0}, with the same title, color and size.").format(self.seen_variants[key])
+				_("Repeats row {0}, with the same title, color, and size.").format(self.seen_variants[key])
 			)
 		self.seen_variants[key] = parsed["row"]
 
@@ -468,7 +474,7 @@ class RowChecker:
 		title, row = parsed["title"], first["row"]
 		if parsed["collection"] != first["collection"]:
 			return error(
-				_('Collection does not match row {0} of "{1}", which is in {2}.').format(
+				_('Category does not match row {0} of "{1}", which is in {2}.').format(
 					row, title, first["collection"]
 				)
 			)

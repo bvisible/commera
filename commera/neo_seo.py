@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr
 
-from commera import seo as upstream
+from commera.discovery import seo as upstream
 
 
 # What a size is to a search engine: on backorder comes before in stock.

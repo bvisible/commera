@@ -210,7 +210,7 @@ def get_sites_to_choose() -> list:
 def add_product(product: str) -> None:
 	"""The product of an item, as a draft, made as the importer makes it. Under the shop's own authority, like the follow of
 	a saved Website Item (follow.follow_website_item): who may publish an item may hold no right on the shop's pages."""
-	from commera import erpnext_import
+	from commera.importers import erpnext_items as erpnext_import
 	from commera.webshop_catalog.stock import as_administrator
 
 	erpnext_import.check_import_settings()
@@ -222,7 +222,7 @@ def add_product(product: str) -> None:
 
 def get_refusal(product: str) -> str | None:
 	"""Why the importer would leave this item aside, or None."""
-	from commera import erpnext_import
+	from commera.importers import erpnext_items as erpnext_import
 
 	importable, skipped = erpnext_import.get_importable_items(product)
 	if any(row.item_code == product for row in importable):
@@ -233,7 +233,7 @@ def get_refusal(product: str) -> str | None:
 
 def make_product(product: str) -> None:
 	"""The importer's own steps (erpnext_import.import_batch) for one item, at once and without an import's log."""
-	from commera import erpnext_import as importer
+	from commera.importers import erpnext_items as importer
 
 	importer.ensure_attribute_exists(importer.DEFAULT_OPTION_ATTRIBUTE, importer.DEFAULT_OPTION_VALUE, "STD")
 	plans = importer.plan_products([product])
@@ -251,7 +251,7 @@ def tell_the_form(doc, method=None) -> None:
 
 def get_shop_place(item_code: str) -> dict:
 	"""Where the item is in the shop: its Website Item, and its product's screen for who may open it."""
-	from commera.roles import is_commera_admin
+	from commera.platform.roles import is_commera_admin
 
 	product = frappe.db.get_value("Item", item_code, "variant_of") or item_code
 	has_screen = is_commera_admin() and frappe.db.exists(CONFIGURATOR, {"item_template": product})

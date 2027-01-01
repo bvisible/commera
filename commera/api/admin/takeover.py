@@ -3,7 +3,7 @@
 
 import frappe
 
-from commera.roles import SHOP_OWNER_ROLES
+from commera.platform.roles import SHOP_OWNER_ROLES
 from commera.shipping import collected
 from commera.webshop_catalog import left_behind, migration, takeover
 

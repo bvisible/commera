@@ -5,8 +5,8 @@ import frappe.defaults
 from frappe import _
 from frappe.utils import cstr, flt
 
-from commera import core as upstream
 from commera import shop
+from commera.customers import party as upstream
 
 # Cash on delivery is not offered (Jérémy, 2026-12-22: the payment board has seven methods, not this one).
 # Its code and its settings stay; True offers it again where `cod_enabled` is ticked.
@@ -214,6 +214,15 @@ def get_party_link(contact, user: str, found):
 
 def get_buyers_taken_off(customer: str) -> list[str]:
 	return cstr(frappe.get_cached_value("Customer", customer, TAKEN_BACK_FIELD)).splitlines()
+
+
+def get_own_record(email: str) -> str | None:
+	"""The customer a person is served on once signed in: the record the ERP held, else the one the guest checkout of this
+	email writes on. Two guest records of one email gave the newest to who signed in and the oldest to the next order."""
+	if established := get_established_customer(email):
+		return established
+	guest = get_guest_customer(email)
+	return guest[0] if guest else None
 
 
 # What a guest may reach, and what a signed-in shopper is given first.

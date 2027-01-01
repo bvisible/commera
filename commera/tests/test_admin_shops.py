@@ -17,8 +17,9 @@ from commera import shop_names
 from commera.api.admin import catalog, shops
 from commera.api.admin import closure as admin_closure
 from commera.localization.market_prices import MarketPrices
-from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.tests.guest_gate_support import CUSTOMER, GateCase
+from commera.tests.stand_ins import stand_in
 from commera.webshop_catalog.fields import install_fields
 
 MERCHANT = "shops-merchant@example.com"
@@ -109,7 +110,7 @@ def ensure_theme_stand_ins() -> list:
 			{
 				"doctype": "DocType",
 				"name": name,
-				"module": "Commera Ecommerce",
+				"module": "Commera",
 				"custom": 1,
 				"istable": int(is_child),
 				"autoname": None if is_child else "field:title",
@@ -584,7 +585,7 @@ class TestTheDomainOfAShop(ShopScreenCase):
 		# //// Neoffice — read once, before the stand-in modules are in place: read again after, they pass for the real ones.
 		service = self.dns
 		with (
-			patch.dict(sys.modules, service.modules),
+			stand_in(service.modules),
 			patch.object(service.Resolver, "resolve", resolve, create=True),
 		):
 			return shops.addresses_of(DOMAIN)

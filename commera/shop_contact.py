@@ -10,8 +10,8 @@ import frappe
 from frappe.utils import cstr
 
 from commera.localization import url as localized_url
-from commera.shop_pages import get_page_url
-from commera.store_config import get_store_company
+from commera.platform.store_config import get_store_company
+from commera.storefront.shop_pages import get_page_url
 
 # A page of the merchant's own, the first published one of these addresses.
 CONTACT_ROUTES = ("contact", "contact-us", "support", "help", "pages/contact", "pages/contact-us")

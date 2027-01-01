@@ -1,4 +1,4 @@
-import { FEATURES, type FeaturePage } from './features';
+import { PRODUCT_PAGES, type FeaturePage } from './features';
 
 export interface OgArtSpec {
 	/** Asset paths relative to website/src/assets/, composited in order. */
@@ -56,7 +56,14 @@ export const OG_CARDS: readonly OgCardSpec[] = [
 		subtitle: ['Changelog'],
 		art: illustration('megaphone.svg'),
 	},
-	...Object.values(FEATURES).map((feature: FeaturePage) => ({
+	{
+		slug: 'features',
+		largeHeadline: true,
+		headline: ['Explore', '', 'Commera'],
+		subtitle: ['Storefront, inventory, fulfilment,', 'accounting, AI agents, and more.'],
+		art: illustration('shop.svg'),
+	},
+	...Object.values(PRODUCT_PAGES).map((feature: FeaturePage) => ({
 		slug: feature.href.replace(/^\/|\/$/g, ''),
 		headline: feature.headline,
 		subtitle: feature.og.subtitle,

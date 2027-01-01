@@ -6,7 +6,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import seo
+from commera.discovery import seo
 
 HOOK = "commera_store_json_ld"
 

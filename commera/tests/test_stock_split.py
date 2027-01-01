@@ -6,7 +6,7 @@ from unittest.mock import patch
 import frappe
 from frappe.query_builder import DocType
 
-from commera import utils
+from commera.catalog import stock
 from commera.tests.test_promotion import PromotionCase
 from commera.webshop_catalog import stock_filter
 
@@ -23,7 +23,7 @@ class TestStockSplit(PromotionCase):
 
 	def split(self, in_stock):
 		with patch.object(
-			utils,
+			stock,
 			"get_available_stocks",
 			lambda codes, _warehouse: {code: {"in_stock": int(in_stock(code))} for code in codes},
 		):

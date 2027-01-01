@@ -9,6 +9,7 @@ from pypika import Order
 
 from commera import account_papers, neo_core, pickup_places  # //// Neoffice
 from commera.checkout.addresses import add_customer_address, delete_shopper_address
+from commera.checkout.guest import is_guest
 from commera.commera_b2b.offline import get_payment_help  # //// Neoffice
 from commera.commera_loyalty.account import (  # //// Neoffice
 	get_left_on_card,
@@ -17,11 +18,13 @@ from commera.commera_loyalty.account import (  # //// Neoffice
 )
 from commera.commera_loyalty.buyer import get_order_points  # //// Neoffice
 from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoffice
-from commera.core import get_address_docs, get_party, get_recipient_name, is_shoppers_address
-from commera.guest import is_guest
+from commera.customers.addresses import get_address_docs, get_recipient_name, is_shoppers_address
+from commera.customers.party import get_party
+from commera.customers.sign_in import validate_user_names
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
 from commera.neo_order_access import is_read_by_buyer  # //// Neoffice
-from commera.order_access import (
+from commera.orders import exchanges, return_requests  # //// Neoffice
+from commera.orders.access import (
 	CUSTOMER_ACCESS,  # //// Neoffice
 	FULL_ACCESS,
 	LIMITED_ACCESS,
@@ -29,15 +32,17 @@ from commera.order_access import (
 	email_order_link,
 	get_order_access,
 	get_shopper_order_condition,
+	validate_document_access,
 )
-from commera.orders import exchanges, return_requests  # //// Neoffice
 from commera.orders.invoicing import read_order_invoices
+from commera.orders.pickup import get_pickup_store
 from commera.orders.refunds import cancel_shopper_order
 from commera.orders.return_window import get_next_return_by
 
 # //// Neoffice — upstream's return_items left out: a return is asked for (return_requests.py).
 from commera.orders.returns import get_returned_items_map, read_return_windows
-from commera.plugin_events import get_plugin_fieldnames, validate_plugin_fieldnames
+from commera.platform.db import retry_on_deadlock
+from commera.plugins.fields import get_plugin_fieldnames, validate_plugin_fieldnames
 from commera.sdk.orders import read_order_results
 from commera.sdk.types import (
 	CustomerAddress,
@@ -49,8 +54,6 @@ from commera.sdk.types import (
 	ShopperOrderPage,
 )
 from commera.shipping.tracking import read_order_tracking
-from commera.shopper_auth import validate_user_names
-from commera.utils import validate_document_access
 
 __all__ = [
 	"cancel_order",
@@ -85,6 +88,7 @@ ADDRESS_FIELDS = (
 )
 MAX_ORDER_PAGE_SIZE = 50
 LIMITED_LINK_HIDDEN_FIELDS = ("shipping_address", "email", "phone", "payment_mode", "payment_receipt")
+LIMITED_LINK_HIDDEN_ATTRIBUTES = ("recipient_name", "recipient_email", "recipient_message")
 
 
 def get_shopper() -> str:
@@ -124,6 +128,7 @@ def list_addresses() -> list[CustomerAddress]:
 	return [get_address_result(address, party) for address in get_address_docs(party)] if party else []
 
 
+@retry_on_deadlock
 def save_address(address: dict) -> CustomerAddress:
 	"""Update the shopper's own address when `name` is set, else add one to their Customer."""
 	values = {fieldname: address.get(fieldname) for fieldname in ADDRESS_FIELDS if fieldname in address}
@@ -198,8 +203,12 @@ def list_orders(page: int = 1, page_size: int = 10) -> ShopperOrderPage:
 def get_order(name: str, key: str | None = None) -> ShopperOrderDetail:
 	access = validate_order_read(name, key)  # //// Neoffice
 	order = without_staff_fields(read_order_results([name], (), include_tags=False)[cstr(name)])
+	order["pickup_store"] = None
+	if order["is_store_pickup"] and access != LIMITED_ACCESS:
+		order["pickup_store"] = get_pickup_store(frappe.get_cached_doc("Sales Order", name))
 	if access == LIMITED_ACCESS:
 		order.update(dict.fromkeys(LIMITED_LINK_HIDDEN_FIELDS))
+		order["items"] = [without_gift_recipient(item) for item in order["items"]]
 	# //// Neoffice — a transfer or account order says how it is paid; a limited link has no method, so nothing.
 	# //// Neoffice — points earned, codes bought, what is left on the card: its buyer's, never shown to the staff.
 	reads_codes = is_read_by_buyer(name, get_order_access(name, key))
@@ -295,6 +304,16 @@ def get_order_tracking(name: str, key: str | None = None) -> OrderTracking:
 
 def send_order_link(order_number: str, email: str) -> str:
 	return email_order_link(order_number, email)
+
+
+def without_gift_recipient(item: dict) -> dict:
+	attributes = item.get("attributes") or {}
+	return {
+		**item,
+		"attributes": {
+			key: value for key, value in attributes.items() if key not in LIMITED_LINK_HIDDEN_ATTRIBUTES
+		},
+	}
 
 
 def without_staff_fields(order) -> ShopperOrder:

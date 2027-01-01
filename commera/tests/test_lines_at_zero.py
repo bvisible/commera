@@ -9,9 +9,10 @@ from frappe.utils.data import flt
 
 from commera.api.admin.fulfilment import record_payment
 from commera.checkout import lines_at_zero, neo_payments
-from commera.checkout_state import CheckoutPriceChangedError
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.refusals import CheckoutPriceChangedError
 from commera.commera_b2b.offline import ACCOUNT, CHOICE_FIELD, place_offline_order
-from commera.core import COD_PAYMENT_MODE, clear_user_party_cache
+from commera.customers.party import clear_user_party_cache
 from commera.discounts.codes import add_code, get_code_discount
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout
@@ -257,7 +258,7 @@ class TestALineThatLostItsPrice(LinesAtZeroCase):
 		for order in (None, {"draft": True, "dry_run": True}):
 			with (
 				self.subTest(order),
-				patch("commera.checkout.payments.validate_cart_market", side_effect=StopIteration) as asked,
+				patch("commera.checkout.review.validate_cart_market", side_effect=StopIteration) as asked,
 				self.assertRaises(StopIteration),
 			):
 				place_offline_order(self.cart, ACCOUNT, partner_order=order)
@@ -280,7 +281,7 @@ class TestALineThatLostItsPrice(LinesAtZeroCase):
 		def take_off(cart):
 			cart.items = [row for row in cart.items if row.item_code != self.item]
 
-		with patch("commera.doc_events.given_lines.mark_gifts", take_off):
+		with patch("commera.orders.given_lines.mark_gifts", take_off):
 			self.refuse(state, r"has changed to .*60\.00")
 		self.assertEqual(self.rates(), {self.other: 60})
 
@@ -375,7 +376,7 @@ class TestAnArticleGivenAway(LinesAtZeroCase):
 					row.price_list_rate = row.rate = 0
 
 		with (
-			patch("commera.cart_prices.price_choice_lines", sell_for_nothing),
+			patch("commera.checkout.prices.price_choice_lines", sell_for_nothing),
 			patch.object(lines_at_zero, "price_choice_lines", sell_for_nothing),
 		):
 			state = self.fill(self.item, self.other)

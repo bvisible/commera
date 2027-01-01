@@ -13,8 +13,8 @@ from frappe.utils import cint, get_test_client
 from frappe.utils.password import update_password
 from frappe.www.login import _generate_temporary_login_link
 
-from commera.commera_ecommerce.doctype.commera_cart import commera_cart
-from commera.guest import GUEST_CART_COOKIE, get_guest_cart_key
+from commera.checkout.guest import GUEST_CART_COOKIE, get_guest_cart_key
+from commera.commera.doctype.commera_cart import commera_cart
 from commera.sdk import cart as cart_sdk
 from commera.tests import test_server_cart as server_carts
 from commera.tests.test_discount_codes import SHIRT_RATE, DiscountCodeTestCase

@@ -10,12 +10,12 @@ from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 
-from commera.api.admin import inventory
+from commera.api.admin import neo_inventory
 from commera.api.admin.fulfilment import fulfil_items, mark_package_fulfilled, mark_processing
 from commera.api.admin.neo_inventory import add_source_columns
 from commera.api.admin.orders import fulfil_order, get_order
-from commera.roles import COMMERA_ADMIN
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
 from commera.tests.test_stock_sources import FakeEngine
 from commera.webshop_catalog import sources, supply
@@ -97,18 +97,28 @@ class TestStockSupply(IntegrationTestCase):
 
 		with self.set_user(MERCHANT):
 			for ship in (fulfil_items, fulfil_order):
-				with self.assertRaises(NegativeStockError) as refusal:
+				with self.assertRaises(frappe.ValidationError) as refusal:
 					ship(order.name)
-				self.assertIn("ZZ Short Item: 3 to ship, 0 in stock (Store).", str(refusal.exception))
-				self.assertIn("then ship again", str(refusal.exception))
+				# upstream's words (packages.validate_delivery_stock): ours follow for what is reserved elsewhere
+				self.assertIn("ZZ Short Item: 3 needed, 0 available", str(refusal.exception))
+				self.assertIn("ship what you have", str(refusal.exception))
 
 	def test_a_package_short_of_stock_is_refused_the_same_way(self):
 		order = self.make_stock_order(3)
+		frappe.db.savepoint("refused_package")
+		with self.set_user(MERCHANT), self.assertRaisesRegex(frappe.ValidationError, "3 needed, 0 available"):
+			mark_processing(order.name)
+		frappe.db.rollback(
+			save_point="refused_package"
+		)  # as the request does: the package is checked once written
 
+		item_code = order.items[0].item_code
+		self.stock(item_code, 3)
 		with self.set_user(MERCHANT):
 			note = mark_processing(order.name)["delivery_note"]
-			with self.assertRaisesRegex(NegativeStockError, "3 to ship, 0 in stock"):
-				mark_package_fulfilled(order.name, note)
+		make_stock_entry(item_code=item_code, from_warehouse=self.store, qty=3, company=COMPANY)
+		with self.set_user(MERCHANT), self.assertRaisesRegex(frappe.ValidationError, "3 needed, 0 available"):
+			mark_package_fulfilled(order.name, note)
 
 	def test_stock_reserved_for_another_order_is_named_as_such(self):
 		order = self.make_stock_order(3)
@@ -184,7 +194,7 @@ class TestStockSupply(IntegrationTestCase):
 
 		with (
 			self.set_user(MERCHANT),
-			patch.object(inventory, "get_ecommerce_warehouse", return_value=self.store),
+			patch.object(neo_inventory.store_config, "get_ecommerce_warehouse", return_value=self.store),
 		):
 			add_source_columns(rows)
 

@@ -1,11 +1,11 @@
 import { watch } from 'vue'
 import { settings as settingsState } from './settingsRoute'
-import { isMcpSettingsAvailable } from '../data/boot'
+import { canBuildCustomPlugins, isAdmin, isMcpSettingsAvailable } from '../data/boot'
 import { isCloudBillingAvailable } from '../data/cloudBilling'
 import { isCloudDomainsAvailable } from '../data/cloudDomains'
 import { __ } from '../data/translation'
 import { pluginSettingsTabs } from './plugins'
-import { GIFT_CARDS, LOYALTY, RETURNS, STOCK } from './neoSettingsTabs' // //// Neoffice
+import { GIFT_CARDS, LOYALTY, NOT_OFFERED, RETURNS, STOCK } from './neoSettingsTabs' // //// Neoffice
 import { hasShops } from './shopsTab' // //// Neoffice — see SETTINGS_TABS
 
 export { openSettings, settings } from './settingsRoute'
@@ -20,10 +20,15 @@ export function onSettingsClose(reset) {
   )
 }
 
-// Single source of truth for AppSettingsDialog sidebar nav, router validation, and the search bar.
-//// Neoffice — the palette is gone: the search is the shell's bar (ShellSearch.vue)
-export const SETTINGS_TABS = [
-  //// Neoffice — the shops of neoffice_theme, on top
+const ALL_TABS = [
+  {
+    value: 'profile',
+    group: 'account',
+    label: __('Profile'),
+    icon: 'lucide-circle-user-round',
+    keywords: ['profile', 'account', 'my name', 'photo', 'avatar', 'password', 'change password'],
+  },
+  //// Neoffice — the shops of neoffice_theme, on top of the store's own parts
   ...(hasShops
     ? [
         {
@@ -75,6 +80,13 @@ export const SETTINGS_TABS = [
     keywords: ['email', 'emails', 'notification', 'template', 'order confirmation', 'cancellation', 'back in stock', 'sign-in code', 'test email', 'abandoned checkout', 'recovery', 'notice', 'late payment', 'quote request'], //// Neoffice — the last three: NeoNoticeSettings.vue
   },
   {
+    value: 'users',
+    group: 'store',
+    label: __('Users'),
+    icon: 'lucide-users',
+    keywords: ['user', 'users', 'team', 'staff', 'member', 'invite', 'invitation', 'access'],
+  },
+  {
     value: 'payments',
     group: 'selling',
     label: __('Payments'),
@@ -121,7 +133,14 @@ export const SETTINGS_TABS = [
     keywords: ['b2b', 'wholesale', 'business', 'trade', 'po number', 'purchase order', 'price list', 'approval'],
   },
   LOYALTY, // //// Neoffice
-  GIFT_CARDS, // //// Neoffice
+  GIFT_CARDS, // //// Neoffice — ours, in the place of upstream's tab: its own gift card engine is not in service
+  {
+    value: 'commera-cloud',
+    group: 'connections',
+    label: 'Commera Cloud',
+    icon: 'lucide-cloud',
+    keywords: ['commera cloud', 'cloud', 'services', 'plan', 'limits', 'usage', 'push notifications', 'whatsapp', 'amazon', 'seller central', 'marketplace'],
+  },
   {
     value: 'analytics',
     group: 'connections',
@@ -135,7 +154,7 @@ export const SETTINGS_TABS = [
     group: 'connections',
     label: __('Plugins'),
     icon: 'lucide-blocks',
-    keywords: ['plugins', 'apps', 'installed', 'deliveries', 'failed', 'retry'],
+    keywords: ['plugins', 'apps', 'installed', 'deliveries', 'failed', 'retry', ...(canBuildCustomPlugins ? ['custom plugin', 'studio'] : [])],
   },
   {
     value: 'webhooks',
@@ -176,13 +195,27 @@ export const SETTINGS_TABS = [
     icon: 'lucide-sliders-horizontal',
     keywords: ['developer', 'api', 'reset', 'danger', 'cache', 'debug'],
   },
+  {
+    value: 'about',
+    group: 'system',
+    label: __('About'),
+    icon: 'lucide-info',
+    keywords: ['about', 'version', 'changelog', 'release', 'documentation', 'help', 'issue', 'bug', 'erpnext', 'frappe'],
+  },
 ]
 
+//// Neoffice — upstream says « and SearchPalette »: the palette is gone, the search is the shell's bar (ShellSearch.vue)
+// Single source of truth for AppSettingsDialog sidebar nav, router validation, and the search bar.
+const LIMITED_TABS = canBuildCustomPlugins ? ['profile', 'plugins'] : ['profile']
+// //// Neoffice — NOT_OFFERED: upstream's profile, users, « About » and Commera Cloud
+export const SETTINGS_TABS = ALL_TABS.filter((tab) => (isAdmin || LIMITED_TABS.includes(tab.value)) && !NOT_OFFERED.includes(tab.value))
+
 export const SETTINGS_NAV_GROUPS = [
+  { id: 'account', label: __('Account') },
   { id: 'store', label: __('Store') },
   { id: 'selling', label: __('Selling') },
   { id: 'connections', label: __('Connections') },
-  { id: 'installed-plugins', label: __('Installed plugins') },
+  { id: 'installed-plugins', label: __('App plugins') },
   { id: 'system', divider: true },
 ]
   .map((group) => ({ ...group, tabs: SETTINGS_TABS.filter((tab) => tab.group === group.id) }))

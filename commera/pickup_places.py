@@ -13,8 +13,8 @@ from frappe.utils import cint, cstr, get_time, now_datetime
 
 from commera import doctype_owner
 from commera.localization import street
-from commera.roles import is_commera_admin
-from commera.utils import PICKUP_ADDRESS_FIELDS, get_directions_url, get_pickup_addresses
+from commera.platform.roles import is_commera_admin
+from commera.shipping.pickup import PICKUP_ADDRESS_FIELDS, get_directions_url, get_pickup_addresses
 from commera.webshop_catalog.quantities import get_reader_locale
 
 HOURS_SETTINGS = "Opening Hours Settings"

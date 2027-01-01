@@ -41,7 +41,6 @@ FIELDS_ON_THE_BASE = {
 # Every module of the app: its doctypes, reports, pages and print formats are the shop's
 MODULES_OF_THE_SHOP = [
 	"Commera",
-	"Commera Ecommerce",
 	"Shop Themes",
 	"Discounts",
 	"Shipping",
@@ -85,7 +84,7 @@ class TestTheShopDeclaresEverythingItLeavesOnTheBase(IntegrationTestCase):
 
 	def test_a_part_that_installs_fields_is_never_left_out_of_the_declaration(self):
 		# Derived from the lists that install, to catch a declaration that picks its parts by hand again
-		from commera.customizations import MODULES
+		from commera.setup.customizations import MODULES
 
 		missing = [
 			(doctype, field["fieldname"])

@@ -20,9 +20,10 @@ const props = defineProps({
   itemsByDetail: { type: Object, required: true },
   packages: { type: Array, default: () => [] },
   canAct: { type: Boolean, default: true },
+  isStorePickup: { type: Boolean, default: false },
   confirmationPending: { type: Boolean, default: false },
   busyAction: { type: String, default: null },
-  //// Neoffice — an order its buyer collects in store (orders/pickup.py): these lines are to set aside, not to pack.
+  //// Neoffice — an order its buyer collects in store (orders/neo_pickup.py): these lines are to set aside, not to pack.
   pickup: { type: Object, default: null },
 })
 
@@ -89,7 +90,6 @@ const fulfilNow = () => emit('fulfil-now', target())
 const addTo = (id) => emit('add-to-package', { deliveryNote: id, items: target() })
 const markReady = () => emit('ready', target()) //// Neoffice — see `pickup`
 //// Neoffice — the same: its lines are set aside in part, never split into parcels
-const title = computed(() => (props.pickup ? __('To prepare', null, 'Store pickup') : __('To ship')))
 const splitLabel = computed(() => (props.pickup ? __('Prepare a part', null, 'Store pickup') : __('Split into packages')))
 ////
 
@@ -111,6 +111,11 @@ const menu = computed(() => [
   ...(props.canAct && !props.pickup ? addMenu.value : []), //// Neoffice — `pickup`: what is ready is not added to
 ])
 
+const fulfilLabel = computed(() => {
+  if (props.isStorePickup) return props.packages.length ? __('Mark the rest as ready') : __('Mark as ready for pickup')
+  return props.packages.length ? __('Ship remaining items') : __('Mark as shipped')
+})
+
 const splitHint = computed(() => {
   //// Neoffice — see `pickup`
   if (props.pickup) {
@@ -121,6 +126,11 @@ const splitHint = computed(() => {
   ////
   if (!picked.value) return __('Pick the items or quantities to pack together.')
   if (allPicked.value && !waiting.value) return __('Packs all items into one package.') //// Neoffice — unless some are awaited
+  if (props.isStorePickup) {
+    return remaining.value === 1
+      ? __('Packs into a new package. 1 unit stays in To prepare.')
+      : __('Packs into a new package. {0} units stay in To prepare.', [remaining.value])
+  }
   return remaining.value === 1
     ? __('Packs into a new package. 1 unit stays in To ship.')
     : __('Packs into a new package. {0} units stay in To ship.', [remaining.value])
@@ -150,14 +160,16 @@ const waitingHint = computed(() => {
         @clear="clearPicks"
         @toggle-all="toggleAll"
       />
-      <h2 id="unfulfilled-title" class="text-base font-semibold text-ink-gray-9">{{ title }}</h2><!-- //// Neoffice — see `pickup` -->
+      <h2 id="unfulfilled-title" class="text-base font-semibold text-ink-gray-9">
+        {{ isStorePickup ? __('To prepare') : __('To ship') }}
+      </h2>
       <span class="text-sm tabular-nums text-ink-gray-5">{{ unitsLabel(count) }}</span>
       <span class="flex-1" />
       <Dropdown :options="menu" align="end">
         <Button
           variant="ghost"
           icon="lucide-ellipsis"
-          :label="pickup ? __('{0} actions', [title]) : __('Items to ship actions') /* //// Neoffice — see `pickup` */"
+          :label="isStorePickup ? __('Items to prepare actions') : __('Items to ship actions')"
           class="max-sm:relative max-sm:before:absolute max-sm:before:-inset-1"
         />
       </Dropdown>
@@ -205,8 +217,7 @@ const waitingHint = computed(() => {
       :aria-label="splitting ? __('Selection') : undefined"
     >
       <p v-if="confirmationPending" class="text-sm text-ink-gray-6">
-        <!-- //// Neoffice — see `pickup` -->
-        {{ pickup ? __('Confirm this order before preparing it.') : __('Confirm this order before packing or shipping items.') }}
+        {{ isStorePickup ? __('Confirm this order before packing items.') : __('Confirm this order before packing or shipping items.') }}
       </p>
 
       <SplitFooter
@@ -248,7 +259,7 @@ const waitingHint = computed(() => {
           class="w-full max-sm:!text-base sm:w-auto"
           variant="outline"
           :size="buttonSize"
-          :label="__('Ship selected')"
+          :label="isStorePickup ? __('Mark selected as ready') : __('Ship selected')"
           :loading="busyAction === 'fulfil_items'"
           :disabled="!picked || Boolean(busyAction && busyAction !== 'fulfil_items')"
           @click="fulfilNow"
@@ -291,7 +302,7 @@ const waitingHint = computed(() => {
           class="w-full max-sm:!text-base sm:w-auto"
           variant="outline"
           :size="buttonSize"
-          :label="packages.length ? __('Ship remaining items') : __('Mark as shipped')"
+          :label="fulfilLabel"
           :loading="busyAction === 'fulfil_items'"
           :disabled="!ready /* //// Neoffice: nothing to ship yet */ || Boolean(busyAction && busyAction !== 'fulfil_items')"
           @click="fulfilNow"

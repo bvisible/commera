@@ -19,6 +19,33 @@ LOCALE_DIR = PACKAGE / "locale"
 POT_FILE = LOCALE_DIR / "main.pot"
 # The bare words the app leaves untranslated on purpose: one per line, `#` starts a comment.
 KEEP_EMPTY_FILE = LOCALE_DIR / "keep_empty.txt"
+# What this app never opens: upstream's own gift card (gift_cards/settings.py), its cloud, its invitation of users and the
+# plugins one builds in Frappe's Studio, which no site of ours has. Their words wait for the day one of them opens.
+NEVER_SHOWN = (
+	"commera/api/admin/cloud.py",
+	"commera/api/admin/custom_plugins.py",
+	"commera/api/store_invite.py",
+	"commera/gift_cards/",
+	"commera/sdk/gift_cards.py",
+	"commera/templates/emails/commera_gift_card_",
+	"commera/themes/commera_standard/pages/gift_card",
+	"dashboard/src/components/BulkGiftCardDialog.vue",
+	"dashboard/src/components/CreateGiftCardProductDialog.vue",
+	"dashboard/src/components/CustomPluginFrame.vue",
+	"dashboard/src/components/IssueGiftCardDialog.vue",
+	"dashboard/src/components/RecognizeBreakageDialog.vue",
+	"dashboard/src/components/gift_cards/",
+	"dashboard/src/components/settings/cloud/",
+	"dashboard/src/components/settings/plugins/",
+	"dashboard/src/data/bulkGiftCardBatch.js",
+	"dashboard/src/data/cloudPlan.js",
+	"dashboard/src/data/commeraCloud.js",
+	"dashboard/src/data/customPluginState.js",
+	"dashboard/src/data/giftCardIssuance.js",
+	"dashboard/src/data/giftCards.js",
+	"dashboard/src/pages/GiftCardDetail.vue",
+	"dashboard/src/pages/GiftCards.vue",
+)
 THEME_SECTIONS = PACKAGE / "themes" / "commera_standard" / "sections"
 # A `#, fuzzy` entry that repeats its source and carries this comment is a word that reads the same in the language
 # (a brand, an acronym): Frappe does not compile a fuzzy entry, so the screen shows the source, as it should.
@@ -92,6 +119,17 @@ def read_keep_empty() -> set[str]:
 
 
 # The files of the theme
+
+
+def get_shown(files: list[Path], lang: str | None) -> list[Path]:
+	"""The files whose words a PO language owes: all but those of what is never opened here."""
+	if not lang or is_csv(lang):
+		return files
+	return [file for file in files if not get_address(file).startswith(NEVER_SHOWN)]
+
+
+def get_address(file: Path) -> str:
+	return file.resolve().relative_to(PACKAGE.parent).as_posix()
 
 
 def get_drawn(files: list[Path]) -> list[Path]:

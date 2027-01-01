@@ -12,7 +12,7 @@ def _own_fields():
 
 	Never three parts picked by hand: gift cards, terms of sale and offline payments were left out of it.
 	"""
-	from commera.customizations import MODULES
+	from commera.setup.customizations import MODULES
 
 	pairs = []
 	for module in MODULES:
@@ -29,8 +29,8 @@ def _own_modules():
 
 
 def footprint():
-	from commera.plugin_events import PLUGINS_USER
-	from commera.roles import COMMERA_ADMIN, COMMERA_USER
+	from commera.platform.roles import COMMERA_ADMIN, COMMERA_USER
+	from commera.plugins.user import PLUGINS_USER
 
 	return [
 		{

@@ -14,6 +14,7 @@ import { useAdminRead } from '../../data/api'
 // //// Neoffice — the recovery emails need Frappe 16's automation engine; who may ask for a quote, and its row of the menu.
 import { b2bEnabled, b2bQuotesEnabled, canUseAutomations } from '../../data/boot'
 import { pendingCustomerEmail } from '../../data/customerEmails'
+import { errorMessage } from '../../data/errors'
 import { agreesToPublish } from '../../utils/agreesToPublish' //// Neoffice
 import { __ } from '../../data/translation'
 import { useSettingsTab } from '../../data/useSettingsTab'
@@ -114,10 +115,10 @@ function openWorkflowEditor() {
       v-if="settings.error"
       compact
       icon="lucide-triangle-alert"
-      :title="__('This could not be loaded')"
-      :description="__('Guest checkout may still be on. This panel just cannot say.')"
+      :title="__('Checkout settings could not be loaded')"
+      :description="errorMessage(settings.error, __('Your saved checkout settings are still active. Try again.'))"
     >
-      <Button :label="__('Try again')" variant="subtle" theme="gray" @click="settings.reload()" />
+      <Button :label="__('Try again')" variant="subtle" theme="gray" :loading="settings.loading" @click="settings.reload()" />
     </EmptyState>
 
     <SettingsSkeleton v-else-if="settings.loading && !settings.data" :rows="4" />
@@ -303,6 +304,23 @@ function openWorkflowEditor() {
             @click="openEmailTemplate"
           />
         </SettingsRow>
+      </div>
+
+      <div v-else-if="recoveryRequest.error" class="pt-5">
+        <EmptyState
+          compact
+          icon="lucide-triangle-alert"
+          :title="__('Abandoned checkout email settings could not be loaded')"
+          :description="errorMessage(recoveryRequest.error)"
+        >
+          <Button
+            :label="__('Try again')"
+            variant="subtle"
+            theme="gray"
+            :loading="recoveryRequest.loading"
+            @click="recoveryRequest.reload()"
+          />
+        </EmptyState>
       </div>
     </div>
   </SettingsBody>

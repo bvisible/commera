@@ -6,14 +6,19 @@
 {# //// Neoffice — gift cards, a course: never packed, shipped nor tracked. The letter says how it comes (shipping/not_shipped.py). #}
 {%- if order.no_parcel %}
 {{ email.intro(order.no_parcel) }}
-{# //// Neoffice — an order collected in store has no parcel to follow. #}
+{%- elif order.is_digital_only %}
+{{ email.intro(_("We've received your order. Your digital gift card details are delivered by email.")) }}
+{# //// Neoffice — an order collected in store: where, and the three steps it has here. #}
 {%- elif order.pickup_place %}
 {{ email.intro(_("We've received your order and our team is getting it ready. We'll email you as soon as you can collect it: {0}.").format(order.pickup_place.name)) }}
 {{ email.progress_steps(_("Confirmed"), 1, 3) }}
+{%- elif order.is_store_pickup %}
+{{ email.intro(_("We've received your order and our team is getting it ready for pickup.")) }}
+{{ email.progress_steps(_("Confirmed"), 1, 4) }}
 {%- else %}
 {{ email.intro(_("We've received your order and our team is getting it ready. We'll email you again with tracking details as soon as it ships.")) }}
 {{ email.progress_steps(_("Confirmed"), 1, 4) }}
-{%- endif %}{# //// Neoffice — no_parcel #}
+{%- endif %}
 {%- if order.link %}
 {{ email.button(order.link, _("View your order")) }}
 {%- endif %}
@@ -23,8 +28,13 @@
 {{ email.totals(order.totals, order.currency) }}
 {%- endcall %}
 {%- call email.card() %}
+{%- if order.pickup_store and not order.pickup_place %}{# //// Neoffice — our place stands in the facts below #}
+{{ email.address_block(_("Pick up from"), {"name": order.pickup_store.title, "lines": order.pickup_store.lines}, [order.pickup_store.phone, order.pickup_store.hours]) }}
+{%- endif %}
 {{ email.address_block(_("Shipping to"), order.shipping, [order.contact_mobile]) }}
-{{ email.billing_block(_("Billing to"), order.billing, [order.tax_id], None if order.pickup_place else _("Same as shipping address")) }}{# //// Neoffice — pickup_place #}
+{%- if order.billing or order.shipping %}
+{{ email.billing_block(_("Billing to"), order.billing, [order.tax_id], _("Same as shipping address") if order.shipping else "") }}
+{%- endif %}
 {{ email.fact_columns(order.facts) }}
 {%- endcall %}
 {{ email.footer(brand, _("You're receiving this because you placed an order at {0}.").format(brand.name), _("Questions about your order? Reply to this email and we'll help."), order.links) }}

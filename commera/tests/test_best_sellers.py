@@ -9,7 +9,7 @@ from frappe.utils.data import getdate
 from commera import shop
 from commera.analytics.best_sellers import get_best_sellers
 from commera.api.admin import analytics, shop_reports
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests.shop_support import TRADE_SHOP
 from commera.tests.test_old_shop_promises import make_order

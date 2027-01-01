@@ -1,5 +1,5 @@
 # //// Neoffice — for the change below
-from commera.migrate import seed_default_storefront_language
+from commera.localization.languages import seed_default_storefront_language
 
 
 def execute():

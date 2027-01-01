@@ -3,7 +3,6 @@
 
 import frappe
 
-from commera import product_schema
 from commera.api.admin.catalog import (
 	add_attribute_value,
 	get_attributes,
@@ -11,12 +10,13 @@ from commera.api.admin.catalog import (
 	set_attribute_kind,
 )
 from commera.api.admin.imports import get_product_options
+from commera.catalog.option_rules import ensure_attribute_exists
 
 # //// Neoffice — these two moved out of api/admin/catalog.py in the upstream split (#865).
 from commera.catalog.options import get_template_attributes
-from commera.data.product_taxonomy import get_category_options, get_taxonomy
+from commera.catalog.product_taxonomy import get_category_options, get_taxonomy
+from commera.discovery import product_schema
 from commera.option_kinds import FIELD, designate_default_attributes, get_shop_attribute
-from commera.product_options import ensure_attribute_exists
 from commera.tests.test_admin_product_like_erp import ProductLikeErpTestCase
 
 

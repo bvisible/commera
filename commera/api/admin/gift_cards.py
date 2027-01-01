@@ -1,4 +1,6 @@
-# //// Neoffice — added file (no upstream equivalent). The merchant's gift cards: the register, one card, the import.
+# //// Neoffice — added file: ours in place of upstream's of this name, whose gift card is off
+# //// (gift_cards/settings.py).
+# //// The merchant's gift cards: the register, one card, the import.
 """Who may read the shop's gift card settings reads the register, who may change them acts on a card. A code leaves
 masked, but where the merchant asks for it: that is an action, written on the card (commera_loyalty/cards.py)."""
 
@@ -10,8 +12,8 @@ from commera.api.admin.shops import read_json
 from commera.commera_loyalty import account, card_import, card_settings, cards, emails, ledger, register
 from commera.commera_loyalty.card_look import SETTINGS, draw_gift_card
 from commera.commera_loyalty.points import get_cart_company
-from commera.core import run_once_per_request_key
-from commera.order_access import get_order_email_origin
+from commera.orders.access import get_order_email_origin
+from commera.platform.request_keys import run_once_per_request_key
 from commera.search.spellings import anywhere
 
 CHOICES = 20

@@ -49,7 +49,7 @@ def install():
 	import frappe.model.sync as sync
 	import frappe.modules.patch_handler as patch_handler
 
-	from commera.neoffice_patches import with_ours
+	from commera.neoffice_patches import RUN_ASLEEP, with_ours
 
 	original = patch_handler.get_patches_from_app
 	if getattr(original, "commera_dormant", False):
@@ -58,7 +58,10 @@ def install():
 	def get_patches_from_app(app, patch_type=None):
 		if app != APP:
 			return original(app, patch_type)
-		return with_ours(original(app, patch_type), patch_type) if is_active() else []
+		patches = original(app, patch_type)
+		if is_active():
+			return with_ours(patches, patch_type)
+		return [patch for patch in patches if patch.split()[0] in RUN_ASLEEP]
 
 	get_patches_from_app.commera_dormant = True
 	patch_handler.get_patches_from_app = get_patches_from_app
@@ -92,7 +95,7 @@ def install():
 
 
 def hide_methods():
-	"""Frappe lets a visitor call any whitelisted function, `/api/method/commera.api.signup.send_signup_otp` included."""
+	"""Frappe lets a visitor call any whitelisted function, `/api/method/commera.api.storefront.auth.send_signup_code` included."""
 	for name in ("whitelisted", "guest_methods"):
 		current = getattr(frappe, name)
 		if getattr(current, "commera_dormant", False):

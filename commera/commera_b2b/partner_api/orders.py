@@ -16,38 +16,32 @@ from frappe.utils import add_days, cint, flt, getdate, now_datetime, nowdate
 
 from commera import shop
 from commera.buyer_standing import ask_if_frozen_or_disabled, check_buyer_standing
-from commera.cart_charges import (
-	get_cart_shipping_options,
-	get_charge_amount,
-	save_locked_delivery_option,
-)
-from commera.cart_stock import MAX_CART_LINES, get_stock_shortfalls
-from commera.checkout.addresses import is_party_address, save_quotation_address
-from commera.checkout.payments import get_checkout_payment_methods, open_checkout
-from commera.checkout_state import get_quotation_for_cart
+from commera.checkout.addresses import save_quotation_address
+from commera.checkout.charges import get_charge_amount
+from commera.checkout.delivery import get_cart_shipping_options
+from commera.checkout.gateways import get_checkout_payment_methods
+from commera.checkout.payments import open_checkout
+from commera.checkout.quotation import new_cart_quotation
+from commera.checkout.session import choose_delivery_option, get_quotation_for_cart
+from commera.checkout.stock import MAX_CART_LINES, get_stock_shortfalls
+from commera.commera.doctype.commera_cart.commera_cart import get_max_line_quantity
 from commera.commera_b2b.customizations import VIA_API_FIELD
 from commera.commera_b2b.method_rules import apply_method_fee
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER, hold_for_payment, place_offline_order
 from commera.commera_b2b.partner_api import catalogue, v1
 from commera.commera_b2b.partner_api.access import API_TEXT, ApiError
 from commera.commera_b2b.terms import get_checkout_terms, record_acceptance
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_max_line_quantity
 from commera.commera_loyalty.product import check_card_line
-from commera.core import (
-	_resolve_existing_party_ref,
-	get_party,
-	get_user_email,
-	latest_committed_reads,
-	new_cart_quotation,
-	retry_on_deadlock,
-	system_user_session,
-)
+from commera.customers.addresses import is_party_address
+from commera.customers.party import _resolve_existing_party_ref, get_party, get_user_email
 from commera.line_choices import check_line_choices  # //// Neoffice — see sells
 from commera.localization.resolver import pin_localization, resolve
 from commera.orders.invoicing import create_sales_invoice
+from commera.platform.db import latest_committed_reads, retry_on_deadlock
+from commera.platform.session import system_user_session
+from commera.platform.store_config import get_store_company
 from commera.sdk.cart import validate_items_for_sale
 from commera.shipping.rule_services import is_collected
-from commera.store_config import get_store_company
 from commera.webshop_catalog import sources
 from commera.webshop_catalog.website_items import get_variants_off_sale
 
@@ -587,7 +581,7 @@ def put_addresses(quotation, order: dict, email: str) -> None:
 			"address_id": order["shipping_address"],
 			"email": email,
 		}
-	save_quotation_address(quotation, address, guarded=True, include_response=False)
+	save_quotation_address(quotation, address)
 
 
 def choose_delivery(quotation, order: dict) -> None:
@@ -635,7 +629,7 @@ def choose_delivery(quotation, order: dict) -> None:
 			f"{wanted} is not a delivery option of this order.",
 			details={"field": "delivery_option", "options": choices},
 		)
-	save_locked_delivery_option(quotation, wanted, include_response=False)
+	choose_delivery_option(quotation, wanted)
 
 
 def accept_terms(quotation, order: dict) -> None:

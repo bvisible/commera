@@ -8,9 +8,10 @@ from frappe.query_builder.functions import Count, Sum
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt
 from pypika.analytics import Count as WindowCount
-from pypika.terms import ExistsCriterion, PseudoColumn
+from pypika.terms import ExistsCriterion, PseudoColumn, Star
 
 from commera import shop_catalogue  # //// Neoffice — several shops
+from commera.catalog.collection_products import is_product
 from commera.catalog.collections import (
 	build_collection_condition,
 	get_collection_criterion,
@@ -23,24 +24,20 @@ from commera.catalog.completeness import (  # //// Neoffice
 	get_points,
 	get_products_to_complete,
 )
+from commera.catalog.images import get_first_option_photos, get_product_covers
 from commera.catalog.pricing import get_size_prices
+from commera.catalog.stock import LOW_STOCK_THRESHOLD, get_held_qtys, get_low_stock_levels
 from commera.catalog.variants import get_ecommerce_stock
 from commera.commera_loyalty.card_price import get_shown_range  # //// Neoffice
-from commera.list_query import get_list_order_by, parse_list_conditions
+from commera.commera_loyalty.sales import get_card_item  # //// Neoffice
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
-from commera.product_collections import is_product
+from commera.platform.list_query import get_list_order_by, parse_list_conditions
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE, get_store_currency
 from commera.search.spellings import anywhere, finder, holds  # //// Neoffice — names in every spelling
-from commera.utils import (
-	IN_CLAUSE_CHUNK_SIZE,
-	get_first_option_photos,
-	get_product_covers,
-	get_store_currency,
-)
 from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
 
 PAGE_LENGTH = 20
 TOP_PRODUCTS_LIMIT = 4
-LOW_STOCK_THRESHOLD = 5
 
 # The Products list sorts these columns in SQL; stock and price aggregate across sizes after.
 PRODUCT_SORT_FIELDS = {"title": "item_name", "updated": "modified"}
@@ -52,7 +49,7 @@ PRICING_SORTS = {"updated": None, "title": None, "price": "default_rate", "disco
 # What the Filter control on the Products screen may narrow by, and the values each row holds for it.
 PRODUCT_FILTER_VALUES = {
 	"collection": lambda product: product["collection_names"],
-	"stock_status": lambda product: [product["stock_status"]],
+	"stock_status": lambda product: [product["stock_status"]] if product["stock_status"] else [],
 }
 STOCK_STATUSES = ("in_stock", "low", "out")
 CONDITION_MATCHERS = {
@@ -134,6 +131,9 @@ def read_pricing_rows(
 
 	item = frappe.qb.DocType("Item")
 	item_filters = [["name", "in", product_names(templates_by_configurator.values(), collection)]]
+	# A gift card's price is its amount, so this screen has nothing to edit on it.
+	# //// Neoffice — our card is the item its settings name, and the ERP's Item holds no field of the shop.
+	item_filters.append(["name", "!=", get_card_item() or ""])
 	item_filters += [build_collection_condition(item.name, *row[1:]) for row in conditions]
 	templates = frappe.get_all("Item", filters=item_filters, fields=["name", "item_name"])
 	if not templates:
@@ -315,7 +315,9 @@ def read_top_products(limit: int = TOP_PRODUCTS_LIMIT) -> dict:
 	templates = [row[0] for row in rows]
 	items_by_name = {
 		row.name: row
-		for row in frappe.get_all("Item", filters={"name": ["in", templates]}, fields=["name", "item_name"])
+		for row in frappe.get_all(
+			"Item", filters={"name": ["in", templates]}, fields=["name", "item_name", "is_stock_item"]
+		)
 	}
 
 	configurators = frappe.get_all(
@@ -362,8 +364,11 @@ def read_top_products(limit: int = TOP_PRODUCTS_LIMIT) -> dict:
 				"image": covers.get(row[0]),
 				"units": flt(row[1], 2),  # //// Neoffice — part of a box when it is stocked by the box
 				"revenue": flt(row[2]),
-				"stock": sum(
-					stock_by_item_code.get(code, 0) for code in item_codes_by_template.get(row[0], [])
+				"tracks_stock": bool(cint(items_by_name.get(row[0], {}).get("is_stock_item", 1))),
+				"stock": (
+					sum(stock_by_item_code.get(code, 0) for code in item_codes_by_template.get(row[0], []))
+					if cint(items_by_name.get(row[0], {}).get("is_stock_item", 1))
+					else None
 				),
 			}
 			for row in rows
@@ -422,7 +427,13 @@ class ProductSummaries:
 	def get_row(self, template) -> dict:
 		variants = self.variants_by_template.get(template.name, [])
 		item_codes = [code for row in variants for code in self.item_codes_by_variant.get(row.name, [])]
-		quantities = {code: self.stock.get(code, 0) for code in item_codes}
+		tracks_stock = bool(cint(template.get("is_stock_item", 1)))
+		quantities = {code: self.stock.get(code, 0) for code in item_codes} if tracks_stock else {}
+		stock_info = (
+			self.get_stock(quantities)
+			if tracks_stock
+			else {"stock": None, "variants_out": 0, "variants_low": 0, "stock_status": None}
+		)
 		return {
 			"name": template.name,
 			"title": template.item_name,
@@ -432,11 +443,12 @@ class ProductSummaries:
 			"collections": [self.collection_titles[name] for name in self.collections.get(template.name, [])],
 			"collection_names": self.collections.get(template.name, []),
 			"disabled": bool(template.disabled),
+			"tracks_stock": tracks_stock,
 			"updated": template.modified,
 			"variant_count": len(variants),
 			"published_count": sum(1 for row in variants if row.is_published),
 			**(get_shown_range(item_codes) or self.get_price_range(item_codes)),  # //// Neoffice — a card
-			**self.get_stock(quantities),
+			**stock_info,
 			"variants": [
 				{
 					"name": row.name,
@@ -530,7 +542,13 @@ def select_templates(query, sort_by: str, sort_order: str):
 	item = frappe.qb.DocType("Item")
 	order_by = get_list_order_by(PRODUCT_SORT_FIELDS, sort_by, sort_order)
 	return query.select(
-		item.name, item.item_name, item.image, item.item_group, item.disabled, item.modified
+		item.name,
+		item.item_name,
+		item.image,
+		item.item_group,
+		item.disabled,
+		item.is_stock_item,
+		item.modified,
 	).orderby(PseudoColumn(order_by))
 
 
@@ -538,7 +556,7 @@ def get_template_page(query, sort_by: str, sort_order: str, start: int, page_len
 	"""One page of products sorted by a column of their own, and how many match in all."""
 	templates = (
 		select_templates(query, sort_by, sort_order)
-		.select(WindowCount("*").over().as_("_total_count"))
+		.select(WindowCount(Star()).over().as_("_total_count"))
 		.limit(page_length)
 		.offset(start)
 	).run(as_dict=True)
@@ -639,7 +657,7 @@ def get_item_codes_by_variant(variant_names: list) -> dict:
 
 
 def get_size_stock(item_codes) -> dict:
-	"""On-hand and committed (Bin.reserved_qty) for a set of sizes, keyed by item_code."""
+	"""On-hand and committed (reserved, or held by an unconfirmed order) for a set of sizes, keyed by item_code."""
 	if not item_codes:
 		return {}
 
@@ -647,36 +665,20 @@ def get_size_stock(item_codes) -> dict:
 	if not warehouse:
 		return {}
 
+	# //// Neoffice — a group of warehouses holds what every warehouse under it holds (ported: #865 moved it).
+	warehouses = get_store_warehouses(warehouse)
 	rows = frappe.get_all(
 		"Bin",
-		# //// Neoffice — a group of warehouses holds what every warehouse under it holds (ported: #865 moved it).
-		filters={"item_code": ["in", item_codes], "warehouse": ["in", get_store_warehouses(warehouse)]},
+		filters={"item_code": ["in", item_codes], "warehouse": ["in", warehouses]},  # //// Neoffice
 		fields=["item_code", "actual_qty", "reserved_qty"],
 	)
 	# //// Neoffice — summed: a group gives one Bin row per warehouse.
 	stock = {}
 	for row in rows:
-		held = stock.setdefault(cstr(row.item_code), {"stock": 0, "committed": 0})
-		held["stock"] += flt(row.actual_qty)
-		held["committed"] += flt(row.reserved_qty)
+		sized = stock.setdefault(cstr(row.item_code), {"stock": 0, "committed": 0})
+		sized["stock"] += flt(row.actual_qty)
+		sized["committed"] += flt(row.reserved_qty)
+	for name in warehouses:
+		for item_code, quantity in get_held_qtys(item_codes, name).items():
+			stock.setdefault(item_code, {"stock": 0, "committed": 0})["committed"] += quantity
 	return stock
-
-
-def get_low_stock_levels(item_codes) -> dict:
-	"""The level each size is judged low at: Item.safety_stock where set, the store default otherwise."""
-	if not item_codes:
-		return {}
-
-	levels = {}
-	for item_code_chunk in create_batch(list(item_codes), IN_CLAUSE_CHUNK_SIZE):
-		for row in frappe.get_all(
-			"Item", filters={"name": ["in", item_code_chunk]}, fields=["name", "safety_stock"]
-		):
-			levels[cstr(row.name)] = cint(row.safety_stock) or LOW_STOCK_THRESHOLD
-	return levels
-
-
-def get_shared_level(low_stock_levels: dict) -> int | None:
-	"""The level this product is called low at, or None when its sizes do not share one."""
-	levels = set(low_stock_levels.values())
-	return levels.pop() if len(levels) == 1 else None

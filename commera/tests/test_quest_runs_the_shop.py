@@ -12,7 +12,7 @@ from commera.abandoned_checkout import tracker
 from commera.api.admin import abandoned_checkouts
 from commera.automation import engine, events, quest_flows, quest_nodes, reference_flows
 from commera.frappe15 import has_automation_engine
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests import test_quest_automations
 from commera.www.commera import get_boot
 

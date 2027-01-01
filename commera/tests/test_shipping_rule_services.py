@@ -12,19 +12,21 @@ from frappe.utils import CallbackManager
 from frappe.utils.data import flt
 
 from commera.api.admin.delivery_options import get_delivery_options
-from commera.cart_charges import (
-	apply_delivery_option,
-	drop_undeliverable_shipping_rule,
+from commera.checkout.charges import set_delivery_charge_row
+from commera.checkout.delivery import (
 	find_option,
 	get_cart_parcels,
-	get_charge_summary,
 	get_quoted_options,
 	is_delivery_unavailable,
-	reprice_selected_option,
-	set_delivery_charge_row,
 )
-from commera.checkout.addresses import validate_delivery_available  # //// Neoffice — moved by upstream
-from commera.checkout_state import CheckoutPriceChangedError  # //// Neoffice — moved by upstream
+from commera.checkout.refusals import CheckoutPriceChangedError  # //// Neoffice — moved by upstream
+from commera.checkout.review import validate_delivery_available  # //// Neoffice — moved by upstream
+from commera.checkout.summary import get_charge_summary
+from commera.checkout.totals import (
+	apply_delivery_option,
+	drop_undeliverable_shipping_rule,
+	reprice_selected_option,
+)
 from commera.shipping.item_specs import get_shipping_specs
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.providers import use_providers
@@ -697,8 +699,8 @@ class TestRuleTheErpRefusesToPrice(unittest.TestCase):
 
 	def test_the_cart_of_the_store_rule_is_not_payable(self):
 		with (
-			patch("commera.cart_charges.has_fee_vat", return_value=True),
-			patch("commera.cart_charges.get_store_shipping_rule", return_value=self.rule.name),
+			patch("commera.checkout.delivery.has_fee_vat", return_value=True),
+			patch("commera.checkout.delivery.get_store_shipping_rule", return_value=self.rule.name),
 			patch.object(frappe, "get_cached_doc", return_value=self.rule),
 		):
 			self.assertTrue(is_delivery_unavailable(self.quotation))

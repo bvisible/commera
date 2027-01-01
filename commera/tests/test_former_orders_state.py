@@ -7,11 +7,12 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin.orders import ORDER_TABS, fulfil_order, get_order, get_orders
-from commera.compat import make_delivery_note, make_sales_invoice
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.orders.shopper_view.order_list import build_order_list_view
 from commera.orders.status import update_sales_order_ecommerce_status
+from commera.platform.compat import make_delivery_note, make_sales_invoice
 from commera.sdk import STORE_ORDER_TYPE
 from commera.shipping.testing import insert_shipment_record
-from commera.shop_themes.orders_view import build_order_detail_view, build_order_list_view
 from commera.tests.test_admin_orders import acting_as, credit_note_against_invoice, make_test_sales_order
 from commera.tests.test_order_access import make_website_user
 from commera.webshop_catalog import migration

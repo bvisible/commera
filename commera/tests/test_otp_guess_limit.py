@@ -4,21 +4,17 @@ from unittest.mock import MagicMock, patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.signup import (
+from commera.api.storefront.auth import log_in, send_checkout_code, sign_in_at_checkout
+from commera.customers.one_time_codes import get_otp_attempts_key, get_otp_key, send_otp
+from commera.customers.sign_in import (
+	CHECKOUT,
+	LOGIN,
+	MAX_OTP_ATTEMPTS,
+	SIGNUP,
 	create_shopper_user,
-	send_checkout_otp,
-	verify_checkout_otp,
-	verify_login_otp,
 	verify_otp,
 )
-from commera.core import (
-	get_otp_attempts_key,
-	get_otp_key,
-	send_otp,
-)
 from commera.neo_core import MAX_OTP_SENDS_PER_HOUR, get_otp_sends_key
-from commera.sdk import auth
-from commera.shopper_auth import CHECKOUT, LOGIN, MAX_OTP_ATTEMPTS, SIGNUP
 
 CODE = 123456
 WRONG_CODE = "000001"
@@ -76,7 +72,7 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 
 	def test_every_spelling_of_the_address_spends_the_same_guesses(self):
 		with patch.dict(frappe.conf, {"developer_mode": 1}):
-			send_checkout_otp(self.email)
+			send_checkout_code(self.email)
 		code = frappe.cache.get_value(get_otp_key(self.email, CHECKOUT))
 		self.assertTrue(code)
 		spellings = [
@@ -89,19 +85,19 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 
 		for spelling in spellings:
 			with self.assertRaises(frappe.ValidationError):
-				verify_checkout_otp(spelling, WRONG_CODE)
+				sign_in_at_checkout(spelling, WRONG_CODE)
 
 		with self.assertRaises(frappe.ValidationError):
-			verify_checkout_otp(self.email, str(code))
+			sign_in_at_checkout(self.email, str(code))
 		self.login_manager.login_as.assert_not_called()
 
 	def test_a_shopper_can_still_sign_in_with_the_right_code(self):
 		user = create_shopper_user(self.email, "Zz")
 		self.set_code(CHECKOUT)
 		with self.assertRaises(frappe.ValidationError):
-			verify_checkout_otp(self.email, WRONG_CODE)
+			sign_in_at_checkout(self.email, WRONG_CODE)
 
-		verify_checkout_otp(self.email, str(CODE))
+		sign_in_at_checkout(self.email, str(CODE))
 
 		self.login_manager.login_as.assert_called_once_with(user)
 
@@ -124,15 +120,11 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 		staff = self.make_user(role="Sales User")
 		self.assertEqual(frappe.db.get_value("User", staff, "user_type"), "System User")
 
-		for sign_in, purpose in ((verify_checkout_otp, CHECKOUT), (verify_login_otp, LOGIN)):
+		for sign_in, purpose in ((sign_in_at_checkout, CHECKOUT), (log_in, LOGIN)):
 			with self.subTest(sign_in=sign_in.__name__):
 				self.set_code(purpose)
 				with self.assertRaises(frappe.AuthenticationError):
 					sign_in(self.email, str(CODE))
-
-		self.set_code(LOGIN)
-		with self.assertRaises(frappe.AuthenticationError):
-			auth.log_in(self.email, str(CODE))
 		self.login_manager.login_as.assert_not_called()
 
 	def test_a_code_opens_no_account_where_the_shop_opens_none(self):
@@ -140,9 +132,9 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 		self.addCleanup(frappe.clear_document_cache, "Website Settings", "Website Settings")
 		frappe.db.set_single_value("Website Settings", "disable_signup", 1)
 		frappe.clear_document_cache("Website Settings", "Website Settings")
-		for sign_in in (verify_login_otp, auth.log_in):
-			with self.subTest(sign_in=sign_in.__module__):
-				self.set_code(LOGIN)
+		for sign_in, purpose in ((log_in, LOGIN), (sign_in_at_checkout, CHECKOUT)):
+			with self.subTest(sign_in=sign_in.__name__):
+				self.set_code(purpose)
 				with self.assertRaisesRegex(frappe.ValidationError, "New accounts cannot be created"):
 					sign_in(self.email, str(CODE))
 

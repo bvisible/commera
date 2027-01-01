@@ -8,8 +8,7 @@ from frappe.utils.data import flt
 
 from commera import refunds
 from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_FIELD
-from commera.core import latest_committed_reads
-from commera.doc_events.payment_entry import (
+from commera.commera_payment_gateways.payment_entry import (
 	read_gateway_requests,
 	read_order_gateway_requests,
 	refund_gateway,
@@ -25,6 +24,7 @@ from commera.orders.payments import (
 	refund_receipt_key,
 	settle_receipt_group,
 )
+from commera.platform.db import latest_committed_reads
 
 
 def read_parts(order_id: str, waiting: tuple | None = None) -> list:
@@ -147,7 +147,8 @@ def write_parts(order_id: str, parts: list) -> float:
 		if part.left > refunds.CENT and part.receipt not in reached:
 			receipt = get_receipt(part)
 			amount = flt(part.worth * part.left / part.held, receipt.precision("paid_amount"))
-			upstream.submit_refund_payment_entry(order_id, receipt, amount)
+			# nobody has sent it yet: the buyer's e-mail is the cancel's, not « your refund »
+			upstream.submit_refund_payment_entry(order_id, receipt, amount, cancelling=True)
 			written += part.left
 	return flt(written, 2)
 

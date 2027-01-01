@@ -3,8 +3,8 @@ import frappe
 from frappe import _
 from frappe.utils.data import cstr
 
-from commera import seo
 from commera.commera_swiss_payments import actions
+from commera.discovery import seo
 from commera.invoice_payments import describe_invoice
 
 no_cache = True

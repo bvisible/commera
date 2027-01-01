@@ -10,9 +10,9 @@ from frappe.website.serve import get_response
 from commera import google_taxonomy
 from commera import merchant_feed_rules as rules
 from commera.api.admin import google_feed
-from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE
+from commera.discovery.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE
 from commera.merchant_feed_shop import ShopFeed as MerchantFeed
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_merchant_feed_rules import FeedRulesCase, settings
 
 G = f"{{{GOOGLE_NAMESPACE}}}"

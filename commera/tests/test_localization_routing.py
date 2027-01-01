@@ -17,7 +17,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import seo
+from commera.discovery import seo
 from commera.localization import get_localization, get_localized_request, get_request_path
 from commera.localization.routing import localize_request
 from commera.patches.drop_language_from_theme_routes import execute as drop_language_from_theme_routes
@@ -45,6 +45,8 @@ class RoutingTestCase(IntegrationTestCase):
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
 		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
 		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
+		self.addCleanup(setattr, frappe.local, "login_manager", getattr(frappe.local, "login_manager", None))
+		frappe.local.login_manager = frappe._dict(user="Guest")
 		self.addCleanup(frappe.set_user, frappe.session.user)
 		self.addCleanup(frappe.local.flags.pop, "home_page", None)
 		self.addCleanup(setattr, frappe.local, "no_cache", getattr(frappe.local, "no_cache", None))
@@ -77,6 +79,8 @@ class RoutingTestCase(IntegrationTestCase):
 		frappe.flags.redirect_location = None
 		# Frappe's init_request runs the before_request hooks after it has set the language.
 		localize_request()
+		self.addCleanup(setattr, frappe.local, "login_manager", getattr(frappe.local, "login_manager", None))
+		frappe.local.login_manager = frappe._dict(user=frappe.session.user, resume=True)
 		# Then frappe.app authenticates the request and runs the auth_hooks.
 		validate_auth()
 
@@ -324,7 +328,7 @@ class TestTheRequestKeepsItsPrefix(RoutingTestCase):
 			"/ar/assets/x.js",
 			"/ar/backups/x",
 		)
-		with patch("commera.storefront_access.is_storefront_published", return_value=False):
+		with patch("commera.storefront.access.is_storefront_published", return_value=False):
 			for url in urls:
 				with self.subTest(url):
 					_endpoint, renderer = self.open(url, lang="fr")
@@ -386,8 +390,6 @@ class TestStorefrontApiAuthentication(RoutingTestCase):
 	def setUp(self):
 		super().setUp()
 		use_storefront_languages(self, "en", published=("en", "ar"), unpublished=("fr",))
-		self.addCleanup(setattr, frappe.local, "login_manager", getattr(frappe.local, "login_manager", None))
-		frappe.local.login_manager = frappe._dict(user="Guest")
 
 	def test_an_admin_with_an_api_key_may_ask_for_an_unpublished_language(self):
 		frappe.set_user("Administrator")
@@ -563,7 +565,7 @@ class ThemeTestCase(RoutingTestCase):
 		published = self.storefront_published
 		for patcher in (
 			patch("commera.shop_themes.theme_resolver.get_render_theme_context", return_value=theme_context),
-			patch("commera.storefront_access.is_storefront_published", return_value=published),
+			patch("commera.storefront.access.is_storefront_published", return_value=published),
 		):
 			patcher.start()
 			self.addCleanup(patcher.stop)

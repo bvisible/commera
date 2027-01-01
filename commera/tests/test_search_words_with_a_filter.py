@@ -8,7 +8,7 @@ import frappe
 
 from commera.localization import register
 from commera.sdk import catalog
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_promotion import PRODUCT, PromotionCase
 

@@ -1,5 +1,5 @@
 # //// Neoffice — no text of its own any more (upstream repeats the title here, and imports `_` for it)
-from commera import seo
+from commera.discovery import seo
 from commera.www import abandoned_checkout_unsubscribe
 
 no_cache = True

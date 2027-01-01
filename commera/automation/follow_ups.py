@@ -15,14 +15,14 @@ from commera.abandoned_checkout.recovery import (
 	resolve_language_code,
 )
 from commera.automation.engine import quest_is_installed, quest_runs_the_shop
+from commera.catalog.collection_products import get_mirrored_categories, get_product_categories
 from commera.discounts.shop_discount import get_item_group_tree
+from commera.events.outbox import get_event_key
 from commera.localization.resolver import pin_localization, resolve
 from commera.message_rules import REVIEW_ASKED, ask_the_others, has_refused
 from commera.neo_order_access import EXCHANGE_FIELD
 from commera.newsletter import get_groups
-from commera.order_access import get_order_email_origin
-from commera.plugin_events import get_event_key
-from commera.product_collections import get_mirrored_categories, get_product_categories
+from commera.orders.access import get_order_email_origin
 from commera.refunds import is_cancelled
 from commera.sdk.lines import LineProducts
 from commera.shop import STAMP_FIELD
@@ -232,7 +232,7 @@ def chosen_items(order, outputs: dict | None) -> list[str]:
 
 def why_ended(order, *, started_by=None, starts_at_handover=False, outputs=None) -> str | None:
 	"""Why this order gets no more email of this automation, whatever the next one says. None: go on."""
-	from commera.notifications import get_order_recipient
+	from commera.emails.notifications import get_order_recipient
 
 	if not order or is_cancelled(order):
 		return "cancelled"

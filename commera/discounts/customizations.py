@@ -207,7 +207,16 @@ CUSTOM_FIELDS = {
 			"insert_after": "used",
 			"read_only": 1,
 			"description": "A generated code works once.",
-		}
+		},
+		{
+			"fieldname": "custom_shop_retired",
+			"fieldtype": "Check",
+			"label": "Replaced in the Online Shop",
+			"insert_after": "custom_shop_generated",
+			"read_only": 1,
+			"no_copy": 1,
+			"description": "The discount has another code now. This one is kept for the orders that used it.",
+		},
 	],
 }
 

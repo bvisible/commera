@@ -22,6 +22,7 @@ const props = defineProps({
 const emit = defineEmits(['received'])
 
 const receiveOpen = ref(false)
+const tracksStock = computed(() => props.product.tracks_stock !== false)
 const hasDiscount = ref(false) //// Neoffice — two price fields side by side take the room of two columns
 
 const size = computed(() => props.product.variants[0].sizes[0])
@@ -30,11 +31,11 @@ const stockRows = computed(() => [
 ])
 
 // The page's Add stock (its header, Needs stock) opens this card's dialog.
-defineExpose({ openAddStock: () => (receiveOpen.value = true) })
+defineExpose({ openAddStock: () => tracksStock.value && (receiveOpen.value = true) })
 </script>
 
 <template>
-  <ProductSection id="product-pricing" :title="__('Price and stock')">
+  <ProductSection id="product-pricing" :title="tracksStock ? __('Price and stock') : __('Price')">
     <!-- Keyed on the draft's version: an Original price revealed with "+ Add original price" but left
          empty is local state, so Discard (which changes no value) would otherwise leave it showing. -->
     <!-- //// Neoffice — price, stock and weight on one line (design board 04); upstream puts the stock under a rule and the weight
@@ -53,7 +54,7 @@ defineExpose({ openAddStock: () => (receiveOpen.value = true) })
     />
 
     <!-- //// Neoffice — the stock reads as the fields beside it. It opens its own small window: a count is saved at once. -->
-      <div>
+      <div v-if="tracksStock">
         <p class="m-0 mb-1.5 text-sm !leading-[15px] text-ink-gray-6">{{ __('In stock') }}</p>
         <!-- //// Neoffice — upstream's class and `sentence` are left out: the field is drawn as a box -->
         <div class="neo-boxfield">
@@ -73,13 +74,14 @@ defineExpose({ openAddStock: () => (receiveOpen.value = true) })
     </div>
     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
       <p class="neo-help m-0">{{ hasWholesale ? __('Wholesale prices come from the price lists.') : '' }}</p>
-      <Button :label="__('Add stock')" icon-left="lucide-package-plus" @click="receiveOpen = true" />
+      <!-- //// Neoffice — the field above is a box of its own, so the button says for itself when there is stock to add -->
+      <Button v-if="tracksStock" :label="__('Add stock')" icon-left="lucide-package-plus" @click="receiveOpen = true" />
     </div>
     <!-- //// -->
 
     <!-- //// Neoffice — how it sells (ProductSelling) -->
     <slot />
 
-    <ReceiveStockDialog v-model:open="receiveOpen" :rows="stockRows" @received="emit('received')" />
+    <ReceiveStockDialog v-if="tracksStock" v-model:open="receiveOpen" :rows="stockRows" @received="emit('received')" />
   </ProductSection>
 </template>

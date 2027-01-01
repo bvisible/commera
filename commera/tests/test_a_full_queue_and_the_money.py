@@ -12,12 +12,13 @@ from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, flt, now_datetime
 
-from commera import invoice_payments, neo_storefront_access, plugin_events, side_jobs, unplaced_payments
-from commera.api.payments import confirm_payment
+from commera import invoice_payments, neo_storefront_access, side_jobs, unplaced_payments
+from commera.api.storefront.browser_checkout import confirm_payment
+from commera.checkout.jobs import sync_pending_gateway_payments
+from commera.checkout.payment_request import on_payment_request_update
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER
 from commera.commera_loyalty import emails, sales
-from commera.doc_events.payment_request import on_payment_request_update
-from commera.jobs import sync_pending_gateway_payments
+from commera.events import delivery as plugin_events
 from commera.tests import (
 	test_gift_card_sales,
 	test_invoice_payments,
@@ -182,7 +183,7 @@ class TestAPaymentOnline(OnlineCase):  # role-check: ok the provider, the buyer 
 	def test_the_job_of_another_app_does_not_undo_it_either(self):
 		request = self.create_pending_payment_request(self.quotation)
 		fill_the_queue(self)
-		with patch("commera.storefront_cache.bump_stock", queue_a_job):  # asked by the submit of each order
+		with patch("commera.storefront.cache.bump_stock", queue_a_job):  # asked by the submit of each order
 			self.come_back(request)
 
 		self.assertEqual(len(self.submitted_sales_orders()), 1)
@@ -334,7 +335,7 @@ class TestBeforeAnythingIsPaid(IntegrationTestCase):
 	def test_who_buys_and_who_tells_a_payment_may_queue_a_job(self):
 		for method in (
 			"commera.api.storefront.cart.add_lines",
-			"commera.api.payments.confirm_payment",
+			"commera.api.storefront.browser_checkout.confirm_payment",
 			"commera.commera_payment_gateways.api.handle_webhook",
 			"commera.api.storefront.auth.send_login_code",
 			"commera.api.storefront.invoices.get_payment",
@@ -344,7 +345,7 @@ class TestBeforeAnythingIsPaid(IntegrationTestCase):
 				self.ask(method)
 
 	def test_nobody_else_may(self):
-		for method in ("commera.api.admin.products.get_products", ""):
+		for method in ("commera.api.admin.catalog.get_products", ""):
 			with self.subTest(method=method):
 				self.assertRaises(frappe.QueueOverloaded, self.ask, method)
 
@@ -457,7 +458,7 @@ class TestAnInvoicePaid(test_invoice_payments.InvoiceCase):  # role-check: ok th
 		frappe.db.set_value(REQUEST, self.reference, "creation", ago, update_modified=False)
 
 	def test_one_nobody_booked_is_booked_by_the_hourly_run(self):
-		with patch("commera.doc_events.payment_request.settle_invoice"):
+		with patch("commera.checkout.payment_request.settle_invoice"):
 			self.settle(self.reference)
 		self.assertGreater(self.owed(self.invoice), 0)
 		self.age()

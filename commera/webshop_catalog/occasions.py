@@ -21,7 +21,7 @@ def is_asked(filters) -> bool:
 def variant_is_used(variant):
 	"""The criterion on `Style Attribute Variant`: one of its sizes, or its Item, is second-hand.
 	A site without Website Items holds no second-hand unit."""
-	# condition.py imports commera.utils, which imports this module: read it when needed.
+	# condition.py imports commera.catalog.grid, which imports this module: read it when needed.
 	from commera.webshop_catalog import condition, shop_sheet
 
 	if not shop_sheet.has_field(condition.FIELD):
@@ -37,7 +37,7 @@ def variant_is_used(variant):
 
 def get_used_count(filters: dict) -> int:
 	"""The visible second-hand products, under every filter but the second-hand one."""
-	from commera.utils import get_product_base_query
+	from commera.catalog.grid import get_product_base_query
 
 	narrowed = {key: value for key, value in filters.items() if key != "condition"}
 	variant = DocType("Style Attribute Variant")

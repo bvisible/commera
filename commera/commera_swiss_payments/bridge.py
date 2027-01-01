@@ -14,7 +14,7 @@ from frappe.utils import escape_html, get_url_to_form
 from commera.account_papers import INVOICE
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
-from commera.core import system_user_session
+from commera.platform.session import system_user_session
 from commera.shop_notices import in_team_language, tell
 from commera.unplaced_payments import is_booked
 

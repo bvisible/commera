@@ -6,7 +6,7 @@
 {% from "components/macros/icons.html" import icon, spinner %}
 {# //// Neoffice — the points the order earned, its gift cards, where it is collected, what is still due, its PDFs. #}
 {% from "components/macros/loyalty.html" import order_points %}
-{% from "components/macros/gift_card.html" import bought_cards, cards_due, left_on_card %}
+{% from "components/neo/gift_card.html" import bought_cards, cards_due, left_on_card %}
 {% from "components/macros/pickup_visit.html" import pickup_visit %}
 {# //// Neoffice — see above #}
 {% from "components/neo/order_due.html" import due_box with context %}
@@ -117,7 +117,7 @@
 	{% if v.is_limited %}
 	<div class="flex items-start gap-3 rounded-2xl border border-outline-gray-2 bg-surface-gray-1 px-5 py-4 text-sm text-ink-gray-7 sm:px-6">
 		<span class="mt-0.5 shrink-0 text-ink-gray-6">{{ icon("alert", "size-5") }}</span>
-		<p>{{ _("This order link is older, so the delivery address and payment details are hidden.") }} <a href="{{ url('/track-order') | e }}" class="font-medium text-ink-gray-9 link">{{ _("Get a new link by email") }}</a></p>
+		<p>{{ _("This order link is older, so the pickup address and payment details are hidden.") if v.is_store_pickup else _("This order link is older, so the delivery address and payment details are hidden.") }} <a href="{{ url('/track-order') | e }}" class="font-medium text-ink-gray-9 link">{{ _("Get a new link by email") }}</a></p>
 	</div>
 	{% endif %}
 
@@ -136,7 +136,7 @@
 						<div class="min-w-0">
 							<h2 class="text-lg font-medium text-ink-red-8">{{ _("Action needed: {0}").format(v.hold_alert.reason | e) }}</h2>
 							<p class="mt-1 text-sm text-ink-gray-8">
-								{% if v.hold_alert.note %}{{ v.hold_alert.note | e }} {% endif %}{{ _("Contact support with your order number to confirm your delivery details and resume dispatch.") }}
+								{% if v.hold_alert.note %}{{ v.hold_alert.note | e }} {% endif %}{% if v.hold_is_address %}{{ _("Contact support with your order number to confirm your delivery details and resume dispatch.") }}{% elif v.is_store_pickup %}{{ _("Contact support with your order number so we can resolve this hold.") }}{% else %}{{ _("Contact support with your order number so we can resolve this hold and resume dispatch.") }}{% endif %}
 							</p>
 						</div>
 					</div>
@@ -228,7 +228,7 @@
 			{# //// Neoffice — the end of the parcel's own card #}
 			{% endif %}
 
-			{# //// Neoffice — the gift cards the order bought, with their codes (macros/gift_card.html). #}
+			{# //// Neoffice — the gift cards the order bought, with their codes (neo/gift_card.html). #}
 			{% if order.gift_cards %}<section class="rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-6 sm:px-6" x-data='{ gift_cards: {{ order.gift_cards | tojson }} }'>{{ bought_cards("gift_cards") }}</section>
 			{% elif order.gift_cards_due %}{{ cards_due() }}{% endif %}
 
@@ -288,7 +288,7 @@
 			<section class="border-outline-gray-2 bg-surface-base md:rounded-2xl md:border md:px-6 md:pb-2 md:pt-5">
 				{# //// Neoffice — an order collected in store is never dispatched #}
 				<h2 class="text-lg font-medium text-ink-gray-9">{{ (_("Still to prepare") if v.visit else _("Awaiting shipment")) if v.packages else _("Items in your order") }}</h2>
-				<p class="mt-0.5 text-sm text-ink-gray-6">{# //// Neoffice — gift cards, a course: never dispatched #}{{ v.unfulfilled_count_label | e if (v.owes_no_delivery or v.visit) else _("Dispatch date not confirmed yet · {0}").format(v.unfulfilled_count_label | e) }}</p>
+				<p class="mt-0.5 text-sm text-ink-gray-6">{# //// Neoffice — gift cards, a course: never dispatched #}{{ v.unfulfilled_count_label | e if (v.owes_no_delivery or v.visit or v.badge.key == "refunded") else _("Dispatch date not confirmed yet · {0}").format(v.unfulfilled_count_label | e) }}</p>
 				<ul class="mt-4 divide-y divide-outline-gray-2 border-t border-outline-gray-2 max-md:border-b">
 					{% for line in v.unfulfilled_items %}
 					{{ item_row(line) }}

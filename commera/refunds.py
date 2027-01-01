@@ -19,7 +19,13 @@ from frappe.utils import cint, cstr, flt, fmt_money, get_site_path, nowdate, sha
 from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_FIELD
 from commera.commera_loyalty import ledger  # //// Neoffice
 from commera.commera_loyalty.cart import CARD  # //// Neoffice
-from commera.commera_loyalty.orders import get_card_accounts, get_card_receipts, give_card_back_against
+from commera.commera_loyalty.orders import (
+	get_card_accounts,
+	get_card_receipts,
+	get_part_given_back,
+	give_card_back_against,
+	is_paid_by_a_discount_card,
+)
 from commera.commera_loyalty.sales import (  # //// Neoffice
 	hold_cards,
 	mint_for,
@@ -28,14 +34,16 @@ from commera.commera_loyalty.sales import (  # //// Neoffice
 )
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.bridge import send_to_the_shop
-from commera.compat import make_sales_return
-from commera.core import latest_committed_reads, system_user_session
+from commera.events.catalog_events import on_sales_order_stock_reservation
+from commera.events.order_events import on_sales_order_cancel
 from commera.orders import early_discount
 from commera.orders.reconciled import take_off_reconciled  # //// Neoffice
 from commera.orders.returned_delivery import restore_delivery_rows
-from commera.plugin_events import on_sales_order_cancel, on_sales_order_stock_reservation
+from commera.platform.compat import make_sales_return
+from commera.platform.db import latest_committed_reads
+from commera.platform.session import system_user_session
 from commera.shop_notices import in_team_language
-from commera.storefront_cache import bump_stock
+from commera.storefront.cache import bump_stock
 
 # Cash rounding leaves a few cents between a note's totals and its balance.
 TOLERANCE = 0.05
@@ -462,7 +470,7 @@ def release_refused_cards_later(order_id: str, request: str, enqueue_after_commi
 def release_refused_cards(order_id: str, request: str):
 	"""The provider refused: the cards are on again, unless it was asked once more since. One payment can pay several
 	orders of one invoice."""
-	from commera.doc_events.payment_entry import read_order_gateway_requests
+	from commera.commera_payment_gateways.payment_entry import read_order_gateway_requests
 
 	if acquire_order(order_id, wait=60):
 		release_after_transaction(order_id)
@@ -826,10 +834,21 @@ def require_whole_credit(order_id: str):
 	)  # it sets credit notes against invoices here
 
 	refuse_to_refund_an_exchange(order_id)
-	shares = get_order_shares(order_id)
-	rest = {}
 	notes_to_make = get_rest_notes(order_id)
 	refuse_used_cards(order_id, notes_to_make)
+	if name := find_what_no_note_takes(order_id, notes_to_make):
+		frappe.throw(
+			_(
+				"The credit notes of invoice {0} take back its quantities but not its whole amount: the shop"
+				" has to finish the credit before the order can be cancelled."
+			).format(name)
+		)
+
+
+def find_what_no_note_takes(order_id: str, notes_to_make: list) -> str | None:
+	"""The invoice that stays owed in part once `notes_to_make` are written, where every unit is credited already."""
+	shares = get_order_shares(order_id)
+	rest = {}
 	for note in notes_to_make:
 		total = flt(note.rounded_total or note.grand_total)
 		rest[note.return_against] = rest.get(note.return_against, 0) - total
@@ -842,12 +861,8 @@ def require_whole_credit(order_id: str):
 		returned = -sum(flt(note.rounded_total or note.grand_total) for note in notes)
 		left = flt(billed.rounded_total or billed.grand_total) - returned - rest.get(name, 0)
 		if flt(left, 2) > TOLERANCE:
-			frappe.throw(
-				_(
-					"The credit notes of invoice {0} take back its quantities but not its whole amount: the shop"
-					" has to finish the credit before the order can be cancelled."
-				).format(name)
-			)
+			return name
+	return None
 
 
 def get_credit_to_give(order_id: str, full: bool = True, settled: bool = False) -> float:
@@ -1147,20 +1162,52 @@ def nothing_is_paid_any_more(order_id: str) -> bool:
 	# //// Neoffice — the status counts in the order's currency, the credit notes in the books': one to the other.
 	to_books = flt(status.get("receipt_conversion")) or 1.0
 	refundable, owed = flt(status["refundable_amount"]) * to_books, 0.0
-	if get_invoices(order_id):
+	order, invoices = frappe.get_doc("Sales Order", order_id), get_invoices(order_id)
+	if invoices:
 		owed = get_credit_to_give(order_id, False)
 		with system_user_session():
 			refundable = min(refundable, get_credit_to_give(order_id))
-	if refundable - owed > CENT or flt(status.get("amount_refunded")) * to_books + owed <= CENT:
+	if refundable - owed > CENT:
 		return False
-	# A gift card or points pay without money: what they paid stays paid until a credit note takes it back. Judged
-	# on this order's own lines, credit notes counted in: an invoice can bill other orders too.
-	if get_invoices(order_id):
+	# A gift card or points pay without money: what they paid stays paid until a credit note takes it back.
+	given_back = flt(status.get("amount_refunded")) * to_books + owed > CENT
+	if not given_back and not took_back_beside_money(order, invoices):
+		return False
+	# Judged on this order's own lines, credit notes counted in: an invoice can bill other orders too.
+	if invoices:
+		if a_discount_card_pays_goods(order):
+			return False
 		filters = {"sales_order": order_id, "docstatus": 1}
 		lines = frappe.get_all("Sales Invoice Item", filters=filters, pluck="base_net_amount")
 		return flt(sum(flt(amount) for amount in lines), 2) <= TOLERANCE
-	order = frappe.get_doc("Sales Order", order_id)
 	return not get_card_receipts({order_id: order}) or ledger.was_noted(order.get(CARD), f"back {order_id}")
+
+
+def a_discount_card_pays_goods(order) -> bool:
+	"""A card that lowered the price still pays for goods nobody credited. Their worth is read before its discount, which
+	brings the net lines of the invoice down to nothing from the start."""
+	if not is_paid_by_a_discount_card(order):
+		return False
+	filters = {"sales_order": order.name, "docstatus": 1}
+	worth = frappe.get_all("Sales Invoice Item", filters=filters, pluck="base_amount")
+	return flt(sum(flt(amount) for amount in worth), 2) > TOLERANCE
+
+
+def took_back_beside_money(order, invoices: list) -> bool:
+	"""The credit notes gave back the gift card or the points of the order, and no money ever moved. What no invoice bills
+	yet is still to be paid: it may leave."""
+	if not invoices:
+		return False
+	filters = {"parent": ["in", invoices], "sales_order": order.name}
+	billed = {}
+	for row in frappe.get_all("Sales Invoice Item", filters=filters, fields=["so_detail", "qty"]):
+		billed[row.so_detail] = billed.get(row.so_detail, 0) + flt(row.qty)
+	if any(flt(row.qty) - billed.get(row.name, 0) > 0.001 for row in order.items):
+		return False
+	if order.get(CARD) and get_part_given_back(order) > CENT:
+		return True
+	filters = {"return_against": ["in", invoices], "docstatus": 1, "loyalty_points": ["<", 0]}
+	return bool(frappe.db.exists("Sales Invoice", filters))
 
 
 # //// Neoffice — a cancelled order asks for no more money: its request would print a QR bill for money given back.

@@ -10,7 +10,7 @@ from commera.automation import quest_flows
 from commera.automation.engine import quest_is_installed
 from commera.automation.quest_nodes import EMAIL_TEMPLATE, FOLLOW_UP, QUOTE_REMINDER, STORE_EMAIL
 from commera.automation.reference_flows import DEFAULT_DELAY_HOURS
-from commera.migrate import get_shop_company
+from commera.commera_payment_gateways.payment_modes import get_shop_company
 
 SPACE = "sales"
 SECTION = "shop"

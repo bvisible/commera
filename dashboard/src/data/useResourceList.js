@@ -19,9 +19,6 @@ export function useResourceList(options) {
     nextSort: stepSort,
     filterFields = [],
     extraQuery = {},
-    //// Neoffice — the keys of `extraQuery` that narrow the list as a filter does: they count as one when nothing is found, and
-    //// « Clear filters » empties them.
-    narrowingKeys = [],
     //// Neoffice — tab counts read apart from the rows, so a slow one never holds the list back: a function giving {tab: count}.
     moreTabCounts = () => null,
     params = () => ({}),
@@ -51,7 +48,11 @@ export function useResourceList(options) {
   const pageSize = queryState.pageSize ?? ref(20)
   const filters = queryState.filters ?? ref([])
   const state = { ...queryState, tab, search, sort, page, pageSize, filters }
-  const extraRefs = Object.keys(extraQuery).map((key) => queryState[key])
+  const extraEntries = Object.entries(extraQuery)
+  const extraRefs = extraEntries.map(([key]) => queryState[key])
+  const hasActiveExtraFilters = computed(() =>
+    extraEntries.some(([key, defaultValue]) => JSON.stringify(queryState[key].value) !== JSON.stringify(defaultValue)),
+  )
 
   // Client-side paging slices one fetched set, so paging must not refetch.
   const requestKeys = Object.keys(state).filter((key) => !clientSidePaging || (key !== 'page' && key !== 'pageSize'))
@@ -139,7 +140,8 @@ export function useResourceList(options) {
     buildListEmptyState({
       tab: tab.value,
       search: search.value,
-      filters: [...filters.value, ...narrowingKeys.filter((key) => state[key].value)], //// Neoffice — narrowingKeys
+      filters: filters.value,
+      extraFilters: hasActiveExtraFilters.value,
       tabs: resolvedTabs.value,
       emptyTabs,
       messages: emptyMessages,
@@ -157,7 +159,9 @@ export function useResourceList(options) {
     search.value = ''
     conditions.value = []
     filters.value = []
-    for (const key of narrowingKeys) state[key].value = extraQuery[key] //// Neoffice
+    for (const [key, defaultValue] of extraEntries) {
+      queryState[key].value = structuredClone(defaultValue)
+    }
   }
 
   const toggleSort = (key) => {

@@ -49,7 +49,7 @@ class TestAVisitorFindsTheQuickOrder(IntegrationTestCase):
 			with (
 				patch.object(account_menu, "quick_order_is_offered", return_value=offered),
 				patch("commera.referral_links.apply_link_code"),
-				patch("commera.seo.build_page_seo", return_value={}),
+				patch("commera.discovery.seo.build_page_seo", return_value={}),
 			):
 				theme = os.path.join(PACKAGE, "themes", "commera_standard")
 				page = runpy.run_path(os.path.join(theme, "pages", "cart", "cart.py"))

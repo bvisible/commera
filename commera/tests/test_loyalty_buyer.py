@@ -8,15 +8,16 @@ from unittest.mock import patch
 import frappe
 from frappe.utils.data import add_days, flt, today
 
-from commera import cart_charges, sdk
+from commera import sdk
+from commera.checkout import totals
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_b2b import method_rules
 from commera.commera_loyalty import buyer, earning, levels, points
-from commera.core import COD_PAYMENT_MODE
 from commera.localization.market_prices import MarketPrices
 from commera.patches import show_points_on_cards
 from commera.sdk import account, catalog
 from commera.shop_themes.render import render_themed_template
-from commera.storefront_cache import is_domain_dirty
+from commera.storefront.cache import is_domain_dirty
 from commera.tests import test_gift_card_orders as card_orders
 from commera.tests import test_gift_card_sales as card_sales
 from commera.tests import test_loyalty_points as loyalty
@@ -118,7 +119,7 @@ class TestTheCheckout(EarningCase):
 	def summary(self) -> dict:
 		frappe.set_user(self.contact_email)
 		try:
-			return cart_charges.get_priced_checkout_summary(self.quotation)
+			return totals.get_priced_checkout_summary(self.quotation)
 		finally:
 			frappe.set_user("Administrator")
 
@@ -136,7 +137,7 @@ class TestTheCheckout(EarningCase):
 		self.assert_counts_its_total(summary)
 
 	def test_the_fee_of_paying_at_the_door_is_counted_there_alone(self):
-		with patch.object(cart_charges, "get_cod_charge", return_value=9):
+		with patch.object(totals, "get_cod_charge", return_value=9):
 			summary = self.summary()
 		self.assertEqual(summary["cash_on_delivery"]["total"], summary["total"] + 9)
 		self.assert_counts_its_total(summary)
@@ -180,7 +181,7 @@ class TestTheCards(EarningCase):
 		shown = {"name": "ZZ Page - Red", "route": "zz-page", "title": "ZZ Page", "default_price": None}
 		counts = {"effective_price": 24, "has_discount": 0, "average_rating": 0, "review_count": 0}
 		card = {**blank, **shown, **counts, "sizes": [{"item_code": item_code}]}
-		return catalog.get_product_card(card, {item_code}, MarketPrices.current(), {})
+		return catalog.get_product_card(card, {}, {item_code}, MarketPrices.current(), {})
 
 	def draw(self, item_code) -> str:
 		macro = '{% from "components/macros/product_card.html" import product_card with context %}'

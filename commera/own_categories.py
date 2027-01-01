@@ -3,7 +3,7 @@
 
 import frappe
 
-from commera.data.product_taxonomy import CATEGORY_PREFIX, get_match_rank, get_search_key
+from commera.catalog.product_taxonomy import CATEGORY_PREFIX, get_match_rank, get_search_key
 from commera.localization.country_names import fold
 from commera.search.spellings import finder
 

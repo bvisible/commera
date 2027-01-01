@@ -7,8 +7,8 @@ from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cstr, flt
 
-from commera.base_prices import get_sales_units
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.catalog.base_prices import get_sales_units
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog.stock import get_sales_unit_factors
 
 

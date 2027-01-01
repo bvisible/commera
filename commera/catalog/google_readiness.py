@@ -5,7 +5,7 @@ their own. Read from completeness.py, which says it for every screen; a list to 
 import frappe
 from frappe.utils import create_batch
 
-from commera import guest_gates, neo_seo, seo
+from commera import guest_gates, neo_seo
 from commera.catalog.completeness import (
 	DESCRIPTION,
 	PAGE,
@@ -16,8 +16,9 @@ from commera.catalog.completeness import (
 	get_lacks,
 	get_pages,
 )
-from commera.merchant_feed import get_images
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.discovery import seo
+from commera.discovery.merchant_feed import get_images
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 
 POINTS = (PHOTO, DESCRIPTION, SAME_TITLE)
 SHOWN_PRODUCTS = 100

@@ -2,7 +2,7 @@
 
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-from commera.commera_ecommerce.customizations import CUSTOM_FIELDS
+from commera.commera.customizations import CUSTOM_FIELDS
 from commera.option_kinds import designate_default_attributes
 
 

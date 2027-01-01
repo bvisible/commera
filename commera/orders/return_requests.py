@@ -12,7 +12,7 @@ from frappe.utils import add_days, cint, cstr, flt, getdate, now_datetime, strip
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from commera.account_papers import read_kept_credit
-from commera.cart_charges import get_charge_lines
+from commera.checkout.charges import get_charge_lines
 from commera.discounts.allocations import get_order_discount_rows
 from commera.orders import exchanges
 from commera.orders.delivery_dates import read_delivery_dates
@@ -420,7 +420,7 @@ def refund_instead(request, answer: str | None = None):
 
 
 def tell_the_buyer(request, order):
-	from commera.notifications import get_order_recipient, send_order_email
+	from commera.emails.notifications import get_order_recipient, send_order_email
 
 	if recipient := get_order_recipient(order):
 		email = "return_refused" if request.status == REFUSED else "return_accepted"

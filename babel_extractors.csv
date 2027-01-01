@@ -7,9 +7,10 @@ commera/theme_overlay/commera_standard/**.html,commera.localization.gettext_extr
 commera/templates/macros/language_switcher.html,commera.localization.gettext_extractors.extract
 commera/webshop_catalog/fields.py,commera.localization.gettext_extractors.extract_field_labels
 commera/commera_b2b/customizations.py,commera.localization.gettext_extractors.extract_field_labels
-commera/commera_ecommerce/customizations.py,commera.localization.gettext_extractors.extract_field_labels
+commera/commera/customizations.py,commera.localization.gettext_extractors.extract_field_labels
 commera/commera_loyalty/customizations.py,commera.localization.gettext_extractors.extract_field_labels
 commera/discounts/customizations.py,commera.localization.gettext_extractors.extract_field_labels
+commera/gift_cards/customizations.py,commera.localization.gettext_extractors.extract_field_labels
 commera/shipping/customizations.py,commera.localization.gettext_extractors.extract_field_labels
 commera/unplaced_payments.py,commera.localization.gettext_extractors.extract_field_labels
 commera/themes/commera_standard/sections/*.json,commera.localization.gettext_extractors.extract_theme_labels

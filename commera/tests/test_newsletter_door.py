@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 from commera import newsletter
 from commera.abandoned_checkout.recovery import is_email_subscribed
 from commera.automation.follow_ups import is_unsubscribed
-from commera.notifications import ALWAYS_ON_EMAILS, render_customer_email
+from commera.emails.notifications import ALWAYS_ON_EMAILS, render_customer_email
 from commera.sdk import shop
 
 
@@ -38,7 +38,7 @@ class TestNewsletterDoor(IntegrationTestCase):
 
 	def test_the_mail_is_the_one_the_merchant_dresses_with_the_link_of_the_theme(self):
 		write = self.ask().kwargs["write"]
-		with patch("commera.notifications.send_customer_email") as send:
+		with patch("commera.emails.notifications.send_customer_email") as send:
 			write("https://shop.example/confirm?email=a&_signature=b", 3)
 
 		kind, recipients, context = send.call_args.args

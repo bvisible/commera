@@ -9,9 +9,10 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import neo_sign_in, notifications, shop_name, shop_notices
+from commera import neo_sign_in, shop_name, shop_notices
 from commera.automation.actions import SendStoreEmailTemplate
 from commera.b2b import visitor_request
+from commera.emails import notifications
 from commera.tests import test_customer_emails  # the module: a class named here would be played twice
 from commera.tests.test_no_email_by_role import MAILER, our_code
 
@@ -47,10 +48,6 @@ class TestTheShopSignsItsEmails(IntegrationTestCase):
 	def test_the_confirmation_of_an_order(self):
 		case, order = self.make_order()
 		case.send_event("order_placed", order)
-		self.assert_signed()
-
-	def test_an_account_that_exists_already(self):
-		notifications.send_account_exists_email(BUYER, "https://shop.example.com/login")
 		self.assert_signed()
 
 	def test_a_sign_in_that_no_code_opens(self):
@@ -91,7 +88,7 @@ class TestTheShopSignsItsEmails(IntegrationTestCase):
 		self.addCleanup(frappe.clear_document_cache, "Website Settings", "Website Settings")
 		frappe.db.set_single_value("Website Settings", "app_name", "Neoffice")
 		frappe.clear_document_cache("Website Settings", "Website Settings")
-		notifications.send_account_exists_email(BUYER, "https://shop.example.com/login")
+		notifications.send_in_shop_frame(BUYER, "Your access is open", "<p>Words</p>")
 		self.assert_signed(frappe.db.get_single_value("Commera Settings", "company"))
 
 	def test_a_site_that_cannot_send_names_nobody(self):
@@ -102,6 +99,9 @@ class TestTheShopSignsItsEmails(IntegrationTestCase):
 		unsigned = [
 			f"{module}.{function.name}"
 			for module, text in our_code().items()
+			if not module.endswith(
+				"user_invitation"
+			)  # never sent: an account is made in the ERP (neoffice_hooks.py)
 			for function in ast.walk(ast.parse(text))
 			if isinstance(function, ast.FunctionDef)
 			and any(

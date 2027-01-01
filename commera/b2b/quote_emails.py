@@ -9,7 +9,7 @@ from frappe.utils import cint, cstr, flt, formatdate
 from commera import shop
 from commera.b2b.quote_access import get_quote_link
 from commera.b2b.quote_settings import get_announced_answer, get_new_valid_till
-from commera.cart_charges import get_charge_amount
+from commera.checkout.charges import get_charge_amount
 from commera.localization.formatter import email_money
 from commera.webshop_catalog.quantities import describe_unit
 
@@ -17,7 +17,7 @@ REQUESTED_EMAIL = "quote_requested"
 
 
 def send_requested(quotation) -> None:
-	from commera.notifications import is_customer_email_enabled, send_customer_email
+	from commera.emails.notifications import is_customer_email_enabled, send_customer_email
 
 	if not quotation.contact_email or not is_customer_email_enabled(REQUESTED_EMAIL):
 		return
@@ -44,7 +44,10 @@ def get_requested_args(quotation) -> dict:
 
 def get_ready_args(quotation) -> dict:
 	"""« Your quote is ready »: its lines, its total, the merchant's word, and the link that opens and pays it."""
+	from commera.b2b.quotes import get_quote_cod_fee
+
 	args = get_common_args(quotation)
+	args["quote"]["cod_fee"] = get_quote_cod_fee(quotation)
 	args["quote_url"] = get_quote_link(quotation)
 	args["merchant_note"] = cstr(quotation.get("commera_b2b_merchant_note"))
 	return args
@@ -52,8 +55,8 @@ def get_ready_args(quotation) -> dict:
 
 def get_common_args(quotation) -> dict:
 	from commera.b2b.quotes import quote_display_id
-	from commera.notifications import get_brand_context, get_order_totals
-	from commera.storefront_access import get_store_name
+	from commera.emails.notifications import get_brand_context, get_order_totals
+	from commera.storefront.access import get_store_name
 
 	items = get_lines(quotation)
 	total = get_charge_amount(quotation)
@@ -83,8 +86,8 @@ def get_common_args(quotation) -> dict:
 def get_lines(quotation) -> list[dict]:
 	"""An order's lines, with the unit price a quote is about: twelve at CHF 21.00. Before the answer, what is asked at
 	a price nobody was shown is « On request »."""
+	from commera.emails.notifications import get_order_items
 	from commera.guest_gates import hides_prices
-	from commera.notifications import get_order_items
 
 	hidden = not cint(quotation.docstatus) and hides_prices()
 	lines = get_order_items(quotation)

@@ -1,130 +1,194 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { Button, Skeleton, dialog, toast } from 'frappe-ui'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
+import { Button, Skeleton } from 'frappe-ui'
 import AppPageHeader from '../../components/AppPageHeader.vue'
 import PageBody from '../../components/PageBody.vue'
 import EmptyState from '../../components/EmptyState.vue'
-import ThemeRow from '../../components/storefront/ThemeRow.vue'
+import CurrentTheme from '../../components/storefront/CurrentTheme.vue'
+import LibraryThemeCard from '../../components/storefront/LibraryThemeCard.vue'
+import ThemeCardSkeleton from '../../components/storefront/ThemeCardSkeleton.vue'
+import StoreThemeCard from '../../components/storefront/StoreThemeCard.vue'
 import NewBuilderThemeDialog from '../../components/storefront/NewBuilderThemeDialog.vue'
 import { useTheme } from '../../data/theme'
 import { captureMissingThumbnails } from '../../data/storePreview'
-import { errorMessage } from '../../data/errors'
 import { __ } from '../../data/translation'
 import { useCreateQuery } from '../../utils/useCreateQuery'
 
-//// Neoffice — remove: the delete button's call.
-const { themes, loadError, loading, builderInstalled, load, activate, remove } = useTheme()
+const {
+  themes,
+  storeThemes,
+  storeError,
+  storeLoading,
+  installingName,
+  installedName,
+  loadError,
+  loading,
+  builderInstalled,
+  load,
+  loadStore,
+  activatingName,
+  confirmSwitch,
+  confirmDelete,
+  installStoreTheme,
+} = useTheme()
+
+const HIGHLIGHT_MS = 1500
 
 onMounted(async () => {
+  loadStore()
   await load()
+  showInstalled()
   captureMissingThumbnails(themes.value, load)
 })
 
-const activatingName = ref(null)
+async function scrollTo(selector) {
+  await nextTick()
+  document.querySelector(selector)?.scrollIntoView({ block: 'nearest' })
+}
+
+const highlightedName = ref(null)
+
+async function showInstalled() {
+  const name = installedName.value
+  if (!name) return
+  installedName.value = null
+  highlightedName.value = name
+  await scrollTo(`[data-library-theme="${CSS.escape(name)}"]`)
+  setTimeout(() => (highlightedName.value = null), HIGHLIGHT_MS)
+}
+watch(installedName, showInstalled)
+
 const creatingTheme = ref(false)
 useCreateQuery(() => (creatingTheme.value = true))
 
 const liveTheme = computed(() => themes.value.find((theme) => theme.live) ?? null)
+watch(
+  () => liveTheme.value?.name,
+  (name, previousName) => previousName && scrollTo('[data-live-theme]'),
+)
 const libraryThemes = computed(() => themes.value.filter((theme) => !theme.live && !theme.is_base))
+const libraryCount = useLocalStorage('commera:theme-library-count', 0)
+watch(libraryThemes, (themesInLibrary) => {
+  if (themes.value.length) libraryCount.value = themesInLibrary.length
+})
+// Waits for the library above it, so the cards do not jump down when that arrives.
+const showStoreSkeleton = computed(
+  () => !themes.value.length || (storeLoading.value && !storeThemes.value.length),
+)
 
-function confirmActivate(theme) {
-  const previous = liveTheme.value?.theme_name
-  dialog.confirm({
-    title: __('Switch to {0}?', [theme.theme_name]),
-    message: previous
-      ? __('Shoppers see {0} straight away. {1} moves to the theme library and keeps all its changes.', [theme.theme_name, previous])
-      : __('Shoppers see {0} straight away.', [theme.theme_name]),
-    confirmLabel: __('Switch Theme'),
-    cancelLabel: __('Cancel'), //// Neoffice — frappe-ui's own default is an English word it never translates.
-    onConfirm: async () => {
-      activatingName.value = theme.name
-      try {
-        if (await activate(theme.name)) toast.success(__('{0} is now the live theme', [theme.theme_name]))
-      } finally {
-        activatingName.value = null
-      }
-    },
-  })
-}
-
-//// Neoffice — delete a theme made on this site, with its Builder pages.
-function confirmRemove(theme) {
-  dialog.confirm({
-    title: __('Delete {0}?', [theme.theme_name]),
-    message: __('The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live.'),
-    theme: 'red',
-    confirmLabel: __('Delete'),
-    cancelLabel: __('Cancel'), //// Neoffice — see confirmActivate
-    onConfirm: async () => {
-      if (await remove(theme.name)) toast.success(__('{0} deleted', [theme.theme_name]))
-    },
-  })
-}
+const showStore = computed(
+  () =>
+    !loadError.value &&
+    (loading.value || themes.value.length > 0) &&
+    //// Neoffice — not while it loads: the store is Commera Cloud's, which a shop here is not linked to, so it holds nothing
+    (Boolean(storeError.value) || storeThemes.value.length > 0),
+)
 </script>
 
 <template>
   <!-- //// Neoffice — a page of the shop like the others: no back arrow nor crumbs, so it wears the shop's head. -->
   <AppPageHeader :title="__('Themes')">
     <template v-if="builderInstalled" #actions>
-      <Button :label="__('New theme')" icon-left="lucide-plus" variant="solid" theme="gray" @click="creatingTheme = true" />
+      <Button :label="__('New theme')" icon-left="lucide-plus" @click="creatingTheme = true" />
     </template>
   </AppPageHeader>
 
-  <!-- //// Neoffice — neo-settings-page, neo-eyebrow, neo-card, neo-line below: the design system's sizes and cards. -->
+  <!-- //// Neoffice — neo-settings-page, neo-eyebrow, neo-card: the design system's sizes and cards. -->
   <PageBody class="neo-settings-page sm:!px-6">
-    <div v-if="loading && !themes.length" aria-hidden="true">
-      <Skeleton class="h-3.5 w-24 rounded-4" />
-      <div class="mt-2 flex items-center gap-4 rounded-5 border border-outline-gray-2 px-4 py-5">
-        <Skeleton class="aspect-video w-28 shrink-0 rounded-4 sm:w-44" />
-        <div class="min-w-0 flex-1">
-          <Skeleton class="h-4 w-32 rounded-4" />
-          <Skeleton class="mt-2 h-3.5 w-56 max-w-full rounded-4" />
+    <div v-if="loading && !themes.length" aria-busy="true">
+      <!-- //// Neoffice — as the section it stands for -->
+      <h2 class="neo-eyebrow">{{ __('Current theme') }}</h2>
+      <div class="mt-3 overflow-hidden rounded-5 border border-outline-gray-2 sm:grid sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3">
+        <Skeleton class="aspect-video w-full rounded-none lg:col-span-2" />
+        <div class="p-4 sm:self-center sm:py-5 sm:ps-0">
+          <Skeleton class="h-6 w-48 max-w-full rounded-4" />
+          <Skeleton class="mt-2 h-4 w-56 max-w-full rounded-4" />
+          <Skeleton class="mt-4 h-8 w-full rounded-4 sm:w-24" />
         </div>
       </div>
+      <template v-if="libraryCount">
+        <!-- //// Neoffice -->
+        <h2 class="neo-eyebrow mt-10">{{ __('Theme library') }}</h2>
+        <div class="mt-3 grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ThemeCardSkeleton v-for="index in libraryCount" :key="index" menu />
+        </div>
+      </template>
     </div>
 
     <EmptyState
       v-else-if="loadError"
       icon="lucide-triangle-alert"
       :title="__('Could not load themes')"
-      :description="errorMessage(loadError)"
     >
-      <Button :label="__('Try again')" variant="subtle" theme="gray" :loading="loading" @click="load()" />
+      <template #actions>
+        <Button :label="__('Try again')" :loading="loading" @click="load" />
+      </template>
     </EmptyState>
 
     <EmptyState
       v-else-if="!themes.length"
       icon="lucide-palette"
       :title="__('No themes installed')"
-      :description="__('A theme ships with the app it belongs to. Install one to style the storefront.')"
     />
 
     <template v-else>
-      <section v-if="liveTheme" data-live-theme>
-        <!-- //// Neoffice — the card is the row itself. -->
-        <h2 class="neo-eyebrow">{{ __('Current Theme') }}</h2>
-        <ThemeRow class="neo-card neo-card--accent mt-2 !rounded-[18px]" :theme="liveTheme" featured />
+      <section v-if="liveTheme" class="scroll-mt-6" data-live-theme>
+        <!-- //// Neoffice — the accent card of the design system, its picture to the edge. -->
+        <h2 class="neo-eyebrow">{{ __('Current theme') }}</h2>
+        <CurrentTheme class="neo-card neo-card--accent mt-2 !rounded-[18px] !p-0" :theme="liveTheme" />
       </section>
 
-      <section v-if="libraryThemes.length" class="mt-8">
-        <!-- //// Neoffice — one card per theme. -->
-        <h2 class="neo-eyebrow">{{ __('Theme Library') }}</h2>
-        <div class="neo-lines mt-2">
-          <!-- //// Neoffice — @remove: the row's delete button. -->
-          <ThemeRow
+      <section v-if="libraryThemes.length" class="mt-10">
+        <!-- //// Neoffice -->
+        <h2 class="neo-eyebrow">{{ __('Theme library') }}</h2>
+        <div class="mt-3 grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          <LibraryThemeCard
             v-for="theme in libraryThemes"
             :key="theme.name"
-            class="neo-line max-sm:flex-wrap !rounded-[18px]"
+            class="scroll-mb-36 scroll-mt-6 sm:scroll-mb-6"
             :theme="theme"
-            @remove="confirmRemove"
             :activating="activatingName === theme.name"
             :disabled="Boolean(activatingName)"
+            :highlighted="highlightedName === theme.name"
             :data-library-theme="theme.name"
-            @activate="confirmActivate"
+            @activate="confirmSwitch"
+            @delete="confirmDelete"
           />
         </div>
       </section>
     </template>
+
+    <section v-if="showStore" class="mt-10" :aria-busy="showStoreSkeleton" data-store-themes>
+      <!-- //// Neoffice -->
+      <h2 class="neo-eyebrow">{{ __('More themes') }}</h2>
+      <div class="mt-3 grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+        <EmptyState
+          v-if="storeError && !storeLoading"
+          class="aspect-video rounded-4 border border-outline-gray-2"
+          compact
+          icon="lucide-triangle-alert"
+          :title="__('Could not load themes')"
+        >
+          <template #actions>
+            <Button size="md" :label="__('Try again')" @click="loadStore" />
+          </template>
+        </EmptyState>
+        <template v-else-if="showStoreSkeleton">
+          <ThemeCardSkeleton v-for="index in 3" :key="index" />
+        </template>
+        <template v-else>
+          <StoreThemeCard
+            v-for="theme in storeThemes"
+            :key="theme.name"
+            :theme="theme"
+            :installing="installingName === theme.name"
+            :disabled="Boolean(installingName)"
+            @install="installStoreTheme"
+          />
+        </template>
+      </div>
+    </section>
   </PageBody>
 
   <NewBuilderThemeDialog v-if="builderInstalled" v-model:open="creatingTheme" />

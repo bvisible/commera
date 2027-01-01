@@ -33,26 +33,19 @@ SOURCES = (
 	"commera/templates/macros",
 	"commera/templates/includes",
 	"commera/www/account",
-	"commera/notifications.py",
-	"commera/print_views.py",
+	"commera/emails",
 	"commera/sdk",
 	"commera/api",
 	"commera/orders",
 	"commera/catalog",
 	"commera/checkout",
-	"commera/product_options.py",
-	"commera/cart_charges.py",
-	"commera/cart_stock.py",
-	"commera/checkout_state.py",
-	"commera/order_access.py",
-	"commera/shopper_auth.py",
+	"commera/gift_cards",
+	"commera/customers",
 	"commera/shipping/tracking.py",
-	"commera/list_query.py",
+	"commera/platform/list_query.py",
 	"commera/analytics/queries.py",
-	"commera/reviews.py",
-	"commera/shop_pages.py",
-	"commera/markdown_pages",
-	"commera/llms_txt.py",
+	"commera/storefront",
+	"commera/discovery",
 	"packages/storefront",
 	"packages/plugin-kit",
 	"dashboard/src",
@@ -93,7 +86,9 @@ def check_translations(lang: str) -> list[Problem]:
 	"""Every UI string with no translation in `lang`, or whose translation drops or adds markup."""
 	translations = get_app_translations(lang)
 	problems = []
-	for message in neo_untranslated.leave_out_left_empty(get_messages(), translations, lang):  # //// Neoffice
+	for message in neo_untranslated.leave_out_left_empty(
+		get_messages(lang), translations, lang
+	):  # //// Neoffice
 		translation = translations.get(message.key)
 		if not translation:
 			problems.append(Problem(message, "untranslated"))
@@ -102,10 +97,10 @@ def check_translations(lang: str) -> list[Problem]:
 	return problems
 
 
-def get_messages() -> list[Message]:
+def get_messages(lang: str | None = None) -> list[Message]:  # //// Neoffice — lang
 	"""The translatable strings of the checked sources, one per key, at their first location."""
 	messages = {}
-	for path in get_source_files():
+	for path in neo_untranslated.get_shown(get_source_files(), lang):  # //// Neoffice — get_shown
 		for message in extract_messages(path):
 			messages.setdefault(message.key, message)
 	return list(messages.values())

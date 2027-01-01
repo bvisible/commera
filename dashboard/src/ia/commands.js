@@ -1,5 +1,5 @@
 import { openAddProduct } from '../data/addProduct.js'
-import { bootValue, canUseAutomations } from '../data/boot.js' // //// Neoffice — the Categories page, and the automation engine
+import { bootValue, canBuildCustomPlugins, canUseAutomations } from '../data/boot.js' // //// Neoffice — bootValue: the Categories page; canUseAutomations: the automation engine
 import { __ } from '../data/translation.js'
 import { createRoute } from '../utils/useCreateQuery.js'
 import { openSettings } from './settingsRoute.js'
@@ -39,7 +39,10 @@ export const CREATE_COMMANDS = [
   { id: 'new-menu', label: __('Add new menu'), keywords: ['navigation', 'header', 'footer', 'links'], to: '/storefront/site/menus' }, // //// Neoffice — the site editor
   { id: 'new-page', label: __('Add new info page'), keywords: ['about', 'policy', 'terms', 'privacy', 'content'], to: '/storefront/site/pages' }, // //// Neoffice — the site editor
   { id: 'new-theme', label: __('Add new theme'), keywords: ['design', 'builder', 'template'], to: createRoute('/storefront/theme') },
-  { id: 'new-language', label: __('Add new language'), keywords: ['translation', 'locale', 'arabic', 'rtl'], run: () => openSettings('languages') },
+  { id: 'new-language', label: __('Manage languages'), keywords: ['translation', 'locale', 'arabic', 'rtl'], run: () => openSettings('languages') },
+  ...(canBuildCustomPlugins
+    ? [{ id: 'new-plugin', label: __('Manage custom plugins'), keywords: ['custom plugin', 'studio', 'app', 'tool'], run: () => openSettings('plugins') }]
+    : []),
 ]
   // //// Neoffice — the Automations screen reads Frappe 16's automation engine: Frappe 15 has none, so no command.
   .filter((command) => command.id !== 'new-automation' || canUseAutomations)

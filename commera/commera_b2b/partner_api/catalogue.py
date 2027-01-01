@@ -12,7 +12,7 @@ from frappe.utils.nestedset import get_descendants_of
 from pypika.terms import Function
 
 from commera import closure, shop
-from commera.base_prices import get_sales_units
+from commera.catalog.base_prices import get_sales_units
 from commera.commera_b2b.partner_api.access import ApiError
 from commera.localization.market_prices import MarketPrices
 from commera.search.spellings import holds

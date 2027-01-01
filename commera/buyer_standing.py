@@ -10,8 +10,8 @@ from erpnext.selling.doctype.customer.customer import check_credit_limit
 from frappe.query_builder.functions import Sum
 from frappe.utils import cint, flt
 
+from commera.checkout.cod import is_cod
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, is_offline
-from commera.core import is_cod
 
 
 def check_buyer_standing(quotation, payment_mode: str) -> None:

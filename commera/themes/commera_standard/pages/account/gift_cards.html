@@ -1,11 +1,12 @@
-{# //// Neoffice — added file (no upstream equivalent). The shopper's gift cards (commera_loyalty). #}
+{# //// Neoffice — ours in place of upstream's, whose engine is off: the shopper's gift cards (commera_loyalty). #}
 {% extends "components/base.html" %}
 {% from "components/account_shell.html" import account_shell with context %}
 {% from "components/macros/empty_state.html" import empty_state %}
-{% from "components/macros/gift_card.html" import my_card %}
+{# //// Neoffice #}{% from "components/neo/gift_card.html" import my_card %}
 {% set cards = get_my_gift_cards() %}
 {% set shop_card_url = get_gift_card_url() %}
 
+{# //// Neoffice — ours down to the end, see above. #}
 {% block components %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endblock %}
 
 {% block body %}

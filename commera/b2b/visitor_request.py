@@ -4,7 +4,7 @@ the commercial register lookup and tells the shop's team), so the shop offers th
 
 import frappe
 
-from commera.roles import has_app_permission
+from commera.platform.roles import has_app_permission
 
 THEME_APP = "neoffice_theme"
 # Whom the shop wants told of a request (a custom field of Commera Settings, read by the theme when one is filed). Left empty,

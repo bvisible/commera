@@ -10,23 +10,26 @@ from frappe.query_builder.functions import Coalesce, Count, Min, Sum
 from frappe.utils import get_fullname
 from frappe.utils.data import add_days, cint, cstr, flt, getdate, strip_html  # //// Neoffice
 
-from commera import telemetry
 from commera.api.admin import neo_carts, neo_orders, paid_elsewhere  # //// Neoffice
 from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
-from commera.cart_charges import get_order_charge_lines
 from commera.catalog.publish import get_unpublishable_options
+from commera.catalog.stock import lock_order_shortfalls
+from commera.checkout.charges import get_order_charge_lines
 from commera.checkout.recipients import describe_recipient  # //// Neoffice
 from commera.commera_b2b.offline import PICKUP  # //// Neoffice — see is_awaiting_payment
 from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
-from commera.core import latest_committed_reads
-from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
+from commera.discounts.allocations import get_allocations, get_discount_rows, get_price_discount_rows
 from commera.discounts.neo_allocations import get_tax_paid_by_card  # //// Neoffice
-from commera.list_query import get_list_order_by  # //// Neoffice — two imports left with neo_orders.py
+from commera.emails.notifications import get_invoice_print_format
+from commera.gift_cards.codes import mask_gift_card_code
+from commera.gift_cards.refunds import read_gift_card_receipt_map
+from commera.gift_cards.settings import is_gift_cards_enabled  # //// Neoffice — see can_read_gift_cards
 from commera.neo_order_access import is_no_exchange, is_waiting_exchange, read_exchange_dues  # //// Neoffice
-from commera.notifications import get_invoice_print_format
-from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
-from commera.orders import after_return, exchanges, pickup, return_sheet, store_returns  # //// Neoffice
+from commera.orders import after_return, exchanges, return_sheet, store_returns  # //// Neoffice
+from commera.orders import neo_pickup as pickup
+from commera.orders.access import NOT_A_PLACEHOLDER  # //// Neoffice
+from commera.orders.digital import needs_shipping, pick_digital_names
 from commera.orders.early_discount import describe_payments  # //// Neoffice
 from commera.orders.invoicing import build_order_invoices_query
 from commera.orders.lifecycle import (
@@ -55,6 +58,7 @@ from commera.orders.packages import (
 	FULFILMENT_LOG_SUBJECT,
 	attach_package_label_revisions,
 	build_label_order_context,
+	format_shortfalls,
 	get_company_ship_from_address,
 	get_order_phone,
 	get_shipping_address,
@@ -62,6 +66,7 @@ from commera.orders.packages import (
 	payable_total,
 	read_fulfilment_events,
 	read_order_packages,
+	validate_delivery_stock,
 )
 from commera.orders.payments import (
 	can_record_payment,
@@ -73,10 +78,17 @@ from commera.orders.payments import (
 	read_paid_orders,
 	zero_due_orders_query,
 )
+from commera.orders.pickup import get_pickup_store, is_store_pickup
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
+from commera.orders.refunds import cancel_order as cancel_order_and_refund
 from commera.orders.status import get_lines_the_store_ships
-from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
-from commera.store_config import get_store_currency
+from commera.platform import telemetry
+from commera.platform.db import latest_committed_reads, retry_on_deadlock, retry_until_commit
+from commera.platform.list_query import (
+	get_list_order_by,  # //// Neoffice — two imports left with neo_orders.py
+)
+from commera.platform.store_config import get_store_currency
+from commera.sdk import STORE_ORDER_TYPE
 from commera.webshop_catalog import supply  # //// Neoffice
 
 # How many rows each Home panel shows before it sends the owner to the full screen.
@@ -88,12 +100,15 @@ OVERVIEW_WINDOW_DAYS = 30
 # //// and till included, while Home's revenue counted website orders only.
 WEB_ORDER_FILTERS = (["order_type", "=", STORE_ORDER_TYPE], NOT_A_PLACEHOLDER)
 
+
 # The columns the merchant can sort the list by, and the Sales Order fields behind them.
 ORDER_SORT_FIELDS = {"date": "transaction_date", "total": "grand_total", "customer": "customer_name"}
 
 # The Orders screen's tabs besides All. Every order is in exactly one; see build_order_tab.
 # //// Neoffice — "to_collect": to prepare, or ready and waiting for its buyer in store.
 ORDER_TABS = ("to_ship", "to_collect", "unpaid", "shipped", "closed")
+
+
 # //// Neoffice — a tab across the others: the orders with a return the store has to answer or to receive.
 RETURNS_TAB = "returns"
 
@@ -168,7 +183,7 @@ def get_orders(
 		)
 	}
 
-	lifecycles = read_order_lifecycles(order_names)
+	lifecycles = read_order_lifecycles(order_names, pick_digital_names(orders))
 	paid_orders = read_paid_orders(order_names, orders=orders, permitted_payments=payment_read_scope())
 	return_states = store_returns.read_row_states(order_names)  # //// Neoffice
 
@@ -217,6 +232,8 @@ def build_order_tab():
 		(sales_order.per_delivered > 0) & (sales_order.per_delivered < 100) & (sales_order.status != "Closed")
 	)
 
+	is_mixed = (sales_order.commera_contains_gift_card == 1) & (sales_order.commera_digital_only == 0)
+
 	def carrier_says(stage):
 		return sales_order.name.isin(get_orders_by_latest_shipment(stage))
 
@@ -224,8 +241,12 @@ def build_order_tab():
 		Case()
 		.when(sales_order.docstatus == 2, "closed")
 		.when(
+			(sales_order.commera_digital_only == 1) & (sales_order.custom_ecommerce_status == "Fulfilled"),
+			"closed",
+		)
+		.when(  # //// Neoffice — `to_ship`, `shipped`: see above
 			(sales_order.status != "Closed") & sales_order.name.isin(get_unshipped_orders()), to_ship
-		)  # ////
+		)
 		.when(sales_order.name.isin(get_in_transit_orders()), shipped)  # ////
 		.when(sales_order.name.isin(get_returned_orders()), "closed")
 		.when(
@@ -246,6 +267,8 @@ def build_order_tab():
 		)
 		.when((sales_order.skip_delivery_note == 1) & (sales_order.status == "Completed"), "closed")
 		.when((sales_order.status == "Completed") | (sales_order.per_delivered >= 100), shipped)  # ////
+		.when(is_mixed & (sales_order.custom_ecommerce_status == "Delivered"), "closed")
+		.when(is_mixed & (sales_order.custom_ecommerce_status == "Shipped"), "shipped")
 		.when(sales_order.status == "Closed", "closed")
 		.when(is_awaiting_payment(sales_order), "unpaid")
 		.when(is_waiting_exchange(sales_order), "waiting")  # //// Neoffice — its first item is not back
@@ -283,6 +306,7 @@ def get_order_row(order, lifecycle, paid_orders: dict, item_count: float) -> dic
 		"payment_mode": order.custom_ecommerce_payment_mode,
 		"payment_method": describe_payment_method(order.custom_ecommerce_payment_mode),
 		"deliveries": lifecycle.get("printable_delivery_notes") or [],
+		"is_store_pickup": is_store_pickup(order),
 	}
 
 
@@ -398,14 +422,25 @@ def get_order(sales_order: str):
 	line_supply = supply.read_line_supply(order.name)
 	supply.split_waiting(order.name, unfulfilled_lines, line_supply)
 	can_read_payments = frappe.has_permission("Payment Entry", ptype="read")
+	# //// Neoffice — upstream's gift card is off and its DocType is not installed: asked about it, Frappe would stop the page.
+	can_read_gift_cards = is_gift_cards_enabled() and frappe.has_permission("Commera Gift Card", ptype="read")
+	allocated_order = allocated_by_order.get(order_key)
 	payments = (
 		format_order_payments_detail(
-			allocated_by_order.get(order_key),
+			allocated_order,
 			fallback_method=describe_payment_method(order.custom_ecommerce_payment_mode),
 		)
 		if can_read_payments
 		else []
 	)
+	if payments and can_read_gift_cards and allocated_order:
+		gift_card_receipt_map = read_gift_card_receipt_map(allocated_order.payments)
+		for payment_row in payments:
+			if gift_card_meta := gift_card_receipt_map.get(cstr(payment_row["id"])):
+				payment_row["gift_card"] = gift_card_meta["gift_card"]
+				payment_row["masked_code"] = gift_card_meta["masked_code"]
+				payment_row["last_characters"] = gift_card_meta["last_characters"]
+	issued_gift_cards = read_order_issued_gift_cards(order.name) if can_read_gift_cards else []
 	refunds = sorted(payment.get("refunds", []), key=lambda refund: refund["date"])
 	add_hours(refunds)  # //// Neoffice
 	paid_amount = flt(payment.received)
@@ -450,9 +485,11 @@ def get_order(sales_order: str):
 		"total": flt(order.total),
 		"net_total": flt(order.net_total),
 		"shipping": charges["shipping"],
+		"items_total": flt(order.total)
+		+ sum(flt(row.custom_code_discount) * flt(row.qty) for row in order.lines),
 		# //// Neoffice — the order read here has no tax rows: the points come from its charges, before the gift card
 		"order_discounts": sorted(
-			[*get_order_discount_rows(taxed), *as_discount_rows(-charges["loyalty"])],
+			[*get_price_discount_rows(taxed), *as_discount_rows(-charges["loyalty"])],
 			key=lambda row: row.get("kind") == "gift_card",
 		),
 		"shipping_discounts": get_discount_rows(allocations, ("Shipping",)),
@@ -495,6 +532,9 @@ def get_order(sales_order: str):
 		"b2b_quote": order.get("commera_b2b_quote") or None,
 		"customer_summary": get_customer_summary(order.customer),
 		"tags": order.tags,
+		"needs_shipping": needs_shipping(order) and not owes_no_delivery(order),  # //// Neoffice — see below
+		"is_store_pickup": is_store_pickup(order),
+		"pickup_store": get_pickup_store(order),
 		"can_fulfil": can_fulfil_order(order, state),
 		"owes_no_delivery": owes_no_delivery(order),  # //// Neoffice — the page offers nothing to ship
 		"items": [
@@ -508,6 +548,7 @@ def get_order(sales_order: str):
 				"qty": flt(row.qty),
 				"delivered_qty": flt(row.delivered_qty),
 				"delivered_by_supplier": cint(row.delivered_by_supplier),
+				"is_gift_card": cint(row.get("commera_is_gift_card")),
 				"rate": flt(row.rate),
 				"amount": flt(row.amount),
 				"image": row.image,
@@ -521,6 +562,7 @@ def get_order(sales_order: str):
 		"pickup": pickup.describe_pickup(order, packages, unfulfilled_lines),  # //// Neoffice
 		"swiss_post": neo_orders.offers_swiss_post(order, packages),  # //// Neoffice
 		"unfulfilled_lines": [] if owes_no_delivery(order) else unfulfilled_lines,  # //// Neoffice
+		"issued_gift_cards": issued_gift_cards,
 		"fulfilment_events": fulfilment_events,
 		"deliveries": lifecycle.get("printable_delivery_notes") or [],
 		"invoices": invoices_by_order.get(order_key, []),
@@ -528,6 +570,47 @@ def get_order(sales_order: str):
 		"plugin_failures": get_order_plugin_failures(order.name),
 		"latest_comment": format_latest_comment(latest_comment_row),
 	}
+
+
+def read_order_issued_gift_cards(sales_order: str) -> list[dict]:
+	"""Return masked gift cards issued from or refunded onto `sales_order`."""
+	rows = frappe.get_all(
+		"Commera Gift Card",
+		filters={"sales_order": sales_order},
+		fields=[
+			"name",
+			"last_characters",
+			"status",
+			"source",
+			"initial_value",
+			"balance",
+			"currency",
+			"sales_order_item",
+			"item_code",
+			"recipient_name",
+			"recipient_email",
+			"send_on",
+		],
+		order_by="creation asc",
+	)
+	return [
+		{
+			"name": row.name,
+			"masked_code": mask_gift_card_code(row.last_characters),
+			"last_characters": row.last_characters,
+			"status": row.status,
+			"source": row.source,
+			"initial_value": flt(row.initial_value, 2),
+			"balance": flt(row.balance, 2),
+			"currency": row.currency,
+			"sales_order_item": row.sales_order_item,
+			"item_code": row.item_code,
+			"recipient_name": row.recipient_name or "",
+			"recipient_email": row.recipient_email or "",
+			"send_on": cstr(row.send_on) if row.send_on else None,
+		}
+		for row in rows
+	]
 
 
 def read_order_comments(sales_order: str) -> tuple[list, dict | None]:
@@ -615,7 +698,8 @@ def can_fulfil_order(order, state) -> bool:
 	return (
 		cint(order.docstatus) == 1
 		and not owes_no_delivery(order)  # //// Neoffice
-		and not is_pickup(order)  # //// Neoffice — handed over at the counter (orders/pickup.py)
+		and not is_pickup(order)  # //// Neoffice — handed over at the counter (orders/neo_pickup.py)
+		and order.status != "Closed"
 		and flt(order.per_delivered) < 100
 		and state["key"] not in SETTLED_STAGES
 		and bool(get_lines_the_store_ships(order.lines))
@@ -623,12 +707,14 @@ def can_fulfil_order(order, state) -> bool:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def confirm_order(sales_order: str):
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="submit", throw=True)
 
 	order = frappe.get_doc("Sales Order", sales_order)
 	if order.docstatus != 0:
 		frappe.throw(_("Only an order waiting for confirmation can be confirmed."))
+	validate_order_stock(order)
 	order.submit()
 	first_name = (order.customer_name or order.customer or "").split(" ")[0]
 	log_fulfilment_event(
@@ -641,6 +727,26 @@ def confirm_order(sales_order: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_until_commit
+def cancel_order(sales_order: str, expected_version: str | None = None):
+	frappe.has_permission("Sales Order", doc=sales_order, ptype="submit", throw=True)
+	cancel_order_and_refund(sales_order, by_staff=True, expected_version=expected_version)
+	return {"sales_order": sales_order}
+
+
+def validate_order_stock(order):
+	if order.order_type != STORE_ORDER_TYPE or not order.custom_order_access_key:
+		return
+	if shortfalls := lock_order_shortfalls(order):
+		frappe.throw(
+			_("Not enough stock to confirm this order. {0}. Add stock, then confirm it again.").format(
+				format_shortfalls(shortfalls)
+			)
+		)
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def fulfil_order(sales_order: str):
 	"""Ship what is still outstanding on an order."""
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="submit", throw=True)
@@ -671,8 +777,17 @@ def fulfil_order(sales_order: str):
 	neo_orders.refuse_order_with_a_labelled_package(order)  # //// Neoffice
 	# //// Neoffice — a supplier's goods not received yet stay off the delivery note.
 	delivery_note = neo_orders.make_delivery_note_of_what_is_there(order)
+	gift_card_details = {cstr(row.name) for row in order.items if cint(row.get("commera_is_gift_card"))}
+	if gift_card_details:
+		delivery_note.items = [
+			row for row in delivery_note.items if cstr(row.so_detail) not in gift_card_details
+		]
+		for index, row in enumerate(delivery_note.items, start=1):
+			row.idx = index
+		delivery_note.calculate_taxes_and_totals()
 	delivery_note.insert()
-	supply.refuse_short_stock(delivery_note)  # //// Neoffice — the refusal names the short line
+	validate_delivery_stock(delivery_note)
+	supply.refuse_short_stock(delivery_note)  # //// Neoffice — reserved for another order: it may not leave
 	delivery_note.submit()
 	telemetry.capture("order_fulfilled")
 
@@ -773,19 +888,18 @@ def get_overview(order_status: str | None = None):
 
 
 def read_sales_window(from_date, to_date):
-	"""Revenue and order count for one date window. Sums base_grand_total, not grand_total: only the
-	company-currency figure is addable across orders."""
+	"""Revenue and order count for one date window. Sums base_grand_total, excluding gift card items."""
+	from commera.analytics.queries import summarize_merchandise_orders
+
 	sales_order = frappe.qb.DocType("Sales Order")
 	rows = (
-		get_permitted_orders_query(
-			[Sum(sales_order.base_grand_total).as_("revenue"), Count(sales_order.name).as_("orders")]
-		)
+		get_permitted_orders_query([sales_order.name, sales_order.base_grand_total])
 		.where(is_webshop_order(sales_order))
 		.where(sales_order.transaction_date >= from_date)
 		.where(sales_order.transaction_date <= to_date)
 	).run(as_dict=True)
-
-	return rows[0] if rows else frappe._dict({"revenue": 0, "orders": 0})
+	revenue, orders = summarize_merchandise_orders(rows)
+	return frappe._dict({"revenue": revenue, "orders": orders})
 
 
 def percent_change(current, previous):

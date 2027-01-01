@@ -4,9 +4,9 @@
 import frappe
 from frappe import _
 
-from commera.api.permission import has_app_permission
 from commera.localization import Language
 from commera.localization.language_names import as_admin_dict  # //// Neoffice
+from commera.platform.roles import has_app_permission
 
 
 def get_dashboard_language(user: str | None = None) -> str:

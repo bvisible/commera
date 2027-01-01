@@ -8,26 +8,31 @@ from itertools import product
 from unittest.mock import patch
 
 import frappe
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.controllers.sales_and_purchase_return import make_return_doc
 from frappe import _
 from frappe.utils.data import add_days, flt, today
 
+from commera import refunds
 from commera.api.admin.customers import get_customer
-from commera.checkout.payments import get_checkout_payment_methods, place_order
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.gateways import get_checkout_payment_methods
+from commera.checkout.placement import place_order
 from commera.commera_loyalty import buyer, earning, points, points_orders, returns
-from commera.compat import make_sales_invoice, make_sales_return
-from commera.core import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
-from commera.doc_events.delivery_note import save_credit_note
-from commera.doc_events.neo_delivery_note import get_credit_notes_written
+from commera.orders.credit_notes import save_credit_note
 from commera.orders.desk_returns import ShopReturn
 from commera.orders.invoicing import get_order_due
+from commera.orders.neo_delivery_note import get_credit_notes_written
 from commera.orders.neo_payments import read_credited_whole
+from commera.orders.print_views import get_invoice_view
 from commera.orders.store_returns import DESK_WINDOW
-from commera.print_views import get_invoice_view
+from commera.platform.compat import make_sales_invoice, make_sales_return
+from commera.platform.roles import COMMERA_ADMIN
 from commera.shop_themes.papers_view import get_invoice_state
 from commera.tests import application_order, shop_discounts
 from commera.tests import test_gift_card_orders as cards
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_account_papers import ship
 from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_gift_cards import balance_of, make_card
@@ -490,6 +495,79 @@ class TestAReturn(TogetherCase):
 				self.take_back(order)
 				self.assertEqual((points_of(self.customer), balance_of(card)), (500, flt(self.price - 10, 2)))
 				self.assert_owed(0)
+
+	def test_an_order_no_money_paid_is_shipped_until_it_all_came_back(self):
+		"""Points, a discount card, a sold card: no payment says that what they paid went back to them."""
+		self.basket()
+		give_points(self.customer, math.ceil(self.price / FACTOR))
+		whole = math.ceil(self.price / FACTOR)
+		cases = [(whole, None, 0), (200, None, 0), (200, SOLD, 0), (0, None, 0), (0, SOLD, 0), (0, None, 12)]
+		for used, kind, delivery in cases:
+			with self.subTest(used=used, kind=kind, delivery=delivery):
+				self.basket()
+				card = None if used == whole else self.card(self.price + delivery, kind)
+				order = self.order(used, card, delivery=delivery)
+				for came_back in (False, True):
+					self.take_back(order)
+					self.assertEqual(refunds.nothing_is_paid_any_more(order.name), came_back)
+
+	def test_what_is_not_billed_yet_still_leaves_once_the_first_part_came_back(self):
+		"""The first invoice takes the whole card: credited, the card has it all back, and the rest is paid on delivery."""
+		self.basket()
+		order = self.order(0, self.card(self.price / 2, SOLD), mode=COD_PAYMENT_MODE)
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(order.name)
+			invoice.items[0].qty = 1
+			invoice.insert()
+			invoice.submit()
+		self.take_back(order)
+		self.assertFalse(refunds.nothing_is_paid_any_more(order.name))
+
+	def test_all_the_money_back_never_leaves_a_discount_card_spent_for_nothing(self):
+		"""A price given back is all the money there was. Refunded by the shop, the order ends and the card comes back; paid
+		by the accountant, it stays open: the card still pays for the goods."""
+		for by_the_shop in (True, False):
+			with self.subTest(by_the_shop=by_the_shop):
+				self.basket()
+				card = self.card(self.price - 20)
+				order = self.order(0, card)
+				with acting_as("accountant"):
+					note = make_sales_return(self.invoice_of(order).name)
+					note.discount_amount = 0
+					note.items[0].rate = note.items[0].price_list_rate = 10
+					note.insert()
+					note.submit()
+					if not by_the_shop:
+						entry = get_payment_entry("Sales Invoice", note.name)
+						entry.update({"reference_no": "ZZ-DESK", "reference_date": today()})
+						entry.insert()
+						entry.submit()
+				if by_the_shop:
+					frappe.set_user(make_staff_user(COMMERA_ADMIN))
+					create_refund_payment_entry(order.name, amount=20)
+					frappe.set_user("Administrator")
+				closed = frappe.db.get_value("Sales Order", order.name, "status") == "Closed"
+				self.assertEqual(
+					(closed, balance_of(card)), (by_the_shop, self.price - 20 if by_the_shop else 0)
+				)
+				if not closed:
+					self.assertFalse(refunds.nothing_is_paid_any_more(order.name))
+
+	def test_goods_all_given_back_in_money_do_not_leave_for_the_card_they_had(self):
+		"""The buyer has no card any more: the accountant gives the whole price in money, and the card keeps nothing to pay."""
+		self.basket()
+		order = self.order(0, self.card(30))
+		with acting_as("accountant"):
+			note = make_sales_return(self.invoice_of(order).name)
+			note.discount_amount = 0
+			note.insert()
+			note.submit()
+			entry = get_payment_entry("Sales Invoice", note.name)
+			entry.update({"reference_no": "ZZ-DESK", "reference_date": today()})
+			entry.insert()
+			entry.submit()
+		self.assertTrue(refunds.nothing_is_paid_any_more(order.name))
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "Closed")
 
 	def test_a_price_given_back_is_money_and_touches_neither(self):
 		"""The merchant lowers a price: he gives money, no article came back."""

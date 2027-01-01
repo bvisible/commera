@@ -12,7 +12,7 @@ from frappe.query_builder import DocType
 
 from commera import old_addresses, shop  # //// Neoffice
 from commera.localization.resolver import strip_language_prefix
-from commera.storefront_access import is_storefront_hidden, is_storefront_path
+from commera.storefront.access import is_storefront_hidden, is_storefront_path
 from commera.webshop_catalog import takeover
 
 SITEMAP_KINDS = ("pages", "products", "categories", "brands")

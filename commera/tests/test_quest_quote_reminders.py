@@ -19,8 +19,8 @@ from commera.api.admin.payments import save_payment_integration
 from commera.automation import quest_nodes
 from commera.b2b.quote_reminders import get_reminder_block_reason
 from commera.commera_b2b.offline import ACCOUNT
-from commera.compat import _make_sales_order
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.platform.compat import _make_sales_order
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests import (
 	test_b2b_quotes,
 	test_cart_checkout,

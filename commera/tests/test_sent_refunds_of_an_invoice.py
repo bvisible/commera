@@ -10,13 +10,15 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.utils.data import flt, nowdate
 
-from commera.api.orders import cancel_order, create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.commera_payment_gateways.connectors import get_gateway_class
-from commera.compat import make_sales_return
+from commera.orders.refunds import cancel_shopper_order
 from commera.orders.sent_refunds import get_sent_refund
-from commera.roles import COMMERA_ADMIN
+from commera.platform.compat import make_sales_return
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests import test_invoice_payments as invoices
 from commera.tests import test_swiss_payments as swiss
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_account_papers import bill, pay
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
 from commera.tests.test_invoice_payments import INVOICE, METHOD, REQUEST, TOTAL
@@ -70,7 +72,7 @@ class GivenBackCase(invoices.InvoiceCase):
 		"""An order of the office is cancelled by who wrote it, who may give money back."""
 		frappe.db.set_value("Sales Order", order, "owner", self.merchant)
 		frappe.set_user(self.merchant)
-		cancel_order(order)
+		cancel_shopper_order(order)
 
 	def credit(self, amount: float | None = None, order: str | None = None) -> str:
 		"""The accountant's credit note on the invoice: all of it, one order's lines, or an amount."""

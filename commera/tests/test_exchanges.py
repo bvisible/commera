@@ -17,12 +17,6 @@ from commera.api.storefront import orders as shop_orders
 from commera.automation.follow_ups import bought_since
 from commera.automation.quest_nodes import ordered_since
 from commera.catalog.detail import get_recent_product_sales
-from commera.compat import (
-	make_delivery_note,
-	make_delivery_note_return,
-	make_sales_invoice,
-	make_sales_return,
-)
 from commera.invoice_payments import get_credited, get_pay_urls
 from commera.neo_order_access import get_part_to_bill, read_what_it_asks
 from commera.orders import exchanges, return_requests, store_returns
@@ -30,10 +24,16 @@ from commera.orders.cancellation import get_cancel_block_reason
 from commera.orders.invoicing import get_order_due
 from commera.orders.queries import is_webshop_order
 from commera.orders.return_requests import ACCEPTED, CANCELLED, RECEIVED, REFUSED, answer_request
+from commera.orders.shopper_view.order_detail import build_order_detail_view
 from commera.orders.store_returns import describe_requests, read_row_states
+from commera.platform.compat import (
+	make_delivery_note,
+	make_delivery_note_return,
+	make_sales_invoice,
+	make_sales_return,
+)
+from commera.platform.roles import COMMERA_ADMIN
 from commera.refunds import require_credit, require_whole_credit
-from commera.roles import COMMERA_ADMIN
-from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_account_menu import render_starter_page
 from commera.tests.test_account_papers import bill, pay
 from commera.tests.test_admin_orders import ITEM_RATE, acting_as

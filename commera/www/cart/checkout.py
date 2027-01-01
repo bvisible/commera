@@ -5,37 +5,29 @@ from frappe.query_builder.functions import Coalesce
 from frappe.rate_limiter import rate_limit
 from frappe.utils.data import cstr
 
-from commera.cart_charges import get_priced_checkout_summary
-from commera.cart_prices import is_priced_in
-from commera.checkout.payments import get_checkout_payment_methods
-from commera.checkout_state import cart_needs_refresh, rebuild_changed_checkout
+from commera.checkout.cod import COD_PAYMENT_MODE, get_cod_configuration
+from commera.checkout.delivery_settings import get_free_delivery
+from commera.checkout.gateways import get_checkout_payment_methods
+from commera.checkout.guest import is_guest
+from commera.checkout.prices import is_priced_in
+from commera.checkout.quotation import get_cart_quotation
+from commera.checkout.session import cart_needs_refresh, rebuild_changed_checkout
+from commera.checkout.totals import get_priced_checkout_summary
+from commera.commera.doctype.commera_cart.commera_cart import get_code_states
 from commera.commera_b2b.offline import get_method_name  # //// Neoffice — « Credit card », not « Stripe »
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_code_states
 from commera.commera_payment_gateways.connectors import get_available_payment_modes
-from commera.core import COD_PAYMENT_MODE, get_cart_quotation
+from commera.customers.addresses import format_addresses, get_addresses, get_country_list
 from commera.discounts.selection import get_discount_codes
-from commera.guest import is_guest
 from commera.localization import url
 from commera.localization.address_countries import AddressCountries
 from commera.localization.cart_currency import get_cart_delivery_configuration
 from commera.localization.market_prices import MarketPrices
 from commera.localization.resolver import get_localization
 from commera.option_kinds import SIZE, get_attributes_of_kind  # //// Neoffice
+from commera.platform.store_config import get_store_company
 from commera.referral_links import apply_link_code  # //// Neoffice — a link that carries a discount code
 from commera.sdk.catalog import set_product_titles
-from commera.utils import (
-	format_addresses,
-	get_addresses,
-	get_cod_configuration,
-	get_country_list,
-	get_directions_url,
-	get_free_delivery,
-	get_pickup_addresses,
-	get_pickup_warehouses,
-	get_store_company,
-)
-
-# from commera.api.utils import auth_required
+from commera.shipping.pickup import get_directions_url, get_pickup_addresses, get_pickup_warehouses
 
 no_cache = True
 
@@ -198,14 +190,19 @@ def get_checkout_items(cart_quotation):
 	website_slideshow_item = DocType("Website Slideshow Item")
 	item = DocType("Item")
 	item_variant_attribute = DocType("Item Variant Attribute")
-	query = (
+	first_image_query = (
+		frappe.qb.from_(website_slideshow_item)
+		.where(website_slideshow_item.parent == style_attribute_variant.name)
+		.select(website_slideshow_item.image)
+		.orderby(website_slideshow_item.idx)
+		.limit(1)
+	)
+	rows = (
 		frappe.qb.from_(color_size_item)
 		.left_join(quotation_item)
 		.on(quotation_item.item_code == color_size_item.item_code)
 		.left_join(style_attribute_variant)
 		.on(color_size_item.parent == style_attribute_variant.name)
-		.left_join(website_slideshow_item)
-		.on(website_slideshow_item.parent == style_attribute_variant.name)
 		.left_join(item)
 		.on(item.name == style_attribute_variant.item_style)
 		.left_join(item_variant_attribute)
@@ -217,12 +214,13 @@ def get_checkout_items(cart_quotation):
 		)
 		.where(quotation_item.parent == cart_quotation.name)
 		.select(
+			quotation_item.name.as_("_quotation_item_name"),
 			style_attribute_variant.name,
 			style_attribute_variant.item_style,
 			style_attribute_variant.display_name,
 			item.brand,
 			item.item_name,
-			website_slideshow_item.image.as_("image"),
+			first_image_query.as_("image"),
 			quotation_item.item_code,
 			quotation_item.qty,
 			quotation_item.rate,
@@ -231,9 +229,17 @@ def get_checkout_items(cart_quotation):
 			quotation_item.custom_code_discount,
 			Coalesce(item_variant_attribute.attribute_value, color_size_item.size).as_("size"),
 		)
-		.groupby(quotation_item.name)
+		.orderby(quotation_item.idx, quotation_item.name)
+		.run(as_dict=True)
 	)
-	return set_product_titles(query.run(as_dict=True))
+	deduped = []
+	seen = set()
+	for row in rows:
+		qi_name = row.pop("_quotation_item_name")
+		if qi_name not in seen:
+			seen.add(qi_name)
+			deduped.append(row)
+	return set_product_titles(deduped)
 
 
 def get_store_pickup_addresses():

@@ -8,9 +8,9 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 
 from commera import customer_language
-from commera.cart_prices import apply_market
 from commera.checkout.addresses import get_guest_party
-from commera.core import create_party
+from commera.checkout.prices import apply_market
+from commera.customers.party import create_party
 from commera.localization.market_prices import MarketPrices
 from commera.localization.routing import localize_request
 from commera.tests.test_localization import use_storefront_languages

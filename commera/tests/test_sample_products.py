@@ -15,7 +15,7 @@ from commera.api.admin.sample_products import (
 )
 from commera.catalog.listing import get_product_chain
 from commera.catalog.products import save_product_published  # //// Neoffice — published by hand (test below)
-from commera.install_fashion_demo_data import FASHION_PRODUCTS
+from commera.setup.demo.fashion import FASHION_PRODUCTS
 from commera.taxes.regional import india
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 

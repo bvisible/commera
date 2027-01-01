@@ -17,14 +17,14 @@
 {% set colour_option = product.options | selectattr("values") | selectattr("values.0.handle") | first %}
 {% set variant_options = product.options | reject("equalto", colour_option) | list %}
 {% set combined_picker = variant_options and section.settings.variant_picker != "separate" %}
-{% set combined_label = variant_options | map(attribute="name") | join(" / ") %}
+{% set combined_label = variant_options | map(attribute="name") | join(" / ") %}{# //// Neoffice — upstream renames it « Amount » for its own gift card #}
 {% set variant = product.variants | selectattr("id", "equalto", product.selected_variant_id) | first or product.variants | first %}
 {# None where the market does not sell the product. #}
 {% set shown_price = variant.price if variant else product.price %}
 {# //// Neoffice — upstream insets a whole photo by 6 %: on this page it takes its frame, as on the design; the cards keep their margin. #}
 {% set fit = "object-contain" if theme.card_image_fit == "Fit" else "object-cover object-top" %}
 {% set thumbnails_beside = section.settings.thumbnail_position != "bottom" %}
-{# //// Neoffice — the shop's gift card has a page of its own (gift_card_product.html, commera_loyalty). #}
+{# //// Neoffice — the shop's gift card has a page of its own (gift_card_product.html, commera_loyalty): upstream's form for the cards of its own engine, off here, is not drawn. #}
 {% set gift = get_gift_card_offer_of(product) %}
 {# //// Neoffice — a line that takes a choice which prices it, a course's duration (line_choices.py). #}
 {% set choice = get_line_choice_of(product) %}
@@ -225,8 +225,7 @@
 						<span x-show="variant?.available && to_order && !added"{% if not shown_size.to_order %} style="display: none"{% endif %}>{{ _("Order", context="Button of a product ordered from the supplier") }}</span>
 						<span x-cloak x-show="added" x-transition.opacity.duration.150ms class="inline-flex items-center gap-1.5">{{ icon("check", "size-4") }}{{ _("Added") }}</span>
 						<span x-cloak x-show="variant && !variant.available && variant.price !== null">{{ _("Sold out") }}</span>
-				{# //// Neoffice — upstream's line again: a size on request has its own button (ask_price), it never reaches this one. #}
-				<span x-cloak x-show="variant && variant.price === null">{{ _("Unavailable") }}</span>
+						<span x-cloak x-show="variant && variant.price === null">{{ _("Unavailable") }}</span>
 					</span>
 					{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
 				</button>
@@ -261,8 +260,9 @@
 				{% call panel("offers", _("Offers")) %}{{ offers(content.offers) }}{% endcall %}
 				{% endif %}
 				{# //// Neoffice — the theme's own sentence speaks of a delivery: a shop that sells nothing online has none, nor what is not shipped. #}
-				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not ((product.catalogue_only or not page.shipped) and block.settings.text == "Delivery and return options are shown at checkout.") %}
-				{% call panel("block-" ~ loop.index, _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title, block.editor_attributes) %}<p dir="auto" class="max-w-[62ch]">{{ _("Delivery and return options are shown at checkout.") if block.settings.text == "Delivery and return options are shown at checkout." else block.settings.text | e }}</p>{% endcall %}
+				{% set own_sentences = ("Delivery options and shipping rates are shown at checkout.", "Delivery and return options are shown at checkout.") %}
+				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not ((product.catalogue_only or not page.shipped) and block.settings.text in own_sentences) %}
+				{% call panel("block-" ~ loop.index, _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title, block.editor_attributes) %}<p dir="auto" class="max-w-[62ch]">{{ _("Delivery options and shipping rates are shown at checkout.") if block.settings.text in own_sentences else block.settings.text | e }}</p>{% endcall %}
 				{% endfor %}
 			</div>
 		</div>

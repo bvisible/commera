@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.search import spellings
 
 # who runs the shop, and no more

@@ -8,10 +8,10 @@ from frappe.website.serve import get_response
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera.discovery.sitemap import SEGMENT_CONFIG, get_segment_filters
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.search import typeahead
-from commera.sitemap import SEGMENT_CONFIG, get_segment_filters
 from commera.tests.shop_support import TRADE_SHOP, use_shop
 from commera.tests.test_shop_category_tree import SwitchCase
 from commera.webshop_catalog import closed_categories, listing

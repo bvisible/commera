@@ -22,7 +22,8 @@ import { count, moneyIn, shortDate } from '../data/format' //// Neoffice — cou
 import { __ } from '../data/translation'
 import { useBulkAction } from '../utils/useBulkAction'
 import { ia } from '../ia/store'
-import { declareSelection } from '../data/nora' //// Neoffice — the ticked orders are told to Nora (see `watch` below)
+//// Neoffice — the ticked orders are told to Nora (see `watch` below)
+import { declareSelection } from '../data/nora'
 
 // Each tab is a server-side rule (orders.build_order_tab): every order is in All and in exactly one other.
 const TABS = [
@@ -144,15 +145,29 @@ const selectedLabel = (count) => (count === 1 ? __('1 order selected') : __('{0}
 const fulfilAction = useAdminAction('orders.fulfil_order', { quiet: true })
 const { running: bulkRunning, run: runBulk } = useBulkAction()
 
+const selectedPickups = computed(() => {
+  return [...selection.value].filter(isPickup).length //// Neoffice — isPickup: markShipped asks it too
+})
+const isPickup = (name) => Boolean(rows.value.find((row) => row.name === name)?.is_store_pickup) //// Neoffice
+//// Neoffice — upstream has a word for a selection of pickups alone too: ours has its own button, « Mark as ready »
+const fulfilLabel = computed(() => (selectedPickups.value ? __('Mark as shipped or ready') : __('Mark as shipped')))
+
 // There is no bulk-fulfil endpoint (fulfil_order ships one order at a time), so it is one call
 // per order, and a refusal is reported with the rest rather than stopping half way.
 async function markShipped() {
   const view = listView.value
-  await runBulk('Mark as shipped', [...selection.value], (name) => fulfilAction.submit({ sales_order: name }), {
-    sentences: {
-      all: (count) => (count === 1 ? __('1 order marked as shipped') : __('{0} orders marked as shipped', [count])),
-      some: (done, total, failed) => __('{0} of {1} orders marked as shipped. {2} failed', [done, total, failed]),
-    },
+  const hasPickups = selectedPickups.value > 0
+  //// Neoffice — an order collected in store is made ready by our own method: the server refuses to ship it
+  await runBulk('Mark as shipped', [...selection.value], (name) => (isPickup(name) ? readyAction : fulfilAction).submit({ sales_order: name }), {
+    sentences: hasPickups
+      ? {
+          all: (count) => (count === 1 ? __('1 order updated') : __('{0} orders updated', [count])),
+          some: (done, total, failed) => __('{0} of {1} orders updated. {2} failed', [done, total, failed]),
+        }
+      : {
+          all: (count) => (count === 1 ? __('1 order marked as shipped') : __('{0} orders marked as shipped', [count])),
+          some: (done, total, failed) => __('{0} of {1} orders marked as shipped. {2} failed', [done, total, failed]),
+        },
     after: ({ failed }) => {
       if (view === listView.value) {
         selection.value = failed.map(({ item }) => item)
@@ -163,7 +178,7 @@ async function markShipped() {
   })
 }
 
-//// Neoffice — the orders collected in store, marked ready one by one: each buyer is told by e-mail (orders/pickup.py)
+//// Neoffice — the orders collected in store, marked ready one by one: each buyer is told by e-mail (orders/neo_pickup.py)
 const readyAction = useAdminAction('neo_pickup.mark_pickup_ready', { quiet: true })
 
 async function markReady() {
@@ -203,12 +218,20 @@ function printDeliveryNotes() {
     else nothingToPrint.push(name)
   }
 
+  if (!deliveryNotes.length) {
+    if (nothingToPrint.length) {
+      toast.warning(__('Start packing or ship {0} before printing packing slips.', [nothingToPrint.join(', ')]))
+    }
+    return
+  }
+
   // Named, not silently dropped — otherwise a mixed selection prints short and
   // the merchant packs one parcel fewer than they selected.
   if (nothingToPrint.length) {
-    toast.warning(__('No packing slip yet for {0}, so there is nothing to print.', [nothingToPrint.join(', ')]))
+    toast.warning(
+      __('Skipped {0} (not packed yet). Printing packing slips for the rest.', [nothingToPrint.join(', ')]),
+    )
   }
-  if (!deliveryNotes.length) return
 
   printPapers(deliveryNotes) //// Neoffice
 }
@@ -216,7 +239,7 @@ const { print: printPapers } = usePapersPrinter() //// Neoffice
 </script>
 
 <template>
-  <!-- A shopper places their own order (the ownership rule in commera/utils.py): nothing to create here. -->
+  <!-- A shopper places their own order (the ownership rule in commera/orders/access.py): nothing to create here. -->
   <!-- //// Neoffice — desk and till orders are not listed here; upstream had no export -->
   <AppPageHeader :title="__('Website orders')">
     <template #actions>
@@ -228,7 +251,7 @@ const { print: printPapers } = usePapersPrinter() //// Neoffice
   <PageBody>
     <NeoCartList v-if="tab === 'carts'" :list="list" /><!-- //// Neoffice -->
     <!-- Keep each `min-w` above its columns' sum or the customer track collapses. -->
-    <!-- //// Neoffice — :empty-description below: website orders only -->
+    <!-- //// Neoffice — :empty-description below: website orders only; :row-route: an order found by its parcel's label opens on it -->
     <ResourceList
       v-else
       :list="list"
@@ -271,9 +294,9 @@ const { print: printPapers } = usePapersPrinter() //// Neoffice
       </template>
 
       <template #bulk-actions>
-        <!-- //// Neoffice — nothing ships in the tab of the orders collected in store -->
-        <Button v-if="tab === 'to_collect'" :label="__('Mark as ready', null, 'Store pickup')" :loading="bulkRunning === 'Ready'" @click="markReady" />
-        <Button v-else :label="__('Mark as shipped')" :loading="bulkRunning === 'Mark as shipped'" @click="markShipped" />
+        <!-- //// Neoffice — nothing ships when every ticked order is collected in store: our « Ready », which skips those already ready -->
+        <Button v-if="tab === 'to_collect' || (selection.length && selectedPickups === selection.length)" :label="__('Mark as ready', null, 'Store pickup')" :loading="bulkRunning === 'Ready'" @click="markReady" />
+        <Button v-else :label="fulfilLabel" :loading="bulkRunning === 'Mark as shipped'" @click="markShipped" />
         <Button :label="__('Print packing slips')" @click="printDeliveryNotes" />
       </template>
 

@@ -2,8 +2,9 @@
 import frappe
 from frappe import _
 
-from commera import guest_gates, seo
+from commera import guest_gates
 from commera.b2b import quote_request_page, quote_requests
+from commera.discovery import seo
 from commera.sdk.format import url
 
 no_cache = True

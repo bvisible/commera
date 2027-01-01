@@ -2,7 +2,7 @@
 asked for before the sums, a gift card, the points and the level of the buyer, and what is left to pay. -#}
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/loyalty.html" import cart_level, cart_points %}
-{% from "components/macros/gift_card.html" import paying_card %}
+{% from "components/neo/gift_card.html" import paying_card %}
 
 {# What is taken off, row by row: here, and under the lines of the cart's window (cart_contents.html). #}
 {% macro discount_rows(discounts, signed_money) -%}
@@ -17,7 +17,8 @@ asked for before the sums, a gift card, the points and the level of the buyer, a
 {%- endmacro %}
 
 {# `get_link_code_refusal`: the code of a link the shop refused as it drew the page, and why (referral_links.py). #}
-{% macro order_summary(total="cart?.total", unavailable="false", plugin_fees=true) -%}
+{# `amount_due`: upstream's pages give it. Here a gift card is in the total already: it is what is due, and it is not read. #}
+{% macro order_summary(total="cart?.total", unavailable="false", plugin_fees=true, amount_due=None) -%}
 {% from "components/order_summary.html" import tax_disclosure %}{# here: that file imports this one #}
 <div x-data='order_summary({{ get_link_code_refusal() | tojson }})' class="tabular flex flex-col gap-3 text-md">
 	{# What the buyer types comes first, then what it takes off, then the sums: upstream asks under them. #}
@@ -44,7 +45,7 @@ asked for before the sums, a gift card, the points and the level of the buyer, a
 			</li>
 		</template>
 	</ul>
-	{# The gift card that pays, then the shopper's points (macros/gift_card.html, macros/loyalty.html). #}
+	{# The gift card that pays, then the shopper's points (neo/gift_card.html, macros/loyalty.html). #}
 	{{ paying_card("gift_card") }}
 	{{ cart_points("loyalty") }}
 

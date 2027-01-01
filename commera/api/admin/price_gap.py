@@ -5,10 +5,10 @@ import frappe
 from frappe.query_builder import DocType
 from frappe.utils import cstr
 
-from commera.api.permission import has_app_permission
 from commera.b2b.settings import is_b2b_enabled, validate_wholesale_list
-from commera.base_prices import get_public_rates
+from commera.catalog.base_prices import get_public_rates
 from commera.commera_loyalty.card_price import get_card_rate
+from commera.platform.roles import has_app_permission
 
 
 @frappe.whitelist(methods=["GET", "POST"])

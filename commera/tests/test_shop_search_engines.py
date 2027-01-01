@@ -7,8 +7,9 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import get_url, set_request
 from frappe.www.sitemap import get_public_pages_from_doctypes
 
-from commera import old_addresses, seo, site_sitemap
-from commera.migrate import setup_robots_txt
+from commera import old_addresses, site_sitemap
+from commera.discovery import seo
+from commera.discovery.robots import setup_robots_txt
 from commera.tests.guest_gate_support import get_page_of_the_shop
 from commera.www import sitemap, sitemap_segment
 

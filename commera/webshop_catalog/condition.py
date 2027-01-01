@@ -7,7 +7,7 @@ from frappe.query_builder import DocType
 from frappe.utils import create_batch
 from pypika import Case
 
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import shop_sheet
 
 FIELD = shop_sheet.CONDITION

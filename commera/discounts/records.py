@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.model.delete_doc import raise_link_exists_exception
 from frappe.query_builder import Case
-from frappe.utils.data import cint, flt, getdate, today
+from frappe.utils.data import cint, cstr, flt, getdate, today
 from frappe.utils.nestedset import get_root_of
 
 from commera.commera_loyalty.ledger import TILL_FLAG
@@ -77,6 +77,8 @@ WHOLE_NUMBERS = (
 	"minimum_quantity",
 	"usage_limit",
 )
+# //// Neoffice — the counts of the screen: half a use would be stored as 0, which reads as no limit (api/admin/discounts.py).
+COUNTS = ("uses_per_order", "get_quantity", "minimum_quantity", "usage_limit")
 DECIMALS = (
 	"value",
 	"maximum_discount",
@@ -251,6 +253,14 @@ def validate(record: dict):
 	if any(flt(percentage) > 100 for percentage in percentages):
 		frappe.throw(_("A percentage cannot be more than 100."))
 
+	# Ported from upstream's CommeraDiscount.validate_values.
+	if record["discount_type"] == "Amount Off Order" and cint(record["tiered"]):
+		if cint(record["enabled"]) and not record["tiers"]:
+			frappe.throw(_("Add at least one spend tier, or turn spend tiers off."))
+		thresholds = [flt(tier.get("minimum_subtotal")) for tier in record["tiers"]]
+		if len(set(thresholds)) < len(thresholds):
+			frappe.throw(_("Each spend tier needs a different spend amount."))
+
 	roles = {target.get("role") for target in record["targets"]}
 	if record["discount_type"] == "Buy X Get Y":
 		if not {"Buys", "Gets"} <= roles or not flt(record["buy_value"]) or not cint(record["get_quantity"]):
@@ -301,7 +311,19 @@ def write_shop_fields(rule, record: dict):
 		rows = rows_of(record[table], fields)
 		if table == "tiers":
 			rows.sort(key=lambda tier: flt(tier.minimum_subtotal))
-		rule.set(shop_field(table), rows)
+		# Untouched rows stay, so the history does not say they changed.
+		if has_other_rows(rule.get(shop_field(table)), rows, fields):
+			rule.set(shop_field(table), rows)
+
+
+def has_other_rows(current, rows: list[dict], fields: tuple[str, ...]) -> bool:
+	"""Upstream's, of api/admin/discounts.py."""
+
+	def comparable(row):
+		# The form sends numbers as text, so "2000" is the stored 2000.0.
+		return [flt(row.get(field)) if field in DECIMALS else cstr(row.get(field)) for field in fields]
+
+	return [comparable(row) for row in current or []] != [comparable(row) for row in rows]
 
 
 def get_company() -> str:
@@ -384,18 +406,20 @@ def get_company_budget(rule):
 	return budget.else_(rule.custom_shop_budget)
 
 
-def get_codes(rules: list[str]) -> list:
+def get_codes(rules: list[str], or_retired: bool = False) -> list:
+	"""The codes a shopper may enter; `or_retired`, those that were replaced too (neo_codes.retire)."""
 	if not rules:
 		return []
 	return frappe.get_all(
 		"Coupon Code",
-		filters={"pricing_rule": ("in", rules)},
+		filters={"pricing_rule": ("in", rules), **({} if or_retired else {"custom_shop_retired": 0})},
 		fields=[
 			"name",
 			"coupon_code as code",
 			"pricing_rule as discount",
 			"used as times_used",
 			"custom_shop_generated as is_generated",
+			"custom_shop_retired as is_retired",
 		],
 		order_by="creation asc",
 	)
@@ -427,7 +451,7 @@ def refuse_used_or_drop_codes(rule, method=None):
 		frappe.throw(_("Orders used this discount, so it is kept for their records. Switch it off instead."))
 	if card := get_a_gift_card_of(rule.name):
 		raise_link_exists_exception(rule, "Coupon Code", card)
-	for coupon in get_codes([rule.name]):
+	for coupon in get_codes([rule.name], or_retired=True):
 		frappe.delete_doc("Coupon Code", coupon.name, ignore_permissions=True)
 	release_open_carts(rule)
 
@@ -475,6 +499,8 @@ def mirror_codes(rule, method=None):
 	# of the former shop has its own, for a single use, which its rule never said.
 	limit = shop_field("usage_limit")
 	uses = {"maximum_use": cint(rule.get(limit))} if cint(rule.get(limit)) != cint(before.get(limit)) else {}
-	for coupon in get_codes([rule.name]) if changed or uses else ():
-		if values := changed if coupon.is_generated else {**changed, **uses}:
+	for coupon in get_codes([rule.name], or_retired=True) if changed or uses else ():
+		# A code that was replaced has run out, and takes the dates of its discount when it is put back (neo_codes.put_back).
+		terms = {} if coupon.is_retired else changed
+		if values := terms if coupon.is_generated else {**terms, **uses}:
 			frappe.db.set_value("Coupon Code", coupon.name, values)

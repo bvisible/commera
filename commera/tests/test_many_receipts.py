@@ -18,7 +18,7 @@ from commera.orders.payments import (
 	refund_receipt_key,
 )
 from commera.orders.refunds import read_matching_receipts
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests.test_admin_fulfilment import record_queries
 from commera.tests.test_admin_orders import COMPANY, acting_as, make_test_sales_order

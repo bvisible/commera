@@ -152,7 +152,7 @@ def send(customer: str, name, to, message=None) -> None:
 
 
 def send_mail(row, to: str, message: str) -> None:
-	from commera.notifications import put_in_shop_frame, send_in_shop_frame
+	from commera.emails.notifications import put_in_shop_frame, send_in_shop_frame
 
 	kept = profile.read(row.customer)
 	name = kept.brand_name or row.customer

@@ -26,6 +26,9 @@ export const EVENT_LABELS = {
   'commera.order_cancelled': __('Order cancelled'),
   'commera.order_refunded': __('Order refunded'),
   'commera.order_returned': __('Order returned'),
+  'commera.gift_card_issued': __('Gift card issued'),
+  'commera.gift_card_redeemed': __('Gift card redeemed'),
+  'commera.gift_card_expired': __('Gift card expired'),
   'commera.order_follow_up': __('Order placed, then handed over'), // //// Neoffice — the emails after an order
 }
 
@@ -48,6 +51,7 @@ export const DOCTYPE_FILTER_OPTIONS = [
   'Product Review',
   'OOS Notify Subscription',
   'Commera Discount',
+  //// Neoffice — without upstream's gift card: its doctype is not installed here, ours is commera_loyalty's
   'Commera Cart',
   'Commera Collection',
   'Style Attribute Variant',
@@ -67,6 +71,7 @@ export const DOCTYPE_LABELS = {
   'Product Review': __('Review', null, 'Product review'),
   'OOS Notify Subscription': __('Back-in-stock alert'),
   'Commera Discount': __('Discount'),
+  'Commera Gift Card': __('Gift card'),
   'Commera Cart': __('Cart'),
   'Commera Collection': __('Collection'),
   'Style Attribute Variant': __('Product variant'),
@@ -264,6 +269,7 @@ const RECORD_ROUTE_NAMES = {
   Quotation: 'QuoteDetail',
   Customer: 'CustomerDetail',
   'Commera Discount': 'DiscountDetail',
+  'Commera Gift Card': 'GiftCardDetail',
   'Product Review': 'ReviewDetail',
   'Commera Collection': 'CollectionDetail',
 }

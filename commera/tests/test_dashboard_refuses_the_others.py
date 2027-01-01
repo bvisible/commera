@@ -11,11 +11,11 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 
 from commera.api.admin import catalog, customers, discounts, inventory, orders
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_discount_codes import DiscountCodeTestCase, as_role
 
 try:
-	import frappe.tests.roles  # noqa: F401  (the personas of our fork)
+	import frappe.tests.roles
 
 	HAS_PERSONAS = True
 except ImportError:  # upstream Frappe: no personas, so the lane has no portal customer to play

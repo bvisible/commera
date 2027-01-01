@@ -23,8 +23,6 @@ class TestNoraClasses(unittest.TestCase):
 	def test_a_method_added_without_a_class_is_named_in_the_report(self):
 		root = tempfile.mkdtemp()
 		self.addCleanup(shutil.rmtree, root, True)
-		for rel in nora_classes.FIXED_MODULES.values():
-			_write(root, rel, "")
 		_write(
 			root,
 			"api/admin/shop_extras.py",
@@ -73,7 +71,6 @@ class TestNoraClasses(unittest.TestCase):
 				"account_requests.correct_account_request",
 				"account_requests.refuse_account_request",
 				"api_orders.cancel_order",
-				"api_orders.create_refund_payment_entry",
 				"catalog.delete_product",
 				"fulfilment.record_payment",
 				# //// Neoffice — a gift card is money, and the loyalty rules change what every buyer pays
@@ -95,6 +92,7 @@ class TestNoraClasses(unittest.TestCase):
 				"questions.close_question",
 				"questions.make_ticket",
 				"questions.release_question",
+				"refunds.create_order_refund",
 				"return_requests.answer_return_request",  # //// Neoffice
 				# //// Neoffice — the label of a parcel, and one that came back
 				"return_sheets.forget_parcel_back",
@@ -105,6 +103,7 @@ class TestNoraClasses(unittest.TestCase):
 				"swiss_post.cancel_label",  # //// Neoffice — La Poste charges a label
 				"swiss_post.make_label",  # //// Neoffice
 				"takeover.start_takeover",  # //// Neoffice — opens the shop
+				"taxes.add_tax_rate",  # //// Neoffice — every order after it is charged by it
 			],
 		)
 
@@ -112,9 +111,12 @@ class TestNoraClasses(unittest.TestCase):
 		self.assertEqual(
 			nora_classes.dotted_path("discounts.save_discount"), "commera.api.admin.discounts.save_discount"
 		)
-		self.assertEqual(nora_classes.dotted_path("returns.return_items"), "commera.api.return.return_items")
 		self.assertEqual(
-			nora_classes.dotted_path("dashboard.get_overview"), "commera.api.analytics_dashboard.get_overview"
+			nora_classes.dotted_path("returns.return_items"), "commera.api.admin.refunds.return_items"
+		)
+		self.assertEqual(
+			nora_classes.dotted_path("dashboard.get_overview"),
+			"commera.api.admin.analytics_dashboard.get_overview",
 		)
 
 	def test_every_key_leads_to_the_method_frappe_runs(self):

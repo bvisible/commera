@@ -6,7 +6,21 @@ from datetime import datetime
 import frappe
 from frappe.utils import cstr
 
-from commera import plugin_events as upstream
+from commera.plugins import user
+
+# The shop's own account, no person: this mark keeps it out of the seats, the staff and the chat. Unmarked, it had an
+# Employee record and the planning offered it for jobs.
+ACCOUNT_MARK_FIELD = "neo_external_account"
+SERVICE_MARK = "service"
+# Upstream gives the account every desk role. A migrate takes these back: the server's administrator, code run on the
+# server, a role that only restricts, another account's one role. No handler of the shop asks for them.
+WITHHELD_ROLES = (
+	"System Manager",
+	"Script Manager",
+	"Code Executor",
+	"Neoffice Scan Only",
+	"Neoservice Support Reader",
+)
 
 
 def keep_apart_from_a_deleted_order(event_key: str, reference_doctype: str, reference_name: str | int) -> str:
@@ -27,27 +41,47 @@ def is_of_a_deleted_order(fired_at: datetime, sales_order: str | int) -> bool:
 	return bool(placed_at) and fired_at < placed_at
 
 
-# See ACCOUNT_MARK_FIELD
 def get_service_mark() -> dict:
 	"""The mark of the plugins' account, empty where User has no such choice: the save would be refused."""
-	field = frappe.get_meta("User").get_field(upstream.ACCOUNT_MARK_FIELD)
-	if field and upstream.SERVICE_MARK in (field.options or "").split("\n"):
-		return {upstream.ACCOUNT_MARK_FIELD: upstream.SERVICE_MARK}
+	field = frappe.get_meta("User").get_field(ACCOUNT_MARK_FIELD)
+	if field and SERVICE_MARK in (field.options or "").split("\n"):
+		return {ACCOUNT_MARK_FIELD: SERVICE_MARK}
 	return {}
+
+
+def tidy_plugin_user():
+	"""Before upstream counts the roles of the account: an account made before takes its mark and gives back what it may
+	not hold. A role the site no longer has refused every save of it, and stopped the migrate."""
+	account = user.PLUGINS_USER
+	frappe.db.delete(
+		"Has Role", {"parent": account, "role": ["not in", frappe.get_all("Role", pluck="name")]}
+	)
+	if not frappe.db.exists("User", account):
+		return
+	mark = get_service_mark()
+	marked = not mark or frappe.db.get_value("User", account, ACCOUNT_MARK_FIELD) == SERVICE_MARK
+	held = frappe.get_all("Has Role", {"parent": account, "role": ["in", WITHHELD_ROLES]}, pluck="role")
+	if marked and not held:
+		return
+	doc = frappe.get_doc("User", account)
+	doc.flags.ignore_permissions = True
+	doc.update(mark)
+	doc.set("roles", [row for row in doc.roles if row.role not in WITHHELD_ROLES])
+	doc.save()
 
 
 # The account holds the shop's business rights: nobody signs in with it
 def refuse_plugin_user_login(login_manager):
 	"""on_login: Frappe runs it before the session is made, whether by a password, a link, OAuth or `bench browse`."""
 	# The database finds the account under another case or accent: compare the name it answers.
-	if frappe.db.get_value("User", login_manager.user, "name") == upstream.PLUGINS_USER:
-		login_manager.fail("User disabled or missing", user=upstream.PLUGINS_USER)
+	if frappe.db.get_value("User", login_manager.user, "name") == user.PLUGINS_USER:
+		login_manager.fail("User disabled or missing", user=user.PLUGINS_USER)
 
 
 # An API key or a token opens no session, so it never reaches on_login
 def refuse_plugin_user_request():
 	"""auth_hooks: Frappe runs it once the request's key or token has named its user."""
-	if frappe.session.user == upstream.PLUGINS_USER:
+	if frappe.session.user == user.PLUGINS_USER:
 		raise frappe.AuthenticationError
 
 

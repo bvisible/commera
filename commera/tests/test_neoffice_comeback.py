@@ -10,7 +10,7 @@ from frappe.tests import IntegrationTestCase
 from commera import neoffice_comeback
 from commera.automation import quest_flows
 from commera.automation.engine import quest_is_installed
-from commera.migrate import get_shop_company
+from commera.commera_payment_gateways.payment_modes import get_shop_company
 
 MERCHANT = "zz-merchant@example.com"
 

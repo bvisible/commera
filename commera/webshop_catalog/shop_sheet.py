@@ -7,8 +7,8 @@ from bs4 import BeautifulSoup
 from frappe.query_builder.functions import Coalesce
 from frappe.utils import cint, create_batch, cstr, strip_html
 
-from commera.storefront_cache import bump_catalog
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
+from commera.storefront.cache import bump_catalog
 from commera.webshop_catalog import website_items
 
 WEBSITE_ITEM = "Website Item"

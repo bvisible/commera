@@ -7,8 +7,6 @@ from erpnext.stock.doctype.serial_no.serial_no import get_serial_nos
 from frappe import _
 from frappe.utils.data import cint, cstr, flt, today  # //// Neoffice
 
-from commera.compat import make_delivery_note
-from commera.core import latest_committed_reads
 from commera.orders.neo_lifecycle import refuse_without_delivery  # //// Neoffice
 from commera.orders.packages import (
 	read_active_order_dn_rows,
@@ -16,6 +14,8 @@ from commera.orders.packages import (
 	read_package_shipments,  # //// Neoffice
 )
 from commera.orders.status import get_lines_the_store_ships
+from commera.platform.compat import make_delivery_note
+from commera.platform.db import latest_committed_reads
 from commera.refunds import hold_order  # //// Neoffice — see lock_sales_order
 from commera.shipping.shipment import CANCELLABLE_STATUSES, apply_status, lock_booking  # //// Neoffice
 from commera.shipping.waiting_labels import is_unanswered_stamp, is_waiting_label  # //// Neoffice
@@ -551,11 +551,12 @@ def delete_draft_package_dn(dn) -> None:
 def build_delivery_note_for_picks(
 	order, selected: dict[str, float], ratio: float = 1.0, *, allocate_charges: bool = True
 ):
+	gift_card_details = {cstr(row.name) for row in order.items if cint(row.get("commera_is_gift_card"))}
 	dn = make_delivery_note(order.name)
 	kept = []
 	for row in dn.items:
 		detail = cstr(row.so_detail)
-		if detail in selected:
+		if detail in selected and detail not in gift_card_details:
 			row.qty = selected[detail]
 			kept.append(row)
 	if not kept:

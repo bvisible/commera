@@ -17,10 +17,20 @@ import { __ } from '../../data/translation'
 
 const { overview, overviewError, loadOverview } = useTranslationOverview()
 const loading = ref(true)
+const reloading = ref(false)
 onMounted(async () => {
   await loadOverview()
   loading.value = false
 })
+async function reload() {
+  if (reloading.value) return
+  reloading.value = true
+  try {
+    await loadOverview()
+  } finally {
+    reloading.value = false
+  }
+}
 // "Add language" opens Settings over this page, which stays mounted behind it.
 onSettingsClose(loadOverview)
 
@@ -59,7 +69,7 @@ function editorRoute(language, resource) {
   <AppPageHeader :title="__('Translations')">
     <template #actions>
       <Dropdown v-if="csvLanguages.length" :options="csvMenu" align="end">
-        <Button :label="__('CSV')" icon-left="lucide-file-spreadsheet" icon-right="lucide-chevron-down" />
+        <Button :label="__('Import / Export')" icon-left="lucide-file-spreadsheet" icon-right="lucide-chevron-down" />
       </Dropdown>
       <!-- //// Neoffice — the theme's screen adds the language; offered only to who may open it -->
       <Button
@@ -91,7 +101,9 @@ function editorRoute(language, resource) {
       icon="lucide-triangle-alert"
       :title="__('Could not load translations')"
       :description="errorMessage(overviewError)"
-    />
+    >
+      <Button :label="__('Try again')" :loading="reloading" @click="reload" />
+    </EmptyState>
 
     <EmptyState
       v-else-if="!languages.length"

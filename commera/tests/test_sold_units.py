@@ -8,12 +8,13 @@ import frappe
 from babel.messages.pofile import read_po
 from frappe.tests import UnitTestCase
 
-from commera import notifications, sdk
+from commera import sdk
 from commera.b2b import quote_emails, quote_request_page
-from commera.checkout_state import save_cart_quotation
-from commera.commera_ecommerce.doctype.commera_cart import commera_cart
-from commera.core import get_party
+from commera.checkout.session import save_cart_quotation
+from commera.commera.doctype.commera_cart import commera_cart
+from commera.customers.party import get_party
 from commera.discounts.preview import get_preview_quotation
+from commera.emails import notifications
 from commera.sdk import cart as cart_sdk
 from commera.sdk import catalog, orders
 from commera.shop_themes.render import render_themed_template

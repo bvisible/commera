@@ -7,8 +7,9 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, get_url
 
-from commera import neo_seo, seo
+from commera import neo_seo
 from commera.catalog.media import parse_image_urls
+from commera.discovery import seo
 from commera.webshop_catalog import category_pages, category_texts, listing
 
 

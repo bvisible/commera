@@ -95,7 +95,7 @@ def get_lines(address: str) -> list[str]:
 
 def move_to_asked_address(quotation, revised) -> bool:
 	"""The revised quote, not saved yet, takes the address asked for on the one it replaces."""
-	from commera.paid_checkout import ADDRESS_TEXT
+	from commera.checkout.paid_checkout import ADDRESS_TEXT
 
 	asked = get_asked(quotation)
 	for field, name in asked.items():

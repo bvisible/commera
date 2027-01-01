@@ -10,9 +10,9 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from commera import unplaced_payments
-from commera.api.payments import resolve_checkout_payment
-from commera.doc_events.payment_request import on_payment_request_update
-from commera.jobs import delete_old_draft_quotations, sync_late_gateway_payments
+from commera.checkout.jobs import delete_old_draft_quotations, sync_late_gateway_payments
+from commera.checkout.payment_request import on_payment_request_update
+from commera.checkout.payments import resolve_checkout_payment
 from commera.shop_notices import NOTICES_FIELD
 from commera.tests import test_payment_hooks as hooks
 

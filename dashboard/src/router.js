@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { bootValue, canUseAutomations, isAdmin, questAutomations } from './data/boot' // //// Neoffice — bootValue: the Categories route; canUseAutomations: the automation engine
-import { firstPageRoute, firstPluginRoute } from './ia/plugins'
+import { customPluginEntry, firstPageRoute, firstPluginRoute } from './ia/plugins'
 import { ia } from './ia/store'
 import { SETTINGS_TABS } from './ia/settings'
 import { attachSettingsRouter, DEFAULT_SETTINGS_TAB, failArrival, SETTINGS_ROUTE_NAME } from './ia/settingsRoute'
@@ -8,6 +8,8 @@ import { attachSettingsRouter, DEFAULT_SETTINGS_TAB, failArrival, SETTINGS_ROUTE
 //// Neoffice — upstream keeps here the reports of a site without Insights: ours are always these screens, see below.
 const routes = [
   { path: '/', name: 'Home', component: () => import('./pages/Home.vue') },
+  // The phone's list of every page without a tab.
+  { path: '/menu', name: 'Menu', component: () => import('./pages/Menu.vue') },
   { path: '/orders', name: 'Orders', component: () => import('./pages/Orders.vue') },
   { path: '/orders/:id', name: 'OrderDetail', component: () => import('./pages/OrderDetail.vue'), meta: { split: true } },
   { path: '/quotes', name: 'Quotes', component: () => import('./pages/Quotes.vue') },
@@ -30,13 +32,16 @@ const routes = [
     beforeEnter: () => bootValue('neoffice_theme', false) || '/collections',
   },
   { path: '/attributes', name: 'Attributes', component: () => import('./pages/Attributes.vue') },
-  { path: '/gift-cards', name: 'GiftCards', component: () => import('./pages/GiftCards.vue') }, // //// Neoffice
   { path: '/inventory', name: 'Inventory', component: () => import('./pages/Inventory.vue') },
   { path: '/inventory/adjustments', name: 'Adjustments', component: () => import('./pages/Adjustments.vue') },
   { path: '/pricing', name: 'Pricing', component: () => import('./pages/Pricing.vue') },
   { path: '/discounts', name: 'Discounts', component: () => import('./pages/Discounts.vue') },
-  { path: '/discounts/new/:type', name: 'DiscountNew', component: () => import('./pages/DiscountDetail.vue') },
-  { path: '/discounts/:id', name: 'DiscountDetail', component: () => import('./pages/DiscountDetail.vue') },
+  { path: '/discounts/new/:type', name: 'DiscountNew', component: () => import('./pages/DiscountDetail.vue'), meta: { split: true } },
+  { path: '/discounts/:id', name: 'DiscountDetail', component: () => import('./pages/DiscountDetail.vue'), meta: { split: true } },
+  // //// Neoffice — our list of ERPNext's gift cards, in the place of upstream's (pages/GiftCards.vue: its own engine is off).
+  { path: '/gift-cards', name: 'GiftCards', component: () => import('./pages/NeoGiftCards.vue') },
+  // //// Neoffice — a card opens in a drawer over our list: upstream's page of a card belongs to its own engine, which is not in service.
+  { path: '/gift-cards/:id', name: 'GiftCardDetail', redirect: (to) => ({ path: '/gift-cards', query: { card: to.params.id } }) },
   // //// Neoffice — both automation routes lead home where Frappe has no automation engine (Frappe 15).
   { path: '/automations', name: 'Automations', component: () => import('./pages/Automations.vue'), beforeEnter: () => canUseAutomations || '/' },
   // Single route record covers `/automations/new` and `/automations/:id` so useUnsavedGuard survives first save.
@@ -68,6 +73,12 @@ const routes = [
   { path: '/analytics/inventory', name: 'InventoryReport', component: () => import('./pages/analytics/Inventory.vue') },
   { path: '/analytics/storefront', name: 'StorefrontReport', component: () => import('./pages/analytics/Storefront.vue') },
   { path: '/storefront/theme', name: 'StorefrontTheme', component: () => import('./pages/storefront/Themes.vue') },
+  {
+    path: '/storefront/theme/store/:name',
+    name: 'StorefrontStoreTheme',
+    component: () => import('./pages/storefront/StoreThemeDetail.vue'),
+    props: true,
+  },
   {
     path: '/storefront/theme/:theme/editor',
     name: 'StorefrontThemeEditor',
@@ -105,10 +116,18 @@ const routes = [
     // beforeEnter, not `redirect`: a redirect function must always return a location,
     // and an unknown tab is the only case that moves.
     beforeEnter: (to) => {
+      if (!SETTINGS_TABS.length) return '/' // //// Neoffice — no part is offered to who runs no part of the store (neoSettingsTabs.js)
       if (!to.params.tab) return true
       const known = SETTINGS_TABS.some((settingsTab) => settingsTab.value === to.params.tab)
       return known ? true : { path: `/settings/${DEFAULT_SETTINGS_TAB}`, replace: true }
     },
+  },
+  // Before /plugins/:app, which would take `custom` for an app.
+  { path: '/plugins/custom/:plugin', redirect: (to) => customPluginEntry(to.params.plugin) },
+  {
+    path: '/plugins/custom/:plugin/:path(.*)*',
+    name: 'CustomPluginPage',
+    component: () => import('./pages/CustomPluginPage.vue'),
   },
   // Like /analytics, an app with several pages is a disclosure in the sidebar, so its own path opens the first page.
   {
@@ -142,7 +161,7 @@ router.beforeEach((to) => {
 })
 
 router.beforeEach((to) => {
-  if (isAdmin || to.path.startsWith('/plugins/')) return true
+  if (isAdmin || to.name === 'Menu' || to.name === SETTINGS_ROUTE_NAME || to.path.startsWith('/plugins/')) return true
   const target = firstPluginRoute() ?? '/no-pages'
   return to.path === target ? true : { path: target, replace: true }
 })

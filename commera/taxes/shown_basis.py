@@ -3,7 +3,7 @@
 
 import frappe
 
-from commera.cart_taxes import get_default_template, get_tax_rule_template, is_primary, is_usable
+from commera.checkout.taxes import get_default_template, get_tax_rule_template, is_primary, is_usable
 from commera.localization import get_localization
 
 

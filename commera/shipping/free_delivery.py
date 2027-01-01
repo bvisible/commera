@@ -10,6 +10,7 @@ from frappe.utils.caching import request_cache
 from frappe.utils.nestedset import get_ancestors_of
 
 from commera.b2b.neo_settings import get_buyer_customer
+from commera.platform.store_config import get_store_company
 from commera.shipping.audience import keep_offered
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.kept_rule import find_rule
@@ -24,7 +25,6 @@ from commera.shipping.shown_total import (
 	to_shown_sum,
 )
 from commera.taxes.service import SALES_TEMPLATE, get_shown_template
-from commera.utils import get_store_company
 
 NOTHING = {"free_delivery_above": None, "free_delivery_shortfall": 0}
 

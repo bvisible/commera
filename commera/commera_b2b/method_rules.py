@@ -18,7 +18,8 @@ from frappe.utils.caching import request_cache
 from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera import shop
-from commera.cart_charges import get_charge_amount, get_charge_summary, reindex_taxes
+from commera.checkout.charges import get_charge_amount, reindex_taxes
+from commera.checkout.summary import get_charge_summary
 from commera.commera_b2b.method_display import (
 	NAME_FIELD,
 	POSITION_FIELD,
@@ -32,7 +33,7 @@ from commera.commera_payment_gateways.connectors import (
 	get_available_payment_modes,
 	get_connector_class,
 )
-from commera.core import system_user_session
+from commera.platform.session import system_user_session
 
 SHOPS_FIELD = "neo_shops"
 GROUPS_FIELD = "neo_customer_groups"
@@ -251,7 +252,7 @@ def check_method_conditions(
 
 
 def refuse(message: str, quotation):
-	from commera.checkout_state import refuse_payment
+	from commera.checkout.refusals import refuse_payment
 
 	refuse_payment(message, quotation.name)
 

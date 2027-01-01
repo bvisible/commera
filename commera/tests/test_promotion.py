@@ -10,13 +10,14 @@ import frappe
 from babel.messages.pofile import read_po
 from frappe.utils import add_days, today
 
-from commera import sdk, utils
+from commera import sdk
 from commera.builder_blocks import get_card as get_block_card
 from commera.builder_themes.cards import get_card as get_builder_card
 from commera.localization.market_prices import MarketPrices
+from commera.platform.store_config import get_store_company
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog.product_page import describe_product_page
@@ -201,11 +202,11 @@ class TestPromotionRules(PromotionCase):
 		self.assertEqual(rates, {self.second_size: 9})
 
 	def test_a_rule_for_another_company_does_not_count_and_one_for_the_shop_company_does(self):
-		company = utils.get_store_company()
+		company = get_store_company()
 		self.make_rule([self.second_size], company=company)
 		self.assertEqual(self.get_on_sale(), {self.second.name})
 
-		with patch("commera.utils.get_store_company", return_value=f"Not {company}"):
+		with patch("commera.platform.store_config.get_store_company", return_value=f"Not {company}"):
 			self.refresh()
 			self.assertEqual(self.get_on_sale(), set())
 

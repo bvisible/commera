@@ -1,15 +1,12 @@
 # //// Neoffice — added file (no upstream equivalent).
-import ast
-from pathlib import Path
-
 import frappe
 from frappe.model.naming import set_new_name
 from frappe.tests import IntegrationTestCase
 
-from commera import migrate
-from commera.core import new_cart_quotation
-from commera.naming import TRANSACTION_SERIES, add_naming_series, get_series_options
+from commera.checkout.quotation import new_cart_quotation
+from commera.orders.naming import TRANSACTION_SERIES, add_naming_series, get_series_options
 from commera.patches import add_transaction_naming_series, give_the_site_its_numbering_back
+from commera.setup import migrate, neo_steps
 
 try:
 	from frappe.tests.roles import as_role
@@ -34,12 +31,10 @@ class TestTheSiteKeepsItsNumbering(IntegrationTestCase):
 			self.assertNotIn(series, self.own[doctype].split("\n"), doctype)
 
 	def test_neither_an_install_nor_an_update_adds_a_series(self):
-		tree = ast.parse(Path(migrate.__file__).read_text())
-		called = {
-			node.func.id for node in ast.walk(tree) if isinstance(node, ast.Call) and hasattr(node.func, "id")
-		}
-		self.assertIn("add_commera_roles", called)
-		self.assertNotIn("add_naming_series", called)
+		steps = {step.run.__name__ for step in migrate.STEPS}
+		self.assertIn("add_commera_roles", steps)
+		self.assertFalse(steps.intersection(neo_steps.LEFT_OUT), steps)
+		self.assertIn("add_naming_series", neo_steps.LEFT_OUT)
 
 		add_transaction_naming_series.execute()
 

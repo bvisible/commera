@@ -11,14 +11,14 @@ from frappe.translate import print_language
 from frappe.utils import add_days, add_to_date, getdate
 from pypdf import PdfReader
 
-from commera import notifications
-from commera.order_access import get_order_link, set_order_access_key
+from commera.emails import notifications
 from commera.orders import return_papers
+from commera.orders.access import get_order_link, set_order_access_key
 from commera.orders.return_requests import ACCEPTED, DOCTYPE, REFUSED, get_label_kind
 from commera.orders.store_returns import describe_requests
+from commera.platform.store_config import get_store_company
 from commera.shipping import swiss_post
-from commera.store_config import get_store_company
-from commera.storefront_access import get_store_name
+from commera.storefront.access import get_store_name
 from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
 from commera.tests.test_return_requests import ReturnCase
 from commera.tests.test_swiss_post_label import IDENT_CODE, FakeSwissPost, make_pdf

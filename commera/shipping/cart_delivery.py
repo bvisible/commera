@@ -4,7 +4,7 @@
 import frappe
 from frappe.utils import flt
 
-from commera.cart_charges import get_cart_context
+from commera.checkout.delivery import get_cart_context
 from commera.neo_cart_charges import has_nothing_to_ship
 from commera.shipping.audience import keep_offered
 from commera.shipping.coverage import get_store_shipping_rule

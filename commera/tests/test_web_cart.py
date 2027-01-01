@@ -7,17 +7,17 @@ from functools import partial
 import frappe
 from frappe.utils import add_days, flt, today
 
-from commera.cart_prices import MARKET_FIELD
-from commera.checkout_state import get_quotation_for_cart, save_cart_quotation
-from commera.compat import _make_sales_order, make_delivery_note, make_sales_invoice
-from commera.core import get_party
+from commera.checkout.prices import MARKET_FIELD
+from commera.checkout.session import get_quotation_for_cart, save_cart_quotation
+from commera.customers.party import get_party
 from commera.discounts.preview import get_preview_quotation
 from commera.orders.picking import build_delivery_note_for_picks
-from commera.roles import COMMERA_ADMIN
+from commera.platform.compat import _make_sales_order, make_delivery_note, make_sales_invoice
+from commera.platform.roles import COMMERA_ADMIN
+from commera.platform.store_config import get_store_company
 from commera.tests import test_discount_codes as discount_codes
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_shown_prices import AMOUNT, FIXED, ShownPriceCase
-from commera.utils import get_store_company
 
 try:
 	from frappe.tests.roles import as_role

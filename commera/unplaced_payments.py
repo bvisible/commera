@@ -225,7 +225,7 @@ def read_without_an_order(**filters) -> list[dict]:
 
 
 def look_after(name: str) -> None:
-	from commera.doc_events.payment_request import on_payment_request_update
+	from commera.checkout.payment_request import on_payment_request_update
 
 	# Its webhook may be placing the order now: what it saved is read once it is done.
 	request = frappe.get_doc(REQUEST_DOCTYPE, name, for_update=True)

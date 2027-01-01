@@ -5,20 +5,29 @@ A method added without a class turns tests/test_nora_classes.py red."""
 import ast
 import os
 
-# The dashboard's files that are not in `api/admin/`: key -> path under the package. Every file of `api/admin/` is a module
-# of its own, named by its stem, so a file added there is in scope at once.
-FIXED_MODULES = {
-	"api_orders": "api/orders.py",
-	"dashboard": "api/analytics_dashboard.py",
-	"returns": "api/return.py",
-	"variant_pricing": "api/variant_pricing.py",
-}
-
-# Methods of ours that left an upstream file for one of ours: they keep the key they had there, the name Nora's tools are made of.
+# Methods that left a file for another: they keep the key they had there, the name Nora's tools are made of.
 # key -> the file of `api/admin/` that holds the method, by its stem.
 MOVED = {
 	"analytics.get_best_sellers": "shop_reports",
 	"analytics.get_cart_report": "shop_reports",
+	"api_orders.cancel_order": "orders",
+	"api_orders.get_sales_order_refund_status": "refunds",
+	"dashboard.get_abandoned_carts": "analytics_dashboard",
+	"dashboard.get_device_split": "analytics_dashboard",
+	"dashboard.get_external_summaries": "analytics_dashboard",
+	"dashboard.get_funnel": "analytics_dashboard",
+	"dashboard.get_item_analytics": "analytics_dashboard",
+	"dashboard.get_landing_pages": "analytics_dashboard",
+	"dashboard.get_live_view": "analytics_dashboard",
+	"dashboard.get_overview": "analytics_dashboard",
+	"dashboard.get_product_engagement": "analytics_dashboard",
+	"dashboard.get_sales_heatmap": "analytics_dashboard",
+	"dashboard.get_sales_timeseries": "analytics_dashboard",
+	"dashboard.get_stock_movement": "analytics_dashboard",
+	"dashboard.get_top_products": "analytics_dashboard",
+	"dashboard.get_tracking_health": "analytics_dashboard",
+	"dashboard.get_traffic_sources": "analytics_dashboard",
+	"returns.return_items": "refunds",
 }
 
 # A method whose name starts so reads and writes nothing (checked by problems(), and by the test that plays them).
@@ -99,6 +108,7 @@ CLASSES = {
 	"b2b.save_customer_b2b": "B",
 	"b2b.send_quote": "B",
 	"builder_theme.make_theme_live": "B",
+	"theme_layout.make_live": "B",
 	"builder_theme.publish_theme": "B",
 	"bulk_products.print_labels": "B",
 	"bulk_products.resume": "B",
@@ -260,7 +270,7 @@ CLASSES = {
 	"webhooks.update_webhook": "B",
 	# C: Nora prepares it and moves nothing: money, goods, a cancelled order, a deleted product. The merchant's own click does it, with his rights.
 	"api_orders.cancel_order": "C",
-	"api_orders.create_refund_payment_entry": "C",
+	"refunds.create_order_refund": "C",
 	"catalog.delete_product": "C",
 	"fulfilment.record_payment": "C",
 	# //// Neoffice — the goods and the money at the counter of the shop
@@ -279,6 +289,7 @@ CLASSES = {
 	# //// Neoffice — who may pay by what, at what surcharge and on which terms changes what every buyer pays: Nora prepares it, the click is the merchant's.
 	"payments.save_payment_method_rules": "C",
 	"neo_payment_order.save_payment_order": "C",
+	"taxes.add_tax_rate": "C",  # a rate every buyer is then charged
 	"settings.save_pay_at_pickup": "C",  # //// Neoffice — the same: an order collected in store, paid there
 	# //// Neoffice — La Poste charges a label or a stamp, and a cancelled one is asked for again: the click is the merchant's.
 	"swiss_post.cancel_label": "C",
@@ -327,6 +338,42 @@ CLASSES = {
 	# A phone says whose it is: upstream's phone app calls these for the person signed in on it.
 	"mobile.register_device_token": "X",
 	"mobile.unregister_device_token": "X",
+	# The cards and the forms of the desk ask these: the dashboard's own reads say the same.
+	"analytics_cards.addtocart_count": "X",
+	"analytics_cards.ga4_activeusers_count": "X",
+	"analytics_cards.ga4_addtocart_count": "X",
+	"analytics_cards.ga4_begincheckout_count": "X",
+	"analytics_cards.ga4_pageview_count": "X",
+	"analytics_cards.ga4_purchase_count": "X",
+	"analytics_cards.ga4_sessions_count": "X",
+	"analytics_cards.ga4_viewitem_count": "X",
+	"analytics_cards.get_facebook_summary": "X",
+	"analytics_cards.get_ga4_summary": "X",
+	"analytics_cards.initiatecheckout_count": "X",
+	"analytics_cards.pageview_count": "X",
+	"analytics_cards.purchase_count": "X",
+	"analytics_cards.viewcontent_count": "X",
+	"desk_forms.get_form_settings": "X",
+	"desk_forms.get_stock_for_items": "X",
+	# Closed in every shop here: an account is given in Neoffice, and no shop is linked to an outside service.
+	"cloud.connect_frappe_cloud_store": "X",
+	"cloud.connect_store": "X",
+	"cloud.disconnect_store": "X",
+	"cloud.get_connection": "X",
+	"cloud.get_plan": "X",
+	"cloud.send_code": "X",
+	"cloud.verify_code": "X",
+	"custom_plugins.create_custom_plugin": "X",
+	"custom_plugins.delete_custom_plugin": "X",
+	"custom_plugins.link_studio_app": "X",
+	"custom_plugins.update_custom_plugin": "X",
+	"settings.change_password": "X",
+	"theme.install_store_theme": "X",
+	"users.add_users": "X",
+	"users.get_users": "X",
+	"users.remove_users": "X",
+	"users.resend_invite": "X",
+	"users.retract_invite": "X",
 	# //// Neoffice — the accounts of La Poste, with their secrets
 	"swiss_post.check_account": "X",
 	"swiss_post.get_card": "X",
@@ -344,7 +391,7 @@ def package_dir() -> str:
 def module_files(root: str | None = None) -> dict[str, str]:
 	"""module key -> path of its file under the package, the admin files by their stem."""
 	root = root or package_dir()
-	files = dict(FIXED_MODULES)
+	files = {}
 	admin = os.path.join(root, "api", "admin")
 	for name in sorted(os.listdir(admin)):
 		if name.endswith(".py") and not name.startswith("_"):

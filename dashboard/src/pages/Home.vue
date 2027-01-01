@@ -20,7 +20,7 @@ import { areDomainsKnown, customDomain, loadDomains } from '../data/cloudDomains
 import { onSettingsClose } from '../ia/settings'
 import { importsLanded } from '../data/importFlow'
 import { openAddProduct } from '../data/addProduct'
-import { buildHomeTasks, describeStoreStatus, listBlockers, storeSlug } from '../data/home'
+import { buildHomeTasks, describePublishWarning, describeStoreStatus, storeSlug } from '../data/home'
 import { isStorefrontPublished } from '../data/storefront'
 import { shopClosure } from '../data/shopClosure' //// Neoffice
 import { captureStorePreview } from '../data/storePreview' //// Neoffice
@@ -137,6 +137,7 @@ const status = computed(() => {
 
 const publishOpen = ref(false) //// Neoffice — upstream's « Make private » and its window are gone: NeoShopDoor closes the shop
 const storeName = computed(() => home.value?.store_name || __('your store'))
+const publishWarning = computed(() => describePublishWarning(blockers.value))
 
 async function setPublished(published, close) {
   if (!(await trySubmit(publishAction, { published: published ? 1 : 0 }))) return
@@ -251,7 +252,7 @@ async function copyLink() {
                 :aria-hidden="isLive || Boolean(home?.takeover) || undefined"
               >
                 <span class="lucide-lock size-3.5 shrink-0" aria-hidden="true" />
-                {{ canPublish ? __('Visitors see a coming-soon page.') : __('Ask a system manager to publish this store.') }}
+                {{ canPublish ? __('Visitors see a coming-soon page.') : __('Ask a site admin to publish this store.') }}
               </p>
             </div>
           </Transition>
@@ -304,12 +305,12 @@ async function copyLink() {
 
   <Dialog
     v-model:open="publishOpen"
-    :title="blockers.length ? __('Publish before you can sell?') : __('Publish {0}?', [storeName])"
+    :title="publishWarning ? publishWarning.title : __('Publish {0}?', [storeName])"
     icon="lucide-rocket"
-    :theme="blockers.length ? 'amber' : 'green'"
+    :theme="publishWarning ? 'amber' : 'green'"
     :message="
-      blockers.length
-        ? __('You have not set up {0} yet. Visitors can browse, but checkout will not work.', [listBlockers(blockers)])
+      publishWarning
+        ? publishWarning.message
         : __('Anyone with the link to {0} can browse and buy. You can make it private again any time.', [host])
     "
     :actions="publishActions"

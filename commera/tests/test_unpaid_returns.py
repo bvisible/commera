@@ -8,16 +8,18 @@ from frappe.tests import IntegrationTestCase
 
 from commera.api.admin.customers import get_customer_spending
 from commera.api.admin.orders import get_order
-from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
-from commera.doc_events.delivery_note import save_credit_note
+from commera.orders.credit_notes import save_credit_note
 from commera.orders.invoicing import get_order_due
 from commera.orders.payments import read_paid_orders
+from commera.orders.shopper_view import labels
+from commera.orders.shopper_view import order_detail as orders_view
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.compat import make_delivery_note, make_sales_invoice, make_sales_return
+from commera.platform.roles import COMMERA_ADMIN
 from commera.refunds import settle
-from commera.roles import COMMERA_ADMIN
 from commera.sdk import orders as sdk_orders
-from commera.shop_themes import neo_orders_view, orders_view
+from commera.shop_themes import neo_orders_view
 from commera.shop_themes.neo_orders_view import is_payable
-from commera.shop_themes.orders_view import build_order_detail_view
 from commera.shop_themes.pickup_view import PICKUP, READY
 from commera.tests import test_return_credit_notes as credit_notes
 from commera.tests.test_account_papers import join_portal
@@ -135,7 +137,7 @@ class TestUnpaidReturns(IntegrationTestCase):
 		row = {"name": order.name, "currency": order.currency, "grand_total": order.grand_total}
 		row["stage"] = {"pickup": True}
 		line = neo_orders_view.say_next_step(row, {"key": READY}, {}, "at_pickup", 0.0, 0)
-		self.assertIn(orders_view.format_money_plain(ITEM_RATE, order.currency), line)
+		self.assertIn(labels.format_money_plain(ITEM_RATE, order.currency), line)
 
 	def test_a_rest_under_a_cent_is_nothing(self):
 		order, _bill, _delivery_note = self.sell()

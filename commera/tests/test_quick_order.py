@@ -8,12 +8,14 @@ import os
 import sys
 import types
 import unittest
+from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
 import frappe
 
 import commera
 from commera import account_menu, guest_gates, hooks, old_shop_quick_order, quick_order
+from commera.tests.stand_ins import stand_in
 
 PACKAGE = os.path.dirname(commera.__file__)
 
@@ -256,12 +258,12 @@ class TestTheGridOfAModel(unittest.TestCase):
 		configurator="TEE Colour",
 		item_style="TEE",
 	)
-	SIZES = {
+	SIZES: ClassVar = {
 		"P-RED": [{"size": "M", "item_code": "TEE-RED-M"}, {"size": "S", "item_code": "TEE-RED-S"}],
 		"P-BLUE": [{"size": "S", "item_code": "TEE-BLUE-S"}],
 	}
-	RATES = {"TEE-RED-M": (20.0, 25.0), "TEE-RED-S": (20.0, None), "TEE-BLUE-S": (None, None)}
-	STOCKS = {"TEE-RED-M": 12.0, "TEE-RED-S": None, "TEE-BLUE-S": 0.0}
+	RATES: ClassVar = {"TEE-RED-M": (20.0, 25.0), "TEE-RED-S": (20.0, None), "TEE-BLUE-S": (None, None)}
+	STOCKS: ClassVar = {"TEE-RED-M": 12.0, "TEE-RED-S": None, "TEE-BLUE-S": 0.0}
 
 	def serve(self, pages=None, sizes=None, colour="Colour", rates=None, stocks=None):
 		self.rates_asked = []
@@ -564,7 +566,7 @@ class TestACodeFindsItsItem(unittest.TestCase):
 
 
 class TestTheSearchBar(unittest.TestCase):
-	CARD = {
+	CARD: ClassVar = {
 		"kind": "template",
 		"item_code": "MUG",
 		"name": "Mug",
@@ -702,7 +704,7 @@ class TestTheOldPageStaysWhereTheThemeHasNone(unittest.TestCase):
 			"webshop.webshop.quick_order.api": api,
 		}
 		names["webshop.webshop.quick_order"].api = api
-		return patch.dict(sys.modules, names)
+		return stand_in(names)
 
 	def test_the_shop_s_account_gets_the_new_engine(self):
 		with (

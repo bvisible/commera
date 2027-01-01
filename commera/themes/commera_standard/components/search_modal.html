@@ -12,7 +12,7 @@
 		</form>
 		{# //// Neoffice — before a word is typed: what this device searched and saw (scripts/product_cards.js). A search that leads somewhere is remembered: its results page, or the product picked here. #}
 		<div x-data="search_memory" @open-search.window="read_memories()" @click="if ($event.target.closest('a') && query.trim()) remember_search(query)" class="mx-auto mt-3 w-full flex-1 overflow-y-auto" :class="query.trim() || !(searches.length || seen.length) ? 'max-w-2xl sm:pe-13 lg:pe-12' : 'max-w-[920px]'">
-			<p x-show="!query.trim() && !searches.length && !seen.length" class="px-3.5 py-3 text-base text-ink-gray-6">{{ _("Search by product name, colour or brand.") }}</p>
+			<p x-show="!query.trim() && !searches.length && !seen.length" class="px-3.5 py-3 text-base text-ink-gray-6">{{ _("Search by product name, color, or brand.") }}</p>
 			<div x-show="!query.trim() && (searches.length || seen.length)" class="search-memory">
 				<div x-show="searches.length">
 					<div class="flex items-center justify-between"><p class="eyebrow">{{ _("Recent searches") }}</p><button type="button" @click="forget_searches()" class="link min-h-11 text-[13px] text-ink-gray-6 hover:text-ink-gray-9">{{ _("Clear", context="What this device remembers") }}</button></div>

@@ -4,7 +4,7 @@ goes on being its item group's when the group is renamed (webshop_catalog/shop_s
 
 import frappe
 
-from commera.product_collections import get_product_collections, sync_mirrored_categories
+from commera.catalog.collection_products import get_product_collections, sync_mirrored_categories
 from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import category_groups, shop_sheet

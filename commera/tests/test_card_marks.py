@@ -81,7 +81,7 @@ class TestWhatAClickDoes(CardCase):
 		self.settings["show_notify"] = False
 		self.assertNotIn("action", self.get_card())
 		self.settings["show_notify"] = True
-		with patch("commera.notifications.is_customer_email_enabled", return_value=False):
+		with patch("commera.emails.notifications.is_customer_email_enabled", return_value=False):
 			self.assertNotIn("action", self.get_card())
 
 	def test_a_price_on_request_is_asked_for(self):

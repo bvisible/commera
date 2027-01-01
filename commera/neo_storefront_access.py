@@ -14,7 +14,6 @@ from frappe.website.utils import build_response
 from werkzeug.wrappers import Response
 
 from commera import closure, dormant, guest_gates, shop, site_home
-from commera import storefront_access as upstream
 from commera.b2b import visitor_request
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import get_request_path, strip_language_prefix
@@ -22,11 +21,12 @@ from commera.localization import url as localized_url
 from commera.localization.languages import is_rtl_language
 from commera.localization.resolver import get_route_path
 from commera.localization.routing import get_api_method, is_page_path
-from commera.roles import has_app_permission
+from commera.platform.roles import has_app_permission
 from commera.shop_contact import get_contact
 from commera.shop_name import get_unnamed_shop_name
 from commera.shop_themes import shop_picture
 from commera.side_jobs import keep_a_place
+from commera.storefront import access as upstream
 from commera.webshop_catalog import former_purchases, takeover
 
 # The pages a visitor signs in on, which a shop for signed-in customers keeps open.
@@ -48,7 +48,6 @@ ORDER_PAGES = frozenset(
 ORDER_METHODS = frozenset(
 	{
 		"commera.api.storefront.account.list_orders",
-		"commera.api.shipping.get_order_tracking",
 		"commera.api.storefront.invoices.get",
 		"commera.api.storefront.invoices.get_payment",
 	}
@@ -65,9 +64,7 @@ MONEY_COMES = guest_gates.PAYMENT_ENDINGS | {
 # The code a buyer signs in with, at the checkout too, leaves by a job.
 CODES = frozenset(
 	{
-		"commera.api.signup.send_checkout_otp",
-		"commera.api.signup.send_login_otp",
-		"commera.api.signup.send_signup_otp",
+		"commera.api.storefront.auth.send_checkout_code",
 		"commera.api.storefront.auth.send_login_code",
 		"commera.api.storefront.auth.send_signup_code",
 	}

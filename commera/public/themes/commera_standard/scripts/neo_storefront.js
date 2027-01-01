@@ -88,51 +88,6 @@ function is_blocked_by_a_market(store) {
 	);
 }
 
-// This theme's checkout told nobody that a shopper had reached it, so the funnel read
-// 0 at « Checkout » next to the orders placed. Once per page: `init` reads the checkout once. A shopper who arrives
-// for the first time has no checkout before their address: their cart says what they come with.
-async function track_begin_checkout(state) {
-	const cart = state ? null : await commera.cart.get();
-	const lines =
-		state?.items ?? (cart?.lines ?? []).filter((line) => line.selected);
-	if (!lines.length) return;
-	const currency = (state ?? cart).currency;
-	const value =
-		Number.parseFloat(cart ? cart.total : state.summary?.total) || 0;
-	const codes = lines.map((line) => line.item_code);
-
-	if (typeof globalThis.fbq === 'function') {
-		globalThis.fbq('track', 'InitiateCheckout', {
-			content_ids: codes,
-			content_type: 'product',
-			num_items: lines.length,
-			value,
-			currency: currency || globalThis.fb_currency,
-		});
-	}
-	if (typeof globalThis.gtag === 'function') {
-		globalThis.gtag('event', 'begin_checkout', {
-			currency: currency || globalThis.ga4_currency,
-			value,
-			items: lines.map((line) => ({
-				item_id: line.item_code,
-				quantity: line.qty,
-			})),
-		});
-	}
-	if (typeof globalThis.lsAnalytics?.track === 'function') {
-		globalThis.lsAnalytics.track('begin_checkout', {
-			value,
-			currency: currency || globalThis.ls_currency,
-			qty: lines.length,
-			items: lines.map((line) => ({
-				item_code: line.item_code,
-				qty: line.qty,
-			})),
-		});
-	}
-}
-
 // A picture as a JPEG data URL of at most 1600 px (the photos of a return request).
 async function shrink_photo(file) {
 	const picture = await createImageBitmap(file, {
@@ -185,13 +140,13 @@ function neo_reviews({ variant, page }) {
 			try {
 				if (this.my_review) {
 					// A changed review waits for the shop again, so it leaves the list.
-					const changed = await commera.reviews.update(
+					const changed = await commera.catalog.reviews.update(
 						this.my_review.name,
 						this.form,
 					);
 					Object.assign(this, changed);
 				} else {
-					const name = await commera.reviews.submit(variant, this.form);
+					const name = await commera.catalog.reviews.submit(variant, this.form);
 					this.my_review = { name, ...this.form, is_published: false };
 				}
 				this.writing = false;
@@ -207,7 +162,7 @@ function neo_reviews({ variant, page }) {
 			this.loading = true;
 			this.load_error = '';
 			try {
-				const next = await commera.reviews.list(variant, this.reviews.length);
+				const next = await commera.catalog.reviews.list(variant, this.reviews.length);
 				this.reviews = this.reviews.concat(next.reviews);
 				this.total = next.total;
 			} catch (error) {
@@ -589,8 +544,10 @@ function stripe_look() {
 globalThis.typeahead = extend_component(typeahead, (state) => {
 	const { money } = state;
 	return {
-		money: (product) =>
-			(product.price_from ?? '{0}').replace('{0}', () => money(product)),
+		money: (product, from_template) =>
+			product.price_from
+				? product.price_from.replace('{0}', () => money(product))
+				: money(product, from_template),
 	};
 });
 
@@ -854,6 +811,12 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 		get nothing_to_ship() {
 			const cart = this.$store?.cart.cart;
 			return Boolean(cart) && cart.delivery_from === undefined;
+		},
+
+		// Our gift card, the points and the surcharge of the method are in the total already: it is what is due. Upstream
+		// reads the server's, which knows no surcharge, then takes the cards of its own engine off.
+		get amount_due() {
+			return this.total;
 		},
 
 		// What the order summary calls it: as chosen on the page, or as saved.

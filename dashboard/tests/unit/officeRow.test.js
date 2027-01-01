@@ -1,4 +1,4 @@
-// //// Neoffice — added file (no upstream equivalent): the way back to Neoffice heads the phone's "More" sheet.
+// //// Neoffice — added file (no upstream equivalent): the way back to Neoffice heads the phone's Menu page.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
@@ -26,8 +26,8 @@ test('nobody the desk sends back here, and nobody on a site without the theme, i
   assert.equal(await rowOf({ theme: true }), null)
 })
 
-test('the sheet draws it as a link, before anything else', async () => {
-  const sheet = (await readFile(new URL('../../src/components/MobileLayout.vue', import.meta.url), 'utf8')).split('<BottomSheet')[1]
-  assert.match(sheet, /<a :href="officeRow\.href"/)
-  assert.ok(sheet.indexOf('officeRow') < sheet.indexOf('<TrialCard'))
+test('the Menu page draws it as a link, before the trial card and every section', async () => {
+  const page = (await readFile(new URL('../../src/pages/Menu.vue', import.meta.url), 'utf8')).split('<template>')[1]
+  assert.match(page, /<a v-if="officeRow" :href="officeRow\.href"/)
+  assert.ok(page.indexOf('officeRow') < page.indexOf('<TrialCard'))
 })

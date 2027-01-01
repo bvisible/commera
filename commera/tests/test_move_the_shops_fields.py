@@ -8,9 +8,9 @@ from unittest.mock import patch
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
 
+from commera.catalog.collection_products import add_category_collection
 from commera.patches import move_the_shops_fields_to_the_website_item as moving
 from commera.patches import show_the_price_of_items_priced_since
-from commera.product_collections import add_category_collection
 from commera.tests.shop_sheet_support import read, say, use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import shop_sheet

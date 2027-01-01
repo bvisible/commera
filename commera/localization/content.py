@@ -8,15 +8,15 @@ from dataclasses import dataclass
 import frappe
 from frappe import _
 from frappe.model.base_document import get_controller
-from frappe.query_builder import Case, CustomFunction, DocType
+from frappe.query_builder import Case, DocType
 from frappe.query_builder.functions import Count, IfNull
 from frappe.utils import create_batch, cstr
 from frappe.utils.data import sha256_hash
 
 from commera.localization.markets import MARKET_DOCTYPE, PRIMARY_MARKET, Market
 from commera.localization.resolver import Localization, get_localization
+from commera.platform.compat import find_name_ignoring_case, sha256_sql
 
-Sha2 = CustomFunction("SHA2", ["value", "length"])
 # //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 DOCTYPE = "Commera Content Translation"
 MISSING, OUTDATED, CURRENT = "missing", "outdated", "current"
@@ -128,7 +128,7 @@ def find_market_key(market: str | None) -> str | None:
 		return SHOP_WIDE
 	if not frappe.db.table_exists(MARKET_DOCTYPE):
 		return None
-	return frappe.db.get_value(MARKET_DOCTYPE, market, "name")
+	return find_name_ignoring_case(MARKET_DOCTYPE, market)
 
 
 def get_lookup_market(market: Market | None) -> str:
@@ -325,13 +325,13 @@ def get_status(source, value: str | None, source_hash: str | None) -> str:
 
 
 def count_column_statuses(doctype: str, field: str, language: str) -> dict[str, int]:
-	"""{status: count} of a column field's shop-wide translations, aggregated in SQL. MariaDB's
-	SHA2 matches get_source_hash for text, so status is decided without reading a source."""
+	"""{status: count} of a column field's shop-wide translations, aggregated in SQL.
+	SQL SHA-256 matches get_source_hash for text, so status is decided without reading a source."""
 	record, translation = DocType(doctype), DocType(DOCTYPE)
 	status = (
 		Case()
 		.when(IfNull(translation.translated_value, "") == "", MISSING)
-		.when(translation.source_hash == Sha2(record[field], 256), CURRENT)
+		.when(translation.source_hash == sha256_sql(record[field]), CURRENT)
 		.else_(OUTDATED)
 	)
 	query = (

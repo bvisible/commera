@@ -8,7 +8,7 @@ import frappe
 from frappe.utils import cstr
 
 from commera.api.admin.category_page import get_changes, read_texts
-from commera.roles import SHOP_OWNER_ROLES
+from commera.platform.roles import SHOP_OWNER_ROLES
 from commera.search.facets import get_filter_brands
 
 

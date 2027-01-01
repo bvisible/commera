@@ -7,13 +7,13 @@ import frappe
 from frappe import _
 
 from commera.api.admin.catalog import get_publish_blockers
-from commera.card_prices import card_prices_query
+from commera.catalog.card_prices import card_prices_query
+from commera.catalog.grid import get_product_list
 from commera.localization.market_prices import MarketPrices
 from commera.sdk import catalog
 from commera.sdk.cart import validate_items_for_sale
 from commera.tests.shop_sheet_support import read, use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera.utils import get_product_list
 from commera.webshop_catalog import shop_sheet
 
 NEEDS_A_PRICE = "Add a price before publishing"

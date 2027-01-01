@@ -323,8 +323,8 @@ def get_products_of_website_items(website_items: list) -> list[str]:
 
 def translation_changed(doc, method=None):
 	"""Content Translation (the theme's store) on_update and on_trash: refresh what shows the text."""
-	from commera import storefront_cache
 	from commera.search.sync import enqueue_upsert
+	from commera.storefront import cache as storefront_cache
 
 	if doc.ref_doctype == "Commera Collection":
 		storefront_cache.bump_catalog_and_shop()

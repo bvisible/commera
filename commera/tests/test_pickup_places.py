@@ -14,7 +14,7 @@ from commera import pickup_places
 from commera.api.admin.settings import get_locations, save_pay_at_pickup, save_pickup_address
 from commera.commera_b2b.offline import PICKUP
 from commera.commera_payment_gateways.connectors import get_available_payment_modes
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_admin_orders import COMPANY
 
 MERCHANT = "pickup-places-merchant@example.com"

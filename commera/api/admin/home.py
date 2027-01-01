@@ -4,18 +4,19 @@
 import frappe
 from frappe.utils.data import cint
 
-from commera import site_home, telemetry  # //// Neoffice — site_home
+from commera import site_home  # //// Neoffice — site_home
 from commera.api.admin.closure import get_closure  # //// Neoffice — see get_home
 from commera.api.admin.integrations import is_profile_enabled
 from commera.api.admin.neo_theme_pictures import forget_lost_pictures  # //// Neoffice
 from commera.api.admin.payments import PROFILE_DOCTYPE as PAYMENT_PROFILE_DOCTYPE
 from commera.api.admin.shipping_rates import get_rule_rows
-from commera.branding import get_configured_brand_assets  # //// Neoffice
 from commera.builder_themes.pages import get_home_page_preview
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.neo_core import offers_cash_on_delivery  # //// Neoffice
-from commera.onboarding import is_gst_setup_failed
-from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
+from commera.platform import telemetry
+from commera.platform.roles import SHOP_OWNER_ROLES  # //// Neoffice
+from commera.platform.store_config import get_store_company
+from commera.setup.onboarding import is_gst_setup_failed
 from commera.shipping.collected import only_collects  # //// Neoffice
 from commera.shipping.providers import get_enabled_profiles, is_offline_provider
 from commera.shipping.rule_services import get_services_priced_by_a_rule  # //// Neoffice
@@ -25,9 +26,9 @@ from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	resolve_active_theme,
 )
 from commera.shop_themes.site_brand import get_site_config  # //// Neoffice
-from commera.storefront_access import SETTINGS_DOCTYPE, get_store_name
+from commera.storefront.access import SETTINGS_DOCTYPE, get_store_name
+from commera.storefront.branding import get_configured_brand_assets  # //// Neoffice
 from commera.taxes.regional import india
-from commera.utils import get_store_company
 from commera.webshop_catalog import left_behind, takeover  # //// Neoffice — see get_home
 
 PUBLISH_ROLES = SHOP_OWNER_ROLES  # //// Neoffice — upstream: the System Manager alone
@@ -88,6 +89,20 @@ def has_stock(warehouse):
 	)
 
 
+def has_brand(theme: str | None) -> bool:
+	if frappe.get_cached_doc("Website Settings").banner_image:
+		return True
+	if not theme:
+		return False
+	settings_doctype = get_theme_context(theme).get("settings_doctype")
+	if not settings_doctype or not frappe.db.exists("DocType", settings_doctype):
+		return False
+	meta = frappe.get_meta(settings_doctype)
+	if not meta.issingle or not meta.has_field("logo"):
+		return False
+	return bool(frappe.get_cached_doc(settings_doctype).get("logo"))
+
+
 def get_store_preview(theme: str | None) -> dict:
 	# //// Neoffice — the website's own home page is what "/" answers.
 	if site_home.get_route():
@@ -112,6 +127,7 @@ def get_store_preview(theme: str | None) -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def get_home():
 	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice
 
@@ -141,8 +157,8 @@ def get_home():
 			"products": has_published_product(),
 			"payments": has_online_payments(),
 			"shipping": has_shipping(settings),
-			# //// Neoffice — the brand is the site's (Builder, Appearance)
-			"brand": bool(get_configured_brand_assets()["logo"] or get_site_config()),
+			# //// Neoffice — the brand is the site's first (Builder, Appearance)
+			"brand": bool(get_configured_brand_assets()["logo"] or get_site_config()) or has_brand(theme),
 		},
 	}
 
@@ -153,7 +169,7 @@ def set_storefront_published(published: int | str):
 
 	was_published = cint(frappe.db.get_single_value(SETTINGS_DOCTYPE, "storefront_published"))
 	frappe.db.set_single_value(SETTINGS_DOCTYPE, "storefront_published", cint(published))
-	from commera.storefront_cache import bump_shop
+	from commera.storefront.cache import bump_shop
 
 	bump_shop()
 	if cint(published) and not was_published:

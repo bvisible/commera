@@ -42,10 +42,10 @@ ASKED_BY_ANYBODY = (
 	f"{API}payment_fields.open_fields",
 	f"{API}products.get_products",
 	f"{API}quotes.request_quote",
-	"commera.api.payments.initiate_checkout_with_mode",
+	"commera.api.storefront.browser_checkout.initiate_checkout_with_mode",
 )
 ASKED_SIGNED_IN = (
-	"commera.api.payments.generate_quotation_for_cart",
+	"commera.api.storefront.browser_checkout.generate_quotation_for_cart",
 	"commera.www.cart.checkout.refresh_checkout_cart",
 	f"{API}cart.adopt_cart",
 	f"{API}reseller_catalogues.make_catalogue",
@@ -480,38 +480,38 @@ class TestAClosedShopAnswersAPartnerSo(IntegrationTestCase):
 
 # Of the team: each asks for a role or a right no customer has, played in TestTheTeamsCallsRefuseACustomer.
 OF_THE_TEAM = (
-	"analytics.addtocart_count",
-	"analytics.ga4_activeusers_count",
-	"analytics.ga4_addtocart_count",
-	"analytics.ga4_begincheckout_count",
-	"analytics.ga4_pageview_count",
-	"analytics.ga4_purchase_count",
-	"analytics.ga4_sessions_count",
-	"analytics.ga4_viewitem_count",
-	"analytics.get_facebook_summary",
-	"analytics.get_ga4_summary",
-	"analytics.initiatecheckout_count",
-	"analytics.pageview_count",
-	"analytics.purchase_count",
-	"analytics.viewcontent_count",
-	"analytics_dashboard.get_abandoned_carts",
-	"analytics_dashboard.get_device_split",
-	"analytics_dashboard.get_external_summaries",
-	"analytics_dashboard.get_funnel",
-	"analytics_dashboard.get_item_analytics",
-	"analytics_dashboard.get_landing_pages",
-	"analytics_dashboard.get_live_view",
-	"analytics_dashboard.get_overview",
-	"analytics_dashboard.get_product_engagement",
-	"analytics_dashboard.get_sales_heatmap",
-	"analytics_dashboard.get_sales_timeseries",
-	"analytics_dashboard.get_stock_movement",
-	"analytics_dashboard.get_top_products",
-	"analytics_dashboard.get_tracking_health",
-	"analytics_dashboard.get_traffic_sources",
-	"orders.create_refund_payment_entry",
-	"utils.get_form_settings",
-	"variant_pricing.set_variant_prices",
+	"admin.analytics_cards.addtocart_count",
+	"admin.analytics_cards.ga4_activeusers_count",
+	"admin.analytics_cards.ga4_addtocart_count",
+	"admin.analytics_cards.ga4_begincheckout_count",
+	"admin.analytics_cards.ga4_pageview_count",
+	"admin.analytics_cards.ga4_purchase_count",
+	"admin.analytics_cards.ga4_sessions_count",
+	"admin.analytics_cards.ga4_viewitem_count",
+	"admin.analytics_cards.get_facebook_summary",
+	"admin.analytics_cards.get_ga4_summary",
+	"admin.analytics_cards.initiatecheckout_count",
+	"admin.analytics_cards.pageview_count",
+	"admin.analytics_cards.purchase_count",
+	"admin.analytics_cards.viewcontent_count",
+	"admin.analytics_dashboard.get_abandoned_carts",
+	"admin.analytics_dashboard.get_device_split",
+	"admin.analytics_dashboard.get_external_summaries",
+	"admin.analytics_dashboard.get_funnel",
+	"admin.analytics_dashboard.get_item_analytics",
+	"admin.analytics_dashboard.get_landing_pages",
+	"admin.analytics_dashboard.get_live_view",
+	"admin.analytics_dashboard.get_overview",
+	"admin.analytics_dashboard.get_product_engagement",
+	"admin.analytics_dashboard.get_sales_heatmap",
+	"admin.analytics_dashboard.get_sales_timeseries",
+	"admin.analytics_dashboard.get_stock_movement",
+	"admin.analytics_dashboard.get_top_products",
+	"admin.analytics_dashboard.get_tracking_health",
+	"admin.analytics_dashboard.get_traffic_sources",
+	"admin.refunds.create_order_refund",
+	"admin.desk_forms.get_form_settings",
+	"admin.variant_pricing.set_variant_prices",
 )
 
 
@@ -524,18 +524,13 @@ class TestEveryCallOfACustomerHasItsPlace(IntegrationTestCase):
 	DASHBOARD = "commera.api.admin."
 	STAYS_OPEN: ClassVar = {
 		"their own account and papers: the amounts were agreed with them, on orders, invoices and quotes that exist": (
-			"orders.cancel_order",
-			"orders.get_sales_order_refund_status",
-			"return.get_returned_items",
-			"return.return_items",
-			"reviews.submit_review",
-			"reviews.update_review",
 			"storefront.account.delete_address",
 			"storefront.account.get_profile",
 			"storefront.account.list_addresses",
 			"storefront.account.list_orders",
 			"storefront.account.save_address",
 			"storefront.account.update_profile",
+			"storefront.gift_cards.list_my_gift_cards",  # upstream's card: always empty here
 			"storefront.invoices.get",
 			"storefront.invoices.get_payment",
 			"storefront.invoices.open_fields",
@@ -552,10 +547,11 @@ class TestEveryCallOfACustomerHasItsPlace(IntegrationTestCase):
 			"storefront.partner_api.delete_partner_key",
 			"storefront.partner_api.get_partner_access",
 			"storefront.partner_api.request_partner_access",
+			"storefront.reviews.submit_review",
+			"storefront.reviews.update_review",
 			"storefront.wholesale.apply_for_b2b",
 			"storefront.wholesale.get_buyer_quote",
 			"storefront.wholesale.get_buyer_quotes",
-			"users.delete_user_address",
 		),
 		"a reseller's catalogues, already made: the merchant opened these prices to that customer himself": (
 			"storefront.reseller_catalogues.change_catalogue_feed_address",
@@ -585,7 +581,6 @@ class TestEveryCallOfACustomerHasItsPlace(IntegrationTestCase):
 			*(name for name in guest_gates.METHOD_CLASS if name in found),
 			*closure.CUSTOMER_METHODS,
 			*(f"{self.API}{name}" for names in self.STAYS_OPEN.values() for name in names),
-			*(f"{self.API}{name}" for name in OF_THE_TEAM),
 		]
 		self.assertEqual(sorted(name for name in set(placed) if placed.count(name) > 1), [])
 		asked = {name for name in found if name.startswith(self.API) and not name.startswith(self.DASHBOARD)}
@@ -612,7 +607,7 @@ class TestTheTeamsCallsRefuseACustomer(GateCase):
 			"order_id": make_test_sales_order().name,
 		}
 		frappe.set_user(CUSTOMER)
-		for name in (*OF_THE_TEAM, "utils.get_stock_for_items"):
+		for name in (*OF_THE_TEAM, "admin.desk_forms.get_stock_for_items"):
 			method = frappe.get_attr(f"commera.api.{name}")
 			asked = {
 				key: values[key]
@@ -633,7 +628,7 @@ class TestAPaymentBegunBeforeTheClosing(IntegrationTestCase):
 	create_shopper_user = hooks.TestPaymentHookIdempotency.create_shopper_user
 	create_pending_payment_request = hooks.TestPaymentHookIdempotency.create_pending_payment_request
 	submitted_sales_orders = hooks.TestPaymentHookIdempotency.submitted_sales_orders
-	ENDINGS = (f"{API}checkout.complete", "commera.api.payments.confirm_payment")
+	ENDINGS = (f"{API}checkout.complete", "commera.api.storefront.browser_checkout.confirm_payment")
 
 	@classmethod
 	def setUpClass(cls):
@@ -783,7 +778,7 @@ class TestAPaymentBegunBeforeTheClosing(IntegrationTestCase):
 		"""Of a shop now for businesses, or that shows its prices to its customers alone."""
 		self.addCleanup(self.stop_selling)
 		key = frappe.generate_hash(length=16)
-		browser = patch("commera.guest.get_guest_cart_key", return_value=key)
+		browser = patch("commera.checkout.guest.get_guest_cart_key", return_value=key)
 		for businesses, prices in (
 			(True, guest_gates.PRICES_EVERYONE),
 			(False, guest_gates.PRICES_SIGNED_IN),

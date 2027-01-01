@@ -14,9 +14,7 @@ from frappe.model.base_document import get_controller
 from frappe.utils import flt
 from frappe.utils.nestedset import get_root_of
 
-from commera import jobs, plugin_events
-from commera.api import analytics_dashboard
-from commera.api.admin import inventory, neo_analytics, neo_inventory
+from commera.api.admin import analytics_dashboard, inventory, neo_analytics, neo_inventory
 from commera.api.admin.catalog import (
 	SIZE_ATTRIBUTE,
 	create_category,
@@ -31,19 +29,20 @@ from commera.api.admin.catalog import (
 	set_variant_published,
 	update_product,
 )
-from commera.api.variant_pricing import set_variant_prices
+from commera.api.admin.variant_pricing import set_variant_prices
+from commera.catalog.category_tree import add_item_group, add_taxonomy_item_groups, get_item_group_index
+from commera.catalog.option_rules import ensure_attribute_exists  # //// Neoffice — see above
 
 # //// Neoffice — these three moved out of api/admin/catalog.py in the upstream split (#865).
 from commera.catalog.options import get_template_attributes
-from commera.catalog.variants import get_ecommerce_stock
-from commera.category_tree import add_item_group, add_taxonomy_item_groups, get_item_group_index
-from commera.commera_ecommerce.report.items_without_stock import items_without_stock
-from commera.data.product_taxonomy import get_taxonomy
-from commera.erpnext_import import get_kind, get_option_attribute
-from commera.product_collections import STORE_COLLECTIONS
-from commera.product_detail import get_available_sizes
-from commera.product_options import ensure_attribute_exists  # //// Neoffice — see above
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.catalog.product_page import get_available_sizes
+from commera.catalog.product_taxonomy import get_taxonomy
+from commera.catalog.variants import STORE_COLLECTIONS, get_ecommerce_stock
+from commera.commera.report.items_without_stock import items_without_stock
+from commera.emails import back_in_stock
+from commera.events import catalog_events
+from commera.importers.erpnext_items import get_kind, get_option_attribute
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 from commera.search.record_builder import sizes_for_variants
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 from commera.webshop_catalog import preflight
@@ -340,7 +339,7 @@ class TestEveryProductHasItsWebsiteItem(ProductLikeErpTestCase):
 		self.assertIn("New words", get_product(item_code)["description"])
 
 	def test_an_item_imported_from_erpnext_gets_one(self):
-		from commera import erpnext_import
+		from commera.importers import erpnext_items as erpnext_import
 
 		frappe.set_user("Administrator")
 		item = frappe.new_doc("Item")
@@ -852,11 +851,11 @@ class TestAGroupOfWarehousesAsTheStores(ProductLikeErpTestCase):
 			is_cancelled=0,
 		)
 
-		with patch.object(plugin_events, "add_changed_items") as announced:
-			plugin_events.on_stock_ledger_entry_insert(entry)
+		with patch.object(catalog_events, "add_changed_items") as announced:
+			catalog_events.on_stock_ledger_entry_insert(entry)
 		restocked = set()
-		with patch.object(jobs, "get_transaction_batch", return_value=restocked):
-			jobs.send_product_back_in_stock_email(entry, None)
+		with patch.object(back_in_stock, "get_transaction_batch", return_value=restocked):
+			back_in_stock.send_product_back_in_stock_email(entry, None)
 
 		announced.assert_called_once_with(["X"])
 		self.assertEqual(restocked, {"X"})

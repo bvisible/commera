@@ -5,7 +5,7 @@ their order: delivered, or collected in store."""
 import frappe
 from frappe.utils.data import cstr, flt
 
-from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES
+from commera.platform.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES
 from commera.sdk.checkout import list_pickup_locations
 from commera.shipping import collected
 from commera.shipping.fee_vat import get_rules_without_vat

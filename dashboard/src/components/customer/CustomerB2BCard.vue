@@ -66,7 +66,7 @@ async function save(key, patch, done) {
     if (updated) {
       await wholesaleRequest.reload()
       if (patch.b2b_status) emit('changed')
-      toast.success(done)
+      toast.success(typeof done === 'function' ? done(updated) : done)
     }
   } catch {
     // useAdminAction has already said why.
@@ -81,22 +81,29 @@ function setPriceList(value) {
   save('price_list', { price_list: next }, __('Price list updated'))
 }
 
-const approve = () => save('approve', { b2b_status: 'Approved' }, __('Wholesale access given'))
+const approve = () =>
+  save('approve', { b2b_status: 'Approved' }, ({ emailed_to: recipient }) =>
+    recipient
+      ? __('Wholesale access given and emailed to {0}', [recipient])
+      : __('Wholesale access given. No email was sent.'),
+  )
 
 async function reject() {
   const confirmed = await askConfirm(
     isApproved.value
       ? {
           title: __('Remove wholesale access?'),
-          message: __('They return to retail prices. Past orders stay the same.'),
+          message: __(
+            'They return to retail prices and can no longer open or pay existing wholesale quotes. Past orders stay the same, and they are not emailed.',
+          ),
           confirmLabel: __('Remove access'),
           cancelLabel: __('Keep access'),
         }
       : {
           title: __('Decline this request?'),
-          message: __('They stay on retail prices and can apply again.'),
-          confirmLabel: __('Decline'),
-          cancelLabel: __('Cancel'),
+          message: __('They stay on retail prices and can apply again. They are not emailed automatically.'),
+          confirmLabel: __('Decline request'),
+          cancelLabel: __('Keep pending'),
         },
   )
   if (!confirmed) return
@@ -157,7 +164,7 @@ async function reject() {
         />
         <Button
           v-if="!isApproved"
-          :label="isPending ? __('Approve') : __('Give access')"
+          :label="isPending ? __('Approve wholesale') : __('Give wholesale access')"
           :variant="isPending ? 'solid' : 'subtle'"
           :disabled="Boolean(saving) || !hasPriceList"
           :loading="saving === 'approve'"
@@ -185,7 +192,7 @@ async function reject() {
             @update:model-value="setPriceList"
           />
           <p v-if="!hasPriceList" class="mt-1 text-sm text-ink-gray-6">
-            {{ __('Pick a price list to approve.') }}
+            {{ isPending ? __('Pick a price list before approving.') : __('Pick a price list before giving wholesale access.') }}
           </p>
           <!-- //// Neoffice — what this list leaves unpriced -->
           <PriceGapNote v-else :price-list="account.price_list || account.default_price_list" />

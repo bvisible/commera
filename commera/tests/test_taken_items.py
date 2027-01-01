@@ -6,12 +6,12 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import erpnext_import
 from commera.api.admin.imports import publish_imported_products
 from commera.api.admin.taken_items import get_added_products
-from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
-from commera.erpnext_import import LOG_DOCTYPE
-from commera.roles import COMMERA_ADMIN
+from commera.commera.doctype.commera_settings.commera_settings import create_configurator_log
+from commera.importers import erpnext_items as erpnext_import
+from commera.importers.erpnext_items import LOG_DOCTYPE
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 
 

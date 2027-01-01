@@ -10,8 +10,10 @@ import frappe
 from erpnext.stock.utils import get_or_make_bin
 from frappe.tests import UnitTestCase
 
-from commera import merchant_feed, merchant_feed_shop, sitemap
+from commera import merchant_feed_shop
 from commera.catalog.recommendations import get_recommended_products
+from commera.catalog.stock import get_available_stock
+from commera.discovery import merchant_feed, sitemap
 from commera.loyalty.recommendations import keep_offered
 from commera.sdk import catalog
 from commera.search.sqlite_product_search import SqliteProductSearch
@@ -20,7 +22,6 @@ from commera.tests.shop_sheet_support import mark, read, say
 from commera.tests.test_occasions import PRODUCT, OccasionCase
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.themes.commera_standard.pages.products.details import get_breadcrumb_links, get_page_collection
-from commera.utils import get_available_stock
 from commera.webshop_catalog.fields import install_fields
 from commera.webshop_catalog.product_page import describe_product_page
 from commera.webshop_catalog.sold_units import get_gone_pages, get_sold_items, leave_gone_out_of

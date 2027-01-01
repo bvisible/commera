@@ -12,7 +12,7 @@ import PackageReturnLabel from './PackageReturnLabel.vue' //// Neoffice
 import PackageActionFooter from './PackageActionFooter.vue'
 import SplitFooter from './SplitFooter.vue'
 import SplitSelectCheckbox from './SplitSelectCheckbox.vue'
-import { PACKAGE_STATUS, hasSplittableLines, packageStatusOf, sumLinesUnits, unitsLabel, whenTime } from './fulfilmentView'
+import { hasSplittableLines, packageStatusMeta, sumLinesUnits, unitsLabel, whenTime } from './fulfilmentView'
 import { usePackageSplit } from './usePackageSplit'
 
 /** One package (Delivery Note): its status, tracking strip, items, mid-pack splitting, and actions. */
@@ -20,6 +20,7 @@ const props = defineProps({
   currency: { type: String, default: undefined },
   pkg: { type: Object, required: true },
   itemsByDetail: { type: Object, required: true },
+  isStorePickup: { type: Boolean, default: false },
   busyAction: { type: String, default: null },
 })
 
@@ -41,8 +42,7 @@ const emit = defineEmits([
 
 const isPhone = usePageQuery('(max-width: 639px)')
 const buttonSize = computed(() => (isPhone.value ? 'lg' : 'sm'))
-const statusKey = computed(() => packageStatusOf(props.pkg))
-const meta = computed(() => PACKAGE_STATUS[statusKey.value] ?? PACKAGE_STATUS.in_progress)
+const meta = computed(() => packageStatusMeta(props.pkg, props.isStorePickup))
 const title = computed(() => __('Package {0}', [props.pkg.no]))
 const headingId = computed(() => `package-${props.pkg.no}-title`)
 const pkgUnits = computed(() => sumLinesUnits(props.pkg.lines))
@@ -110,6 +110,11 @@ const {
 )
 
 const splitHint = computed(() => {
+  if (props.isStorePickup) {
+    if (!picked.value) return __('Move them to a new package or return them to To prepare.')
+    if (allPicked.value) return __('Leave at least 1 unit to split, or unpack all back to To prepare.')
+    return __('Move to a new package or return to To prepare.')
+  }
   if (!picked.value) return __('Move them to a new package or return them to To ship.')
   if (allPicked.value) return __('Leave at least 1 unit to split, or unpack all back to To ship.')
   return __('Move to a new package or return to To ship.')
@@ -133,6 +138,7 @@ const menu = computed(() => {
   const packingSlip = { label: __('Print packing slip'), icon: 'lucide-file-text', onClick: () => emit('print-packing-slip', id) }
   const putOnHold = { label: __('Put on hold'), icon: 'lucide-circle-pause', onClick: () => emit('hold', id) }
   const editTracking = { label: pkg.tracking ? __('Edit tracking') : __('Add tracking'), icon: 'lucide-pencil', onClick: () => emit('tracking', id) }
+  const trackingActions = props.isStorePickup && !pkg.tracking ? [] : [editTracking]
 
   let items
   if (pkg.held) {
@@ -145,17 +151,19 @@ const menu = computed(() => {
       //// Neoffice — a labelled package is not unpacked before its label is cancelled.
       pkg.label
         ? { label: isUnanswered.value ? labelAction.value : __('Cancel the label'), icon: isUnanswered.value ? 'lucide-check' : 'lucide-ban', onClick: () => emit('cancel-label', id) }
-        : { label: __('Unpack'), icon: 'lucide-undo-2', onClick: () => emit('unpack', id) },
+        : { label: __('Unpack package'), icon: 'lucide-undo-2', onClick: () => emit('unpack', id) },
     ]
   } else if (pkg.status === 'fulfilled') {
     items = [
-      { label: labelAction.value, icon: 'lucide-printer', onClick: () => emit('label', id) }, //// Neoffice — labelAction
-      editTracking,
+      ...(props.isStorePickup
+        ? []
+        : [{ label: labelAction.value, icon: 'lucide-printer', onClick: () => emit('label', id) }]), //// Neoffice — labelAction
+      ...trackingActions,
       packingSlip,
       putOnHold,
     ]
   } else {
-    items = [editTracking, packingSlip]
+    items = [...trackingActions, packingSlip]
   }
 
   const groups = [
@@ -175,9 +183,9 @@ const menu = computed(() => {
 
   const undoAction =
     pkg.status === 'fulfilled' && !pkg.held
-      ? { label: __('Cancel shipment'), icon: 'lucide-ban', theme: 'red', onClick: () => emit('cancel-fulfilment', id) }
+      ? { label: props.isStorePickup ? __('Mark as not ready') : __('Cancel shipment'), icon: 'lucide-ban', theme: 'red', onClick: () => emit('cancel-fulfilment', id) }
       : pkg.status === 'delivered'
-        ? { label: __('Mark as not delivered'), icon: 'lucide-circle-dashed', theme: 'red', onClick: () => emit('not-delivered', id) }
+        ? { label: props.isStorePickup ? __('Mark as not picked up') : __('Mark as not delivered'), icon: 'lucide-circle-dashed', theme: 'red', onClick: () => emit('not-delivered', id) }
         : null
   if (undoAction) groups.push({ group: __('Undo'), hideLabel: true, options: [undoAction] })
   return groups
@@ -299,7 +307,7 @@ async function copyTracking() {
     <PackageReturnLabel :pkg="pkg" /><!-- //// Neoffice -->
 
     <footer
-      v-if="statusKey !== 'returned' && (pkg.status !== 'delivered' || pkg.held)"
+      v-if="!(pkg.per_returned >= 100) /* //// Neoffice — all of it came back */ && (pkg.status !== 'delivered' || pkg.held)"
       class="flex flex-col gap-3 rounded-b-5 border-t px-4 py-3 transition-colors sm:min-h-14 sm:flex-row sm:items-center sm:py-2"
       :class="
         splitting
@@ -364,6 +372,7 @@ async function copyTracking() {
       >
         <!-- //// Neoffice — the words of a Swiss Post label, and the wait while it is thrown away. -->
         <Button
+          v-if="!isStorePickup"
           class="w-full max-sm:!text-base sm:w-auto"
           variant="outline"
           :size="buttonSize"
@@ -378,7 +387,7 @@ async function copyTracking() {
           variant="solid"
           theme="gray"
           :size="buttonSize"
-          :label="__('Ship package {0}', [pkg.no])"
+          :label="isStorePickup ? __('Mark as ready for pickup') : __('Ship package {0}', [pkg.no])"
           :loading="busyAction === `fulfil:${pkg.id}`"
           :disabled="isUnanswered || Boolean(busyAction && busyAction !== `fulfil:${pkg.id}`)"
           @click="emit('mark-fulfilled', pkg.id)"
@@ -389,7 +398,7 @@ async function copyTracking() {
         <span class="hidden flex-1 sm:block" />
         <div class="flex flex-col-reverse gap-2 sm:shrink-0 sm:flex-row">
           <Button
-            v-if="!pkg.tracking"
+            v-if="!pkg.tracking && !isStorePickup"
             class="w-full max-sm:!text-base sm:w-auto"
             variant="outline"
             :size="buttonSize"
@@ -402,7 +411,7 @@ async function copyTracking() {
             variant="solid"
             theme="gray"
             :size="buttonSize"
-            :label="__('Mark as delivered')"
+            :label="isStorePickup ? __('Mark as picked up') : __('Mark as delivered')"
             :loading="busyAction === `deliver:${pkg.id}`"
             :disabled="Boolean(busyAction && busyAction !== `deliver:${pkg.id}`)"
             @click="emit('deliver', pkg.id)"

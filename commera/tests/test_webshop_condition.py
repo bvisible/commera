@@ -3,8 +3,8 @@ from xml.etree import ElementTree
 
 import frappe
 
-from commera import seo
-from commera.merchant_feed import GOOGLE_NAMESPACE, merchant_id
+from commera.discovery import seo
+from commera.discovery.merchant_feed import GOOGLE_NAMESPACE, merchant_id
 from commera.merchant_feed_shop import ShopFeed as MerchantFeed
 from commera.sdk import catalog
 from commera.tests.shop_sheet_support import mark, use_sheets

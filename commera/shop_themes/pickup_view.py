@@ -10,8 +10,10 @@ from commera.pickup_places import describe_place
 
 READY = "ready_for_pickup"
 # Where the order stands once there is nothing left to come for: the place is told at the foot of the page only.
-OVER = frozenset({"delivered", "partially_returned", "returned", "cancelled"})
+OVER = frozenset({"delivered", "partially_returned", "returned", "refunded", "cancelled"})
 UNPAID_STATES = ("at_pickup", "partially_paid")
+# Said in upstream's words, whatever way the order is handed over.
+UPSTREAM_BADGES = ("cancelled", "returned", "refunded", "on_hold")
 
 
 def is_pickup_stage(stage: dict | None) -> bool:
@@ -29,6 +31,16 @@ def describe_badge(stage: dict) -> dict:
 		"to_fulfil": _("Being prepared"),
 	}
 	return {"key": key, "label": words.get(key) or stage["label"]}
+
+
+def describe_stage(stage: dict, told: dict) -> dict | None:
+	"""The badge upstream has no word for (`told` is upstream's): nothing is packed or shipped of an order collected in
+	store, and what was never delivered is "Completed" (lifecycle.describe_state)."""
+	if told["key"] in UPSTREAM_BADGES or told["key"].startswith("gift_card_"):
+		return None
+	if is_pickup_stage(stage):
+		return describe_badge(stage)
+	return {"key": "delivered", "label": stage["label"]} if stage["key"] == "delivered" else None
 
 
 def get_place(warehouse: str | None) -> dict | None:
@@ -146,16 +158,16 @@ def tell_visit(
 	order, key, place, due, collected_on, return_line, can_cancel, told: tuple
 ) -> tuple[dict, tuple]:
 	"""(what the page says of the visit, its title, line and steps): those of `told` where this order has none of its own."""
-	from commera.shop_themes import orders_view as view  # imports this file
+	from commera.orders.shopper_view import labels, stepper  # order_detail imports this file
 
 	headline, subline, steps = told
 	since = order["stage"].get("since")
 	ready = (
-		f"{view.format_day_label(since, lowercase_relative=True)}, {view.format_time_label(since)}"
+		f"{labels.format_day_label(since, lowercase_relative=True)}, {labels.format_time_label(since)}"
 		if since
 		else ""
 	)
-	collected = view.format_day_label(
+	collected = labels.format_day_label(
 		collected_on, lowercase_relative=True, include_year=True, with_on_prefix=True
 	)
 	headline, subline = write_headline(key, ready, collected, return_line or "", can_cancel) or (
@@ -164,10 +176,10 @@ def tell_visit(
 	)
 	if key == "returned" and steps:
 		steps[0]["label"] = _("Collected", context="Store pickup")
-	elif key not in ("cancelled", "on_hold"):
+	elif key not in ("cancelled", "refunded", "on_hold"):
 		dates = {"placed": order["placed_on"], "ready": since, "collected": collected_on}
 		written = {
-			step: view._format_stepper_timestamp(value, now_datetime(), show_time_today=step != "placed")
+			step: stepper.format_stepper_timestamp(value, now_datetime(), show_time_today=step != "placed")
 			for step, value in dates.items()
 			if value
 		}

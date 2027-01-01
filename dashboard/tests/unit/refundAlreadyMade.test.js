@@ -17,13 +17,13 @@ function openDialog(status) {
     moneyIn: (amount, currency) => `${currency} ${amount.toFixed(2)}`,
     __: (text, args = []) => text.replace(/\{(\d+)\}/g, (_, i) => args[i]),
   }
-  const RefundDialog = loadComponent('components/RefundDialog', {
+  const RefundDialog = loadComponent('components/neo/OrderRefundDialog', {
     ...words,
     Button: shell,
     Dialog: shell,
     RefundAmount: loadComponent('components/order/RefundAmount', { ...words, TextInput: field, symbolFor: (currency) => currency }),
     toast: { success() {} },
-    useMethodAction: () => ({ data: 'PAY-1' }),
+    useMethodAction: () => ({ data: { payment_entry: 'PAY-1' } }),
     trySubmit: async (_action, values) => sent.push(values),
   })
   const base = { refundable_amount: 60, currency: 'CHF', precision: 2, version: 'v1', amount_refunded: 60 }

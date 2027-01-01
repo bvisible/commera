@@ -13,20 +13,26 @@ from pypika.terms import Field
 from commera import stock_receipt  # //// Neoffice — see book_stock_receipts
 from commera.api.admin import neo_inventory  # //// Neoffice
 from commera.catalog.collections import build_collection_condition
-from commera.catalog.listing import LOW_STOCK_THRESHOLD
-from commera.core import retry_on_deadlock, run_once_per_request_key, stock_receipt_payload
-from commera.list_query import (
+from commera.catalog.images import get_first_option_photos
+from commera.catalog.stock import LOW_STOCK_THRESHOLD, stock_receipt_payload
+from commera.commera.doctype.style_attribute_variant.style_attribute_variant import (
+	ensure_stock_items,
+)
+from commera.platform.db import retry_on_deadlock
+from commera.platform.list_query import (
 	build_day_condition,
 	build_number_condition,
 	get_condition_values,
 	parse_list_conditions,
 )
+from commera.platform.request_keys import run_once_per_request_key
+from commera.platform.store_config import get_ecommerce_warehouse
 from commera.search.spellings import says  # //// Neoffice — names in every spelling
 from commera.stock_receipt import get_receive_costs, search_suppliers  # //// Neoffice — asked at this address
-from commera.utils import get_first_option_photos
 from commera.webshop_catalog.stock import (  # //// Neoffice — the store's warehouses
 	get_receiving_warehouse,
 	get_shop_bins,
+	get_shop_held,
 	get_store_warehouses,
 )
 
@@ -107,9 +113,14 @@ class InventoryQuery:
 			.when(Coalesce(self.var_item.safety_stock, 0) > 0, self.var_item.safety_stock)
 			.else_(LOW_STOCK_THRESHOLD)
 		)
-		# //// Neoffice — stock and committed are read from the store's warehouses, summed per item
+		# //// Neoffice — stock, committed and held are read from the store's warehouses, summed per item
 		self.stock = Coalesce(self.bin.actual_qty, 0) if self.warehouses else ValueWrapper(0)
-		self.committed = Coalesce(self.bin.reserved_qty, 0) if self.warehouses else ValueWrapper(0)
+		self.held = get_shop_held(self.warehouses) if self.warehouses else None
+		self.committed = (
+			Coalesce(self.bin.reserved_qty, 0) + Coalesce(self.held.stock_qty, 0)
+			if self.warehouses  # //// Neoffice
+			else ValueWrapper(0)
+		)
 		self.available = self.stock - self.committed
 		self.filters = [self.build_condition(*row) for row in conditions]
 		if search:
@@ -120,22 +131,26 @@ class InventoryQuery:
 		# //// Neoffice — restock reads the level
 		return self.needs_safety_stock or availability in ("low", "in_stock", "restock")
 
-	def base(self, availability: str | None = None, with_items: bool = False):
+	def base(self, availability: str | None = None):
 		query = (
 			frappe.qb.from_(self.csi)
 			.join(self.sav)
 			.on(self.sav.name == self.csi.parent)
 			.left_join(self.tpl)
 			.on(self.tpl.name == self.sav.item_style)
+			.left_join(self.var_item)
+			.on(self.var_item.name == self.csi.item_code)
 			.where(
-				(self.csi.parenttype == "Style Attribute Variant") & (Coalesce(self.csi.item_code, "") != "")
+				(self.csi.parenttype == "Style Attribute Variant")
+				& (Coalesce(self.csi.item_code, "") != "")
+				& (Coalesce(self.tpl.is_stock_item, 1) == 1)
+				& (Coalesce(self.var_item.is_stock_item, 1) == 1)
 			)
 		)
-		if with_items or self.joins_items(availability):
-			query = query.left_join(self.var_item).on(self.var_item.name == self.csi.item_code)
 		if self.warehouses:
 			# //// Neoffice — the store's bins are already summed per item (see get_shop_bins).
 			query = query.left_join(self.bin).on(self.bin.item_code == self.csi.item_code)
+			query = query.left_join(self.held).on(self.held.item_code == self.csi.item_code)
 		for criterion in self.filters:
 			query = query.where(criterion)
 		if availability in LISTED_AVAILABILITIES:  # //// Neoffice — upstream: AVAILABILITIES (no restock)
@@ -183,7 +198,7 @@ class InventoryQuery:
 
 	def tab_counts(self) -> dict:
 		"""The Low and Out of stock tabs' sizes under the same search and filters, in one pass."""
-		counts = self.base(with_items=True).select(
+		counts = self.base().select(
 			Sum(Case().when(self.availability_is("low"), 1).else_(0)),
 			Sum(Case().when(self.availability_is("out"), 1).else_(0)),
 		)
@@ -249,11 +264,8 @@ def describe_availability(quantity, low_level: int = LOW_STOCK_THRESHOLD):
 	return "In stock"
 
 
-def get_ecommerce_warehouse():
-	return frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
-
-
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def receive_stock(
 	received_quantities: dict | str,
 	valuation_rates: dict | str | None = None,
@@ -310,6 +322,7 @@ def book_stock_receipts(
 	unknown = sorted(set(wanted) - {cstr(row.item_code) for row in rows})
 	if unknown:
 		frappe.throw(_("Not a sellable size: {0}").format(", ".join(unknown)))
+	ensure_stock_items(wanted)
 
 	# //// Neoffice — one delivery from a supplier is one document, whatever the pages it spans.
 	if cstr(supplier).strip():
@@ -333,7 +346,7 @@ def set_stock(counts: list | str):
 	frappe.has_permission("Stock Entry", ptype="create", throw=True)
 	counts = frappe.parse_json(counts)
 	if not isinstance(counts, list) or not counts:
-		frappe.throw(_("counts must list item_code, quantity and expected_quantity"))
+		frappe.throw(_("counts must list item_code, quantity, and expected_quantity"))
 
 	# //// Neoffice — the store's stock is the total of its warehouses (a group counts them all, as the list shows
 	# //// it); a change is booked in the one warehouse stock is received into (upstream reads and books one).
@@ -354,6 +367,7 @@ def set_stock(counts: list | str):
 	unknown = sorted(set(wanted) - set(sizes))
 	if unknown:
 		frappe.throw(_("Not a sellable size: {0}").format(", ".join(unknown)))
+	ensure_stock_items(wanted)
 
 	changes = {}
 	for item_code in sorted(wanted):

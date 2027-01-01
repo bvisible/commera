@@ -84,7 +84,10 @@ export function factsOf(record, formatDate) {
   const facts = []
   if (record.first_order) facts.push({ label: __('First order'), value: formatDate(record.first_order) })
   if (record.days_between_orders) {
-    facts.push({ label: __('Orders about every'), value: __('{0} days', [record.days_between_orders]) })
+    facts.push({
+      label: __('Orders about every'),
+      value: record.days_between_orders === 1 ? __('1 day') : __('{0} days', [record.days_between_orders]),
+    })
   }
   //// Neoffice — a word of the shop, in the language of the merchant: upstream wrote it as it is stored.
   if (record.payment_mode) facts.push({ label: __('Usually pays by'), value: __(record.payment_mode) })

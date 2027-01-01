@@ -5,8 +5,6 @@
 import frappe
 from frappe.utils.data import cstr, flt
 
-from commera import telemetry
-from commera.core import run_once_per_request_key
 from commera.orders import till  # //// Neoffice
 from commera.orders.fulfilment_actions import (
 	add_items_to_package,
@@ -26,9 +24,13 @@ from commera.orders.fulfilment_actions import (
 )
 from commera.orders.invoicing import book_order_payment
 from commera.orders.payments import require_payment_permission
+from commera.platform import telemetry
+from commera.platform.db import retry_on_deadlock
+from commera.platform.request_keys import run_once_per_request_key
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def mark_processing(sales_order: str, items: str | list | None = None):
 	"""Move selected (or all) unshipped items into a new Packing package (Draft Delivery Note)."""
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="read", throw=True)
@@ -37,6 +39,7 @@ def mark_processing(sales_order: str, items: str | list | None = None):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def fulfil_items(sales_order: str, items: str | list | None = None):
 	"""Ship selected (or all) unshipped items straight away into a new Shipped package."""
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="submit", throw=True)
@@ -48,6 +51,7 @@ def fulfil_items(sales_order: str, items: str | list | None = None):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def add_to_package(sales_order: str, delivery_note: str, items: str | list | None = None):
 	"""Add selected (or all) unshipped items to an existing Packing package."""
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="read", throw=True)
@@ -56,6 +60,7 @@ def add_to_package(sales_order: str, delivery_note: str, items: str | list | Non
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def split_package(sales_order: str, delivery_note: str, items: str | list):
 	"""Move selected items from a Packing package into a new Packing package."""
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="read", throw=True)
@@ -65,6 +70,7 @@ def split_package(sales_order: str, delivery_note: str, items: str | list):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def remove_from_package(sales_order: str, delivery_note: str, items: str | list):
 	"""Remove selected items from a Packing package back to To ship (unpacking if all removed)."""
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="read", throw=True)
@@ -73,6 +79,7 @@ def remove_from_package(sales_order: str, delivery_note: str, items: str | list)
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def mark_package_fulfilled(sales_order: str, delivery_note: str):
 	"""Submit a Packing package's Draft Delivery Note to mark it Shipped."""
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="submit", throw=True)
@@ -82,6 +89,7 @@ def mark_package_fulfilled(sales_order: str, delivery_note: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def unpack_package(sales_order: str, delivery_note: str):
 	"""Delete a Packing package (Draft Delivery Note) so its items return to To ship."""
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="delete", throw=True)
@@ -89,6 +97,7 @@ def unpack_package(sales_order: str, delivery_note: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def cancel_package_fulfilment(sales_order: str, delivery_note: str):
 	"""Cancel a Shipped package's Delivery Note so its items return to To ship."""
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="cancel", throw=True)
@@ -96,6 +105,7 @@ def cancel_package_fulfilment(sales_order: str, delivery_note: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def hold_package(sales_order: str, delivery_note: str, reason: str, note: str | None = None):
 	"""Put a Processing or Fulfilled package on hold without blocking the Sales Order."""
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
@@ -103,6 +113,7 @@ def hold_package(sales_order: str, delivery_note: str, reason: str, note: str | 
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def release_package_hold(sales_order: str, delivery_note: str):
 	"""Release a package's hold and restore it to Processing or Fulfilled."""
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
@@ -110,6 +121,7 @@ def release_package_hold(sales_order: str, delivery_note: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def set_package_tracking(
 	sales_order: str,
 	delivery_note: str,
@@ -124,6 +136,7 @@ def set_package_tracking(
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def mark_package_delivered(
 	sales_order: str,
 	delivery_note: str,
@@ -144,6 +157,7 @@ def mark_package_delivered(
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def mark_package_not_delivered(sales_order: str, delivery_note: str):
 	"""Move a delivered package back to Fulfilled."""
 	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
@@ -151,6 +165,7 @@ def mark_package_not_delivered(sales_order: str, delivery_note: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def record_payment(
 	sales_order: str,
 	amount: float,
@@ -181,6 +196,7 @@ def record_payment(
 
 # //// Neoffice — an order collected in store is set aside and handed over in neo_pickup.py.
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def record_label_printed(
 	sales_order: str,
 	delivery_note: str,

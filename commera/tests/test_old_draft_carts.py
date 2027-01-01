@@ -7,7 +7,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import jobs
+from commera.checkout import jobs
 
 KEPT, OLD = "ZZ-CART-WITH-A-PAYMENT", "ZZ-CART-ONLY-OLD"
 REASON = "Cannot delete or cancel because Quotation is linked with Gateway Payment Request. " * 3

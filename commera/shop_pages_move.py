@@ -75,7 +75,7 @@ def move_shop_pages_to_the_site() -> dict[str, str]:
 	}
 	if moved:
 		frappe.logger("commera_pages").info(f"{len(moved)} information page(s) moved into the site: {moved}")
-		from commera.storefront_cache import bump_shop
+		from commera.storefront.cache import bump_shop
 
 		bump_shop()
 	return moved

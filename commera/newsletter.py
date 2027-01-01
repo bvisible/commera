@@ -18,7 +18,7 @@ def ask(email: str) -> None:
 def send(email: str, confirm_url: str, days: int) -> None:
 	"""The mail the merchant dresses, in place of the theme's."""
 	# Imported here, as send_otp does: the notifications module loads most of the app.
-	from commera.notifications import get_brand_context, send_customer_email
+	from commera.emails.notifications import get_brand_context, send_customer_email
 
 	brand = get_brand_context()
 	context = {

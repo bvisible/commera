@@ -8,7 +8,7 @@ from frappe.utils.data import flt, today
 from commera.discounts import records
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
-from commera.discounts.codes import get_code_discount, normalize_code
+from commera.discounts.codes import get_code_discount, get_code_owner, normalize_code
 from commera.discounts.document_shares import get_codes_given
 from commera.discounts.neo_codes import get_coupon
 from commera.discounts.pricing import apply_code_discounts, remove_code_discounts
@@ -61,7 +61,7 @@ def shop_total(doc) -> float:
 
 def is_shop_code(code: str) -> bool:
 	"""Whether a typed code is one of the shop's (then the shop answers for it, not the ERP's coupon)."""
-	return bool(get_code_discount(normalize_code(code)))
+	return bool(get_code_owner(normalize_code(code)))
 
 
 def is_shop_rule(name: str) -> bool:

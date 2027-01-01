@@ -15,9 +15,9 @@ from commera.api.admin import abandoned_checkouts, automations
 from commera.automation import quest_flows, quest_nodes
 from commera.automation.engine import quest_is_installed
 from commera.automation.templates import TEMPLATE_CATALOG
+from commera.events.outbox import fire_event
 from commera.localization.untranslated import get_app_translations
-from commera.plugin_events import fire_event
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.platform.roles import COMMERA_ADMIN, add_commera_roles
 from commera.tests import shop_discounts
 from commera.www.commera import get_boot
 

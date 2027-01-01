@@ -8,10 +8,11 @@ from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.orders.invoicing import create_sales_invoice  # //// Neoffice — moved by upstream
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests import test_order_refunds as refund_tests
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import make_test_sales_order
 
 ORDER_TOTAL = 26.9

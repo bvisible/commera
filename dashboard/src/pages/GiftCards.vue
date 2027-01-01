@@ -1,213 +1,384 @@
-<!-- //// Neoffice — added file (no upstream equivalent).
-     Catalogue → Gift cards (design board 11): every card the shop has to honour, whoever sold it. A code is shown by its end;
-     the whole one is asked for on the card itself, and that is written down. -->
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Button } from 'frappe-ui'
+import { computed, ref } from 'vue'
+import { Button, Dropdown, Select } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
+import BulkGiftCardDialog from '../components/BulkGiftCardDialog.vue'
+import CreateGiftCardProductDialog from '../components/CreateGiftCardProductDialog.vue'
+import IssueGiftCardDialog from '../components/IssueGiftCardDialog.vue'
 import PageBody from '../components/PageBody.vue'
-import ResponsiveButton from '../components/ResponsiveButton.vue'
-import GiftCardDrawer from '../components/giftcards/GiftCardDrawer.vue'
-import ImportGiftCardsDialog from '../components/giftcards/ImportGiftCardsDialog.vue'
-import NewGiftCardDrawer from '../components/giftcards/NewGiftCardDrawer.vue'
+import RecognizeBreakageDialog from '../components/RecognizeBreakageDialog.vue'
+import ReportStats from '../components/ReportStats.vue'
+import StatusBadge from '../components/StatusBadge.vue'
 import ResourceList from '../components/list/ResourceList.vue'
-import NeoMeter from '../components/neo/NeoMeter.vue'
-import { useAdminAction } from '../data/api'
-import { count, fullMoney, longDate } from '../data/format'
-import { cardOrigin, cardShare, cardState, cardsVersion } from '../data/giftCards'
+import { useAdminRead } from '../data/api'
+import { count, moneyIn, shortDate } from '../data/format'
+import {
+  GIFT_CARD_SORT_CHOICES,
+  GIFT_CARD_SOURCES,
+  GIFT_CARD_TABS,
+  compactMaskedCode,
+  getCurrencyOptions,
+  giftCardMobileSubline,
+  giftCardOwnerHeading,
+  giftCardStatusKey,
+  sourceLabel,
+} from '../data/giftCards'
 import { __ } from '../data/translation'
 import { useResourceList } from '../data/useResourceList'
-import { askConfirm } from '../utils/confirmDialog'
-import { useBulkAction } from '../utils/useBulkAction'
+import { giftCardRoute } from '../ia/routes'
+import { openSettings } from '../ia/settings'
+import { ia } from '../ia/store'
 import { useCreateQuery } from '../utils/useCreateQuery'
 import { useIsMobile } from '../utils/useIsMobile'
 
-const TABS = [
-  { label: __('All', null, 'Views of the gift cards'), value: 'all', counted: true },
-  { label: __('With a balance', null, 'Views of the gift cards'), value: 'with_balance', counted: true },
-  { label: __('Used', null, 'Views of the gift cards'), value: 'used', counted: false },
-  { label: __('Expired', null, 'Views of the gift cards'), value: 'expired', counted: true },
-]
 const EMPTY_TABS = {
-  with_balance: { title: __('No card with a balance'), description: __('Every card has been used, or is over.') },
-  used: { title: __('No card used to the end yet'), description: '' },
-  expired: { title: __('No card is over'), description: __('A card whose date has passed keeps its balance here.') },
+  active: {
+    title: __('No active gift cards'),
+    description: __('Issued or purchased cards with an available balance appear here.'),
+  },
+  scheduled: {
+    title: __('No scheduled gift cards'),
+    description: __('Gift cards scheduled for future recipient delivery appear here.'),
+  },
+  frozen: {
+    title: __('No frozen gift cards'),
+    description: __('Cards placed on temporary hold appear here.'),
+  },
+  exhausted: {
+    title: __('No exhausted gift cards'),
+    description: __('Fully redeemed gift cards appear here.'),
+  },
+  expired: {
+    title: __('No expired gift cards'),
+    description: __('Gift cards past their expiration date appear here.'),
+  },
+  disabled: {
+    title: __('No disabled gift cards'),
+    description: __('Permanently disabled gift cards appear here.'),
+  },
 }
-const SORT_CHOICES = [
-  { key: 'date', direction: 'desc', label: __('Last sold') },
-  { key: 'date', direction: 'asc', label: __('First sold') },
-  { key: 'end', direction: 'asc', label: __('Ends first') },
-  { key: 'balance', direction: 'desc', label: __('Largest balance') },
-]
-const FILTER_FIELDS = [
-  { fieldname: 'creation', label: __('Sold on'), fieldtype: 'Date' },
-  { fieldname: 'valid_upto', label: __('Valid until', null, 'Gift card'), fieldtype: 'Date' },
-  { fieldname: 'balance', label: __('Balance', null, 'Left on a gift card'), fieldtype: 'Currency' },
-]
+
 const columns = [
-  { key: 'card', label: __('Card', null, 'Gift card'), width: { base: 'minmax(0,1fr)', sm: 'minmax(12rem,1.4fr)' }, sortKey: 'date' },
-  { key: 'customer', label: __('Customer'), width: 'minmax(8rem,1fr)', hideBelow: 'md' },
-  { key: 'value', label: __('Value', null, 'What a gift card was sold for'), width: '7rem', hideBelow: 'lg', align: 'end' },
-  { key: 'balance', label: __('Balance', null, 'Left on a gift card'), width: { base: 'auto', sm: '8rem', lg: '13rem' }, align: 'end', sortKey: 'balance' },
-  { key: 'valid_upto', label: __('Valid until', null, 'Gift card'), width: '8rem', hideBelow: 'lg', align: 'end', sortKey: 'end' },
-  { key: 'state', label: __('State', null, 'State of a gift card'), width: '8rem', hideBelow: 'sm', align: 'end' },
+  {
+    key: 'code',
+    label: __('Gift card'),
+    width: { base: 'minmax(0,1fr)', sm: 'minmax(12rem,1fr)' },
+  },
+  {
+    key: 'customer',
+    label: __('Customer or recipient'),
+    width: { sm: 'minmax(10rem,1fr)', lg: 'minmax(12rem,1fr)' },
+    hideBelow: 'sm',
+    headerClass: 'pe-3',
+    cellClass: 'pe-3',
+  },
+  { key: 'source', label: __('Source'), width: '7.5rem', hideBelow: 'lg' },
+  {
+    key: 'balance',
+    label: __('Balance'),
+    width: { base: 'auto', sm: '9.5rem' },
+    align: 'end',
+    sortKey: 'balance',
+  },
+  {
+    key: 'expires_on',
+    label: __('Expires'),
+    width: '7rem',
+    hideBelow: 'md',
+    headerClass: 'md:ps-4',
+    cellClass: 'md:ps-4',
+    sortKey: 'expires_on',
+  },
+  {
+    key: 'status',
+    label: __('Status'),
+    width: '6.5rem',
+    hideBelow: 'sm',
+    headerClass: 'sm:ps-4',
+    cellClass: 'sm:ps-4',
+    sortKey: 'status',
+  },
 ]
+
+const isMobile = useIsMobile()
+const issuing = ref(false)
+const creatingProduct = ref(false)
+const bulkOpen = ref(false)
+const breakageOpen = ref(false)
+useCreateQuery(() => (issuing.value = true))
+
+const settingsRequest = useAdminRead('gift_cards.get_gift_card_settings', { quiet: true })
 
 const list = useResourceList({
   endpoint: 'gift_cards.get_gift_cards',
-  rowsKey: 'cards',
-  rowKey: 'ref',
-  tabs: TABS,
-  defaultTab: 'all',
+  rowsKey: 'gift_cards',
+  rowKey: 'name',
+  tabs: GIFT_CARD_TABS,
   emptyTabs: EMPTY_TABS,
-  emptyMessages: { searchAll: () => __('No card matches that search') },
-  defaultSort: { key: 'date', direction: 'desc' },
-  ascSortKeys: ['end'],
-  filterFields: FILTER_FIELDS,
+  emptyMessages: {
+    filters: __('No gift cards match'),
+    searchAll: (q) => __('No gift cards match "{0}"', [q]),
+  },
+  defaultSort: { key: 'created', direction: 'desc' },
+  ascSortKeys: ['expires_on', 'status'],
+  extraQuery: { source: '', currency: '' },
   quiet: true,
-  params: ({ tab, search, sort, page, pageSize, filters }) => ({
+  params: ({ tab, search, sort, page, pageSize, source, currency }) => ({
     tab,
     search: search || undefined,
     sort_by: sort.key,
     sort_order: sort.direction,
-    conditions: filters.length ? JSON.stringify(filters) : undefined,
+    source: source || undefined,
+    currency: currency || undefined,
     start: (page - 1) * pageSize,
     page_length: pageSize,
   }),
 })
-watch(cardsVersion, () => list.reload())
 
-const isMobile = useIsMobile()
-const route = useRoute()
-const router = useRouter()
-
-// The window of a card lives in the address, as a collection's does: Back closes it, a link opens it.
-const openedCard = computed(() => route.query.card || '')
-const cardRoute = (item) => ({ query: { ...route.query, card: item.ref } })
-const openCard = (cardRef) => router.push({ query: { ...route.query, card: cardRef } })
-function closeCard() {
-  const { card: _, ...query } = route.query
-  router.replace({ query })
-}
-
-const isCreating = ref(false)
-const isImporting = ref(false)
-useCreateQuery(() => (isCreating.value = true))
-
-const owed = computed(() => list.request.data?.owed)
-const owedLine = computed(() => {
-  const { cards, ending, ending_until: until } = owed.value
+const currencyOptions = computed(() => {
+  const rowCurrencies = list.rows.value.map((row) => row.currency).filter(Boolean)
+  const summaryCurrency = list.request.data?.summary?.currency
   return [
-    cards === 1 ? __('on 1 card sold online, at the till, given or imported.') : __('on {0} cards sold online, at the till, given or imported.', [count(cards)]),
-    ending === 1 ? __('1 ends by {0}.', [longDate(until)]) : ending ? __('{0} end by {1}.', [count(ending), longDate(until)]) : '',
-  ].filter(Boolean).join(' ')
+    { label: __('All currencies'), value: '' },
+    ...getCurrencyOptions([summaryCurrency, ...rowCurrencies]),
+  ]
 })
 
-const switchAction = useAdminAction('gift_cards.set_gift_card_enabled', { quiet: true })
-const { running, run } = useBulkAction()
-const selectedLabel = (total) => (total === 1 ? __('card ticked') : __('cards ticked'))
-async function switchOffSelected() {
-  const picked = [...list.selection.value]
-  const confirmed = await askConfirm({
-    title: picked.length === 1 ? __('Switch off this card?') : __('Switch off these {0} cards?', [picked.length]),
-    message: __('Nobody can pay with it any more. Its balance stays, and you can switch it back on.'),
-    confirmLabel: __('Switch off'),
-    cancelLabel: __('Cancel'),
-  })
-  if (!confirmed) return
-  await run('off', picked, (cardRef) => switchAction.submit({ ref: cardRef, enabled: 0 }), {
-    sentences: {
-      all: (total) => (total === 1 ? __('1 card switched off') : __('{0} cards switched off', [total])),
-      some: (done, total, failed) => __('{0} of {1} cards switched off. {2} failed', [done, total, failed]),
-    },
-    after: ({ failed }) => {
-      list.selection.value = failed.map(({ item }) => item)
-      if (!failed.length) list.endSelecting()
-      return list.reload()
-    },
-  })
+const hasExtraFilters = computed(() => Boolean(list.source.value || list.currency.value))
+
+function clearExtraFilters() {
+  list.source.value = ''
+  list.currency.value = ''
+}
+
+const summary = computed(() => list.request.data?.summary ?? {})
+const stats = computed(() => [
+  {
+    key: 'liability',
+    label: __('Outstanding liability'),
+    value: moneyIn(summary.value.outstanding_liability ?? 0, summary.value.currency),
+    note: __('Unredeemed balances'),
+  },
+  {
+    key: 'active',
+    label: __('Active cards'),
+    value: count(summary.value.active_count ?? 0),
+    note: __('Ready to redeem'),
+  },
+  {
+    key: 'sold',
+    label: __('Sold'),
+    value: moneyIn(summary.value.sold_30d ?? 0, summary.value.currency),
+    note: __('In last 30 days'),
+  },
+  {
+    key: 'redeemed',
+    label: __('Redeemed'),
+    value: moneyIn(summary.value.redeemed_30d ?? 0, summary.value.currency),
+    note: __('In last 30 days'),
+  },
+])
+
+const overflowOptions = computed(() => [
+  {
+    group: __('Gift cards'),
+    options: [
+      ...(isMobile.value
+        ? [
+            {
+              label: __('Create gift card product'),
+              icon: 'lucide-package-plus',
+              onClick: () => (creatingProduct.value = true),
+            },
+          ]
+        : []),
+      {
+        label: __('Bulk issue or import CSV'),
+        icon: 'lucide-layers',
+        onClick: () => (bulkOpen.value = true),
+      },
+      {
+        label: __('Recognize breakage'),
+        icon: 'lucide-scale',
+        onClick: () => (breakageOpen.value = true),
+      },
+      {
+        label: __('Settings'),
+        icon: 'lucide-sliders-horizontal',
+        onClick: () => openSettings('gift-cards'),
+      },
+    ],
+  },
+])
+
+const ownerHeading = giftCardOwnerHeading
+
+function ownerSubline(item) {
+  if (item.recipient_email && item.recipient_name) return item.recipient_email
+  if (item.sales_order) return item.sales_order
+  return ''
+}
+
+function mobileSubline(item) {
+  return giftCardMobileSubline(item, shortDate)
 }
 </script>
 
 <template>
   <AppPageHeader :title="__('Gift cards')">
     <template #actions>
-      <ResponsiveButton :label="__('Import')" icon="lucide-upload" variant="subtle" theme="gray" size="md" @click="isImporting = true" />
-      <Button :label="isMobile ? __('Create') : __('Create a card')" icon-left="lucide-plus" variant="solid" theme="gray" size="md" @click="isCreating = true" />
+      <Button
+        v-if="!isMobile"
+        :label="__('Create gift card product')"
+        icon-left="lucide-package-plus"
+        variant="subtle"
+        theme="gray"
+        @click="creatingProduct = true"
+      />
+      <Button
+        :label="__('Issue gift card')"
+        variant="solid"
+        theme="gray"
+        icon-left="lucide-plus"
+        @click="issuing = true"
+      />
+      <Dropdown :options="overflowOptions" align="end">
+        <Button icon="lucide-ellipsis" :label="__('More actions')" />
+      </Dropdown>
     </template>
   </AppPageHeader>
 
   <PageBody>
-    <ResourceList
-      :list="list"
-      :columns="columns"
-      row-key="ref"
-      :row-route="cardRoute"
-      :row-height="{ desktop: 56 }"
-      row-class="max-sm:py-3"
-      list-class="sm:min-w-[34rem] lg:min-w-[52rem]"
-      :search-placeholder="__('Code or customer')"
-      filter-doctype="Coupon Code"
-      :sort-choices="SORT_CHOICES"
-      selectable
-      ticks
-      :bulk-selected-label="selectedLabel"
-      :bulk-empty-label="__('Select cards to act on them')"
-      :bulk-busy="Boolean(running)"
-      :skeleton="{ thumb: 'size-9', lines: 2 }"
-      empty-icon="lucide-gift"
-      :empty-title="__('No gift card yet')"
-      :empty-description="__('The cards you sell, give or import are listed here, with what is left on each.')"
-    >
-      <template #banner>
-        <p v-if="owed?.cards" class="neo-owed">
-          <strong>{{ __('{0} still to honour', [fullMoney(owed.amount)]) }}</strong>, {{ owedLine }}
-        </p>
-      </template>
+    <div class="space-y-4">
+      <div
+        v-if="settingsRequest.data && !settingsRequest.data.enabled"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-5 border border-outline-gray-2 bg-surface-gray-1 px-4 py-3"
+      >
+        <div class="min-w-0">
+          <p class="text-base-medium text-ink-gray-8">{{ __('Gift cards are turned off') }}</p>
+          <p class="text-sm text-ink-gray-6">
+            {{ __('Enable gift cards in settings so shoppers can buy and redeem them at checkout.') }}
+          </p>
+        </div>
+        <Button
+          :label="__('Open settings')"
+          variant="subtle"
+          theme="gray"
+          @click="openSettings('gift-cards')"
+        />
+      </div>
 
-      <template #bulk-actions>
-        <Button :label="__('Switch off')" icon-left="lucide-ban" variant="solid" theme="gray" :loading="Boolean(running)" @click="switchOffSelected" />
-      </template>
+      <ReportStats :stats="stats" :loading="list.isInitialLoading.value" wide-from="lg" />
 
-      <template #cell-card="{ item }">
-        <span class="flex min-w-0 items-center gap-3">
-          <span class="neo-giftmark" aria-hidden="true"><span class="lucide-gift size-[18px]" /></span>
-          <span class="min-w-0">
-            <span class="block truncate text-base-medium tracking-wide text-ink-gray-9">{{ item.code }}</span>
-            <span class="neo-line__meta block truncate">
-              {{ cardOrigin(item) }}<template v-if="isMobile && item.customer_name"> · {{ item.customer_name }}</template>
-            </span>
+      <!-- Min widths keep the 1fr gift card track from collapsing under fixed columns. -->
+      <ResourceList
+        :list="list"
+        :columns="columns"
+        :row-route="(item) => giftCardRoute(item.name)"
+        :row-height="Math.max(ia.density, 56)"
+        list-class="sm:min-w-[44rem] lg:min-w-[54rem]"
+        :search-placeholder="__('Search last 4 characters, customer, recipient, or order')"
+        :sort-choices="GIFT_CARD_SORT_CHOICES"
+        empty-icon="lucide-gift"
+        :empty-title="__('No gift cards yet')"
+        :empty-description="__('Issue a gift card manually, or create a gift card product to sell on your storefront.')"
+        :search-all-label="__('View all gift cards')"
+        :error-title="__('Gift cards could not be loaded')"
+      >
+        <template #toolbar-actions>
+          <Select
+            v-model="list.source.value"
+            class="w-36"
+            :options="GIFT_CARD_SOURCES"
+            :aria-label="__('Filter by source')"
+          />
+          <Select
+            v-if="currencyOptions.length > 2"
+            v-model="list.currency.value"
+            class="w-32"
+            :options="currencyOptions"
+            :aria-label="__('Filter by currency')"
+          />
+          <Button
+            v-if="hasExtraFilters"
+            variant="ghost"
+            theme="gray"
+            size="sm"
+            :label="__('Reset')"
+            @click="clearExtraFilters"
+          />
+        </template>
+
+        <template #cell-code="{ item }">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="truncate text-base-medium tabular-nums text-ink-gray-9" dir="ltr">
+                {{ compactMaskedCode(item) }}
+              </p>
+              <StatusBadge class="shrink-0 sm:hidden" :status="giftCardStatusKey(item.status)" />
+            </div>
+            <p class="truncate text-sm tabular-nums text-ink-gray-5 sm:hidden" dir="auto">
+              {{ mobileSubline(item) }}
+            </p>
+            <p class="hidden truncate text-sm tabular-nums text-ink-gray-5 sm:block">
+              {{ item.name }} · {{ shortDate(item.creation) }}
+            </p>
+          </div>
+        </template>
+
+        <template #cell-customer="{ item }">
+          <div class="min-w-0">
+            <p class="truncate text-base text-ink-gray-8" dir="auto" :title="ownerHeading(item)">
+              {{ ownerHeading(item) }}
+            </p>
+            <p v-if="ownerSubline(item)" class="truncate text-sm text-ink-gray-5">
+              {{ ownerSubline(item) }}
+            </p>
+          </div>
+        </template>
+
+        <template #cell-source="{ item }">
+          <span class="truncate text-base text-ink-gray-7">{{ sourceLabel(item.source) }}</span>
+        </template>
+
+        <template #cell-balance="{ item }">
+          <div class="w-full text-end">
+            <p class="text-base-medium tabular-nums text-ink-gray-9">
+              {{ moneyIn(item.balance, item.currency) }}
+            </p>
+            <p
+              v-if="Number(item.balance) !== Number(item.initial_value)"
+              class="text-sm tabular-nums text-ink-gray-5"
+            >
+              {{ __('of {0}', [moneyIn(item.initial_value, item.currency)]) }}
+            </p>
+          </div>
+        </template>
+
+        <template #cell-expires_on="{ item }">
+          <span class="text-base tabular-nums text-ink-gray-7">
+            {{ item.expires_on ? shortDate(item.expires_on) : __('Never') }}
           </span>
-        </span>
-      </template>
-      <template #cell-customer="{ item }">
-        <span class="truncate text-base text-ink-gray-8" dir="auto" :title="item.customer_name">{{ item.customer_name ?? '—' }}</span>
-      </template>
-      <template #cell-value="{ item }">
-        <span class="text-base tabular-nums text-ink-gray-8">{{ fullMoney(item.value) }}</span>
-      </template>
-      <template #cell-balance="{ item }">
-        <span class="flex min-w-0 flex-col items-end gap-1.5 lg:flex-row lg:items-center lg:gap-4">
-          <NeoMeter class="w-20 max-lg:hidden" :share="cardShare(item)" />
-          <span class="whitespace-nowrap text-end text-base-semibold tabular-nums text-ink-gray-9 lg:min-w-24">{{ fullMoney(item.balance) }}</span>
-          <span v-if="isMobile" class="neo-pill" :class="`neo-pill--${cardState(item.state).pill}`">{{ cardState(item.state).label }}</span>
-        </span>
-      </template>
-      <template #cell-valid_upto="{ item }">
-        <span class="truncate text-base tabular-nums text-ink-gray-8">{{ item.valid_upto ? longDate(item.valid_upto) : __('No end', null, 'A gift card') }}</span>
-      </template>
-      <template #cell-state="{ item }">
-        <span class="neo-pill" :class="`neo-pill--${cardState(item.state).pill}`">{{ cardState(item.state).label }}</span>
-      </template>
+        </template>
 
-      <template #empty-actions>
-        <Button variant="subtle" theme="gray" :label="__('Create a card')" @click="isCreating = true" />
-      </template>
-    </ResourceList>
+        <template #cell-status="{ item }">
+          <StatusBadge :status="giftCardStatusKey(item.status)" />
+        </template>
+
+        <template #empty-actions>
+          <Button
+            variant="subtle"
+            theme="gray"
+            :label="__('Issue gift card')"
+            @click="issuing = true"
+          />
+        </template>
+      </ResourceList>
+    </div>
   </PageBody>
 
-  <GiftCardDrawer v-if="openedCard" :key="openedCard" :card-ref="openedCard" :open="true" @update:open="closeCard" />
-  <NewGiftCardDrawer v-if="isCreating" v-model:open="isCreating" @created="openCard" />
-  <ImportGiftCardsDialog v-if="isImporting" v-model:open="isImporting" />
+  <IssueGiftCardDialog v-model:open="issuing" @issued="list.reload()" />
+  <CreateGiftCardProductDialog v-model:open="creatingProduct" />
+  <BulkGiftCardDialog v-model:open="bulkOpen" @completed="list.reload()" />
+  <RecognizeBreakageDialog v-model:open="breakageOpen" @recognized="list.reload()" />
 </template>

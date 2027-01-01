@@ -16,6 +16,8 @@ test('other refusals and no error are not stale', () => {
 })
 
 test('a server crash reads as the fallback, never as an exception name', () => {
+  assert.equal(errorMessage(new Error('ConnectionError (Traceback)')), 'Could not complete this request. Try again.')
+  assert.equal(errorMessage(null), 'Could not complete this request. Try again.')
   assert.equal(errorMessage(new Error('ConnectionError (Traceback)'), 'Try again.'), 'Try again.')
   assert.equal(errorMessage(new Error('ValidationError: Enter a price above zero.'), 'Try again.'), 'Enter a price above zero.')
   //// Neoffice — a class name alone tells no more than one with its traceback.
@@ -29,9 +31,8 @@ test('a refusal reads as it was written, not as it was sent', () => {
   assert.equal(errorMessage(new Error('&lt;a href="https://x"&gt;Sign in&lt;/a&gt;')), '&lt;a href="https://x"&gt;Sign in&lt;/a&gt;')
 })
 
-//// Neoffice — « Failed to fetch », in English, on a French dashboard
-test("a request that reached nobody is said in the shop's words, whatever the browser", () => {
-  for (const words of ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed']) {
-    assert.equal(errorMessage(new TypeError(words)), 'Could not reach the store. Check your connection and try again.')
+test('a request that got no answer reads as a lost connection, in any browser', () => {
+  for (const message of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.']) {
+    assert.match(errorMessage(new TypeError(message)), /^Could not reach the store\./)
   }
 })

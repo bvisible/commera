@@ -16,10 +16,10 @@ from commera.api.admin.settings import get_advanced_settings
 from commera.api.storefront.wholesale import apply_for_b2b
 from commera.b2b import card
 from commera.b2b import groups as wholesale_groups
+from commera.commera.customizations import CUSTOM_FIELDS as SHOP_FIELDS
 from commera.commera_b2b.customizations import CUSTOM_FIELDS as B2B_FIELDS
 from commera.commera_b2b.method_rules import ACCOUNT_SETTINGS
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER, set_order_payment_terms
-from commera.commera_ecommerce.customizations import CUSTOM_FIELDS as SHOP_FIELDS
 from commera.shipping.customizations import CUSTOM_FIELDS as SHIPPING_FIELDS
 from commera.shipping.pricing import get_enabled_services
 from commera.tests.guest_gate_support import CUSTOMER

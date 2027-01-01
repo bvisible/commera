@@ -5,31 +5,39 @@ from frappe.utils.data import cint, cstr, flt, sha256_hash
 from frappe.utils.html_utils import sanitize_html
 
 from commera import guest_gates, shop  # //// Neoffice — see get_variant and get_facets
-from commera.base_prices import memoize_public_rates
-from commera.catalog.recommendations import get_recommended_products
-from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
-from commera.localization.market_prices import MarketPrices
-from commera.neo_utils import finite_price  # //// Neoffice
-from commera.option_filters import (
+from commera.catalog.base_prices import memoize_public_rates
+from commera.catalog.collection_products import (
+	get_first_collections,
+	get_subcategory_collections,
+	product_in_collection,
+)
+from commera.catalog.grid import (
+	get_product_list,
+	get_product_list_with_total,
+	get_total_product_count,
+)
+from commera.catalog.option_filters import (
 	get_option_facets,
 	has_shopper_filters,
 	keep_empty_values,
 	without_shopper_filters,
 )
-from commera.plugin_events import get_ecommerce_warehouse, get_listed_items
-from commera.product_collections import (
-	get_first_collections,
-	get_subcategory_collections,
-	product_in_collection,
-)
-from commera.product_detail import get_product_detail
-from commera.product_options import (
+from commera.catalog.option_rules import (
 	DEFAULT_OPTION_ATTRIBUTE,
 	DEFAULT_OPTION_VALUE,
 	DEFAULT_SIZE_VALUE,
 	SIZE_ATTRIBUTE,
-	size_sort_key,
+	sort_by_size_order,
 )
+from commera.catalog.product_page import get_product_detail
+from commera.catalog.recommendations import get_recommended_products
+from commera.catalog.stock import get_available_stocks, get_quantity_available
+from commera.catalog.swatches import get_swatch_map
+from commera.catalog.variants import get_listed_items
+from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
+from commera.localization.market_prices import MarketPrices
+from commera.neo_utils import finite_price  # //// Neoffice
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE, get_ecommerce_warehouse
 from commera.sdk import neo_catalog  # //// Neoffice — see get_product
 from commera.sdk.types import (
 	CatalogItem,
@@ -49,15 +57,7 @@ from commera.search import engine_limits  # //// Neoffice — see list_products
 from commera.search.facets import get_listing_facet_counts
 from commera.search.record_builder import sizes_for_variants
 from commera.search.typeahead import get_typeahead as get_search_typeahead
-from commera.shop_data import translate_categories
-from commera.swatches import get_swatch_map
-from commera.utils import (
-	IN_CLAUSE_CHUNK_SIZE,
-	get_available_stocks,
-	get_product_list,
-	get_quantity_available,
-	get_total_product_count,
-)
+from commera.storefront.shop_data import translate_categories
 from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see list_products
 )
@@ -131,7 +131,11 @@ def get_items(item_codes: list[str]) -> dict[str, CatalogItem]:
 
 def read_items(item_codes: list[str]) -> dict[str, CatalogItem]:
 	rows = frappe.get_all(
-		"Item", filters={"name": ["in", item_codes]}, fields=["name", "item_name", "variant_of"]
+		"Item",
+		filters={"name": ["in", item_codes]},
+		# //// Neoffice — without upstream's `commera_is_gift_card`: the ERP's Item holds no field of the shop, so
+		# //// `is_gift_card` below reads False. Our gift card is commera_loyalty's.
+		fields=["name", "item_name", "variant_of"],
 	)
 	found_codes = [row.name for row in rows]
 	if not found_codes:
@@ -156,6 +160,7 @@ def read_items(item_codes: list[str]) -> dict[str, CatalogItem]:
 			"currency": prices.currency,
 			"available_qty": flt(stocks.get(row.name, {}).get("stock_qty")),
 			"unlimited": bool(stocks.get(row.name, {}).get("unlimited")),
+			"is_gift_card": bool(cint(row.commera_is_gift_card)),
 		}
 		for row in rows
 	}
@@ -231,9 +236,7 @@ def list_products(
 
 	filters, sort = engine_limits.match_first(filters, sort)  # //// Neoffice — the index sorts by the lists
 	with memoize_public_rates():
-		from commera import utils as commera_utils
-
-		cards, total = commera_utils.get_product_list_with_total(
+		cards, total = get_product_list_with_total(
 			filters=filters, page=page, page_length=page_size, sort_by=sort, include_total=include_facets
 		)
 		if include_facets and total is None:
@@ -319,7 +322,7 @@ def get_recommendations(handle: str, limit: int = 8) -> list[ProductCard]:
 	# //// Neoffice — prices of this buyer alone, a reseller's or not: computed for them, never cached.
 	if not handle or norm_limit > 12 or MarketPrices.current().for_one_buyer:
 		return _compute()
-	from commera.storefront_cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
+	from commera.storefront.cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
 
 	return get_epoch_cached(
 		"recommendations",
@@ -389,7 +392,7 @@ def get_facets(filters: dict) -> dict[str, list]:
 			facets = _compute()
 			frappe.cache.set_value(cache_key, facets, expires_in_sec=FACETS_CACHE_SECONDS)
 		return facets
-	from commera.storefront_cache import get_epoch_cached
+	from commera.storefront.cache import get_epoch_cached
 
 	return get_epoch_cached(
 		"facets",
@@ -410,7 +413,7 @@ def get_market_price_facet() -> PriceFacet:
 
 
 def get_price_facet(sale_price_list: str | None, compare_at_price_list: str | None = None) -> dict:
-	from commera.storefront_cache import get_epoch_cached
+	from commera.storefront.cache import get_epoch_cached
 
 	def _compute():
 		# //// Neoffice — upstream read the range alone: the same read finds the discount tranches (discount_facet.py).
@@ -467,6 +470,7 @@ def get_product(handle: str, size: str | None = None, variant: str | None = None
 		"price": min(prices_paid, default=None),
 		"unit": get_shared_unit(variant["unit"] for variant in variants),
 		"available": any(variant["available"] for variant in variants),
+		"is_gift_card": bool(cint(item.get("commera_is_gift_card"))),
 		"options": get_options(product_variant, detail["available_sizes"]),
 		"variants": variants,
 		"selected_variant_id": (detail["selected_item"] or {}).get("item_code"),
@@ -505,7 +509,7 @@ def list_collections(menu_only: bool = True) -> list[Collection]:
 		hidden = closed_categories.get_closed_collections()
 		return get_collection_shapes([row for row in rows if row.name not in hidden])
 
-	from commera.shop_data import get_storefront_menu
+	from commera.storefront.shop_data import get_storefront_menu
 
 	tabs = [node["collection"] for node in get_storefront_menu() if node["link_type"] == "Collection"]
 	rows = {
@@ -603,12 +607,17 @@ def get_seo(meta_title: str | None, title: str, meta_description: str | None, no
 
 
 def get_product_cards(cards: list[dict]) -> list[ProductCard]:
+	from commera.gift_cards.checkout import get_gift_card_item_codes
+
 	item_codes = [size["item_code"] for card in cards for size in card["sizes"]]
 	stock = get_available_stocks(item_codes, get_ecommerce_warehouse())
+	gift_card_codes = get_gift_card_item_codes(
+		[*item_codes, *(card.get("item_style") for card in cards if card.get("item_style"))]
+	)
 	prices = MarketPrices.current()
 	# A size is for sale with both a market price and stock.
-	unpriced = prices.get_unavailable(item_codes)
-	sellable = {code for code in item_codes if code not in unpriced and stock.get(code, {}).get("in_stock")}
+	prices_paid = get_prices_paid(prices, item_codes)
+	sellable = {code for code in prices_paid if stock.get(code, {}).get("in_stock")}
 	units = get_sales_units(item_codes)
 	# utils.shape_product_cards titles every grid's cards; only a hand-built card lacks one.
 	set_product_titles([card for card in cards if "title" not in card])
@@ -616,7 +625,10 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	on_request = webshop_storefront.get_on_request_item_codes(
 		[size["item_code"] for card in cards if card["effective_price"] is None for size in card["sizes"]]
 	)
-	product_cards = [get_product_card(card, sellable, prices, units, on_request) for card in cards]
+	product_cards = [
+		get_product_card(card, prices_paid, sellable, prices, units, gift_card_codes, on_request)
+		for card in cards
+	]
 	# //// Neoffice — the brand and the item group a card prints, in the language of the theme's address.
 	theme_content.localize_cards(product_cards)
 	# //// Neoffice — the point of each picture a cropped card keeps, where the merchant set one.
@@ -640,18 +652,36 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	return product_cards
 
 
+def get_prices_paid(prices: MarketPrices, item_codes: list[str]) -> dict[str, float]:
+	"""What a shopper pays per item. An item the market does not price is left out."""
+	# //// Neoffice — the price the card shows and the cart charges, the ERP's rules taken off (shown_prices.py)
+	sale, compare_at = prices.get_shown_rates(item_codes)
+	return {code: prices.price(sale.get(code), compare_at.get(code)) for code in {**sale, **compare_at}}
+
+
+def has_varying_price(sizes: list[dict], prices_paid: dict[str, float]) -> bool:
+	return len({prices_paid[size["item_code"]] for size in sizes if size["item_code"] in prices_paid}) > 1
+
+
 # //// Neoffice — `on_request`: the items of the list on request, when the caller has read them.
 def get_product_card(
 	card: dict,
+	prices_paid: dict[str, float],
 	sellable: set[str],
 	prices: MarketPrices,
 	units: dict[str, str],
-	on_request: set[str] | None = None,
+	gift_card_codes: set[str] | None = None,
+	on_request: set[str] | None = None,  # //// Neoffice
 ) -> ProductCard:
 	# shape_product_cards leaves no price on a product the market does not sell.
 	price = flt(card["effective_price"]) if card["effective_price"] is not None else None
 	# default_price is the compare-at rate of the size with the card price: crossed out only above it.
 	compare_at = card["default_price"] if cint(card["has_discount"]) else None
+	gift_card_codes = gift_card_codes or set()
+	is_gift_card = bool(
+		cstr(card.get("item_style")) in gift_card_codes
+		or any(cstr(size["item_code"]) in gift_card_codes for size in card["sizes"])
+	)
 	# //// Neoffice — price on request is added to the card below.
 	product_card = {
 		"id": card["name"],
@@ -664,11 +694,14 @@ def get_product_card(
 		"hover_image": card["hover_image"],
 		"currency": prices.currency,
 		"price": price,
+		# //// Neoffice — a hidden price says nothing of the sizes either (guest_gates.py).
+		"price_varies": price is not None and has_varying_price(card["sizes"], prices_paid),
 		"compare_at_price": prices.compare_at(price, compare_at),
 		"unit": get_shared_unit(units.get(size["item_code"]) for size in card["sizes"]),
 		# //// Neoffice — a price hidden from a visitor is not a product the market does not sell.
 		"available": (price is not None or guest_gates.hides_prices())
 		and any(size["item_code"] in sellable for size in card["sizes"]),
+		"is_gift_card": is_gift_card,
 		"rating": {"average": flt(card["average_rating"]), "count": cint(card["review_count"])},
 		"updated_at": card["modified"],
 		# //// Neoffice — `id` names the page: what the item earns and its tax are read from the item (commera_loyalty).
@@ -812,7 +845,7 @@ def get_variant_option_values(product_variant, sizes: list[dict]) -> dict[str, l
 			values_by_name.setdefault(option["name"], {}).setdefault(option["value"])
 	values_by_name = {name: list(values) for name, values in values_by_name.items()}
 	if SIZE_ATTRIBUTE in values_by_name:
-		values_by_name[SIZE_ATTRIBUTE].sort(key=size_sort_key)
+		values_by_name[SIZE_ATTRIBUTE] = sort_by_size_order(values_by_name[SIZE_ATTRIBUTE])
 	return values_by_name
 
 

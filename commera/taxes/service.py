@@ -6,11 +6,11 @@ from frappe import _
 from frappe.utils import cint, cstr, flt
 
 from commera.account_papers import get_invoice_print_format  # //// Neoffice
-from commera.cart_taxes import count_store_tax_rules
-from commera.storefront_cache import get_epoch_cached
+from commera.checkout.taxes import count_store_tax_rules
+from commera.platform.store_config import get_store_company, get_store_currency
+from commera.storefront.cache import get_epoch_cached
 from commera.taxes.regional import india
 from commera.taxes.shown_basis import get_cart_template, get_rule_key, in_primary_market  # //// Neoffice
-from commera.utils import get_store_company, get_store_currency
 
 SETTINGS_DOCTYPE = "Commera Settings"
 SALES_TEMPLATE = "Sales Taxes and Charges Template"
@@ -18,6 +18,7 @@ ITEM_TEMPLATE = "Item Tax Template"
 INVOICE_FORMATS = ("Commera Invoice", "GST Tax Invoice")
 PRICE_BASIS = ("", "Yes", "No")
 SAMPLE_RATE = 18.0
+INDIA_COMPLIANCE_URL = "https://github.com/resilient-tech/india-compliance"
 
 
 # Store status
@@ -152,12 +153,10 @@ def get_store_tax_context() -> dict:
 # Settings → Taxes
 
 
-def get_erp_links(company: str | None, status: str) -> dict:
+def get_erp_links(company: str | None) -> dict:
 	is_india = bool(company and india.is_installed() and india.is_indian_company(company))
 	return {
-		"add_tax_rate": "/app/item-tax-template/new"
-		if status == "regional"
-		else "/app/sales-taxes-and-charges-template/new",
+		"india_compliance": "/app/gst-india" if is_india else INDIA_COMPLIANCE_URL,
 		"manage_taxes": "/app/gst-india" if is_india else "/app/sales-taxes-and-charges-template",
 		"tax_templates": "/app/sales-taxes-and-charges-template",
 		"item_tax_templates": "/app/item-tax-template",
@@ -191,9 +190,10 @@ def get_tax_settings() -> dict:
 		"can_set_price_basis": bool(effective)
 		and not any(row.charge_type == "Actual" for row in get_template_rows(effective)),
 		"price_basis_preview": get_price_basis_preview(sample_rate),
-		"erp_links": get_erp_links(company, status),
+		"erp_links": get_erp_links(company),
 		"invoice_format": get_invoice_print_format(),  # //// Neoffice — the one that prints, the ERP's own first
 		"invoice_format_options": get_invoice_format_options(),
+		"needs_india_compliance": india.is_indian_company(company),
 		"india_compliance_installed": india.is_installed(),
 		"india": india.get_registration(company) if company else None,
 	}
@@ -326,15 +326,13 @@ def save_tax_settings(values: dict) -> dict:
 	return get_tax_settings()
 
 
-def add_new_store_tax_defaults(company: str):
-	save_tax_settings(
-		{"taxes_enabled": 1, "default_item_tax_template": india.get_nil_rated_template(company)}
-	)
+def get_new_store_tax_defaults(company: str) -> dict:
+	return {"taxes_enabled": 1, "default_item_tax_template": india.get_untaxed_template(company, "Nil-Rated")}
 
 
 def bump_tax_caches():
 	from commera.localization.markets import clear_market_cache
-	from commera.storefront_cache import bump_prices_and_shop
+	from commera.storefront.cache import bump_prices_and_shop
 
 	clear_market_cache()
 	bump_prices_and_shop()

@@ -11,17 +11,10 @@ from frappe.translate import print_language
 from frappe.utils import cstr, flt, getdate
 
 from commera.checkout.recipients import greet, name_contact
-from commera.core import system_user_session
 from commera.localization import Language
 from commera.localization.formatter import Formatter
 from commera.localization.street import get_address_lines
-from commera.order_access import (
-	FULL_ACCESS,
-	LIMITED_ACCESS,
-	OWNER_ACCESS,
-	get_order_access,
-	get_order_link,
-)
+from commera.orders.access import FULL_ACCESS, LIMITED_ACCESS, OWNER_ACCESS, get_order_access, get_order_link
 from commera.orders.exchanges import AT_ONCE, EXCHANGE
 from commera.orders.neo_lifecycle import name_as_sold
 from commera.orders.return_requests import (
@@ -38,9 +31,10 @@ from commera.orders.return_requests import (
 	takes_items_in_store,
 	was_closed,
 )
+from commera.platform.session import system_user_session
+from commera.platform.store_config import get_store_company
 from commera.shipping import swiss_post
-from commera.store_config import get_store_company
-from commera.storefront_access import get_store_name
+from commera.storefront.access import get_store_name
 
 LABEL, SLIP = "label", "slip"
 LABEL_FIELD = "label_url"
@@ -438,7 +432,7 @@ def read_slip(request) -> dict:
 
 
 def read_slip_items(request) -> list[dict]:
-	from commera.notifications import get_variant_labels
+	from commera.emails.notifications import get_variant_labels
 
 	codes = [line.item_code for line in request.items]
 	variants, names = get_variant_labels(codes), name_as_sold(codes)

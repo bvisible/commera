@@ -7,7 +7,7 @@ from frappe import _
 from frappe.query_builder import Order
 from frappe.utils import add_days, cint, cstr, flt, getdate
 
-from commera.order_access import get_shopper_order_condition
+from commera.orders.access import get_shopper_order_condition
 from commera.orders.exchanges import get_order_page
 from commera.orders.neo_lifecycle import say_size
 from commera.orders.return_requests import read_requests, takes_requests

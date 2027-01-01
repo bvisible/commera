@@ -3,9 +3,10 @@ import re
 import frappe
 from frappe.model.document import Document
 
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import SLOT_FIELDS, validate_menu_slot
+from commera.commera.doctype.commera_menu.commera_menu import SLOT_FIELDS, validate_menu_slot
 from commera.shop_themes.doctype.shop_theme.shop_theme import clear_render_theme_context
 
+DEFAULT_THEME = "Commera Standard"
 # Bundled theme routes, matched on the path without its language prefix. Also seeded on install and
 # migrate: a fresh install marks patches applied without running them.
 DEFAULT_ROUTES = [
@@ -36,7 +37,7 @@ DEFAULT_ROUTES = [
 	# //// leaves this address out: a cart link would read it as an item code.
 	{"url_pattern": r"^cart/quote$", "template_path": "pages/cart/quote.html", "requires_auth": 0},
 	{
-		"url_pattern": r"^cart/(?!checkout$|recover$|quote$)(?P<codes>.+)$",
+		"url_pattern": r"^cart/(?!checkout$|recover$|quote$)(?P<codes>.+)$",  # //// Neoffice — quote, see above
 		"template_path": "pages/cart/permalink.html",
 		"requires_auth": 0,
 	},
@@ -75,6 +76,22 @@ DEFAULT_ROUTES = [
 	# //// Neoffice — the quick order. Without this row the old shop's page, at the same address, answered in its place.
 	# //// requires_auth 0: a visitor orders too; the page itself asks for the sign-in where the shop wants one.
 	{"url_pattern": r"^quick-order$", "template_path": "pages/quick_order.html", "requires_auth": 0},
+	# Specific balance route must precede the tokenized <token> regex so "balance" is not matched as a token.
+	{
+		"url_pattern": r"^gift-cards/balance$",
+		"template_path": "pages/gift_card_balance.html",
+		"requires_auth": 0,
+	},
+	{
+		"url_pattern": r"^gift-cards/(?P<token>[A-Za-z0-9_-]+)$",
+		"template_path": "pages/gift_card.html",
+		"requires_auth": 0,
+	},
+	{
+		"url_pattern": r"^account/gift-cards$",
+		"template_path": "pages/account/gift_cards.html",
+		"requires_auth": 1,
+	},
 	{
 		"url_pattern": r"^abandoned-checkout-unsubscribe$",
 		"template_path": "pages/abandoned_checkout_unsubscribe.html",
@@ -92,12 +109,6 @@ DEFAULT_ROUTES = [
 	{
 		"url_pattern": r"^account/wishlist$",
 		"template_path": "pages/account/wishlist.html",
-		"requires_auth": 1,
-	},
-	# //// Neoffice — the shopper's gift cards (commera_loyalty).
-	{
-		"url_pattern": r"^account/gift-cards$",
-		"template_path": "pages/account/gift_cards.html",
 		"requires_auth": 1,
 	},
 	# //// Neoffice — the shopper's loyalty points (commera_loyalty).
@@ -274,3 +285,10 @@ def get_compiled_routes():
 		routes = frappe.cache.get_value(COMPILED_ROUTES_CACHE_KEY, generator=build_compiled_routes)
 		frappe.local.shop_theme_compiled_routes = routes
 	return routes
+
+
+def set_default_theme():
+	settings = frappe.get_doc("Shop Theme Settings")
+	settings.active_theme = DEFAULT_THEME
+	settings.dynamic_pages_enabled = 1
+	settings.save(ignore_permissions=True)

@@ -14,7 +14,7 @@ from commera.commera_loyalty import ledger
 from commera.commera_loyalty.cards import DATE_BEFORE, GIVEN, IMPORTED, REASON, SOURCE, VALUE
 from commera.commera_loyalty.orders import ORIGIN, SOLD_WITHOUT_VAT
 from commera.commera_loyalty.sales import SOLD_INVOICE, SOLD_WITH_VAT, VOIDED_BY
-from commera.list_query import build_day_condition, build_number_condition, parse_list_conditions
+from commera.platform.list_query import build_day_condition, build_number_condition, parse_list_conditions
 from commera.search.spellings import holds
 
 TILL_VALUE, TILL_SALE, OLD_SHOP_SALE = "original_gift_card_amount", "source_invoice", "sales_invoice"

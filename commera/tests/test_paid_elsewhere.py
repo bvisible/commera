@@ -8,11 +8,11 @@ from frappe.utils.data import add_years, getdate
 
 from commera.api.admin.customers import get_customer, get_customers
 from commera.api.admin.orders import get_customer_summary, get_orders
-from commera.api.orders import create_refund_payment_entry
-from commera.compat import make_sales_invoice, make_sales_return
 from commera.orders.invoicing import create_sales_invoice
+from commera.platform.compat import make_sales_invoice, make_sales_return
 from commera.refunds import settle
 from commera.tests import test_admin_customers as customers
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_customers import CASH_ACCOUNT, GATEWAY, ITEM_RATE, make_webshop_order, pay_for
 from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_money_to_give_back import reconcile

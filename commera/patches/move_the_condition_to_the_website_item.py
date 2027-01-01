@@ -5,7 +5,7 @@ there: what each says is written on the sheet of the unit, for those the shop kn
 import frappe
 from frappe.utils import create_batch, cstr
 
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import condition, shop_sheet
 
 PAGE = "Style Attribute Variant"

@@ -11,9 +11,12 @@ from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera.api.payments import save_guest_cart
-from commera.checkout.addresses import get_guest_party  # //// Neoffice — moved by upstream
-from commera.core import _create_party_for_user, get_party
+from commera.checkout.addresses import (
+	get_guest_party,  # //// Neoffice — moved by upstream
+	open_guest_checkout,
+)
+from commera.checkout.session import save_cart_quotation
+from commera.customers.party import _create_party_for_user, get_party
 from commera.tests import ignore_erp_rule_options, test_cart_checkout
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_server_cart import list_item
@@ -125,10 +128,8 @@ class TestGuestCustomer(IntegrationTestCase):
 		self.allow_guest_checkout()
 		self.guest_request()
 
-		quotation = save_guest_cart(
-			{"items": [{"item": {"display_name": "ZZ"}, "variant": {"item_code": item_code}, "qty": 1}]},
-			self.email,
-		)
+		cart = {"items": [{"item": {"display_name": "ZZ"}, "variant": {"item_code": item_code}, "qty": 1}]}
+		quotation = save_cart_quotation(open_guest_checkout(self.email, None, cart))
 
 		self.assertNotEqual(quotation.party_name, established)
 		self.assertEqual(quotation.items[0].rate, test_cart_checkout.DEFAULT_RATE)

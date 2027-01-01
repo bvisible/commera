@@ -8,13 +8,14 @@ import unittest
 from unittest.mock import patch
 
 from commera import frappe15
+from commera.tests.stand_ins import stand_in
 
 
 class TestFrappe15WithoutDatabaseQuery(unittest.TestCase):
 	def test_the_list_shims_do_nothing_when_the_module_has_no_database_query(self):
 		without_it = types.ModuleType("frappe.model.db_query")
 		with (
-			patch.dict(sys.modules, {"frappe.model.db_query": without_it}),
+			stand_in({"frappe.model.db_query": without_it}),
 			patch.object(frappe15, "_lists_with_database_query", return_value=False),
 		):
 			frappe15._list_offset()

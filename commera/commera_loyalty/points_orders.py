@@ -6,9 +6,10 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, flt, today
 
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_loyalty import points
 from commera.commera_loyalty.orders import count_total, is_the_carts_order
-from commera.core import COD_PAYMENT_MODE, latest_committed_reads
+from commera.platform.db import latest_committed_reads
 
 HOLD_TYPE = "Sales Order"
 NEVER = "9999-12-31"  # ERPNext's own date for points that never expire

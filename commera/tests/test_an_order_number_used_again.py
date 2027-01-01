@@ -7,8 +7,9 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.notifications import seed_customer_emails
-from commera.plugin_events import fire_event, get_event_key, run_due_deliveries
+from commera.emails.notifications import seed_customer_emails
+from commera.events.delivery import run_due_deliveries
+from commera.events.outbox import fire_event, get_event_key
 from commera.tests import test_customer_emails
 from commera.tests.test_a_deleted_order_keeps_its_number import put_the_counter_back
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
@@ -34,7 +35,9 @@ class TestAnOrderNumberUsedAgain(IntegrationTestCase):
 		self.clear_settings_cache()
 		reset_webhooks(self)
 		self.hook = make_webhook(["order_placed", "order_cancelled"])
-		self.post = self.enterContext(patch("commera.webhooks.http_post", return_value=make_response()))
+		self.post = self.enterContext(
+			patch("commera.events.webhooks.http_post", return_value=make_response())
+		)
 		run_enqueued_jobs_now(self)
 
 	def make_order(self, buyer):

@@ -7,8 +7,8 @@ from unittest.mock import patch
 import frappe
 
 from commera import site_menu_links
+from commera.commera.doctype.commera_menu import commera_menu
 from commera.commera_b2b.reseller_catalogues import choice
-from commera.commera_ecommerce.doctype.commera_menu import commera_menu
 from commera.patches import carry_the_categories_of_the_former_shop
 from commera.site_menu_links import category_branches
 from commera.tests.test_closed_categories import ClosedCase

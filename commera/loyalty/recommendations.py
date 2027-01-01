@@ -7,7 +7,7 @@ from frappe.query_builder.functions import Count
 from frappe.utils import add_days, today
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
-from commera.utils import get_product_list
+from commera.catalog.grid import get_product_list
 from commera.webshop_catalog import sold_units
 
 PAGE = "Style Attribute Variant"

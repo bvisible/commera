@@ -92,7 +92,7 @@ def tell_buyer(order, money=None, day=None) -> dict | None:
 
 
 def list_early_payment(order) -> list[dict]:
-	"""The same for the facts of the order's e-mail and of its print (commera/notifications.py), as these write them."""
+	"""The same for the facts of the order's e-mail and of its print (commera/emails/notifications.py), as these write them."""
 	from commera.localization.formatter import email_money
 
 	early = tell_buyer(order, email_money, formatdate)

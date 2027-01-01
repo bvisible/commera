@@ -25,6 +25,7 @@ from commera.api.admin.product_sheet import save_product_sheet
 from commera.catalog import bulk_products
 from commera.catalog.product_sheet import SIZE_KEYS, WRITERS
 from commera.tests.shop_sheet_support import read, use_condition_fields, use_sheets
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_admin_product_like_erp import ProductLikeErpTestCase
 from commera.tests.test_admin_product_media import DOT
 from commera.webshop_catalog import shop_sheet
@@ -386,7 +387,7 @@ class TestTheTextOfTheProduct(ItemOfTheErpCase):
 		root = sys.modules.get("neoffice_theme") or types.ModuleType("neoffice_theme")
 		modules = {"neoffice_theme": root, package.__name__: package, changes.__name__: changes}
 
-		with patch.dict(sys.modules, modules):
+		with stand_in(modules):
 			update_product(product, description="<p>For the shop</p>")
 
 		self.assertIn(("Website Item", shop_sheet.get_sheet(product)), heard)

@@ -10,7 +10,7 @@ from openpyxl import load_workbook
 
 from commera import order_export
 from commera.api.storefront import orders
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.orders.shopper_view.order_detail import build_order_detail_view
 from commera.shop_themes.template_overlay import find_drawn
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_order_access import make_website_user

@@ -12,13 +12,14 @@ from frappe.utils import add_to_date, flt
 from commera import guest_gates
 from commera.api.admin import catalog as catalog_api
 from commera.api.admin import onboarding as welcome_api
-from commera.api.payments import generate_quotation_for_cart
-from commera.checkout.payments import place_order
-from commera.core import COD_PAYMENT_MODE, get_cart_quotation
+from commera.api.storefront.browser_checkout import generate_quotation_for_cart
+from commera.checkout.cod import COD_PAYMENT_MODE
+from commera.checkout.placement import place_order
+from commera.checkout.quotation import get_cart_quotation
 from commera.patches import sell_at_the_lists_of_the_former_shop
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import catalog
-from commera.storefront_cache import bump_epochs, clear_all_storefront_caches
+from commera.storefront.cache import bump_epochs, clear_all_storefront_caches
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import former_shop, migration, sources, takeover

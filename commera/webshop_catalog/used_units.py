@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, create_batch, cstr, flt
 
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.condition import FIELD, select_used
 from commera.webshop_catalog.linked_items import get_codes_to_sell, read_linked_items
@@ -123,7 +123,7 @@ def add_defect_photos(product: dict, used: dict[str, dict]) -> dict:
 
 def get_units_by_model() -> dict[str, list[str]]:
 	"""{new item: its used units}. They are few: read together, once, until an Item changes."""
-	from commera.storefront_cache import get_epoch_cached
+	from commera.storefront.cache import get_epoch_cached
 
 	return get_epoch_cached("used_units_by_model", (), ("catalog",), read_units_by_model, ttl=300)
 

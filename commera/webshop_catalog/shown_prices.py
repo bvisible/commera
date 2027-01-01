@@ -18,7 +18,7 @@ from pypika.analytics import Min as WindowMin
 from pypika.functions import Function
 from pypika.terms import Field
 
-from commera.storefront_cache import get_epoch_cached, get_request_memo
+from commera.storefront.cache import get_epoch_cached, get_request_memo
 from commera.webshop_catalog.promotion import APPLY_ON, CACHE_DOMAINS, CACHE_SECONDS
 
 # The cart starts from the lists (MarketPrices.get_base_rates) and ERPNext takes its rule off there: a price read here is
@@ -153,7 +153,7 @@ def read_rules(prices) -> list[dict]:
 
 def load_rules(prices, buyer: dict) -> list[dict]:
 	from commera.discounts.records import NEVER
-	from commera.utils import get_store_company
+	from commera.platform.store_config import get_store_company
 
 	rule = DocType("Pricing Rule")
 	today = nowdate()
@@ -291,7 +291,7 @@ def find_effects(prices, before: dict[str, float]) -> dict[str, Effect]:
 
 def read_items(codes: list[str], rules: list[dict]) -> list[dict]:
 	"""The items a rule may reach, of `codes`."""
-	from commera.utils import IN_CLAUSE_CHUNK_SIZE
+	from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 
 	if not codes or not rules:
 		return []
@@ -443,10 +443,10 @@ def ask_the_erp(prices, line: dict) -> Effect:
 
 
 def make_cart(prices, line: dict):
-	from commera.cart_prices import MARKET_FIELD
-	from commera.doc_events.web_cart import count_the_lists
+	from commera.checkout.prices import MARKET_FIELD
 	from commera.neo_core import get_buyer_ranks
-	from commera.utils import get_store_company
+	from commera.orders.web_cart import count_the_lists
+	from commera.platform.store_config import get_store_company
 
 	cart = frappe.new_doc("Quotation")
 	cart.update(
@@ -490,7 +490,7 @@ def get_rate_to_the_company(currency: str) -> float:
 	import erpnext
 	from erpnext.setup.utils import get_exchange_rate
 
-	from commera.utils import get_store_company
+	from commera.platform.store_config import get_store_company
 
 	def read():
 		return flt(
@@ -526,7 +526,7 @@ def is_written(cart, row, answer: dict) -> bool:
 def is_kept_for_another(row, answer: dict) -> bool:
 	"""A discount on another article is found from the article that gives it too, and is not taken off that one
 	(set_missing_item_details). The page knows the article by the names the cart does: its own, its model's, its group, its brand."""
-	from commera.doc_events.web_cart import get_names
+	from commera.orders.web_cart import get_names
 
 	named = frappe.parse_json(answer.get("apply_rule_on_other_items") or "[]")
 	return bool(named) and not get_names(row, answer).intersection(named)
@@ -544,7 +544,7 @@ class Greatest(Function):
 def is_price_of(price, size, personal: bool):
 	"""Joins a size to its price in the lists (card_prices.py). One on request stays in the product and has no price, but in the
 	list agreed with a buyer (`personal`)."""
-	from commera.base_prices import (  # its imports lead to this module
+	from commera.catalog.base_prices import (  # its imports lead to this module
 		get_on_request_query,
 		has_items_on_request,
 	)

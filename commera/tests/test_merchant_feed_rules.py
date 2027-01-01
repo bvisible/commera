@@ -7,8 +7,8 @@ from frappe.website.serve import get_response
 
 from commera import merchant_feed_rules as rules
 from commera.api.admin.google_feed import get_feed_report
-from commera.llms_txt import LlmsTxt
-from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, merchant_id
+from commera.discovery.llms_txt import LlmsTxt
+from commera.discovery.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, merchant_id
 from commera.merchant_feed_shop import ShopFeed as MerchantFeed
 from commera.tests import test_merchant_feed
 from commera.tests.shop_sheet_support import use_sheets

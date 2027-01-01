@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr
 
-from commera.roles import COMMERA_ADMIN
+from commera.platform.roles import COMMERA_ADMIN
 from commera.search.spellings import anywhere
 from commera.webshop_catalog import order_warehouses, sources
 from commera.webshop_catalog.follow import get_website_item

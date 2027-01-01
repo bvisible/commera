@@ -17,7 +17,7 @@ from commera.api.admin import partner_api as merchant
 from commera.api.storefront import partner_api as customer_side
 from commera.commera_b2b.partner_api import access, counter, journal, quantity, v1
 from commera.commera_b2b.partner_api.renderer import PartnerApiRenderer
-from commera.core import get_party
+from commera.customers.party import get_party
 from commera.tests.guest_gate_support import PRICE, SALE_PRICE
 from commera.tests.shop_support import use_shop
 from commera.tests.test_admin_markets import make_user
@@ -480,7 +480,7 @@ class TestTheStock(PartnerCase):
 
 	def test_without_a_choice_the_stock_is_the_shops_own_count(self):
 		listed = self.products()["products"]
-		from commera.utils import get_available_stocks
+		from commera.catalog.stock import get_available_stocks
 
 		expected = get_available_stocks([item["code"] for item in listed], self.warehouse)
 		for item in listed:

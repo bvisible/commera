@@ -3,7 +3,7 @@
 
 from frappe import _
 
-from commera import seo
+from commera.discovery import seo
 from commera.webshop_catalog import listing
 
 # Kept a minute for visitors; its counts are kept longer (webshop_catalog/listing.py).

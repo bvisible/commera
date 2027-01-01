@@ -99,7 +99,7 @@ class WalleeFieldsCase(swiss.SwissGatewayCase):
 		"""As the visitor's page asks for them."""
 		with (
 			patch("commera.sdk.checkout.get_checkout_quotation", return_value=quotation),
-			patch("commera.checkout.payments.get_checkout_payment_methods", return_value=["Wallee"]),
+			patch("commera.checkout.gateways.get_checkout_payment_methods", return_value=["Wallee"]),
 			as_role("Guest"),
 		):
 			return actions.open_cart_fields("Wallee")
@@ -212,7 +212,7 @@ class TestTheFieldsAreThePayments(
 		quotation = self.make_cart()
 		with (
 			patch("commera.sdk.checkout.get_checkout_quotation", return_value=quotation),
-			patch("commera.checkout.payments.get_checkout_payment_methods", return_value=[]),
+			patch("commera.checkout.gateways.get_checkout_payment_methods", return_value=[]),
 			as_role("Guest"),
 		):
 			self.assertIsNone(actions.open_cart_fields("Wallee"))
@@ -359,7 +359,7 @@ class TestAPaymentLeftOpenHoldsNoCart(
 			page_draws_forms(True),
 			as_role("Guest"),
 		):
-			answer = checkout_payments.open_checkout(quotation, "Wallee", pending_requests=[request])
+			answer = checkout_payments.start_payment(quotation, [request], "Wallee", None, None, None)
 
 		self.assertEqual(answer, {"order_url": request.order_url})
 

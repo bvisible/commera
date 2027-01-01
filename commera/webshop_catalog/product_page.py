@@ -12,8 +12,8 @@ from frappe import _
 from frappe.utils import cint, cstr, flt
 
 from commera.booked_items import describe_booking
+from commera.discovery.seo import get_gtins
 from commera.sdk import format as formats
-from commera.seo import get_gtins
 from commera.shipping.free_delivery import get_product_threshold
 from commera.shipping.not_shipped import get_items_not_shipped, say_how_it_comes
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context

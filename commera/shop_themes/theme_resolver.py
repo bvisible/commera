@@ -1,5 +1,6 @@
 import importlib.util
 import os
+import re
 from urllib.parse import quote
 
 import frappe
@@ -17,8 +18,10 @@ from commera.neoffice_templates import ask_for_lib  # //// Neoffice — see read
 from commera.shop_name import get_shop_details  # //// Neoffice — upstream: store_frame
 from commera.shop_themes import schedule, template_overlay  # //// Neoffice — see render, find_theme_file
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
+	get_previewed_theme,
 	get_render_theme_context,
 	is_within_directory,
+	resolve_active_theme,
 )
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import get_compiled_routes
 from commera.shop_themes.jinja_helpers import get_shop_theme_settings
@@ -58,7 +61,9 @@ THEME_OVERRIDABLE_PREFIX = "components/"
 DEFAULT_APP_NAME = "Commera"
 
 NOT_FOUND_TEMPLATE = "pages/404.html"
+PREVIEW_BAR_TEMPLATE = "commera/templates/includes/theme-preview-bar.html"
 LOGIN_TEMPLATE = "pages/account/login.html"
+TEMPLATE_SUFFIX_PATTERN = re.compile(r"^[a-z0-9_-]+$")
 
 
 _theme_file_cache: dict[tuple[tuple[str, ...], str], str | None] = {}
@@ -229,17 +234,22 @@ class ThemePageRenderer:
 		except (frappe.PageDoesNotExistError, frappe.DoesNotExistError):
 			if not find_theme_file(self.theme_dirs, NOT_FOUND_TEMPLATE):
 				raise
-			return self.render_not_found()
-		html = self.render_with_theme_loader(context)
-		status = self.http_status_code or 200
-		headers = None
+			return self.render_not_found(extra_headers=context.get("response_headers"))
+		template_path = resolve_template_suffix_path(
+			self.theme_dirs,
+			self.template_path,
+			context.get("template_suffix") or (context.get("gift_card") or {}).get("template_suffix"),
+		)
+		html = self.render_with_theme_loader(context, template_path=template_path)
+		status = self.http_status_code or context.get("http_status_code") or 200
+		headers = dict(context.get("response_headers") or {}) or None
 		if (
 			status == 200
 			and not self.requires_auth
 			and controller_cacheable
 			and not context.get("skip_ssr_cache")
 		):
-			from commera.storefront_cache import (
+			from commera.storefront.cache import (
 				SSR_CACHE_SECONDS,  # //// Neoffice
 				is_cacheable_ssr_request,
 				store_cached_ssr_response,
@@ -250,7 +260,7 @@ class ThemePageRenderer:
 				# //// Neoffice — a page with a dated section is kept no longer than until that date (schedule.py).
 				ttl = schedule.get_page_ttl(SSR_CACHE_SECONDS)
 				store_cached_ssr_response(route_path, html, ttl=ttl, allowed_query_params=ssr_query_params)
-				headers = {"X-Commera-Cache": "MISS"}
+				headers = {**(headers or {}), "X-Commera-Cache": "MISS"}
 		return build_response(self.path, html, status, headers)
 
 	def redirect_guest_to_login(self):
@@ -265,9 +275,10 @@ class ThemePageRenderer:
 		frappe.flags.redirect_location = f"{url('/account/login')}?redirect-to={return_path}"
 		raise frappe.Redirect(302)
 
-	def render_not_found(self):
+	def render_not_found(self, extra_headers=None):
 		html = self.get_not_found_html()
-		return build_response(self.path, html, 404, {"Cache-Control": "no-store"})
+		headers = {"Cache-Control": "no-store", **(extra_headers or {})}
+		return build_response(self.path, html, 404, headers)
 
 	def get_not_found_html(self):
 		frappe.clear_last_message()
@@ -276,10 +287,31 @@ class ThemePageRenderer:
 		run_page_controller(self.theme_dirs, self.template_path, context)
 		return self.render_with_theme_loader(context)
 
-	def render_with_theme_loader(self, context):
+	def render_with_theme_loader(self, context, template_path=None):
 		theme_env = get_theme_environment(get_jenv(), self.theme_dirs)
-		template = theme_env.get_template(f"theme://{self.template_path}")
-		return template.render(context)
+		template = theme_env.get_template(f"theme://{template_path or self.template_path}")
+		return add_preview_bar(template.render(context))
+
+
+def add_preview_bar(html):
+	theme_name = get_previewed_theme()
+	if not theme_name or theme_name != get_render_theme_context()["theme_name"]:
+		return html
+	bar = frappe.render_template(  # nosemgrep: frappe-ssti
+		PREVIEW_BAR_TEMPLATE, {"theme_name": theme_name, "live_theme": resolve_active_theme()}
+	)
+	page, body_end, rest = html.rpartition("</body>")
+	return f"{page}{bar}{body_end}{rest}" if body_end else html
+
+
+def resolve_template_suffix_path(theme_dirs, template_path: str, suffix: str | None) -> str:
+	"""Resolve `<stem>.<suffix><ext>` inside `theme_dirs` when `suffix` matches `[a-z0-9_-]+`."""
+	clean_suffix = (suffix or "").strip().lower()
+	if not clean_suffix or not TEMPLATE_SUFFIX_PATTERN.fullmatch(clean_suffix):
+		return template_path
+	stem, ext = os.path.splitext(template_path)
+	candidate = f"{stem}.{clean_suffix}{ext}"
+	return candidate if find_theme_file(theme_dirs, candidate) else template_path
 
 
 def find_theme_page(request_path, language_code=None):
@@ -474,7 +506,7 @@ def apply_website_settings(context):
 
 	try:
 		if _can_reuse_guest_website_settings():
-			from commera.storefront_cache import get_l1_epoch_cached
+			from commera.storefront.cache import get_l1_epoch_cached
 
 			ws, app_name, app_logo = get_l1_epoch_cached(
 				"website_settings_guest",

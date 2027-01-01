@@ -37,7 +37,6 @@ validation-ignore = [
     "commera/builder_themes/agent_workspace.py",
 ]
 
-# //// Neoffice — from upstream's release line (v16.0.0-rc.2): `develop` does not carry this table.
 [tool.bench.assets]
 build_dir = "./dashboard"
 out_dir = "./commera/public/commera"

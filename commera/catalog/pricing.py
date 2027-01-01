@@ -8,12 +8,13 @@ from frappe import _
 from frappe.utils import create_batch, fmt_money, nowdate
 from frappe.utils.data import cint, cstr, flt
 
-# //// Neoffice — `get_sales_units`, with the two imports marked here: get_stock_units_priced
-from commera.base_prices import clear_template_price_cache, get_public_rates, get_todays_price_rows
 from commera.catalog import neo_pricing  # //// Neoffice
-from commera.plugin_events import add_changed_products
+
+# //// Neoffice — `get_sales_units`, with the two imports marked here: get_stock_units_priced
+from commera.catalog.base_prices import clear_template_price_cache, get_public_rates, get_todays_price_rows
+from commera.events.catalog_events import add_changed_products
+from commera.platform.store_config import IN_CLAUSE_CHUNK_SIZE
 from commera.search.price_sync import queue_price_reindex
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
 
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 # Above this many inserts the request would outlive the gateway timeout, so it moves to a worker.
@@ -217,6 +218,9 @@ def upsert_item_prices(
 
 
 def check_compare_at_not_below_price(existing_price_by_key, new_rate_by_key, overwrite_existing=True):
+	from commera.gift_cards.products import validate_gift_card_price_updates
+
+	validate_gift_card_price_updates(existing_price_by_key, new_rate_by_key, overwrite_existing)
 	default_price_list, sale_price_list = get_selling_price_lists()
 	rate_by_key = {key: flt(row.price_list_rate) for key, row in existing_price_by_key.items()}
 	written_rate_by_key = {
@@ -343,7 +347,10 @@ def apply_variant_prices(
 	on_progress=None,
 ) -> dict:
 	"""Price every size Item under a template; non-positive rates leave that price list untouched."""
+	from commera.gift_cards.products import check_price_is_editable
+
 	require_variant_pricing_permissions(item_template)
+	check_price_is_editable(item_template)
 	if style_attribute_variant_list:
 		style_attribute_variant_list = frappe.parse_json(style_attribute_variant_list)
 

@@ -5,9 +5,8 @@
 import frappe
 from frappe.utils import cint, cstr
 
-from commera import telemetry
-from commera.commera_ecommerce.doctype.commera_menu import commera_menu
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+from commera.commera.doctype.commera_menu import commera_menu
+from commera.commera.doctype.commera_menu.commera_menu import (
 	MAX_DEPTH,
 	MENU_DOCTYPE,
 	SLOT_FIELDS,
@@ -16,36 +15,19 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	get_menu_tree,
 	get_sibling_names,
 )
-from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
-from commera.commera_ecommerce.doctype.commera_settings.editor_input import require_value
-from commera.commera_ecommerce.doctype.commera_settings.navbar.navbar_manager import apply_order, set_link
+from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
+from commera.commera.doctype.commera_settings.editor_input import require_value
+from commera.commera.doctype.commera_settings.navbar.navbar_manager import apply_order, set_link
+from commera.platform import telemetry
 
 TELEMETRY_MENUS = {"Header": "navbar", "Footer": "footer"}
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_menus():
 	frappe.has_permission(MENU_DOCTYPE, "read", throw=True)
 	return commera_menu.get_menus()
-
-
-@frappe.whitelist()
-def list_menus(
-	tab: str = "all", search: str | None = None, start: int | str = 0, page_length: int | str = 20
-):
-	frappe.has_permission(MENU_DOCTYPE, "read", throw=True)
-	needle = cstr(search).strip().casefold()
-	searched = [row for row in commera_menu.get_menus() if needle in row["title"].casefold()]
-	tab_counts = {
-		menu_type: sum(row["menu_type"] == menu_type for row in searched) for menu_type in MAX_DEPTH
-	}
-	rows = searched if tab == "all" else [row for row in searched if row["menu_type"] == tab]
-	start = cint(start)
-	return {
-		"menus": rows[start : start + (cint(page_length) or 20)],
-		"total": len(rows),
-		"tab_counts": tab_counts,
-	}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -83,6 +65,7 @@ def rename_menu(name: str, title: str):
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_type_change_preview(name: str, menu_type: str):
 	frappe.has_permission(MENU_DOCTYPE, "read", throw=True)
 	menu = get_menu(name)
@@ -112,7 +95,12 @@ def delete_menu(name: str):
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_editor_data(menu: str):
+	return read_editor_data(menu)
+
+
+def read_editor_data(menu: str) -> dict:
 	frappe.has_permission(MENU_DOCTYPE, "read", throw=True)
 	menu = get_menu(menu)
 	return {
@@ -168,6 +156,7 @@ def update_node(
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_delete_preview(name: str):
 	frappe.has_permission(MENU_DOCTYPE, "read", throw=True)
 	entry = get_entry(name)
@@ -228,6 +217,6 @@ def get_entry(name):
 
 
 def get_changed_menu(menu):
-	data = get_editor_data(menu)
+	data = read_editor_data(menu)
 	telemetry.capture("menu_edited", {"menu": TELEMETRY_MENUS[data["menu_type"]]}, interval="1d")
 	return data

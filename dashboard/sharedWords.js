@@ -126,7 +126,7 @@ export const UPSTREAM_WORDS = {
   ],
   // While a discount for an early payment runs, the window shows the two amounts, and what it settles leaves nothing due.
   '/dashboard/src/components/order/PaymentDialog.vue': [
-    ["orderDueAmount } from './fulfilmentView'", `orderDueAmount } from './fulfilmentView'${EARLY_DISCOUNT}${ASKED_PAYMENT}`],
+    ["paymentMethodsFor } from './fulfilmentView'", `paymentMethodsFor } from './fulfilmentView'${EARLY_DISCOUNT}${ASKED_PAYMENT}`],
     // and it starts on the way the buyer said they would pay
     ["amount: String(due.value), method: 'Cash' }", 'amount: String(due.value), method: startingMethod(props.order) }'],
     [
@@ -149,10 +149,14 @@ export const UPSTREAM_WORDS = {
   '/dashboard/src/components/order/DeliverDialog.vue': [
     ["orderDueAmount } from './fulfilmentView'", `orderDueAmount } from './fulfilmentView'${EARLY_DISCOUNT}`],
     [
-      '<TextInput\n          v-model="amount"',
-      '<EarlyDiscountChoice v-model="amount" :order="order" :disabled="loading" />\n        <TextInput\n          v-model="amount"',
+      '<TextInput\n            v-model="amount"',
+      '<EarlyDiscountChoice v-model="amount" :order="order" :disabled="loading" />\n          <TextInput\n            v-model="amount"',
     ],
-    ["__('Collect {0} now · {1} left', [money(Number(amount)), money(balance - Number(amount))])", 'collectionHint(order, amount, money)'],
+    // Our line while the discount runs, upstream's words otherwise.
+    [
+      "{{ __('Records {0} · {1} left due',",
+      "{{ order.early_discount ? collectionHint(order, amount, money) : __('Records {0} · {1} left due',",
+    ],
   ],
 }
 

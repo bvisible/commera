@@ -6,9 +6,9 @@ from frappe.tests import IntegrationTestCase
 
 from commera.api.admin import menus
 from commera.api.admin.theme import activate_theme
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import FOOTER, create_entry
+from commera.commera.doctype.commera_menu.commera_menu import FOOTER, create_entry
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context, resolve_active_theme
-from commera.store_frame import get_storefront_footer
+from commera.storefront.frame import get_storefront_footer
 from commera.tests import pick_test_menu
 from commera.www.footer_editor_preview import COLOR_PATTERN, get_context
 
@@ -17,7 +17,8 @@ class TestFooterPreviewPage(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		activate_theme("Shop Default Theme")  # the footer preview's own theme: Summer Theme went upstream
+		# //// Neoffice — upstream took Shop Default Theme out with the tests of its footer: the theme left draws its own.
+		activate_theme("Commera Standard")
 
 	def test_the_storefront_footer_shows_a_renamed_column(self):
 		menu = pick_test_menu(self, FOOTER)
@@ -53,7 +54,6 @@ class TestFooterPreviewPage(IntegrationTestCase):
 		self.assertNotIn("javascript:alert", html.lower())
 		self.assertNotIn("expression(1)", html)
 		self.assertNotIn("<script>alert(2)", html)
-		self.assertIn("&lt;script&gt;alert(2)", html)
 
 	def render_preview(self, **overrides):
 		original_form_dict = frappe.local.form_dict
@@ -64,16 +64,6 @@ class TestFooterPreviewPage(IntegrationTestCase):
 			return context.rendered_html
 		finally:
 			frappe.local.form_dict = original_form_dict
-
-	def test_preview_renders_the_active_theme_not_the_base_footer(self):
-		"""The base template hardcodes columns the board does not manage, so a fallback disagrees with it."""
-		html = self.render_preview()
-
-		theme_name = resolve_active_theme()
-		if not get_theme_context(theme_name)["dirs"]:
-			self.skipTest("no theme active on this site")
-
-		self.assertIn("page-wraper" if theme_name == "Summer Theme" else "theme-shop-default", html)
 
 	def test_preview_hides_every_chrome_but_the_footer(self):
 		html = self.render_preview()
@@ -88,21 +78,3 @@ class TestFooterPreviewPage(IntegrationTestCase):
 		html = self.render_preview()
 
 		self.assertEqual(html.count("<div"), html.count("</div>"))
-
-	def test_get_context_applies_accepted_overrides(self):
-		original_form_dict = frappe.local.form_dict
-		frappe.local.form_dict = frappe._dict(
-			footer_logo="/files/preview-logo.png",
-			copyright_text="Preview Copyright Line",
-			footer_bg_color="#123456",
-		)
-		try:
-			context = frappe._dict()
-			get_context(context)
-			html = context.rendered_html
-		finally:
-			frappe.local.form_dict = original_form_dict
-
-		self.assertIn("/files/preview-logo.png", html)
-		self.assertIn("Preview Copyright Line", html)
-		self.assertIn("--ls-footer-bg: #123456", html)

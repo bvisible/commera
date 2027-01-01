@@ -6,24 +6,24 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera import plugin_events  # //// Neoffice
 from commera.api.admin.customers import read_customer_orders  # //// Neoffice
 from commera.api.admin.fulfilment import record_payment  # //// Neoffice
 from commera.api.admin.orders import get_order  # //// Neoffice
 from commera.commera_b2b.offline import count_still_owed as is_still_owed  # //// Neoffice
-from commera.compat import (  # //// Neoffice — the return
+from commera.events import order_events
+from commera.orders.credit_notes import save_credit_note
+from commera.orders.invoicing import get_order_due  # //// Neoffice
+from commera.orders.neo_payments import read_credited_off  # //// Neoffice
+from commera.orders.payments import read_paid_orders
+from commera.orders.shopper_view.order_detail import build_order_detail_view  # //// Neoffice
+from commera.platform.compat import (  # //// Neoffice — the return
 	make_delivery_note,
 	make_sales_invoice,
 	make_sales_return,
 )
-from commera.doc_events.delivery_note import save_credit_note
-from commera.orders.invoicing import get_order_due  # //// Neoffice
-from commera.orders.neo_payments import read_credited_off  # //// Neoffice
-from commera.orders.payments import read_paid_orders
+from commera.platform.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.refunds import get_open_credit_notes, settle  # //// Neoffice
-from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.sdk import STORE_ORDER_TYPE
-from commera.shop_themes.orders_view import build_order_detail_view  # //// Neoffice
 from commera.tests.test_account_papers import (
 	join_portal,  # //// Neoffice
 	pay,  # //// Neoffice
@@ -179,14 +179,14 @@ class TestReturnCreditNotes(IntegrationTestCase):
 	def test_a_stale_invoice_mapping_cannot_credit_an_already_credited_unit(self):
 		from unittest.mock import patch
 
-		from commera.compat import make_sales_return
+		from commera.platform.compat import make_sales_return
 
 		order = make_order()
 		bill = invoice(order)
 		stale = make_sales_return(bill.name)
 		return_items(ship(order), 1)
 		request = {order.items[0].name: 2}
-		with patch("commera.doc_events.delivery_note.make_sales_return", return_value=stale):
+		with patch("commera.orders.credit_notes.make_sales_return", return_value=stale):
 			credit = save_credit_note(bill.name, request)
 		self.assertEqual(credit.items[0].qty, -1)
 		self.assertEqual(request[order.items[0].name], 1)
@@ -505,7 +505,7 @@ class TestWhatComesBackIsTakenOffTheInvoice(IntegrationTestCase):
 		self.assertEqual((row["payment_state"]["key"], row["remaining"]), ("partially_paid", owed_on(bill)))
 
 	def test_a_parcel_refused_at_the_door_is_not_a_paid_order(self):
-		fired = self.enterContext(patch.object(plugin_events, "fire_event"))
+		fired = self.enterContext(patch.object(order_events, "fire_event"))
 		cash_on_delivery = {"custom_ecommerce_payment_mode": "COD", "order_type": "Shopping Cart"}
 		refused, _bill, refused_parcel = self.sell()
 		deposit, _bill, deposit_parcel = self.sell(paid=0.5 * ITEM_RATE)
@@ -518,7 +518,7 @@ class TestWhatComesBackIsTakenOffTheInvoice(IntegrationTestCase):
 		pay(bill, ITEM_RATE)
 		fired.reset_mock()
 
-		plugin_events.sweep_missed_cod_payments()
+		order_events.sweep_missed_cod_payments()
 
 		paid = [call.args[2] for call in fired.call_args_list if call.args[0] == "order_paid"]
 		self.assertIn(kept.name, paid)

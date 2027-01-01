@@ -9,8 +9,9 @@ import frappe
 import redis
 from rq.timeouts import JobTimeoutException
 
-from commera import erpnext_import, old_addresses
+from commera import old_addresses
 from commera.discounts import records
+from commera.importers import erpnext_items as erpnext_import
 from commera.search import sync
 from commera.tests.test_coupon_migration import make_coupon
 from commera.tests.test_the_queue_during_a_way_back import PAGE, REFUSED_FROM, QueueCase

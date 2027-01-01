@@ -87,7 +87,7 @@ def get_lost_addresses(groups: list[dict]) -> set[str]:
 
 
 def get_reasons_of_the_importer() -> dict[str, str]:
-	from commera.erpnext_import import get_importable_items
+	from commera.importers.erpnext_items import get_importable_items
 
 	return {row["item_code"]: row["reason"] for row in get_importable_items()[1]}
 

@@ -1119,7 +1119,7 @@ def _currency_precision():
 
 
 def _social_cards():
-	"""Social cards need Chromium modules Frappe 15 lacks; stubs keep `commera.og` importable
+	"""Social cards need Chromium modules Frappe 15 lacks; stubs keep `commera.discovery.og` importable
 	and drawing a card raises, which the callers treat as no card."""
 	import frappe.utils.pdf as pdf
 

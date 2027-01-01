@@ -18,7 +18,7 @@ from commera.webshop_catalog.item_fields import create_custom_fields
 KEPT_BY_THE_SHOP = {"read_only": 1, "no_copy": 1, "print_hide": 1, "allow_on_submit": 1}
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
 # some) is read as it is: never relabelled, never removed.
-MODULE = "Commera Ecommerce"
+MODULE = "Commera"
 # Fields that share a place on a form, from the field they follow: each goes after the one above it.
 CHAINS = {
 	# The stock choice stays with the warehouse, the promises get a section of their own after it.
@@ -817,7 +817,7 @@ def install_fields(*names):
 
 def index_the_sheets():
 	"""//// Neoffice — the shop looks for a Website Item by its item, at every list and every price: that column had no index."""
-	from commera.customizations import create_property_setter
+	from commera.setup.customizations import create_property_setter
 
 	create_property_setter(
 		{

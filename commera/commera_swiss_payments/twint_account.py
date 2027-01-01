@@ -37,7 +37,7 @@ def paid_to(company: str | None):
 
 
 def get_paid_company() -> str:
-	from commera.migrate import get_shop_company
+	from commera.commera_payment_gateways.payment_modes import get_shop_company
 
 	return frappe.flags.commera_paid_company or get_shop_company()
 

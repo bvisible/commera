@@ -10,12 +10,13 @@ from frappe import _
 from frappe.utils import cstr, get_url, validate_email_address, validate_phone_number
 
 from commera import customer_language, guest_forms, guest_gates, shop, shop_catalogue
+from commera.catalog.images import get_item_images
+from commera.catalog.stock import get_available_stocks, get_quantity_available
+from commera.emails.notifications import deliver_customer_email, get_brand_context, get_variant_labels
 from commera.localization.market_prices import MarketPrices
-from commera.notifications import deliver_customer_email, get_brand_context, get_variant_labels
-from commera.roles import SHOP_OWNER_ROLES
+from commera.platform.roles import SHOP_OWNER_ROLES
 from commera.sdk.format import date
-from commera.storefront_cache import bump_reviews
-from commera.utils import get_available_stocks, get_item_images, get_quantity_available
+from commera.storefront.cache import bump_reviews
 from commera.webshop_catalog import restock
 from commera.webshop_catalog.storefront import get_on_request_item_codes
 

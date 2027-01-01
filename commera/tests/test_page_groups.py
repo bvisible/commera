@@ -9,14 +9,14 @@ import frappe
 from commera import dormant
 from commera import merchant_feed_rules as rules
 from commera.api.admin import google_feed
-from commera.catalog.collections import save_product_collections
-from commera.catalog.recommendations import get_recommended_products
-from commera.product_collections import (
+from commera.catalog.collection_products import (
 	add_category_collection,
 	add_store_collections_parent,
 	get_product_collections,
 	remove_collection_products,
 )
+from commera.catalog.collections import save_product_collections
+from commera.catalog.recommendations import get_recommended_products
 from commera.sdk import catalog
 from commera.search.record_builder import build_product_search_records
 from commera.search.source_sync import PENDING_VARIANTS_FLAG

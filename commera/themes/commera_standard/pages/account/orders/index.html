@@ -2,6 +2,7 @@
 {% from "components/account_shell.html" import account_shell with context %}
 {% from "components/macros/order_status.html" import order_status %}
 {% from "components/macros/image.html" import image with context %}
+{% from "components/macros/gift_card.html" import gift_card_thumb with context %}
 {% from "components/macros/icons.html" import icon %}
 {% from "components/macros/empty_state.html" import empty_state %}
 {% from "components/macros/pagination.html" import pagination %}
@@ -87,8 +88,13 @@
 					</div>
 
 					<div class="shrink-0 sm:order-1">
-						{# //// Neoffice — a gift card shows itself (orders_view.py). #}
-						{% if order.product_summary.card %}<div class="grid size-16 place-items-center sm:size-[72px]"><div class="w-full">{{ order.product_summary.card | safe }}</div></div>{% else %}{{ image(order.product_summary.thumbnails[0] if order.product_summary.thumbnails else None, alt=order.product_summary.primary_title, width=160, class="aspect-square size-16 sm:size-[72px] rounded-xl object-cover dark:brightness-[0.93]") }}{% endif %}
+						{# //// Neoffice — our gift card shows itself (shop_themes/neo_orders_view.py). #}
+						{% if order.product_summary.card %}<div class="grid size-16 place-items-center sm:size-[72px]"><div class="w-full">{{ order.product_summary.card | safe }}</div></div>
+						{% elif order.product_summary.is_gift_card and not order.product_summary.thumbnails[0] %}
+						<span class="block w-16 sm:w-[72px]">{{ gift_card_thumb() }}</span>
+						{% else %}
+						{{ image(order.product_summary.thumbnails[0] if order.product_summary.thumbnails else None, alt=order.product_summary.primary_title, width=160, class="aspect-square size-16 sm:size-[72px] rounded-xl object-cover dark:brightness-[0.93]") }}
+						{% endif %}
 					</div>
 
 					<div class="min-w-0 sm:order-2">

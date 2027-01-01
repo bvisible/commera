@@ -9,8 +9,8 @@ from frappe.utils.data import add_days, cint, flt, formatdate, getdate
 
 from commera.checkout.recipients import greet
 from commera.commera_b2b.offline import get_method_name
+from commera.emails.notifications import EMAIL_CONTEXT
 from commera.localization import StorefrontLanguages
-from commera.notifications import EMAIL_CONTEXT
 from commera.orders.return_papers import rename
 from commera.shop import STAMP_FIELD, get_url
 

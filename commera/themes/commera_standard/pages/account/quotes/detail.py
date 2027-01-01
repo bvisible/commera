@@ -4,8 +4,7 @@ from urllib.parse import urlencode
 import frappe
 from frappe import _
 
-# //// Neoffice — upstream: seo, and the quotes module alone
-from commera import seo, shop_contact
+from commera import shop_contact
 from commera.b2b import quote_access, quote_settings
 from commera.b2b.neo_quotes import get_shop_title  # //// Neoffice
 from commera.b2b.quotes import (
@@ -13,7 +12,10 @@ from commera.b2b.quotes import (
 	get_quote_address_countries,
 	load_buyer_quote,
 )
-from commera.cart_prices import get_document_market
+from commera.checkout.prices import get_document_market
+
+# //// Neoffice — upstream: seo, and the quotes module alone
+from commera.discovery import seo
 from commera.localization import street  # //// Neoffice
 from commera.localization.address_countries import AddressCountries
 from commera.sdk.format import url  # //// Neoffice

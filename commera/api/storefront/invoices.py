@@ -4,7 +4,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils.data import cint, cstr, flt
 
 from commera import invoice_payments
-from commera.core import retry_on_deadlock
+from commera.platform.db import retry_on_deadlock
 
 
 @frappe.whitelist(methods=["GET"])

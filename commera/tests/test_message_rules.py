@@ -15,7 +15,7 @@ from commera.abandoned_checkout.recovery import (
 )
 from commera.automation import follow_up_steps, follow_ups, quest_flows, templates
 from commera.b2b import quote_reminders
-from commera.plugin_events import fire_event
+from commera.events.outbox import fire_event
 from commera.tests.test_follow_ups import FollowUpCase
 
 ANOTHER_APP = "zz_another_app.answers"

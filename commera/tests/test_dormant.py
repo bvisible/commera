@@ -100,7 +100,8 @@ class TestDormantSite(IntegrationTestCase):
 
 	def test_a_sleeping_site_runs_none_of_the_data_patches(self):
 		with site_config(0):
-			self.assertEqual(patch_handler.get_patches_from_app(dormant.APP), [])
+			asleep = [patch.split()[0] for patch in patch_handler.get_patches_from_app(dormant.APP)]
+			self.assertEqual(asleep, ["commera.patches.merge_ecommerce_module_into_commera"])
 			self.assertNotIn("commera.patches.enable_webmcp", patch_handler.get_all_patches())
 		with site_config(1):
 			self.assertIn("commera.patches.enable_webmcp", patch_handler.get_patches_from_app(dormant.APP))
@@ -112,9 +113,7 @@ class TestDormantSite(IntegrationTestCase):
 	def test_a_sleeping_site_syncs_the_doctypes_of_commera_and_no_report_or_print_format(self):
 		from frappe.model.sync import get_doc_files
 
-		module = os.path.join(
-			os.path.dirname(frappe.get_app_path(dormant.APP)), "commera", "commera_ecommerce"
-		)
+		module = os.path.join(os.path.dirname(frappe.get_app_path(dormant.APP)), "commera", "commera")
 		with site_config(0):
 			asleep = get_doc_files([], module)
 		with site_config(1):
@@ -141,13 +140,13 @@ class TestDormantSite(IntegrationTestCase):
 
 		with patch.object(dashboard, "make_records") as make_records:
 			with site_config(0):
-				dashboard.make_records_in_module(dormant.APP, "Commera Ecommerce")
+				dashboard.make_records_in_module(dormant.APP, "Commera")
 				self.assertFalse(make_records.called)
 				dashboard.make_records_in_module("frappe", "Core")
 				self.assertTrue(make_records.called)
 			make_records.reset_mock()
 			with site_config(1):
-				dashboard.make_records_in_module(dormant.APP, "Commera Ecommerce")
+				dashboard.make_records_in_module(dormant.APP, "Commera")
 				self.assertTrue(make_records.called)
 
 	def test_a_sleeping_site_serves_none_of_the_web_pages_of_commera(self):
@@ -187,19 +186,19 @@ class TestDormantSite(IntegrationTestCase):
 			self.assertTrue(TemplatePage("cart/cart").can_render())
 
 	def test_a_sleeping_site_refuses_visitors_the_methods_of_commera(self):
-		from commera.api.search import typeahead
+		from commera.api.storefront.products import get_products
 
 		with site_config(0):
-			self.assertNotIn(typeahead, frappe.whitelisted)
-			self.assertNotIn(typeahead, frappe.guest_methods)
+			self.assertNotIn(get_products, frappe.whitelisted)
+			self.assertNotIn(get_products, frappe.guest_methods)
 			self.assertIn(frappe.ping, frappe.guest_methods)
 			self.assertIn(frappe.client.get_list, frappe.whitelisted)
 		with site_config(1):
-			self.assertIn(typeahead, frappe.whitelisted)
-			self.assertIn(typeahead, frappe.guest_methods)
+			self.assertIn(get_products, frappe.whitelisted)
+			self.assertIn(get_products, frappe.guest_methods)
 
 	def test_a_sleeping_site_keeps_its_robots_txt(self):
-		from commera.migrate import setup_robots_txt
+		from commera.discovery.robots import setup_robots_txt
 
 		before = frappe.db.get_single_value("Website Settings", "robots_txt")
 		self.addCleanup(frappe.db.set_single_value, "Website Settings", "robots_txt", before)

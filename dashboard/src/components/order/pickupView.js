@@ -1,5 +1,5 @@
 //// Neoffice — added file (no upstream equivalent).
-// An order its buyer collects in store: what the screens say of it, and what they send (orders/pickup.py, orders/till.py).
+// An order its buyer collects in store: what the screens say of it, and what they send (orders/neo_pickup.py, orders/till.py).
 import { count, statusTheme } from '../../data/format.js'
 import { __ } from '../../data/translation.js'
 

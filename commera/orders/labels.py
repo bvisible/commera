@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt
 
-from commera.core import COD_PAYMENT_MODE, system_user_session
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.orders.packages import log_fulfilment_event, read_package_shipments
 from commera.orders.picking import (
 	get_linked_shipment_doc,
@@ -20,6 +20,7 @@ from commera.orders.picking import (
 	lock_sales_order,
 	validate_package_dn,
 )
+from commera.platform.session import system_user_session
 from commera.refunds import SHIPPING_WAIT, order_money_lock
 from commera.shipping import swiss_post
 from commera.shipping.fulfilment import get_delivery_weight, new_shipment

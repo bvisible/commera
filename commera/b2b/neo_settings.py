@@ -33,7 +33,7 @@ def validate_sold_list(name: str | None):
 
 def is_sold_in_a_market(name: str | None) -> bool:
 	from commera.localization.markets import StorefrontMarkets
-	from commera.utils import get_store_currency
+	from commera.platform.store_config import get_store_currency
 
 	currencies = {get_store_currency()} | {market.currency for market in StorefrontMarkets.load().secondary}
 	return any(sells_in(name, currency) for currency in currencies if currency)
@@ -44,7 +44,7 @@ def get_buyer_customer():
 	"""Read only the current buyer's linked customer. Catalog reads must never create a portal link."""
 	if frappe.session.user == "Guest":
 		return None
-	from commera.core import get_existing_party_ref
+	from commera.customers.party import get_existing_party_ref
 
 	party = get_existing_party_ref(frappe.session.user)
 	if not party or party[0] != "Customer" or party[2]:

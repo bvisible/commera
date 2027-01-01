@@ -23,9 +23,9 @@ from commera.commera_loyalty.sales import (
 	get_sold_cards,
 	has_other_cards,
 )
-from commera.core import get_cached_portal_customer
+from commera.customers.party import get_cached_portal_customer
 from commera.localization import StorefrontLanguages
-from commera.order_access import get_order_email_origin
+from commera.orders.access import get_order_email_origin
 from commera.sdk.format import date, url
 
 TILL_VALUE = "original_gift_card_amount"

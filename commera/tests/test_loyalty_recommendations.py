@@ -7,7 +7,7 @@ from frappe.utils import add_days, today
 
 from commera.api.storefront import search as search_api
 from commera.catalog import recommendations as details
-from commera.product_collections import add_collection_products
+from commera.catalog.collection_products import add_collection_products
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 

@@ -15,29 +15,33 @@ from frappe.website.utils import cleanup_page_name
 
 from commera import guest_gates, indexnow, merchant_feed_rules, old_addresses  # //// Neoffice
 from commera.api.admin.imports import publish_drafts
-from commera.closure import OF_ALL, get_shops_sold_offline  # //// Neoffice
-from commera.commera_b2b import terms  # //// Neoffice
-from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
-	create_entry,
-	create_menu,
-)
-from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
-from commera.commera_ecommerce.doctype.product_review.product_review import write_variant_rating
-from commera.commera_loyalty import card_price  # //// Neoffice — see undo_settings
-from commera.core import (
+from commera.catalog.collection_products import add_category_collection, add_collection_products
+from commera.catalog.option_rules import VARIANT_OPTION_VALUE  # //// Neoffice — see prune_sizes
+from commera.catalog.publish import publish_variants
+from commera.checkout.cod import (
 	COD_PAYMENT_MODE,  # //// Neoffice — upstream's commera.api.payments no longer re-exports it
 )
+from commera.closure import OF_ALL, get_shops_sold_offline  # //// Neoffice
+from commera.commera.doctype.commera_menu.commera_menu import create_entry, create_menu
+from commera.commera.doctype.commera_settings.commera_settings import create_configurator_log
+from commera.commera.doctype.product_review.product_review import write_variant_rating
+from commera.commera_b2b import terms  # //// Neoffice
+from commera.commera_loyalty import card_price  # //// Neoffice — see undo_settings
 from commera.doctype_owner import is_doctype_loadable
-from commera.erpnext_import import JOB_ID, check_import_settings, import_items, plan_products, status_key
+from commera.importers.erpnext_items import (
+	JOB_ID,
+	check_import_settings,
+	import_items,
+	plan_products,
+	status_key,
+)
 from commera.localization.languages import (
 	StorefrontLanguages,  # //// Neoffice — the feeds of the other languages
 )
-from commera.order_access import NOT_A_PLACEHOLDER
+from commera.orders.access import NOT_A_PLACEHOLDER
 from commera.orders.return_requests import add_first_reasons  # //// Neoffice
 from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
-from commera.product_collections import add_category_collection, add_collection_products
-from commera.product_options import VARIANT_OPTION_VALUE  # //// Neoffice — see prune_sizes
+from commera.platform.store_config import get_store_company
 from commera.refunds import is_closed_by_credit_note  # //// Neoffice — as status.py counts
 from commera.sdk import STORE_ORDER_TYPE
 
@@ -45,8 +49,8 @@ from commera.sdk import STORE_ORDER_TYPE
 from commera.shipping import collected, free_delivery
 from commera.shipping.pricing import clear_enabled_services
 from commera.shipping.rule_services import create_missing_rule_services, fill_empty_texts
-from commera.storefront_cache import bump_catalog, bump_theme
-from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_company
+from commera.storefront.cache import bump_catalog, bump_theme
+from commera.storefront.paging import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import (
@@ -1243,7 +1247,7 @@ def convert_menu_products(journal: dict) -> int:
 		if entry.link_value not in known and (configurator := get_menu_configurator(entry.link_value)):
 			converted += set_value(journal, "Site Menu", entry.name, "link_value", configurator)
 	if converted:
-		from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+		from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 		clear_menu_tree_cache()
 	return converted
@@ -1262,7 +1266,7 @@ def convert_listing_links(journal: dict) -> int:
 		):
 			converted += set_value(journal, doctype, name, fieldname, f"/{old_addresses.LISTING}")
 	if converted:
-		from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+		from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 		clear_menu_tree_cache()
 		# The header is read from cached documents that hold these rows.
@@ -1385,7 +1389,7 @@ def build_menu(groups: list, collections: dict) -> int:
 		known[collection] = create_entry(parent, title, "Collection", collection, len(known) + 1).name
 		entries += 1
 	# //// Neoffice — the shop's menus are the site's (Site Menu): the one made here is edited in the site editor
-	from commera.commera_ecommerce.doctype.commera_menu.site_menus import copy_menu
+	from commera.commera.doctype.commera_menu.site_menus import copy_menu
 
 	copy_menu(root)
 	return entries
@@ -2337,7 +2341,7 @@ def undo_categories(journal: dict) -> dict:
 		pluck="name",
 	):
 		# //// Neoffice — the site's copy of the menu goes with it, unless the merchant made it the menu of a header.
-		from commera.commera_ecommerce.doctype.commera_menu import site_menus
+		from commera.commera.doctype.commera_menu import site_menus
 
 		frappe.db.savepoint("copy_of_a_menu")
 		try:

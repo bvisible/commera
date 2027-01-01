@@ -1,13 +1,13 @@
 # Copyright (c) 2026, ivend and Contributors
-# Tests for the storefront review endpoints (commera/api/reviews.py). Real-DB, auto-rolled-back.
+# Tests for the storefront review endpoints (commera/api/storefront/reviews.py). Real-DB, auto-rolled-back.
 
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.reviews import get_reviews, submit_review, update_review
-from commera.storefront_access import get_store_name  # //// Neoffice
+from commera.api.storefront.reviews import get_reviews, submit_review, update_review
+from commera.storefront.access import get_store_name  # //// Neoffice
 from commera.tests import get_test_configurator
 
 
@@ -203,7 +203,7 @@ class TestQueuedRecomputes(IntegrationTestCase):
 	"""Both run after commit, where an error would fail a saved change and skip the other callbacks."""
 
 	def test_a_full_queue_is_logged_not_raised(self):
-		from commera.commera_ecommerce.doctype.product_review.product_review import queue_variant_rating
+		from commera.commera.doctype.product_review.product_review import queue_variant_rating
 		from commera.orders.status import queue_ecommerce_status_update
 
 		with (
@@ -218,7 +218,7 @@ class TestQueuedRecomputes(IntegrationTestCase):
 
 class TestRecountVariantRating(ReviewsTestCase):
 	def test_the_queued_recount_rewrites_a_stale_summary(self):
-		from commera.commera_ecommerce.doctype.product_review.product_review import recount_variant_rating
+		from commera.commera.doctype.product_review.product_review import recount_variant_rating
 
 		frappe.db.set_value(
 			"Style Attribute Variant",

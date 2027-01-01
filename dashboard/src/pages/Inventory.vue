@@ -148,7 +148,7 @@ function stockReceived() {
       <!-- A real destination, so it stays reachable on a phone rather than dropping out. -->
       <ResponsiveButton :label="__('Adjustments')" icon="lucide-history" route="/inventory/adjustments" />
       <Button
-        :label="__('Add stock')"
+        :label="__('Select items to add stock')"
         icon-left="lucide-plus"
         variant="solid"
         theme="gray"

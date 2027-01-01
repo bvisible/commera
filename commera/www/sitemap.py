@@ -1,7 +1,7 @@
 from frappe.utils import get_url
 
 from commera.site_sitemap import SITE_SEGMENT, get_other_apps_entries, get_site_links  # //// Neoffice
-from commera.storefront_access import is_storefront_hidden  # //// Neoffice
+from commera.storefront.access import is_storefront_hidden  # //// Neoffice
 from commera.webshop_catalog.listing import get_brand_sitemap_rows  # //// Neoffice
 from commera.www.sitemap_segment import (
 	BRAND_SEGMENT,  # //// Neoffice

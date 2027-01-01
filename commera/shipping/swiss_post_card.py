@@ -8,10 +8,10 @@ import frappe
 from frappe import _
 from frappe.utils.data import cstr, now_datetime
 
-from commera.core import system_user_session
+from commera.platform.session import system_user_session
+from commera.platform.store_config import get_store_company
 from commera.shipping import swiss_post
 from commera.shipping.utils import get_address_payload
-from commera.store_config import get_store_company
 
 REQUIRED = {
 	swiss_post.PARCEL: ("licence", "client_identifier", "client_secret"),

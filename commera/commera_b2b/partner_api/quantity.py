@@ -7,9 +7,8 @@ from frappe import _
 from frappe.utils import flt
 from frappe.utils.caching import redis_cache
 
-from commera.plugin_events import get_ecommerce_warehouse
-from commera.store_config import get_store_company
-from commera.utils import get_available_stocks
+from commera.catalog.stock import get_available_stocks
+from commera.platform.store_config import get_ecommerce_warehouse, get_store_company
 
 DOCTYPE = "Commera Partner Access"
 IN_STOCK, BACKORDER, OUT_OF_STOCK = "in_stock", "backorder", "out_of_stock"

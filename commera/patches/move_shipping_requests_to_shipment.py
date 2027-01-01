@@ -2,7 +2,7 @@ import frappe
 from frappe.contacts.doctype.address.address import get_company_address
 from frappe.utils.data import getdate
 
-from commera.customizations import create_customizations
+from commera.setup.customizations import create_customizations
 from commera.shipping.shipment import sync_erpnext_status
 
 OLD_DOCTYPES = ("Shipping Request", "Shipping Parcel")
@@ -26,7 +26,7 @@ def execute():
 		if frappe.db.exists("DocType", doctype):
 			frappe.delete_doc("DocType", doctype, force=True)
 		if frappe.db.table_exists(doctype):
-			frappe.db.sql_ddl(f"drop table if exists `tab{doctype}`")
+			frappe.db.sql_ddl(frappe.qb.drop_table(frappe.qb.DocType(doctype)).if_exists().get_sql())
 
 
 def move_request(request):

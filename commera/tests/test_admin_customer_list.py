@@ -9,8 +9,8 @@ from frappe.utils.data import add_days, getdate
 
 from commera.api.admin.customers import get_customer, get_customers
 from commera.api.admin.orders import get_shipping_address
-from commera.orders.refunds import make_refund_payment_entry
-from commera.roles import COMMERA_ADMIN
+from commera.orders.refunds import refund_order
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_admin_customers import (
 	ITEM_RATE,
 	ensure_gateway,
@@ -48,7 +48,7 @@ class TestCustomerList(IntegrationTestCase):
 		self.pay(self.repeat)
 		self.pay(self.repeat)
 		for _ in range(2):
-			make_refund_payment_entry(self.pay(self.refunded).name)
+			refund_order(self.pay(self.refunded).name)
 			make_webshop_order(self.unpaid, self.item_code, payment_mode="COD")
 
 	def test_refund_ancestor_and_gateway_payout_lookups_use_indexes(self):
@@ -70,9 +70,7 @@ class TestCustomerList(IntegrationTestCase):
 		]
 		self.assertTrue(parents)
 		self.assertEqual({row.key for row in parents}, {"PRIMARY"})
-		# //// Neoffice — a table made by an install names its index after the field, one changed by a migrate adds
-		# //// "_index" (Frappe 15): the index is what counts, not its name.
-		self.assertTrue(frappe.db.get_column_index("tabGateway Refund", "payment_entry", unique=False))
+		self.assertTrue(frappe.db.get_column_index("tabGateway Refund", "payment_entry"))
 
 	def pay(self, customer, qty=1):
 		return pay_for(make_webshop_order(customer, self.item_code, qty=qty, submit=True))
@@ -110,6 +108,7 @@ class TestCustomerList(IntegrationTestCase):
 		self.assertEqual(getdate(rows[self.repeat]["last_order"]), getdate())
 		self.assertIsNone(rows[self.none]["last_order"])
 		self.assertEqual(self.names(sort_by="last_order", sort_order="desc")[-1], self.none)
+		self.assertEqual(self.names(sort_by="last_order", sort_order="asc")[-1], self.none)
 
 	def test_each_row_counts_its_fully_refunded_orders(self):
 		rows = {row["id"]: row for row in self.get()["customers"]}

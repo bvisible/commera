@@ -5,7 +5,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils.data import flt
 
-from commera.storefront_cache import bump_shop
+from commera.storefront.cache import bump_shop
 
 
 class CommeraLoyaltySettings(Document):

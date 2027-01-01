@@ -8,13 +8,10 @@ from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, cstr
 from frappe.utils.nestedset import get_root_of
 from pypika.analytics import Count as WindowCount
-from pypika.terms import ExistsCriterion, PseudoColumn
+from pypika.terms import ExistsCriterion, PseudoColumn, Star
 
 from commera import own_categories  # //// Neoffice — see save_category
-from commera.catalog.variants import get_variant_names
-from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
-from commera.list_query import get_condition_values
-from commera.product_collections import (
+from commera.catalog.collection_products import (
 	CATEGORY,
 	COLLECTION_PRODUCT,
 	STORE_COLLECTIONS,
@@ -29,10 +26,13 @@ from commera.product_collections import (
 	remove_collection_products,
 	save_legacy_collections,
 )
+from commera.catalog.images import get_product_covers
+from commera.catalog.variants import get_variant_names
+from commera.commera.doctype.commera_menu.menu_links import clear_menu_tree_cache
+from commera.platform.list_query import get_condition_values
 from commera.search.spellings import holds  # //// Neoffice — names in every spelling
 from commera.search.sync import enqueue_upsert
 from commera.taxes.service import is_hsn_shown
-from commera.utils import get_product_covers
 
 PAGE_LENGTH = 20
 BULK_PRODUCT_LIMIT = 100
@@ -160,7 +160,7 @@ def read_collection_detail(
 			item.item_group,
 			item.disabled,
 			Case().when(in_collection, 1).else_(0).as_("in_collection"),
-			WindowCount("*").over().as_("total_count"),
+			WindowCount(Star()).over().as_("total_count"),
 		)
 		.orderby(PseudoColumn("in_collection"), order=Order.desc)
 		.orderby(item.item_name)

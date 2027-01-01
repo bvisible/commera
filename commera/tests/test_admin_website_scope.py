@@ -5,10 +5,10 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import add_days, getdate
 
-from commera.api.admin.neo_analytics import read_sales
 from commera.api.admin.customers import get_customers
+from commera.api.admin.neo_analytics import read_sales
 from commera.api.admin.orders import get_orders, get_overview
-from commera.compat import make_delivery_note, make_sales_invoice
+from commera.platform.compat import make_delivery_note, make_sales_invoice
 from commera.sdk import STORE_ORDER_TYPE
 from commera.tests.test_admin_orders import make_test_sales_order
 

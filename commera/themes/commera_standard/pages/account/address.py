@@ -1,9 +1,9 @@
 from frappe import _
 
+from commera.discovery.seo import apply_title_template, default_seo
 from commera.localization import street  # //// Neoffice — the Swiss address form (street.py)
 from commera.localization.address_countries import AddressCountries, get_market_switches
 from commera.sdk import shop
-from commera.seo import apply_title_template, default_seo
 
 no_cache = True
 

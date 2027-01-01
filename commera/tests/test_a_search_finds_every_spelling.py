@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import now_datetime
 from frappe.utils.nestedset import get_root_of
 
-from commera import erpnext_import, google_taxonomy, quick_order, site_menu_links
+from commera import google_taxonomy, quick_order, site_menu_links
 from commera.api.admin import (
 	abandoned_checkouts,
 	automations,
@@ -30,6 +30,7 @@ from commera.catalog.listing import read_pricing_rows
 from commera.commera_b2b.partner_api import catalogue as partner_catalogue
 from commera.commera_b2b.reseller_catalogues import choice
 from commera.commera_loyalty.register import Register
+from commera.importers import erpnext_items as erpnext_import
 from commera.localization import resources
 from commera.search.catalogue_fixtures import (
 	BLUE_STYLE_ITEM,
@@ -288,7 +289,6 @@ class TestASearchFindsEverySpelling(EverySpelling, SearchCatalogue, IntegrationT
 						PERSON,
 						lambda text: at("theme_layout.get_preview_entries")(THEME, "page", text)["entries"],
 					),
-					"the menus": (PERSON, lambda text: at("menus.list_menus")(search=text)),
 					"the reviews": (
 						DISH,
 						lambda text: at("reviews.get_reviews")(tab="unpublished", search=text),

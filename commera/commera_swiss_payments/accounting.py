@@ -12,7 +12,7 @@ def wire_clearing_account(mode_of_payment: str):
 	from payments.setup import clearing_accounts
 	from payments.setup.provider_setup import ensure_clearing_account
 
-	from commera.migrate import get_shop_company
+	from commera.commera_payment_gateways.payment_modes import get_shop_company
 
 	provider = clearing_accounts.provider_named_first(mode_of_payment)
 	company = get_shop_company()

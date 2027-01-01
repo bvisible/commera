@@ -14,8 +14,8 @@ from frappe.utils import (
 )
 
 from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see engine.py
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
-from commera.guest import get_guest_cart_key, is_guest
+from commera.checkout.guest import get_guest_cart_key, is_guest
+from commera.commera.doctype.commera_cart.commera_cart import get_session_cart
 from commera.localization import get_localization
 from commera.neo_order_access import is_no_exchange  # //// Neoffice — see find_recent_order_for_checkout
 from commera.sdk import STORE_ORDER_TYPE

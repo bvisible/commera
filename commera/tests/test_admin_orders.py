@@ -16,6 +16,7 @@ from frappe.utils.data import (  # //// Neoffice — cstr, flt: the money the sh
 	getdate,
 )
 
+from commera.api.admin.analytics_dashboard import get_period_kpis
 from commera.api.admin.fulfilment import record_payment  # //// Neoffice
 from commera.api.admin.orders import (
 	MAX_PAGE_LENGTH,
@@ -34,19 +35,20 @@ from commera.api.admin.orders import (
 	get_shipping_address,
 	read_order_lifecycles,
 )
+from commera.api.admin.refunds import return_items
 from commera.api.admin.return_requests import answer_return_request  # //// Neoffice
-from commera.api.analytics_dashboard import get_period_kpis
-from commera.compat import make_delivery_note
-from commera.list_query import get_list_order_by, parse_list_conditions
+from commera.checkout.cod import COD_CHARGE_DESCRIPTION
+from commera.customers.addresses import get_address_lines
 from commera.orders import store_returns  # //// Neoffice
 from commera.orders.lifecycle import OPEN_STATUSES, STAGE_LABELS, STEP_SEQUENCE
 from commera.orders.return_requests import DOCTYPE as RETURN_REQUEST  # //// Neoffice
-from commera.roles import COMMERA_ADMIN
+from commera.platform.compat import make_delivery_note
+from commera.platform.list_query import get_list_order_by, parse_list_conditions
+from commera.platform.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice — the list is the website's
 from commera.shipping.testing import insert_shipment_record
 from commera.tests import get_test_configurator, get_test_item
 from commera.tests.test_discount_codes import run_in_another_request
-from commera.utils import COD_CHARGE_DESCRIPTION, get_address_lines
 
 # //// Neoffice — the acts are played by the people who do them.
 try:
@@ -73,8 +75,6 @@ def acting_as(persona: str, **kwargs):
 	"""The act as the person who does it; the upstream Frappe lane acts as Administrator."""
 	return as_role(persona, **kwargs) if as_role else as_administrator()
 
-
-return_items = frappe.get_attr("commera.api.return.return_items")
 
 COMPANY = "Lifestyle Demo"
 ITEM_GROUP = "Interior Accessories"
@@ -104,6 +104,9 @@ def make_shipping_rule(shipping_amount):
 	rule.account = get_company_account()
 	rule.cost_center = frappe.db.get_value("Cost Center", {"company": COMPANY, "is_group": 0}, "name")
 	rule.append("conditions", {"from_value": 0, "to_value": 1000000, "shipping_amount": shipping_amount})
+	# //// Neoffice — the ERP's rules are delivery options here, and a refund commits before it asks the provider: the rule
+	# //// stays, and every later cart of the run would have to choose it.
+	rule.custom_offer_in_shop = 0
 	rule.insert()
 	return rule
 
@@ -841,7 +844,7 @@ class TestReturnItems(IntegrationTestCase):
 		self.addCleanup(frappe.set_user, frappe.session.user)
 		frappe.set_user(make_staff_user(COMMERA_ADMIN))
 		without_window = patch.object(store_returns, "has_desk_window", return_value=False)
-		with without_window, patch("commera.notifications.send_order_email"):
+		with without_window, patch("commera.emails.notifications.send_order_email"):
 			for name in frappe.get_all(RETURN_REQUEST, {"sales_order": self.sales_order.name}, pluck="name"):
 				answer_return_request(name, 1)
 
@@ -1462,10 +1465,10 @@ class TestPaymentState(IntegrationTestCase):
 		self.assertEqual(row["payment_method"], "Cash on delivery")
 
 	def test_the_list_and_the_order_agree_on_a_refund(self):
-		from commera.api.orders import create_refund_payment_entry
+		from commera.api.admin.refunds import create_order_refund
 
 		sales_order = ship_and_record(make_cod_order())
-		create_refund_payment_entry(sales_order.name)
+		create_order_refund(sales_order.name)
 
 		detail = get_order(sales_order.name)
 		self.assertEqual(self.row_of(sales_order)["payment_state"]["key"], "refunded")
@@ -1484,10 +1487,10 @@ class TestPaymentState(IntegrationTestCase):
 		self.assertEqual(self.row_of(sales_order)["payment_state"]["key"], "not_charged")
 
 	def test_a_refund_is_dated(self):
-		from commera.api.orders import create_refund_payment_entry
+		from commera.api.admin.refunds import create_order_refund
 
 		sales_order = ship_and_record(make_cod_order())
-		create_refund_payment_entry(sales_order.name)
+		create_order_refund(sales_order.name)
 
 		detail = get_order(sales_order.name)
 		self.assertEqual(getdate(detail["refunded_on"]), getdate())
@@ -1496,10 +1499,10 @@ class TestPaymentState(IntegrationTestCase):
 		self.assertEqual(refund, "Pay")
 
 	def test_an_order_reader_without_payment_read_sees_no_payment_entries_or_totals(self):
-		from commera.api.orders import create_refund_payment_entry
+		from commera.api.admin.refunds import create_order_refund
 
 		sales_order = ship_and_record(make_cod_order())
-		create_refund_payment_entry(sales_order.name)
+		create_order_refund(sales_order.name)
 		stock_user = create_user("zz-orders-stock-user@example.com", "Stock User")
 
 		with self.set_user(stock_user.name):
@@ -1585,3 +1588,6 @@ class TestOrderItemTitle(IntegrationTestCase):
 	def test_an_item_with_no_product_keeps_its_own_name(self):
 		[item] = get_order(make_test_sales_order().name)["items"]
 		self.assertEqual(item["title"], "ZZ Fulfilment Ladder Item")
+
+
+# //// Neoffice — upstream's TestOrderGiftCardReadPayload is not taken: it issues a card of its own engine, which is off here.

@@ -8,7 +8,7 @@ import sqlite3
 import frappe
 
 from commera import shop
-from commera.storefront_cache import get_epoch_cached
+from commera.storefront.cache import get_epoch_cached
 from commera.webshop_catalog import category_pages, closed_categories, sold_units
 
 # How many of Frappe's look-alikes are read until one is shown here.

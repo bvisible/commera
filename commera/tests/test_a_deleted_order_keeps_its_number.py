@@ -13,13 +13,13 @@ from frappe.model.naming import revert_series_if_last
 from frappe.tests import IntegrationTestCase
 from frappe.utils import flt, nowdate
 
-from commera import plugin_events
-from commera.api.orders import create_refund_payment_entry
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_b2b import offline
-from commera.core import COD_PAYMENT_MODE
+from commera.events import order_events, outbox
 from commera.orders.payments import describe_payment
 from commera.orders.return_requests import read_pending_rows, read_requests
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_account_papers import bill, pay, ship
 from commera.tests.test_admin_customers import ensure_payment_mode
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
@@ -247,14 +247,17 @@ class TestItsEvents(NumberCase, IntegrationTestCase):
 		# A trial site holds the events of the orders it deleted before.
 		frappe.db.delete("Commera Event", {"reference_doctype": "Sales Order"})
 		first = self.make_order(mode=COD_PAYMENT_MODE)
-		plugin_events.fire_event("order_paid", "Sales Order", first.name)
+		outbox.fire_event("order_paid", "Sales Order", first.name)
 		self.cancel_and_delete(first)
 
 		again = self.make_order(mode=COD_PAYMENT_MODE)
 		# The hourly pass makes up for a payment the shop was not told of.
-		with patch("commera.doc_events.payment_entry.on_payment_entry_submit"), acting_as("accountant"):
+		with (
+			patch("commera.commera_payment_gateways.payment_entry.on_payment_entry_submit"),
+			acting_as("accountant"),
+		):
 			pay(bill(again))
-		with patch.object(plugin_events, "fire_event") as fired:
-			plugin_events.sweep_missed_cod_payments()
+		with patch.object(order_events, "fire_event") as fired:
+			order_events.sweep_missed_cod_payments()
 
 		self.assertIn(("order_paid", "Sales Order", again.name), [call.args for call in fired.call_args_list])

@@ -17,7 +17,10 @@ TOKEN = "pb-[var(--section-gap)]"
 
 
 def page_files():
-	files = sorted((THEME / "pages").rglob("*.html"))
+	# The balance of upstream's gift card answers « not found » here: ours is asked for elsewhere.
+	files = sorted(
+		file for file in (THEME / "pages").rglob("*.html") if file.name != "gift_card_balance.html"
+	)
 	files.append(THEME / "components" / "account_shell.html")
 	return [Path(find_drawn(file)) for file in files]
 

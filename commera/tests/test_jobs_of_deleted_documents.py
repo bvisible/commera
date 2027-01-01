@@ -7,7 +7,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import jobs, notifications
+from commera.emails import back_in_stock, notifications
 
 GONE = "ZZ-DELETED-SINCE"
 
@@ -16,7 +16,7 @@ class TestJobsOfDeletedDocuments(IntegrationTestCase):
 	def test_an_event_of_an_order_deleted_since_writes_to_nobody(self):
 		event = frappe._dict(reference_name=GONE, data={"payment_entry": GONE})
 		with (
-			patch("commera.notifications.EmailAccount.find_outgoing", return_value=True),
+			patch("commera.emails.notifications.EmailAccount.find_outgoing", return_value=True),
 			patch.object(frappe, "sendmail") as sendmail,
 		):
 			for event.name in notifications.EVENT_EMAILS:
@@ -26,8 +26,8 @@ class TestJobsOfDeletedDocuments(IntegrationTestCase):
 
 	def test_an_item_deleted_since_is_announced_to_nobody(self):
 		with (
-			patch.object(jobs, "is_customer_email_enabled", return_value=True),
-			patch.object(jobs, "send_customer_email") as send,
+			patch.object(back_in_stock, "is_customer_email_enabled", return_value=True),
+			patch.object(back_in_stock, "send_customer_email") as send,
 		):
-			jobs.notify_restocked_items([GONE])
+			back_in_stock.notify_restocked_items([GONE])
 		send.assert_not_called()

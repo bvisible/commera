@@ -215,7 +215,7 @@ class TestWhatASleepingCommeraHides(IntegrationTestCase):
 		for apps in (("webshop",), ()):
 			with self.subTest(apps=apps):
 				self.assertNotIn(MODULE, self.get_modules(*apps))
-				self.assertIn("Commera Ecommerce", self.get_modules(*apps))
+				self.assertIn("Commera", self.get_modules(*apps))
 
 
 class TestTheFormKnowsWhetherTheItemIsOnline(IntegrationTestCase):

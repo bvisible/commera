@@ -182,11 +182,13 @@ def judge_reasons(own: list[str], text: str) -> list[str]:
 
 def check_doctypes(ref: str = "HEAD", repo: Path = ROOT) -> list[str]:
 	upstream = find_merged_upstream(ref, repo)
-	theirs = set(list_doctypes(upstream, repo).values())
+	theirs, held = list_doctypes(upstream, repo), list_doctypes(ref, repo)
+	# A name upstream gives one of theirs is ours too when this tree holds both (ours is the one installed: modules.txt).
+	moved = {folder for path, folder in theirs.items() if path not in held}
 	own = [
 		json.loads(read_file(ref, path, repo))["name"]
-		for path, folder in list_doctypes(ref, repo).items()
-		if folder not in theirs
+		for path, folder in held.items()
+		if path not in theirs and folder not in moved
 	]
 	text = read_file(ref, REASONS, repo) or ""
 	unsettled = [name for name, reason in read_reasons(text)[0].items() if reason.startswith(TO_SETTLE)]

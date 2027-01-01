@@ -8,7 +8,7 @@ from frappe import _
 from frappe.query_builder.functions import Count
 from frappe.utils import cstr
 
-from commera.swatches import COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE
+from commera.catalog.swatches import COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE
 
 FIELD = "custom_shop_option_kind"
 COLOUR = "Colour"

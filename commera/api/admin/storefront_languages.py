@@ -8,20 +8,21 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from commera import telemetry
 from commera.localization.language_names import as_admin_dict, get_name_in  # //// Neoffice
 from commera.localization.languages import (
 	MAX_STOREFRONT_LANGUAGES,
 	Language,
 	get_default_language_code,
 )
-from commera.roles import is_commera_admin
+from commera.platform import telemetry
+from commera.platform.roles import is_commera_admin
 
 SETTINGS_DOCTYPE = "Commera Settings"
 
 
 # Not GET-only: the dashboard reads it through createAdminCaller, which POSTs.
 @frappe.whitelist()
+@frappe.read_only()
 def get_storefront_languages() -> dict:
 	require_store_admin()
 	return LanguageSettings(frappe.get_cached_doc(SETTINGS_DOCTYPE)).as_dict()
@@ -159,4 +160,4 @@ def name_of(code: str) -> str:
 
 def require_store_admin():
 	if not is_commera_admin():
-		frappe.throw(_("Only store administrators can manage storefront languages."), frappe.PermissionError)
+		frappe.throw(_("Only store admins can manage storefront languages."), frappe.PermissionError)

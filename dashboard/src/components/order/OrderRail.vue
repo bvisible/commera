@@ -6,7 +6,7 @@ import { discountMoney, initialOf, moneyIn, quoteDisplayId, shortDate } from '..
 import { erpnextLink } from '../../data/erpnext'
 import { emailCustomer } from '../../data/recordEmail'
 import { __ } from '../../data/translation'
-import { customerRoute, quoteRoute } from '../../ia/routes'
+import { customerRoute, giftCardRoute, quoteRoute } from '../../ia/routes'
 import { orderCountLine } from '../customer/customerView'
 import { addressedTo } from './deliveryRecipient' //// Neoffice
 import { emailBreakParts, orderDueAmount, whenTime } from './fulfilmentView'
@@ -104,7 +104,7 @@ function copyFullAddress() {
       <dl v-if="showBreakdown" class="mt-3 space-y-1.5 rounded-4 bg-surface-gray-1 px-3 py-2.5 text-sm">
         <div class="flex justify-between gap-2">
           <dt class="text-ink-gray-6">{{ __('Items') }}</dt>
-          <dd class="tabular-nums text-ink-gray-8">{{ money(order.total) }}</dd>
+          <dd class="tabular-nums text-ink-gray-8">{{ money(order.items_total) }}</dd>
         </div>
         <div
           v-for="(discount, index) in order.order_discounts"
@@ -116,8 +116,9 @@ function copyFullAddress() {
           </dt>
           <dd class="shrink-0 tabular-nums text-ink-gray-8">{{ discountMoney(discount.amount, money) }}</dd>
         </div>
-        <div class="flex justify-between gap-2">
-          <dt class="text-ink-gray-6">{{ __('Shipping') }}</dt>
+        <!-- //// Neoffice — a fee on an order that ships nothing is said too: the lines add up to the total -->
+        <div v-if="order.needs_shipping || shippingBeforeDiscount" class="flex justify-between gap-2">
+          <dt class="text-ink-gray-6">{{ order.is_store_pickup ? __('Store pickup') : __('Shipping') }}</dt>
           <dd class="tabular-nums text-ink-gray-8">
             {{ shippingBeforeDiscount ? money(shippingBeforeDiscount) : __('Free') }}
           </dd>
@@ -154,16 +155,36 @@ function copyFullAddress() {
             :key="payment.id"
             class="flex justify-between gap-2 border-t border-outline-gray-2 pt-1.5"
           >
-            <dt class="min-w-0 truncate text-ink-gray-6">{{ payment.reference || __(payment.method) }}</dt><!-- //// Neoffice -->
+            <dt class="min-w-0 truncate text-ink-gray-6">
+              <!-- //// Neoffice — the method is a word of the ERP: it is translated here -->
+              <template v-if="payment.masked_code">
+                {{ __(payment.method) }} · <span dir="ltr" class="font-mono">{{ payment.masked_code }}</span>
+              </template>
+              <!-- //// Neoffice -->
+              <template v-else>{{ payment.reference || __(payment.method) }}</template>
+            </dt>
             <dd class="tabular-nums text-ink-gray-8">{{ money(payment.amount) }}</dd>
           </div>
         </template>
       </dl>
 
-      <!-- //// Neoffice — one sentence that wraps: in French upstream's two boxes broke the first in two and cut the second. -->
+      <!-- //// Neoffice — one sentence that wraps: in French upstream's boxes broke the first in two and cut the second. -->
       <p v-if="paidInOne" class="mt-3 flex items-start gap-1.5 text-p-sm">
         <span class="lucide-circle-check mt-0.5 size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
-        <span class="min-w-0 text-ink-gray-6"><span class="font-medium text-ink-green-7">{{ __('Paid in full') }}</span> · {{ paymentLine(payments[0]) }}</span>
+        <span class="min-w-0 text-ink-gray-6">
+          <span class="font-medium text-ink-green-7">{{ __('Paid in full') }}</span>
+          <template v-if="payments[0].gift_card && payments[0].masked_code">
+            · {{ __(payments[0].method) }}
+            <router-link
+              :to="giftCardRoute(payments[0].gift_card)"
+              dir="ltr"
+              class="font-mono font-medium text-ink-gray-8 hover:underline"
+            >
+              {{ payments[0].masked_code }}
+            </router-link>
+          </template>
+          <template v-else> · {{ paymentLine(payments[0]) }}</template>
+        </span>
       </p>
 
       <template v-else-if="!isCancelled || payments.length || refunds.length">
@@ -171,9 +192,19 @@ function copyFullAddress() {
           <li v-for="payment in payments" :key="payment.id" class="flex items-start gap-2">
             <span class="lucide-circle-check mt-0.5 size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
             <div class="min-w-0 flex-1">
-              <p class="text-sm text-ink-gray-8">{{ __(payment.method) }}</p><!-- //// Neoffice — see paymentLine -->
+              <p class="text-sm text-ink-gray-8">
+                {{ __(payment.method) }}<!-- //// Neoffice — see paymentLine -->
+                <router-link
+                  v-if="payment.gift_card && payment.masked_code"
+                  :to="giftCardRoute(payment.gift_card)"
+                  dir="ltr"
+                  class="ms-1 font-mono font-medium text-ink-gray-9 hover:underline"
+                >
+                  {{ payment.masked_code }}
+                </router-link>
+              </p>
               <p class="truncate text-sm text-ink-gray-5">
-                {{ whenTime(payment.at) }}<template v-if="payment.reference"> · {{ payment.reference }}</template>
+                {{ whenTime(payment.at) }}<template v-if="payment.reference && !payment.gift_card"> · {{ payment.reference }}</template>
               </p>
             </div>
             <span class="text-sm tabular-nums text-ink-gray-8">{{ money(payment.amount) }}</span>
@@ -232,7 +263,7 @@ function copyFullAddress() {
         </div>
 
         <p v-if="order.is_cod && due > 0 && !isCancelled" class="mt-1 text-sm text-ink-gray-5">
-          {{ __("Cash on delivery. Collected when it's delivered.") }}
+          {{ order.is_store_pickup ? __('Collected at pickup.') : __("Cash on delivery. Collected when it's delivered.") }}
         </p>
 
         <!-- //// Neoffice — paid when its buyer comes for it -->
@@ -325,10 +356,20 @@ function copyFullAddress() {
         </div>
       </section>
 
-      <!-- //// Neoffice — an order collected in store goes nowhere: the place, its hours, and who comes -->
+      <!-- //// Neoffice — an order collected in store goes nowhere: the place, its hours, and who comes (upstream's section is never reached) -->
       <PickupPlace v-if="order.pickup" :pickup="order.pickup" :customer="order.customer" />
-      <section v-else class="min-w-0 px-4 py-4" :aria-label="__('Ship to')">
-        <p class="text-sm text-ink-gray-6">{{ __('Ship to') }}</p>
+      <section v-else-if="order.is_store_pickup" class="min-w-0 px-4 py-4" :aria-label="__('Pick up from')">
+        <p class="text-sm text-ink-gray-6">{{ __('Pick up from') }}</p>
+        <p v-if="order.pickup_store" class="mt-2 break-words text-p-sm text-ink-gray-8">
+          <span class="block font-medium text-ink-gray-9">{{ order.pickup_store.title }}</span>
+          <span v-for="(line, index) in order.pickup_store.lines" :key="index" class="block">{{ line }}</span>
+        </p>
+        <p v-else class="mt-2 text-p-sm text-ink-gray-6">{{ __('No pickup location on file.') }}</p>
+      </section>
+
+      <!-- //// Neoffice — a service or a course ships nothing, yet has an address: upstream hides it -->
+      <section v-else-if="order.needs_shipping || addressLines.length" class="min-w-0 px-4 py-4" :aria-label="order.needs_shipping ? __('Ship to') : __('Address')">
+        <p class="text-sm text-ink-gray-6">{{ order.needs_shipping ? __('Ship to') : __('Address') }}</p>
         <div v-if="addressLines.length" class="mt-2 flex items-start gap-2">
           <p class="min-w-0 flex-1 break-words pt-1 text-p-sm text-ink-gray-8">
             <!-- //// Neoffice — sent to somebody else: their name first -->

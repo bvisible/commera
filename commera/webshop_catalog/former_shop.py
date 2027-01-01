@@ -6,10 +6,10 @@ import frappe
 from frappe.utils.data import flt
 
 from commera.commera_loyalty.card_price import show_new_amounts
+from commera.platform.store_config import clear_selling_currencies_cache
 from commera.search.build import enqueue_full_rebuild
 from commera.search.price_seq import bump_price_seq_after_commit
-from commera.store_config import clear_selling_currencies_cache
-from commera.storefront_cache import bump_prices_and_shop
+from commera.storefront.cache import bump_prices_and_shop
 
 SETTINGS = "Commera Settings"
 SALE, REGULAR = "sale_price_list", "default_price_list"

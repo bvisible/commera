@@ -22,7 +22,7 @@ from commera.commera_b2b.reseller_catalogues.margins import BRAND, CATEGORY, PRO
 from commera.commera_b2b.reseller_catalogues.pricing import Pricing
 from commera.commera_b2b.reseller_catalogues.refusals import Refused
 from commera.commera_b2b.reseller_catalogues.words import say_lines
-from commera.merchant_feed import get_images
+from commera.discovery.merchant_feed import get_images
 from commera.sdk.format import money, number
 
 MAX_SHOWN = 240

@@ -1,7 +1,8 @@
 from frappe import _
 
-from commera import seo, storefront_access  # //// Neoffice — storefront_access: see below
+from commera.discovery import seo  # //// Neoffice — storefront_access: see below
 from commera.sdk import catalog
+from commera.storefront import access as storefront_access
 
 
 def get_context(context):

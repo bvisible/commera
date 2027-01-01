@@ -17,13 +17,14 @@ from frappe.website.serve import get_response
 from frappe.website.utils import clear_cache
 from werkzeug.exceptions import HTTPException
 
-from commera import guest_gates, neo_storefront_access, storefront_access
+from commera import guest_gates, neo_storefront_access
 from commera.builder_themes.pages import is_builder_installed
 from commera.commera_b2b import terms
+from commera.discovery.merchant_feed import FEED_PATH
 from commera.localization.routing import localize_request
-from commera.merchant_feed import FEED_PATH
 from commera.neo_storefront_access import guard_api_request
-from commera.store_config import get_store_company
+from commera.platform.store_config import get_store_company
+from commera.storefront import access as storefront_access
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
 	EVERYONE,
@@ -38,6 +39,7 @@ from commera.tests.guest_gate_support import (
 	prints_a_price,
 	set_gate,
 )
+from commera.tests.stand_ins import stand_in
 from commera.tests.test_localization import use_storefront_languages
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -45,7 +47,7 @@ LISTING = "commera.api.storefront.products.get_products"
 CART = "commera.api.storefront.cart.get_cart"
 CHECKOUT = "commera.api.storefront.checkout.get"  # //// Neoffice
 SIGN_IN = "commera.api.storefront.auth.log_in"
-PAID = "commera.api.payments.confirm_payment"
+PAID = "commera.api.storefront.browser_checkout.confirm_payment"
 # Every page that lists or sells the catalogue, and every text file a crawler reads.
 CATALOGUE_PAGES = ("/", "/products", "/index.md", "/products.md", "/llms.txt", "/llms-full.txt")
 
@@ -671,7 +673,8 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 	"""frappe's /search lists published categories by route, next to the website's own pages."""
 
 	def search(self, user: str):
-		from commera import neo_storefront_access, storefront_access
+		from commera import neo_storefront_access
+		from commera.storefront import access as storefront_access
 
 		rows = [
 			frappe._dict(doctype="Item Group", name="Shirts", route="products/shirts", title="Shirts"),
@@ -693,7 +696,7 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 
 	def test_a_frappe_without_a_website_search_still_answers(self):
 		"""Frappe 16 has no frappe.www.search, and the guard is set before every request."""
-		with patch.dict(sys.modules, {"frappe.www.search": None}):
+		with stand_in({"frappe.www.search": None}):
 			with patch.object(neo_storefront_access, "install_old_shop_guards") as old_shop:
 				neo_storefront_access.install_site_search_guard()
 		old_shop.assert_called_once_with()
@@ -733,7 +736,7 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 		)
 		frappe.set_user(VISITOR)
 		with (
-			patch.dict(sys.modules, {"commera.zz_other_module": other}),
+			stand_in({"commera.zz_other_module": other}),
 			patch("frappe.modules.utils.load_doctype_module", return_value=other),
 			patch.dict(frappe.local.form_dict, {"cmd": None}),
 		):
@@ -854,7 +857,6 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 		call_api(VISITOR, self.PRICED)
 
 	def test_the_old_shops_llms_txt_steps_aside_where_the_shop_is_closed(self):
-		import sys
 		import types
 
 		class Renderer:
@@ -864,7 +866,7 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 		module = types.ModuleType("webshop.webshop.seo.llms")
 		module.LlmsTxtRenderer = Renderer
 		self.enterContext(patch.dict(frappe.local.conf, {"commera_active": 1}))
-		with patch.dict(sys.modules, {"webshop.webshop.seo.llms": module}):
+		with stand_in({"webshop.webshop.seo.llms": module}):
 			neo_storefront_access.install_old_shop_guards()
 			neo_storefront_access.install_old_shop_guards()
 			self.assertTrue(Renderer.can_render.closes_the_shop)
@@ -877,7 +879,6 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 			self.assertTrue(Renderer().can_render())
 
 	def test_the_old_shops_maintenance_page_answers_no_more_once_commera_runs(self):
-		import sys
 		import types
 
 		class Renderer:
@@ -892,7 +893,7 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 		name = "webshop.webshop.page_renderers.maintenance_renderer"
 		module = types.ModuleType(name)
 		module.MaintenancePageRenderer = Renderer
-		with patch.dict(sys.modules, {name: module}):
+		with stand_in({name: module}):
 			neo_storefront_access.install_old_shop_guards()
 			with patch.dict(frappe.local.conf, {"commera_active": 1}):
 				self.assertFalse(Renderer().can_render())

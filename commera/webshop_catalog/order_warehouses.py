@@ -9,8 +9,8 @@ from frappe import _
 from frappe.utils import cint, cstr, flt
 
 from commera import neo_utils
-from commera.cart_prices import describe_items
-from commera.checkout_state import refuse_payment
+from commera.checkout.prices import describe_items
+from commera.checkout.refusals import refuse_payment
 from commera.sdk import STORE_ORDER_TYPE
 from commera.webshop_catalog import sources
 from commera.webshop_catalog.stock import (
@@ -26,7 +26,7 @@ LINE_FIELDS = ("item_code", "item_name", "qty", "conversion_factor", "warehouse"
 
 
 def leave_the_group(order, method=None):
-	"""Sales Order before_insert, once a pickup had its turn (orders/pickup.py): a line sold from a group leaves from the first
+	"""Sales Order before_insert, once a pickup had its turn (orders/neo_pickup.py): a line sold from a group leaves from the first
 	warehouse of it that holds enough, else from the first in use. A group with none in use stays, for ERPNext to refuse."""
 	if order.order_type != STORE_ORDER_TYPE:
 		return
@@ -136,7 +136,7 @@ def refuse_what_the_erp_would(quotation) -> None:
 
 def read_refusals(order) -> dict[str, str]:
 	"""{item: what ERPNext says of the warehouse of its line, or of a part of it}."""
-	from commera.orders.pickup import hold_goods_at_the_place
+	from commera.orders.neo_pickup import hold_goods_at_the_place
 
 	for row in order.items:
 		# As ERPNext makes the order, before its hooks: a line that names no warehouse takes the one of its defaults.

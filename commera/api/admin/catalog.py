@@ -5,8 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt
 
-from commera import telemetry
-from commera.api.variant_pricing import set_variant_prices
+from commera.api.admin.variant_pricing import set_variant_prices
 from commera.catalog.attributes import (
 	add_attribute_value_record,
 	create_attribute_record,
@@ -17,6 +16,8 @@ from commera.catalog.attributes import (
 	rename_attribute_value_record,
 	save_swatch,
 )
+from commera.catalog.category_tree import get_choices
+from commera.catalog.collection_products import CATEGORY
 from commera.catalog.collections import (
 	COLLECTION_PAGE_LENGTH,
 	add_collection_members,
@@ -41,8 +42,16 @@ from commera.catalog.listing import (
 )
 from commera.catalog.media import parse_image_urls
 from commera.catalog.neo_listing import count_to_complete  # //// Neoffice
+from commera.catalog.option_rules import SIZE_ATTRIBUTE, get_default_stock_uom  # //// Neoffice
 from commera.catalog.options import save_product_options_for_template
 from commera.catalog.pricing import get_size_item_codes
+from commera.catalog.product_taxonomy import (
+	find_category,
+	get_category_options,
+	get_option_names,
+	get_store_category_groups,
+	search_categories,
+)
 from commera.catalog.products import (
 	delete_product_chain,
 	save_product,
@@ -51,18 +60,11 @@ from commera.catalog.products import (
 	update_product_doc,
 )
 from commera.catalog.publish import get_publish_blockers
+from commera.catalog.stock import stock_receipt_payload
+from commera.catalog.swatches import COLOUR_ATTRIBUTE, ensure_default_swatch, get_swatch_map  # //// Neoffice
 from commera.catalog.variant_jobs import get_variant_job_status as read_variant_job_status
 from commera.catalog.variant_jobs import retry_variant_job_run
-from commera.category_tree import get_choices
 from commera.commera_loyalty.sales import get_card_item  # //// Neoffice
-from commera.core import run_once_per_request_key, stock_receipt_payload
-from commera.data.product_taxonomy import (
-	find_category,
-	get_category_options,
-	get_option_names,
-	get_store_category_groups,
-	search_categories,
-)
 
 # //// Neoffice — colour and size are designated on the attribute (option_kinds.py).
 from commera.option_kinds import (
@@ -74,11 +76,11 @@ from commera.option_kinds import (
 	get_shop_attribute,
 	resolve_kind,
 )
-from commera.product_collections import CATEGORY
-from commera.product_options import SIZE_ATTRIBUTE, get_default_stock_uom  # //// Neoffice
+from commera.platform import telemetry
+from commera.platform.db import retry_on_deadlock
+from commera.platform.request_keys import run_once_per_request_key
 from commera.shipping.item_specs import save_package_specs
-from commera.storefront_cache import bump_catalog_and_shop  # //// Neoffice
-from commera.swatches import COLOUR_ATTRIBUTE, ensure_default_swatch, get_swatch_map  # //// Neoffice
+from commera.storefront.cache import bump_catalog_and_shop  # //// Neoffice
 from commera.webshop_catalog import shop_sheet  # //// Neoffice
 from commera.webshop_catalog.stock import (  # //// Neoffice
 	get_receiving_warehouse,
@@ -188,6 +190,7 @@ def get_default_category() -> str | None:
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_category_choices(search_text: str | None = None, parent: str | None = None):
 	frappe.has_permission("Item Group", ptype="read", throw=True)
 	return get_choices(cstr(search_text).strip(), cstr(parent).strip())
@@ -206,6 +209,7 @@ def get_collections(search_text: str | None = None):
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def list_collections(
 	search: str | None = None,
 	start: int = 0,
@@ -220,6 +224,7 @@ def list_collections(
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_collection_detail(
 	collection: str, search: str | None = None, start: int = 0, page_length: int = COLLECTION_PAGE_LENGTH
 ):
@@ -257,6 +262,7 @@ def remove_products_from_collection(item_templates: list | str, collection: str)
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_attribute_values(attribute: str):
 	"""The colours and sizes this store already uses, so the create form suggests instead of retypes."""
 	frappe.has_permission("Item Attribute", doc=attribute, ptype="read", throw=True)
@@ -264,6 +270,7 @@ def get_attribute_values(attribute: str):
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def get_attributes():
 	"""The Attributes screen: every Item Attribute with its values, swatches and a live usage count."""
 	frappe.has_permission("Item Attribute", ptype="read", throw=True)
@@ -358,6 +365,7 @@ def get_taxonomy_option_names():
 
 
 @frappe.whitelist()
+@frappe.read_only()
 def search_product_categories(query: str, limit: int = 20, excluded_verticals: str | list | None = None):
 	frappe.has_permission("Item Attribute", ptype="read", throw=True)
 	return search_categories(
@@ -451,6 +459,7 @@ def save_product_options(
 
 
 @frappe.whitelist(methods=["GET"])
+@frappe.read_only()
 def get_variant_job_status(job_id: str):
 	return read_variant_job_status(job_id)
 
@@ -628,6 +637,7 @@ def save_all_variant_values(
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
 def receive_product_stock(
 	style_attribute_variant: str,
 	received_quantities: dict | str,

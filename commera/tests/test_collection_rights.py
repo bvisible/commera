@@ -5,7 +5,7 @@ not say which names exist."""
 import frappe
 
 from commera.api.admin.catalog import add_products_to_collection, remove_products_from_collection
-from commera.product_collections import CATEGORY
+from commera.catalog.collection_products import CATEGORY
 from commera.tests.guest_gate_support import CUSTOMER, STAFF, VISITOR, GateCase
 
 TITLE = "ZZ Rights Collection"
@@ -30,7 +30,11 @@ class TestWhoFillsACollection(GateCase):
 	def test_the_shop_s_staff_fills_it_and_is_told_of_a_wrong_name(self):
 		frappe.set_user(STAFF)
 
-		self.assertEqual(add_products_to_collection([self.product], self.collection)["updated"], [self.product])
-		self.assertEqual(remove_products_from_collection([self.product], self.collection)["updated"], [self.product])
+		self.assertEqual(
+			add_products_to_collection([self.product], self.collection)["updated"], [self.product]
+		)
+		self.assertEqual(
+			remove_products_from_collection([self.product], self.collection)["updated"], [self.product]
+		)
 		with self.assertRaisesRegex(frappe.ValidationError, "does not exist"):
 			add_products_to_collection([self.product], "ZZ No Such Collection")

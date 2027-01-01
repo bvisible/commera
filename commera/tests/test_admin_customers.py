@@ -17,8 +17,8 @@ from commera.api.admin.customers import (
 )
 from commera.api.admin.orders import get_customer_summary, get_order
 from commera.orders.invoicing import create_sales_invoice
-from commera.orders.refunds import get_order_payments, make_refund_payment_entry, submit_refund_payment_entry
-from commera.roles import COMMERA_ADMIN
+from commera.orders.refunds import get_order_payments, refund_order, submit_refund_payment_entry
+from commera.platform.roles import COMMERA_ADMIN
 from commera.tests.test_admin_orders import (
 	COMPANY,
 	CURRENCY,
@@ -426,9 +426,7 @@ class TestCustomerSpent(IntegrationTestCase):
 
 	def test_a_fully_refunded_order_is_not_a_paid_order(self):
 		for _ in range(2):
-			make_refund_payment_entry(
-				pay_for(make_webshop_order(self.customer, self.item_code, submit=True)).name
-			)
+			refund_order(pay_for(make_webshop_order(self.customer, self.item_code, submit=True)).name)
 
 		profile = get_customer(self.customer)
 
@@ -471,7 +469,7 @@ class TestCustomerSpent(IntegrationTestCase):
 	def test_a_part_refunded_order_is_still_a_paid_order(self):
 		order = pay_for(make_webshop_order(self.customer, self.item_code, qty=2, submit=True))
 		credit_part_of(order, ITEM_RATE)  # //// Neoffice — a part of the money goes back against a note
-		make_refund_payment_entry(order.name, amount=ITEM_RATE)
+		refund_order(order.name, amount=ITEM_RATE)
 
 		profile = get_customer(self.customer)
 
@@ -497,7 +495,7 @@ class TestCustomerSpent(IntegrationTestCase):
 		order = pay_for(make_webshop_order(self.customer, self.item_code, submit=True))
 		request = self.settle_gateway_refund(order, refunded=0)
 		self.settle_gateway_refund(
-			order, payment_entry=make_refund_payment_entry(order.name), request=request
+			order, payment_entry=refund_order(order.name)["payment_entry"], request=request
 		)
 		self.assertEqual(self.read_refund_figures(), [0, 2] * 3)
 
@@ -515,7 +513,7 @@ class TestCustomerSpent(IntegrationTestCase):
 		order = pay_for(make_webshop_order(self.customer, self.item_code, submit=True))
 		# //// Neoffice — a part of the money goes back against a credit note: the note first, then the refund.
 		credit_part_of(order, 40)
-		original = make_refund_payment_entry(order.name, amount=40)
+		original = refund_order(order.name, amount=40)["payment_entry"]
 		request = self.settle_gateway_refund(order, refunded=40, payment_entry=original)
 		payout = frappe.get_doc("Payment Entry", original)
 		for _ in range(2):
@@ -536,7 +534,7 @@ class TestCustomerSpent(IntegrationTestCase):
 		order = pay_for(make_webshop_order(self.customer, self.item_code, submit=True))
 		# //// Neoffice — a part of the money goes back against a credit note: the note first, then the refund.
 		credit_part_of(order, 20)
-		payout = frappe.get_doc("Payment Entry", make_refund_payment_entry(order.name, amount=20))
+		payout = frappe.get_doc("Payment Entry", refund_order(order.name, amount=20)["payment_entry"])
 		payout.db_set("docstatus", 2)
 		copy = frappe.copy_doc(payout)
 		copy.update({"name": f"{payout.name}_copy", "docstatus": 1})
@@ -550,9 +548,9 @@ class TestCustomerSpent(IntegrationTestCase):
 		order = pay_for(make_webshop_order(self.customer, self.item_code, submit=True))
 		# //// Neoffice — one credit note for the three parts, which are paid out of it one after the other.
 		credit_part_of(order, 60)
-		linked = make_refund_payment_entry(order.name, amount=30)
-		make_refund_payment_entry(order.name, amount=20)
-		failed = make_refund_payment_entry(order.name, amount=10)
+		linked = refund_order(order.name, amount=30)["payment_entry"]
+		refund_order(order.name, amount=20)
+		failed = refund_order(order.name, amount=10)["payment_entry"]
 		frappe.db.set_value("Payment Entry", failed, "mode_of_payment", "Cash")
 		frappe.get_doc(
 			{
@@ -636,7 +634,7 @@ class TestCustomerSpent(IntegrationTestCase):
 	def test_a_refund_comes_off_spent(self):
 		refunded = pay_for(make_webshop_order(self.customer, self.item_code, submit=True))
 		pay_for(make_webshop_order(self.customer, self.item_code, qty=3, submit=True))
-		make_refund_payment_entry(refunded.name)
+		refund_order(refunded.name)
 
 		self.assertAlmostEqual(get_customer(self.customer)["spent"], ITEM_RATE * 3)
 
@@ -644,7 +642,7 @@ class TestCustomerSpent(IntegrationTestCase):
 		refunded = pay_for(make_webshop_order(self.customer, self.item_code, submit=True))
 		pay_for(make_webshop_order(self.customer, self.item_code, qty=2, submit=True))
 		credit_part_of(refunded, ITEM_RATE / 2)  # //// Neoffice
-		make_refund_payment_entry(refunded.name, amount=ITEM_RATE / 2)
+		refund_order(refunded.name, amount=ITEM_RATE / 2)
 		name = frappe.db.get_value("Customer", self.customer, "customer_name")
 
 		row = get_customers(search=name)["customers"][0]

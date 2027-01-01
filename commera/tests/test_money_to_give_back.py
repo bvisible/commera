@@ -10,12 +10,13 @@ from frappe.utils import flt, nowdate
 
 from commera.api.admin.fulfilment import record_payment
 from commera.api.admin.orders import get_overview
-from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.api.storefront import orders
 from commera.commera_b2b import offline
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD
-from commera.compat import make_sales_invoice
 from commera.orders import money_to_give_back
+from commera.platform.compat import make_sales_invoice
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_swiss_payments import ensure_bank_account
@@ -351,7 +352,7 @@ class TestMoneyToGiveBack(IntegrationTestCase):
 		self.cancel()
 
 		with patch("commera.orders.payments.can_record_payment", return_value=False):
-			with patch("commera.api.orders.can_record_payment", return_value=False):
+			with patch("commera.api.admin.refunds.can_record_payment", return_value=False):
 				self.assertEqual((self.read_page(), self.read_home()), (0, []))
 
 	def test_the_home_says_that_there_are_more(self):

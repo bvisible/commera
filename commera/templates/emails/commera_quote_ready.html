@@ -11,7 +11,10 @@
 {%- endfor %}
 {%- endif %}
 {{ email.amount_panel(_("Total"), email_money(quote.total, quote.currency), _("Valid until {0}"), quote.valid_till) if quote.valid_till else email.amount_panel(_("Total"), email_money(quote.total, quote.currency), _("Quote {0}"), quote.display_id) }}
-{{ email.button(quote_url, _("See my quote")) }}
+{%- if quote.cod_fee %}
+{{ email.paragraph(_("For cash on delivery, an additional {0} will be included.").format(email_money(quote.cod_fee.amount, quote.currency))) }}
+{%- endif %}
+{{ email.button(quote_url, _("See my quote")) }}{#- //// Neoffice — see the top of the file. -#}
 {%- endcall %}
 {%- call email.card() %}
 {#- //// Neoffice — each line with its unit price. -#}

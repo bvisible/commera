@@ -12,7 +12,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import customizations
+from commera.setup import customizations
 from commera.webshop_catalog import fields as catalog_fields
 from commera.webshop_catalog import item_fields
 from commera.webshop_catalog.item_fields import leave_item_alone
@@ -28,6 +28,10 @@ LEFT_OUT = {
 	"custom_package_length",
 	"custom_package_width",
 	"custom_package_height",
+	# Upstream's gift cards, off here: ours are Coupon Codes, and their item is named in the settings (commera_loyalty/).
+	"commera_is_gift_card",
+	"commera_gift_card_expiry_days",
+	"commera_gift_card_template_suffix",
 }
 WHERE_IT_GOES = (
 	"The Item is the ERP's. What the shop says of a product goes on its Website Item: declare the field for « Website "
@@ -42,7 +46,7 @@ LET_THROUGH = {
 		"api/admin/sample_products.py",
 		"description",
 	): "a site without the type Website Item has no other place",
-	("webshop_migration.py", "description"): "upstream's set_item_descriptions, which nothing calls here",
+	("importers/webshop.py", "description"): "upstream's set_item_descriptions, which nothing calls here",
 }
 # A dict in one of these calls is a filter: it reads the fields of the Item, or takes them away.
 READERS = ("exists", "get_value", "get_all", "count", "delete")
@@ -251,6 +255,15 @@ class TestTheFilter(IntegrationTestCase):
 
 		self.assertEqual(leave_item_alone(declared), {"Item Group": of_group, ("Brand", "Customer"): shared})
 		self.assertEqual(leave_item_alone({("Item", "Brand"): shared}), {"Brand": shared})
+
+	def test_no_line_fetches_what_the_item_has_not_got(self):
+		"""Frappe reads the source of each `fetch_from` at every save: a column that is not there refuses them all."""
+		line = {"fieldname": "on_line", "fetch_from": "item_code.on_item"}
+		brand = {"fieldname": "brand", "fetch_from": "item_code.brand"}
+		declared = {"Sales Order Item": [line, brand], "Item": [{"fieldname": "on_item"}]}
+
+		self.assertEqual(leave_item_alone(declared), {"Sales Order Item": [{"fieldname": "on_line"}, brand]})
+		self.assertEqual(line["fetch_from"], "item_code.on_item")
 
 	def test_a_field_upstream_adds_tomorrow_never_reaches_a_site(self):
 		tomorrow = SimpleNamespace(

@@ -17,7 +17,7 @@ const session = (name, extra = {}) => ({ name, till: `Till ${name}`, is_mine: fa
 function openRefund(tills) {
   const sent = []
   const picks = {}
-  const RefundDialog = loadComponent('components/RefundDialog', {
+  const RefundDialog = loadComponent('components/neo/OrderRefundDialog', {
     Button: shell,
     Dialog: shell,
     RefundAmount: loadComponent('components/order/RefundAmount', { TextInput: shell, moneyIn: String, symbolFor: String, __ }),
@@ -32,7 +32,7 @@ function openRefund(tills) {
       },
     },
     toast: { success() {} },
-    useMethodAction: () => ({ data: 'ACC-PAY-0001' }),
+    useMethodAction: () => ({ data: { payment_entry: 'ACC-PAY-0001' } }),
     trySubmit: async (_action, args) => sent.push(args),
     moneyIn: String,
     __,

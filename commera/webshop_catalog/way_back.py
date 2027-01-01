@@ -216,7 +216,7 @@ def undo(step: str, report: dict) -> None:
 def free_the_cart(quotation, method=None) -> None:
 	"""Quotation, before a save or a removal. The former shop finds there the cart its customer was paying for here: as in this
 	shop, the payment is closed at its provider before the cart changes, and a cart already paid does not change."""
-	from commera.checkout_state import validate_cart_is_not_in_checkout
+	from commera.checkout.session import validate_cart_is_not_in_checkout
 
 	# A payment found paid meanwhile places its order, which saves this cart.
 	if quotation.is_new() or frappe.flags.commera_frees_a_cart or not is_changed_there(quotation):
@@ -246,7 +246,7 @@ def is_changed_there(quotation) -> bool:
 
 def close_unpaid_payments() -> None:
 	"""Closed at the provider when nobody paid, ordered when somebody did."""
-	from commera.jobs import sweep_payment_request
+	from commera.checkout.jobs import sweep_payment_request
 
 	filters = {"status": "Pending", "creation": ("<", add_to_date(now_datetime(), minutes=-WAIT))}
 	for name in frappe.get_all(REQUEST, filters=filters, order_by="creation asc", pluck="name"):

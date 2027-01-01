@@ -6,7 +6,7 @@ from unittest.mock import patch
 import frappe
 
 from commera.sdk import catalog
-from commera.storefront_cache import bump_epochs
+from commera.storefront.cache import bump_epochs
 from commera.tests.test_category_pages import CategoryCase
 from commera.webshop_catalog import listing
 from commera.webshop_catalog.fields import install_fields

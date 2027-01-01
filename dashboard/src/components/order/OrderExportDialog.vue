@@ -7,7 +7,7 @@ import NeoQuestion from '../neo/NeoQuestion.vue'
 import { createAdminCaller } from '../../data/adminCaller'
 import { fetchAdminFile } from '../../data/api'
 import { errorMessage } from '../../data/errors'
-import { DAY_FORMAT } from '../../data/giftCards'
+import { DAY_FORMAT } from '../../data/neoGiftCards'
 import { __ } from '../../data/translation'
 import { actionText, exportParams, fileNameOf, isPeriod, monthSoFar, onScreenText, ordersText } from './orderExport'
 

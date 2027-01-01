@@ -9,18 +9,20 @@ from frappe.utils.data import add_days, now_datetime
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera.api.payments import generate_quotation_for_cart
-from commera.api.server_cart import (
+from commera.api.storefront.browser_cart import (
 	apply_discount_code,
 	get_server_cart,
 	remove_discount_code,
 	sync_server_cart,
 )
+from commera.api.storefront.browser_checkout import generate_quotation_for_cart
 from commera.api.storefront.cart import claim_checkout_cart, get_checkout_url
-from commera.cart_charges import apply_delivery_option, get_checkout_summary, save_delivery_option
-from commera.cart_stock import MAX_CART_LINES
-from commera.checkout_state import cart_needs_refresh, save_cart_quotation
-from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
+from commera.checkout.guest import CART_TOKEN_HEADER, GUEST_CART_COOKIE, get_guest_cart_key
+from commera.checkout.quotation import get_cart_quotation
+from commera.checkout.session import cart_needs_refresh, choose_delivery_option, save_cart_quotation
+from commera.checkout.stock import MAX_CART_LINES
+from commera.checkout.totals import apply_delivery_option, get_checkout_summary
+from commera.commera.doctype.commera_cart.commera_cart import (
 	ABANDONED_GUEST_CART_DAYS,
 	MAX_LINE_QUANTITY,
 	clear_ordered_cart,
@@ -31,10 +33,8 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	GatewayPaymentRequest,
 )
-from commera.core import get_cart_quotation
 from commera.discounts.codes import generate_codes, get_code_discount
 from commera.discounts.shipping import apply_shipping_discounts
-from commera.guest import CART_TOKEN_HEADER, GUEST_CART_COOKIE, get_guest_cart_key
 from commera.sdk import cart as cart_sdk
 from commera.sdk import checkout as checkout_sdk
 
@@ -358,7 +358,10 @@ class TestServerCart(DiscountCodeTestCase):
 		self.use_guest_cart(token)
 		cart_sdk.add_lines([{"item_code": self.shirt, "qty": 1}])
 
-		for path in ("/en/cart/checkout", "/api/method/commera.api.payments.update_quotation_address"):
+		for path in (
+			"/en/cart/checkout",
+			"/api/method/commera.api.admin.refunds.return_items",
+		):
 			with self.subTest(path):
 				self.use_guest_cart(token, header=True, path=path)
 				self.assertIsNone(get_session_cart())
@@ -873,7 +876,7 @@ class TestServerCart(DiscountCodeTestCase):
 				[{"line_id": row.name, "qty": 1} for row in get_session_cart(for_update=False).lines],
 				cart_sdk.get_priced_cart()["revision"],
 			),
-			"delivery option": lambda: save_delivery_option(get_cart_quotation(), None),
+			"delivery option": lambda: choose_delivery_option(get_cart_quotation(), None),
 		}
 
 		def release(request):
@@ -960,9 +963,9 @@ def get_lock_order(call) -> list[str]:
 
 	def record(query, *args, **kwargs):
 		text = str(query)
-		if write := re.match(r"\s*update\s+`tab([^`]+)`", text, re.I):
+		if write := re.match(r'\s*update\s+[`"]tab([^`"]+)[`"]', text, re.I):
 			locked.append(write.group(1))
-		elif "for update" in text.lower() and (read := re.search(r"from\s+`tab([^`]+)`", text, re.I)):
+		elif "for update" in text.lower() and (read := re.search(r'from\s+[`"]tab([^`"]+)[`"]', text, re.I)):
 			locked.append(read.group(1))
 		return sql(query, *args, **kwargs)
 
@@ -995,12 +998,116 @@ class TestOrderedCartSnapshot(IntegrationTestCase):
 		frappe.get_all("Commera Cart Line", filters={"parent": cart.name}, pluck="qty")
 		commit_on_other_connection("update `tabCommera Cart Line` set qty = 3 where parent = %s", cart.name)
 
-		clear_ordered_cart(
+		from commera.platform.db import retry_on_deadlock
+
+		clear_cart = (
+			retry_on_deadlock(clear_ordered_cart) if frappe.db.db_type == "postgres" else clear_ordered_cart
+		)
+		clear_cart(
 			frappe._dict(custom_guest_cart_key=cart_key, items=[{"item_code": "ZZ-SNAPSHOT-ITEM", "qty": 2}]),
 			None,
 		)
 
 		self.assertEqual(frappe.get_all("Commera Cart Line", filters={"parent": cart.name}, pluck="qty"), [1])
+
+	def set_adopt_cart_request(self, token: str):
+		from werkzeug.test import EnvironBuilder
+		from werkzeug.wrappers import Request
+
+		from commera.checkout.guest import CART_TOKEN_HEADER
+
+		if hasattr(frappe.local, "request"):
+			self.addCleanup(setattr, frappe.local, "request", frappe.local.request)
+		else:
+			self.addCleanup(delattr, frappe.local, "request")
+		if hasattr(frappe.local, "cookie_manager"):
+			self.addCleanup(setattr, frappe.local, "cookie_manager", frappe.local.cookie_manager)
+		else:
+			self.addCleanup(delattr, frappe.local, "cookie_manager")
+		frappe.local.request = Request(
+			EnvironBuilder(
+				path="/api/v2/method/commera.api.storefront.cart.adopt_cart",
+				headers={CART_TOKEN_HEADER: token},
+			).get_environ()
+		)
+		frappe.local.cookie_manager = CookieManager()
+
+	def make_committed_guest_cart(self):
+		from frappe.utils.data import sha256_hash
+
+		from commera.tests import get_test_item
+
+		frappe.db.rollback()
+		if frappe.db.db_type == "mariadb":
+			frappe.db.sql("SET SESSION innodb_snapshot_isolation = ON")
+			self.addCleanup(frappe.db.sql, "SET SESSION innodb_snapshot_isolation = DEFAULT")
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.cache.delete_keys("rl:*127.0.0.1*")
+		item_code = get_test_item()
+		token = frappe.generate_hash(length=32)
+		cart_key = sha256_hash(token)
+		cart = frappe.get_doc(
+			{
+				"doctype": "Commera Cart",
+				"cart_key": cart_key,
+				"lines": [{"item_code": item_code, "qty": 2, "selected": 1}],
+			}
+		)
+		cart.flags.update({"ignore_validate": True, "ignore_links": True})
+		cart.insert(ignore_permissions=True)
+		return cart.name, token, cart_key, item_code
+
+	def test_adopt_cart_retries_when_guest_cart_changes_concurrently(self):
+		from commera.api.storefront.cart import adopt_cart
+		from commera.tests.test_order_access import make_website_user
+
+		cart_name, token, cart_key, item_code = self.make_committed_guest_cart()
+		shopper = make_website_user()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit  # another connection edits the guest cart
+		self.addCleanup(delete_committed_cart_and_shopper, cart_name, shopper)
+
+		self.set_adopt_cart_request(token)
+		frappe.set_user(shopper)
+		# Open this request's snapshot before another tab updates the guest cart.
+		frappe.get_all("Commera Cart", filters={"name": cart_name}, pluck="revision")
+		commit_on_other_connection(
+			"update `tabCommera Cart` set revision = revision + 1 where name = %s", cart_name
+		)
+		commit_on_other_connection("update `tabCommera Cart Line` set qty = 3 where parent = %s", cart_name)
+
+		adopted = adopt_cart()
+
+		self.assertEqual([(line["item_code"], line["qty"]) for line in adopted["lines"]], [(item_code, 3)])
+		self.assertFalse(frappe.db.exists("Commera Cart", {"cart_key": cart_key}))
+
+	def test_adopt_cart_does_not_steal_a_guest_cart_already_adopted_by_another_shopper(self):
+		from commera.api.storefront.cart import adopt_cart
+		from commera.tests.test_order_access import make_website_user
+
+		cart_name, token, cart_key, _item_code = self.make_committed_guest_cart()
+		shopper_a = make_website_user()
+		shopper_b = make_website_user()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit  # another shopper adopts the cart
+		self.addCleanup(delete_committed_cart_and_shopper, cart_name, shopper_a)
+		self.addCleanup(delete_committed_cart_and_shopper, cart_name, shopper_b)
+
+		self.set_adopt_cart_request(token)
+		frappe.set_user(shopper_b)
+		# Open shopper B's snapshot before shopper A adopts the shared guest cart token.
+		self.assertEqual(frappe.db.get_value("Commera Cart", {"cart_key": cart_key}, "name"), cart_name)
+		commit_on_other_connection(
+			"update `tabCommera Cart` set `user` = %s, cart_key = null where name = %s",
+			shopper_a,
+			cart_name,
+		)
+
+		self.assertIsNone(adopt_cart())
+		self.assertFalse(frappe.db.exists("Commera Cart", {"user": shopper_b}))
+		frappe.db.rollback()
+		self.assertEqual(
+			frappe.db.get_value("Commera Cart", cart_name, ["user", "cart_key"]),
+			(shopper_a, None),
+		)
 
 
 def commit_on_other_connection(query: str, *values):
@@ -1023,6 +1130,18 @@ def delete_committed_cart(cart_name: str):
 	frappe.db.delete("Commera Cart Line", {"parent": cart_name})
 	frappe.db.delete("Commera Cart", {"name": cart_name})
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit  # undoes the committed test cart
+
+
+def delete_committed_cart_and_shopper(cart_name: str, shopper: str):
+	frappe.db.rollback()
+	frappe.set_user("Administrator")
+	for name in set([cart_name, *frappe.get_all("Commera Cart", filters={"user": shopper}, pluck="name")]):
+		frappe.db.delete("Commera Cart Line", {"parent": name})
+		frappe.db.delete("Commera Cart", {"name": name})
+	for contact in frappe.get_all("Contact", filters={"user": shopper}, pluck="name"):
+		frappe.delete_doc("Contact", contact, force=True, ignore_permissions=True)
+	frappe.delete_doc("User", shopper, force=True, ignore_permissions=True)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit  # undoes committed test records
 
 
 def list_items(*item_codes: str):

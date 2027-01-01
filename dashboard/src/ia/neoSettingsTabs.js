@@ -1,6 +1,10 @@
 //// Neoffice — added file (no upstream equivalent): the parts of the settings upstream has not, listed in settings.js.
 import { __ } from '../data/translation'
 
+// Upstream's parts that are written in settings.js and never offered: accounts, passwords and who may enter are Neoffice's;
+// « About » leads to upstream's own site and issues, Commera Cloud to its own service.
+export const NOT_OFFERED = ['profile', 'users', 'about', 'commera-cloud']
+
 // What customers may send back, and how.
 export const RETURNS = {
   value: 'returns',

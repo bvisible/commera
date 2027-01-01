@@ -15,23 +15,24 @@ from commera.api.admin.customer_payments import (
 )
 from commera.api.admin.fulfilment import mark_package_delivered, record_payment
 from commera.api.admin.orders import get_order
-from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
+from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.api.storefront import orders
+from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.commera_b2b import offline
 from commera.commera_loyalty import points
-from commera.compat import make_sales_invoice, make_sales_return
-from commera.core import COD_PAYMENT_MODE
+from commera.emails.notifications import get_order_facts
+from commera.events.order_events import get_refunded_orders
 from commera.invoice_payments import describe_invoice
 from commera.localization.formatter import Formatter
-from commera.notifications import get_order_facts
-from commera.order_access import set_order_access_key
 from commera.orders import early_discount
+from commera.orders.access import set_order_access_key
 from commera.orders.fulfilment_actions import fulfil_order_items
 from commera.orders.invoicing import ensure_sales_invoice, get_order_due
 from commera.orders.packages import build_label_order_context, compute_package_cod_amount
 from commera.orders.return_requests import read_money
-from commera.plugin_events import get_refunded_orders
-from commera.shop_themes.orders_view import build_order_detail_view
+from commera.orders.shopper_view.order_detail import build_order_detail_view
+from commera.platform.compat import make_sales_invoice, make_sales_return
+from commera.tests.refund_support import create_refund_payment_entry
 from commera.tests.test_account_menu import render_starter_page, use_request
 from commera.tests.test_admin_orders import COMPANY, CURRENCY, acting_as, make_test_sales_order
 from commera.tests.test_loyalty_points import SETTINGS, ensure_program, give_points
@@ -858,7 +859,7 @@ class TestTheBuyerReadsTheDiscount(DiscountCase):
 		for is_recent in (True, False):
 			with (
 				self.subTest(is_recent=is_recent),
-				patch("commera.order_access.is_within_link_window", return_value=is_recent),
+				patch("commera.orders.access.is_within_link_window", return_value=is_recent),
 			):
 				self.assertEqual(bool(self.read_page(key)), is_recent)
 

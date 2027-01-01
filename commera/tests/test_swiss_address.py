@@ -13,7 +13,7 @@ from frappe.utils.jinja import get_jenv
 from commera.checkout.addresses import add_party_address
 from commera.localization import street
 from commera.localization.address_states import get_address_format, get_state_codes
-from commera.plugin_events import read_shipping_addresses
+from commera.orders.snapshot import read_shipping_addresses
 from commera.sdk import account
 from commera.sdk.checkout import get_address_input
 from commera.shipping.utils import get_address_payload
