@@ -47773,3 +47773,20 @@ msgstr "Vos commandes ne se font plus qu'en retrait en boutique, et aucun lieu d
 #: dashboard/src/data/leftBehind.js
 msgid "Nobody can order in your shop"
 msgstr "Personne ne peut commander dans votre boutique"
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "This place takes no pickups any more: the buyers cannot choose it."
+msgstr "Ce lieu n'accepte plus de retraits : les acheteurs ne peuvent plus le choisir."
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "Open it again"
+msgstr "Rouvrir"
+
+#: dashboard/src/components/neo/NeoCollection.vue
+#, python-brace-format
+msgid "{0} still takes pickups: the buyers can choose it."
+msgstr "{0} accepte encore des retraits : les acheteurs peuvent le choisir."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "The buyers collect the orders of this option: choose the place where they come."
+msgstr "Les acheteurs viennent chercher les commandes de cette option : choisissez le lieu de retrait."

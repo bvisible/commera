@@ -9671,3 +9671,7 @@ Sent to the buyer,يُرسل إلى المشتري
 "{0} is kept to some shops or customer groups, and a pickup is open to everyone. Untick them first.",الخيار {0} مقصور على بعض المتاجر أو بعض مجموعات العملاء، بينما الاستلام من المتجر مفتوح للجميع. ألغِ تحديد الخانات أولًا.
 "Your orders are only collected in store, and no place takes your buyers: nobody can order. Open a pickup location.",لا تُستلم طلباتك إلا من المتجر، ولا يوجد أي موقع استلام يستقبل المشترين: لا يستطيع أحد الطلب. أضِف موقع استلام.
 Nobody can order in your shop,لا يستطيع أحد الطلب في متجرك
+This place takes no pickups any more: the buyers cannot choose it.,لم يعد هذا الموقع يستقبل عمليات الاستلام: لا يمكن للمشترين اختياره.
+Open it again,إعادة فتحه
+{0} still takes pickups: the buyers can choose it.,{0} ما زال يستقبل عمليات الاستلام: يمكن للمشترين اختياره.
+The buyers collect the orders of this option: choose the place where they come.,يأتي المشترون لاستلام طلبات هذا الخيار: اختر موقع الاستلام الذي يأتون إليه.

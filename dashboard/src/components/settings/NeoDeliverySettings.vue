@@ -60,6 +60,13 @@ function where({ shops, customer_groups: groups }) {
   return [shops.join(', ') || __('All shops'), whom].join(' · ')
 }
 
+function placeWarning(option) {
+  if (option.awaits_place) return __('The buyers collect the orders of this option: choose the place where they come.')
+  return option.collected_at && !option.takes_pickups
+    ? __('This place takes no pickups any more: the buyers cannot choose it.')
+    : ''
+}
+
 // The desk opens on the rule to complete, or on the field where one is chosen.
 function openFeeVatRule(rule) {
   window.location.href = rule ? `/app/shipping-rule/${encodeURIComponent(rule)}` : '/app/commera-settings#shipping_rule'
@@ -111,6 +118,7 @@ const askForRuleMessage = __(
             <p class="neo-line__name m-0">{{ option.title }}</p>
             <p class="neo-line__meta m-0">{{ option.collected_at ? __('Collected in store: {0}', [option.collected_at]) : meta(option) }}</p>
             <p v-if="!option.collected_at" class="neo-set__where">{{ where(option) }}</p>
+            <p v-if="placeWarning(option)" class="neo-note neo-note--warn mt-2 w-full" data-place-warning>{{ placeWarning(option) }}</p>
             <div v-if="option.without_vat" class="neo-note neo-note--warn neo-note--act mt-2 w-full" data-without-vat>
               <p>{{ option.may_change_rule ? fillRuleMessage : askForRuleMessage }}</p>
               <Button

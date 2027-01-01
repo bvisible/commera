@@ -303,6 +303,7 @@ doc_events = {
 			"commera.commera_loyalty.orders.prepare_order",  # the gift card (commera_loyalty)
 			"commera.commera_loyalty.points_orders.prepare_order",
 			"commera.orders.pickup.hold_goods_at_the_place",  # reserved where it is collected
+			"commera.orders.erp_delivery.say_it_is_collected",  # on no driver's round
 			# A shop that sells from a group: a line of the ERP names one warehouse (webshop_catalog/order_warehouses.py).
 			"commera.webshop_catalog.order_warehouses.leave_the_group",
 			"commera.orders.kept_number.leave_the_deleted_amendments_theirs",

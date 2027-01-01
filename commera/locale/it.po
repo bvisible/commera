@@ -49422,3 +49422,20 @@ msgstr "I suoi ordini si ritirano solo in negozio, e nessun punto di ritiro acco
 #: dashboard/src/data/leftBehind.js
 msgid "Nobody can order in your shop"
 msgstr "Nessuno può ordinare nel suo negozio"
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "This place takes no pickups any more: the buyers cannot choose it."
+msgstr "Questo luogo non accetta più ritiri: gli acquirenti non possono sceglierlo."
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "Open it again"
+msgstr "Riaprire"
+
+#: dashboard/src/components/neo/NeoCollection.vue
+#, python-brace-format
+msgid "{0} still takes pickups: the buyers can choose it."
+msgstr "{0} accetta ancora ritiri: gli acquirenti possono sceglierlo."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "The buyers collect the orders of this option: choose the place where they come."
+msgstr "Gli acquirenti ritirano gli ordini di questa opzione: scelga il punto di ritiro."

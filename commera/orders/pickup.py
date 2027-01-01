@@ -13,7 +13,7 @@ from commera import notifications
 from commera.commera_b2b.offline import PICKUP
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.localization.formatter import email_money
-from commera.orders import till
+from commera.orders import erp_delivery, till
 from commera.orders.invoicing import book_order_payment, get_order_due
 from commera.orders.neo_lifecycle import is_pickup
 from commera.orders.packages import log_fulfilment_event, payable_total, read_order_packages, units_text
@@ -808,9 +808,11 @@ def hand_over(sales_order: str, delivery_note: str, payment: dict | None = None)
 	dn.update(
 		{"custom_fulfilment_status": "Delivered", "custom_fulfilled_at": now, "custom_delivered_at": now}
 	)
+	erp_delivery.write_mode(dn)  # its order may have been placed before it was said
 	dn.save()
 	supply.refuse_short_stock(dn)
 	dn.submit()
+	erp_delivery.note_handed_over(dn, now, get_person(order))
 	units = units_text(sum(flt(row.qty) for row in dn.items))
 	log_fulfilment_event(
 		order.name, _("Handed over to {0} · {1}").format(get_person(order), units), "lucide-hand-coins"

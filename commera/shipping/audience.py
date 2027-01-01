@@ -117,6 +117,8 @@ def write_rules(name: str, rules: dict):
 	"""Write the rules given and those only; saved as a document, so the quoted list is forgotten."""
 	if unknown := set(rules) - set(RULE_KEYS):
 		frappe.throw(frappe._("{0} has no field {1}").format(SERVICE, ", ".join(sorted(unknown))))
+	from commera.shipping import collected  # it opens places, which read the shop's prices
+
 	service = frappe.get_doc(SERVICE, name)
 	if "shops" in rules:
 		check_exist("Website Profile", rules["shops"] or [])
@@ -125,4 +127,6 @@ def write_rules(name: str, rules: dict):
 		check_exist("Customer Group", rules["customer_groups"] or [])
 		groups = dict.fromkeys(rules["customer_groups"] or [])
 		service.set(GROUPS_FIELD, [{"customer_group": group} for group in groups])
+	if service.get(collected.PLACE):
+		collected.check_open_to_all(service)
 	service.save()

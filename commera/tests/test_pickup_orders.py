@@ -16,7 +16,7 @@ from commera.api.admin import fulfilment, neo_pickup, orders
 from commera.api.admin.payments import save_payment_integration
 from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
 from commera.commera_b2b.offline import PICKUP
-from commera.orders import pickup, till
+from commera.orders import erp_delivery, pickup, till
 from commera.orders.invoicing import get_order_due
 from commera.orders.refunds import get_order_payments
 from commera.roles import COMMERA_ADMIN
@@ -595,6 +595,30 @@ class TestReadyForPickup(PickupCase):
 		self.assertEqual(grown("tab_counts", "to_collect"), 2)
 		self.assertEqual(grown("tab_counts", "to_ship"), 0)
 		self.assertEqual((grown("stage_counts", "prepare"), grown("stage_counts", "ready")), (1, 1))
+
+	def test_the_erp_s_deliveries_see_a_pickup_and_then_its_handover(self):
+		"""« Own delivery » is what the ERP reads of an order that says nothing: its note waited for a driver for ever."""
+		if not frappe.get_meta("Delivery Note").has_field(erp_delivery.STATUS):
+			self.skipTest("the theme is not installed here")
+		self.stock(self.place, 5)
+		fields = [erp_delivery.MODE, erp_delivery.STATUS, "neo_delivered_to"]
+		sent = self.make_order(1, custom_is_store_pickup=0)
+		self.assertFalse(sent.get(erp_delivery.MODE))
+		order = self.make_order(1)
+		self.assertEqual(order.get(erp_delivery.MODE), erp_delivery.PICKUP)
+		# One placed before it was said.
+		earlier = self.make_order(1)
+		earlier.db_set(erp_delivery.MODE, None)
+
+		for collected_order in (earlier, order):
+			with self.subTest(order=collected_order.name):
+				note = self.make_ready(collected_order)
+				self.hand_over(collected_order, note)
+				read = frappe.db.get_value("Delivery Note", note, fields)
+				self.assertEqual(read, (erp_delivery.PICKUP, "Delivered", "Lou Berger"))
+		with self.set_user(MERCHANT):
+			neo_pickup.undo_pickup_handover(order.name, note)
+		self.assertFalse(frappe.db.get_value("Delivery Note", note, erp_delivery.STATUS))
 
 	def test_the_buyer_is_told_it_is_ready_and_never_that_it_was_shipped(self):
 		self.stock(self.place, 5)

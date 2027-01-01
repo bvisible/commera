@@ -3,7 +3,7 @@
      place's address, hours and instructions are set under Pickup locations. -->
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Select } from 'frappe-ui'
+import { Button, Select } from 'frappe-ui'
 import { createAdminCaller } from '../../data/adminCaller'
 import { addressOf, collectionChoices } from '../../data/collection'
 import { __ } from '../../data/translation'
@@ -19,6 +19,7 @@ const emit = defineEmits(['saving', 'saved'])
 const { call } = createAdminCaller('neo_delivery_options.')
 const read = ref(null)
 const isSaving = ref(false)
+const answers = ref(0)
 
 watch(
   () => props.option.name,
@@ -30,15 +31,19 @@ watch(
   { immediate: true },
 )
 
+// One disabled in the ERP is no choice any more.
+const mayOpenAgain = computed(() => read.value.places.some(({ value }) => value === read.value.place))
 const choices = computed(() => collectionChoices(read.value?.places ?? []))
 
 async function choose(place) {
+  const { name } = props.option
   isSaving.value = true
   emit('saving')
-  const data = await call('save_delivery_option_collection', { name: props.option.name, place })
+  const data = await call('save_delivery_option_collection', { name, place })
   isSaving.value = false
-  // Refused, the list shows what is saved.
-  read.value = data ?? { ...read.value }
+  if (data && name === props.option.name) read.value = data
+  // Drawn again, the list shows what is saved: refused, it kept the place just chosen, and choosing it again did nothing.
+  answers.value += 1
   if (data) await props.reload()
   emit('saved', Boolean(data))
 }
@@ -47,7 +52,7 @@ async function choose(place) {
 <template>
   <div v-if="read?.is_asked" class="mb-6">
     <Select
-      :key="read.place"
+      :key="answers"
       variant="outline"
       class="w-full"
       :label="__('How the buyers get their order')"
@@ -58,7 +63,24 @@ async function choose(place) {
       @update:model-value="choose"
     />
     <p v-if="read.place" class="neo-help mt-2">{{ addressOf(read.places, read.place) }}</p>
-    <p v-if="read.place" class="neo-help mt-2">
+    <div v-if="read.place && !read.takes_pickups" class="neo-note neo-note--warn neo-note--act mt-3" data-place-closed>
+      <p>{{ __('This place takes no pickups any more: the buyers cannot choose it.') }}</p>
+      <Button
+        v-if="!props.disabled && mayOpenAgain"
+        variant="outline"
+        size="sm"
+        :label="__('Open it again')"
+        :loading="isSaving"
+        @click="choose(read.place)"
+      />
+    </div>
+    <p v-if="read.left_open" class="neo-note mt-3" data-place-left-open>
+      <span>
+        {{ __('{0} still takes pickups: the buyers can choose it.', [read.left_open]) }}
+        <a class="neo-textlink" href="/commera/settings/pickup">{{ __('Pickup locations') }}</a>
+      </span>
+    </p>
+    <p v-if="read.place && read.takes_pickups" class="neo-help mt-2">
       {{ __('This option is no longer offered as a delivery: the buyers choose the place at checkout.') }}
       <a class="neo-textlink" href="/commera/settings/pickup">{{ __('Address, hours and instructions') }}</a>
     </p>

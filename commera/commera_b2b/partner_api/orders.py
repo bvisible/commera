@@ -46,6 +46,7 @@ from commera.line_choices import check_line_choices  # //// Neoffice — see sel
 from commera.localization.resolver import pin_localization, resolve
 from commera.orders.invoicing import create_sales_invoice
 from commera.sdk.cart import validate_items_for_sale
+from commera.shipping.rule_services import is_collected
 from commera.store_config import get_store_company
 from commera.webshop_catalog import sources
 from commera.webshop_catalog.website_items import get_variants_off_sale
@@ -593,6 +594,14 @@ def choose_delivery(quotation, order: dict) -> None:
 	"""The delivery options the cart would offer at this address, with the cart's prices: the program names one."""
 	found = get_cart_shipping_options(quotation)
 	wanted, options = order["delivery_option"], found.get("options") or []
+	# A reseller's program may have named it for years, while the shop offered it as a delivery (shipping/collected.py).
+	if wanted and is_collected(wanted):
+		raise ApiError(
+			422,
+			"delivery_option_unknown",
+			f"{wanted} is collected in store: an order sent here is always delivered.",
+			details={"field": "delivery_option"},
+		)
 	if found.get("unavailable"):
 		raise ApiError(422, "not_deliverable", "The shop does not deliver this order to this address.")
 	if not options:

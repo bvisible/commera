@@ -12,11 +12,14 @@ from commera.api.admin import takeover as takeover_api
 from commera.api.admin.delivery_options import (
 	delete_delivery_option,
 	get_delivery_options,
+	save_delivery_option_rules,
 	toggle_delivery_option,
 )
 from commera.api.admin.home import has_shipping
 from commera.cart_charges import get_cart_shipping_options, is_delivery_unavailable
 from commera.commera_b2b.method_rules import GROUPS_FIELD
+from commera.commera_b2b.partner_api.access import ApiError
+from commera.commera_b2b.partner_api.orders import choose_delivery
 from commera.pickup_places import describe_place
 from commera.roles import COMMERA_ADMIN
 from commera.sdk.checkout import list_pickup_locations
@@ -107,6 +110,12 @@ class CollectedCase(RuleServiceTestCase):
 			}
 		)
 
+	def read_line(self, rule) -> dict:
+		"""The option as Settings > Delivery lists it."""
+		name = get_service(rule).name
+		with acting_as(MERCHANT):
+			return next(row for row in get_delivery_options()["options"] if row["name"] == name)
+
 	def say(self, rule, place: str | None, user: str = MERCHANT) -> dict:
 		with acting_as(user):
 			return options_api.save_delivery_option_collection(get_service(rule).name, place)
@@ -161,10 +170,9 @@ class TestTheMerchantSaysThatTheBuyersCome(CollectedCase):
 		place = self.said_at_checkout()
 		self.assertIn("Rue du Test 7", " ".join(place["lines"]))
 		self.assertEqual(place["instructions"], TEXT)
-		with acting_as(MERCHANT):
-			shown = next(row for row in get_delivery_options()["options"] if row["name"] == name)
 		self.assertEqual(
-			shown["collected_at"], frappe.db.get_value("Warehouse", self.place, "warehouse_name")
+			self.read_line(rule)["collected_at"],
+			frappe.db.get_value("Warehouse", self.place, "warehouse_name"),
 		)
 
 	def test_the_company_keeps_an_address_of_its_own(self):
@@ -177,6 +185,10 @@ class TestTheMerchantSaysThatTheBuyersCome(CollectedCase):
 		self.assertEqual(len(address), 1)
 		self.assertNotEqual(address[0], self.company_address)
 		self.assertEqual(frappe.db.get_value("Address", self.company_address, "address_type"), "Billing")
+		# Under the company's name, two places would read the same.
+		self.assertEqual(
+			self.said_at_checkout()["title"], frappe.db.get_value("Warehouse", self.place, "warehouse_name")
+		)
 
 	def test_the_buyers_are_sent_to_the_place_s_own_address_when_it_has_one(self):
 		self.give_address("Warehouse", self.place, "Warehouse", "Rue du Comptoir 3")
@@ -200,6 +212,45 @@ class TestTheMerchantSaysThatTheBuyersCome(CollectedCase):
 
 		self.assertTrue(self.read_option(rule).enabled)
 		self.assertFalse(frappe.db.get_value("Warehouse", self.place, "custom_store_pickup"))
+
+	def test_a_window_left_open_does_not_keep_a_pickup_to_some(self):
+		rule = self.make_free_rule()
+		self.say(rule, self.place)
+		group = frappe.db.get_value("Customer Group", {"is_group": 0})
+		with acting_as(MERCHANT), self.assertRaisesRegex(frappe.ValidationError, "open to everyone"):
+			save_delivery_option_rules(get_service(rule).name, {"customer_groups": [group]})
+
+	def test_a_place_closed_since_is_said_and_opens_again(self):
+		rule = self.make_free_rule()
+		self.assertTrue(self.say(rule, self.place)["takes_pickups"])
+		close = {
+			"the place": lambda: frappe.db.set_value("Warehouse", self.place, "custom_store_pickup", 0),
+			"the shop's switch": lambda: self.set_pickup(0),
+		}
+		for what, closes in close.items():
+			with self.subTest(closed=what):
+				closes()
+				self.assertEqual(self.read_line(rule)["takes_pickups"], False)
+				with acting_as(MERCHANT):
+					read = options_api.get_delivery_option_collection(get_service(rule).name)
+				self.assertEqual((read["place"], read["takes_pickups"]), (self.place, False))
+
+				self.assertTrue(self.say(rule, self.place)["takes_pickups"])
+				self.assertIsNotNone(self.said_at_checkout())
+
+	def test_a_place_left_open_is_said(self):
+		rule, other = self.make_free_rule(), self.make_place()
+		name = frappe.db.get_value("Warehouse", self.place, "warehouse_name")
+		self.assertIsNone(self.say(rule, self.place)["left_open"])
+		self.assertIsNone(self.say(rule, self.place)["left_open"], "it was not left")
+		self.assertEqual(self.say(rule, other)["left_open"], name)
+
+		self.say(rule, self.place)
+		self.assertEqual(self.say(rule, None)["left_open"], name)
+
+		self.say(rule, self.place)
+		frappe.db.set_value("Warehouse", self.place, "custom_store_pickup", 0)
+		self.assertIsNone(self.say(rule, None)["left_open"])
 
 	def test_what_the_merchant_wrote_of_the_place_stays(self):
 		frappe.db.set_value("Warehouse", self.place, "commera_pickup_instructions", "Ring twice.")
@@ -253,6 +304,71 @@ class TestTheMerchantSaysThatTheBuyersCome(CollectedCase):
 					takeover_api.get_free_deliveries()
 
 
+class TestTheRuleSaysHowItsGoodsGo(CollectedCase):
+	"""« Delivery mode », on the Shipping Rule: a field of the Neoffice theme."""
+
+	def setUp(self):
+		super().setUp()
+		if not frappe.get_meta("Shipping Rule").has_field(collected.MODE):
+			self.skipTest("the theme is not installed here")
+		self.rule = self.make_free_rule()
+
+	def propose(self, mode: str | None, places: list[str]) -> str | None:
+		frappe.db.set_value("Shipping Rule", self.rule.name, collected.MODE, mode)
+		return collected.get_question(self.rule, [{"value": place} for place in places])["answer"]
+
+	def test_it_answers_for_a_delivery_and_names_a_place_only_without_a_doubt(self):
+		other = self.make_place()
+		both = [other, self.place]
+		self.assertIsNone(self.propose(None, both))
+		for mode in collected.SENT:
+			self.assertEqual(self.propose(mode, both), "")
+		self.assertIsNone(self.propose(collected.PICKUP, both), "two places, none takes pickups")
+		self.assertEqual(self.propose(collected.PICKUP, [other]), other)
+
+		frappe.db.set_value("Warehouse", self.place, "custom_store_pickup", 1)
+		self.assertEqual(self.propose(collected.PICKUP, both), self.place)
+
+		collected.write_answers({self.rule.name: ""})
+		self.assertEqual(self.propose(collected.PICKUP, both), "", "the merchant said it")
+
+	def test_home_asks_nothing_of_a_rule_said_to_be_delivered(self):
+		option = get_service(self.rule).name
+		self.assertIn(option, collected.get_unsaid())
+		for mode, asked in ((collected.PICKUP, True), (collected.SENT[0], False)):
+			with self.subTest(mode=mode):
+				self.propose(mode, [])
+				self.assertEqual(option in collected.get_unsaid(), asked)
+		with acting_as(MERCHANT):
+			self.assertEqual(options_api.get_delivery_option_collection(option)["place"], "")
+
+	def test_a_place_that_could_not_be_opened_is_asked_about_again_whatever_the_erp_says(self):
+		"""The takeover left the option a delivery: nothing but an error log told it."""
+		option = get_service(self.rule).name
+		collected.write_answers({self.rule.name: self.place})
+		for mode in (None, *collected.SENT):
+			with self.subTest(mode=mode):
+				self.propose(mode, [])
+				self.assertIn(option, collected.get_unsaid())
+				self.assertTrue(self.read_line(self.rule)["awaits_place"])
+				with acting_as(MERCHANT):
+					self.assertIsNone(options_api.get_delivery_option_collection(option)["place"])
+
+	def test_the_settings_ask_for_the_place_of_a_rule_whose_buyers_come(self):
+		self.assertFalse(self.read_line(self.rule)["awaits_place"])
+		self.propose(collected.PICKUP, [])
+		for answer in (self.place, None):
+			collected.write_answers({})
+			self.say(self.rule, answer)
+			self.assertFalse(self.read_line(self.rule)["awaits_place"])
+		collected.write_answers({})
+		self.assertTrue(self.read_line(self.rule)["awaits_place"])
+		self.rule.reload()
+		self.rule.shipping_amount = 9
+		self.rule.save(ignore_permissions=True)
+		self.assertFalse(self.read_line(self.rule)["awaits_place"], "it has a price")
+
+
 class TestAShopThatOnlyHandsOverInStore(CollectedCase):
 	def test_no_parcel_leaves_for_free_without_a_delivery(self):  # role-check: ok the shop writes the cart
 		rule = self.make_free_rule()
@@ -265,6 +381,17 @@ class TestAShopThatOnlyHandsOverInStore(CollectedCase):
 
 		cart.custom_is_store_pickup = 1
 		self.assertFalse(is_delivery_unavailable(cart))
+
+	def test_a_resellers_program_is_told_what_the_option_is(self):  # role-check: ok the shop writes the cart
+		"""« The shop does not deliver this order to this address » sent the reseller after an address that was right."""
+		rule = self.make_free_rule()
+		self.say(rule, self.place)
+		cart = self.make_quotation()
+		for wanted, code in ((get_service(rule).name, "delivery_option_unknown"), (None, "not_deliverable")):
+			with self.subTest(wanted=wanted), self.assertRaises(ApiError) as refused:
+				choose_delivery(cart, {"delivery_option": wanted})
+			self.assertEqual(refused.exception.code, code)
+			self.assertEqual("collected in store" in refused.exception.message, bool(wanted))
 
 	def test_tidied_away_the_option_or_its_rule_bring_no_free_parcel_back(self):
 		rule, other = self.make_free_rule(), self.make_free_rule()

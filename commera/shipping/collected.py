@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A delivery that costs nothing may be the buyer who comes to the shop: a Shipping Rule of the ERP cannot say it, and the
-shop announced a parcel. The merchant says it, before the takeover or in Settings > Delivery: the option is then offered
-no more, and its place takes pickups (pickup_places.py)."""
+"""A delivery that costs nothing may be the buyer who comes to the shop, which announced a parcel. Its Shipping Rule may say so
+(« Delivery mode »), never where: the merchant does, before the takeover or in Settings > Delivery. The option is then
+offered no more, and its place takes pickups (pickup_places.py)."""
 
 import frappe
 from frappe import _
@@ -11,12 +11,14 @@ from frappe.utils.data import cint, cstr, flt
 from commera import pickup_places
 from commera.commera_b2b.method_rules import GROUPS_FIELD, SHOPS_FIELD
 from commera.localization import street
+from commera.orders.erp_delivery import MODE, PICKUP, SENT
 from commera.shipping.coverage import get_store_shipping_rule
 from commera.shipping.pricing import has_delivery_options
 from commera.shipping.shown_total import read_bands
 from commera.utils import (
 	PICKUP_ADDRESS_FIELDS,
 	get_pickup_addresses,
+	get_pickup_warehouses,
 	get_store_company,
 	get_untranslated_address_name,
 )
@@ -58,6 +60,22 @@ def get_free_options() -> list[dict]:
 	filters = {"enabled": 1, RULE_FIELD: ["is", "set"], PLACE: ["is", "not set"]}
 	options = frappe.get_all(SERVICE, filters=filters, fields=["name", RULE_FIELD], order_by="creation asc")
 	return [option for option in options if may_be_collected(option)]
+
+
+def read_modes(rules: list[str]) -> dict[str, str]:
+	"""{rule: how its goods go, as in erp_delivery.py}, for those somebody said it of: the merchant here, else the ERP."""
+	modes = {}
+	if frappe.get_meta("Shipping Rule").has_field(MODE):
+		filters = {"name": ["in", [rule for rule in rules if rule] or [""]], MODE: ["is", "set"]}
+		modes = dict(frappe.get_all("Shipping Rule", filters=filters, fields=["name", MODE], as_list=True))
+	said = {rule: place for rule, place in read_answers().items() if rule in rules}
+	return modes | {rule: PICKUP if place else SENT[0] for rule, place in said.items()}
+
+
+def get_rules_awaiting_place(rules: list[str]) -> set[str]:
+	"""The free ones whose buyers come: an option of theirs still offered has no place, or the one chosen could not be opened."""
+	coming = [rule for rule, mode in read_modes(rules).items() if mode == PICKUP]
+	return {rule for rule in coming if is_always_free(frappe.get_cached_doc("Shipping Rule", rule))}
 
 
 def get_places(company: str | None) -> list[dict]:
@@ -228,16 +246,13 @@ def read_address(name: str | None) -> str:
 def copy_address(warehouse: str, company: str | None) -> str:
 	"""An address of the place for its buyers: the merchant corrects it without touching the one it comes from."""
 	place = frappe.db.get_value("Warehouse", warehouse, ["warehouse_name", "company"], as_dict=True)
-	company = company or place.company
-	source = frappe.get_doc("Address", find_address(warehouse, company))
-	is_its_own = any(link.link_doctype == "Warehouse" for link in source.links)
+	source = frappe.get_doc("Address", find_address(warehouse, company or place.company))
 	address = frappe.new_doc("Address")
 	for fieldname in (*PICKUP_ADDRESS_FIELDS, *street.house_number_fields()):
 		address.set(fieldname, source.get(fieldname))
 	address.address_type = "Shop"
-	address.address_title = (
-		place.warehouse_name if is_its_own else frappe.db.get_value("Company", company, "company_name")
-	)
+	# The name its buyers read: the company's would be the same for each of its places.
+	address.address_title = place.warehouse_name
 	address.append("links", {"link_doctype": "Warehouse", "link_name": warehouse})
 	return address.insert(ignore_permissions=True, set_name=get_untranslated_address_name(address)).name
 
@@ -260,6 +275,8 @@ def get_questions() -> list[dict]:
 
 def get_question(rule, places: list[dict]) -> dict:
 	answer = read_answers().get(rule.name)
+	if answer is None:
+		answer = propose_answer(rule.name, [place["value"] for place in places])
 	return {
 		"rule": rule.name,
 		"title": rule.label,
@@ -267,6 +284,16 @@ def get_question(rule, places: list[dict]) -> dict:
 		"places": places,
 		"answer": answer if answer in {"", *(place["value"] for place in places)} else None,
 	}
+
+
+def propose_answer(rule: str, places: list[str]) -> str | None:
+	"""What the ERP says of the rule. Where its buyers come, only when there is no doubt: the one place that takes pickups,
+	or the only place there is."""
+	mode = read_modes([rule]).get(rule)
+	if mode in SENT:
+		return ""
+	likely = [place for place in get_pickup_warehouses() if place in places] or places
+	return likely[0] if mode == PICKUP and len(likely) == 1 else None
 
 
 def keep_answers(answers: dict) -> None:
@@ -338,9 +365,10 @@ def apply_answers() -> tuple[list[dict], list[str]]:
 
 
 def get_unsaid() -> list[str]:
-	"""The free options offered as deliveries, whose merchant never said that they are."""
-	answers = read_answers()
-	return [option.name for option in get_free_options() if answers.get(option[RULE_FIELD]) != ""]
+	"""The free options offered as deliveries, when neither the merchant nor the ERP says that they are."""
+	options = get_free_options()
+	modes = read_modes([option[RULE_FIELD] for option in options])
+	return [option.name for option in options if modes.get(option[RULE_FIELD]) not in SENT]
 
 
 def close_places(changes: list[dict], made: list[str]) -> None:

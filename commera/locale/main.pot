@@ -52798,3 +52798,20 @@ msgstr ""
 #: dashboard/src/data/leftBehind.js
 msgid "Nobody can order in your shop"
 msgstr ""
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "This place takes no pickups any more: the buyers cannot choose it."
+msgstr ""
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "Open it again"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoCollection.vue
+#, python-brace-format
+msgid "{0} still takes pickups: the buyers can choose it."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "The buyers collect the orders of this option: choose the place where they come."
+msgstr ""
