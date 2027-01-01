@@ -210,12 +210,7 @@ class ThemePageRenderer:
 	def get_request_path(self):
 		# The path without its language prefix, not what website_route_rules rewrote it to.
 		# Only a localized request loses its prefix: /ar/private/x stays outside the storefront.
-		# //// Neoffice — Frappe draws its page « message » in place of the page asked (a site in maintenance): the address
-		# //// asked is not what it draws. Upstream reads that address all the same, and a shop in maintenance answered its
-		# //// own home page, from a database an update was changing, instead of the page that says so.
-		if self.path == "message":
-			return self.path
-		if getattr(frappe.local, "request", None):
+		if getattr(frappe.local, "request", None) and not site_home.is_a_notice(self.path):  # //// Neoffice
 			return get_route_path().strip("/")
 		localized = localize_path(self.path)
 		return (localized.route_path if localized else self.path).strip("/")
@@ -263,8 +258,7 @@ class ThemePageRenderer:
 		if not find_theme_file(self.theme_dirs, LOGIN_TEMPLATE):
 			raise frappe.PermissionError
 		return_path = quote(get_request_path() or "/" + self.path.strip("/"), safe="/")
-		# //// Neoffice — with its query: upstream leaves it out, and the page of one invoice (?id=) says "not found"
-		# //// after the sign-in.
+		# //// Neoffice — with its query, which upstream leaves out: the page of one invoice (?id=) was not found after it.
 		request = getattr(frappe.local, "request", None)
 		if query := request.query_string.decode() if request else "":
 			return_path += quote(f"?{query}", safe="/")

@@ -39,6 +39,13 @@ def is_kept() -> bool:
 	return bool(getattr(getattr(frappe.local, "request", None), "commera_site_home", None))
 
 
+def is_a_notice(path: str) -> bool:
+	"""Whether Frappe draws its own page « message » in place of the page asked, as it does for a site in maintenance. The
+	address asked is then not what it draws: read all the same, it had the shop answer its home page from a database an
+	update was changing, instead of the page that says so."""
+	return path == "message"
+
+
 def is_the_websites() -> bool:
 	"""Whether that page is the website's own: no gate closes it, when the page a shop chose for itself is the shop's."""
 	return is_kept() and not get_chosen_route() and not (shop.get_shop() and has_its_own_home())
