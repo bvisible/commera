@@ -8,12 +8,13 @@ from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera import shop
-from commera.api.admin import neo_carts
+from commera.api.admin import neo_carts, paid_elsewhere
 from commera.api.admin import orders as upstream
 from commera.checkout.charges import read_order_taxes
 from commera.commera_loyalty.points import KIND, MARKER
+from commera.neo_order_access import is_no_exchange
 from commera.orders import labels, return_sheet, store_returns
-from commera.orders.neo_lifecycle import is_pickup, is_ready_for_pickup
+from commera.orders.neo_lifecycle import is_pickup, is_ready_for_pickup, is_sent_unpaid
 from commera.orders.packages import read_order_packages
 from commera.orders.picking import build_delivery_note_for_picks, compute_order_pick_ratio
 from commera.orders.queries import get_permitted_orders_query
@@ -72,6 +73,16 @@ def narrow_to_tab(status: str | None, stage: str | None) -> list:
 	if status == "to_collect" and stage in PICKUP_STAGES:
 		filters.append(get_pickup_stage_condition(stage))
 	return filters
+
+
+def is_held_for_its_money(sales_order):
+	"""What more orders.is_awaiting_payment asks of an order nobody paid here: no second item of an exchange, not paid at the ERP
+	or at the till, and not on account, whose goods leave first."""
+	return (
+		is_no_exchange(sales_order)
+		& paid_elsewhere.is_not_paid_elsewhere(sales_order)
+		& ~is_sent_unpaid(sales_order)
+	)
 
 
 PICKUP_STAGES = ("prepare", "ready")  # inside the "to_collect" tab

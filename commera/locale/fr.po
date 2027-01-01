@@ -7525,7 +7525,7 @@ msgstr "Nouveautés"
 #: commera/themes/commera_standard/pages/404.html:15
 #: dashboard/src/data/categoryExamples.js:49
 msgid "New arrivals"
-msgstr "nouveautés"
+msgstr "Nouveautés"
 
 #. Label of the new_arrivals_title (Data) field in DocType 'Shop Default Theme
 #. Settings'

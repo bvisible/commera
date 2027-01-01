@@ -5,7 +5,7 @@ from unittest.mock import patch  # //// Neoffice
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
-from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
+from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note, make_sales_invoice
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field  # //// Neoffice
 from frappe.model.base_document import get_controller
 from frappe.tests import IntegrationTestCase
@@ -14,8 +14,9 @@ from frappe.utils.data import cint, flt
 from frappe.utils.nestedset import get_root_of
 
 from commera import refunds  # //// Neoffice
+from commera.api.admin.customers import get_customer
 from commera.api.admin.fulfilment import record_payment
-from commera.api.admin.orders import cancel_order
+from commera.api.admin.orders import cancel_order, get_order, get_orders
 from commera.api.admin.payments import save_payment_integration
 from commera.api.admin.refunds import get_sales_order_refund_status
 from commera.checkout.gateways import get_checkout_payment_methods  # //// Neoffice — moved by upstream
@@ -1061,3 +1062,78 @@ def make_terms():
 def invoices_of(order_name: str) -> list[str]:
 	filters = {"sales_order": order_name, "docstatus": 1}
 	return list(set(frappe.get_all("Sales Invoice Item", filters=filters, pluck="parent")))
+
+
+class TestAnOrderOnAccountLeavesBeforeItsMoney(OfflineCase):
+	"""Its goods leave first and its invoice is paid later: it is to ship, like a cash on delivery."""
+
+	def read_as_the_shop(self, order) -> dict:
+		"""The tab it is filed under, and what the list and its own page say of it."""
+		frappe.set_user(make_staff())
+		page = get_orders(conditions=[["customer", "=", order.customer]])
+		self.assertEqual([row["name"] for row in page["orders"]], [order.name])
+		row = page["orders"][0]
+		tabs = [tab for tab, count in page["tab_counts"].items() if count]
+		self.assertEqual(row["state"]["key"], get_order(order.name)["state"]["key"])
+		of_the_customer = get_customer(order.customer)["recent_orders"][0]
+		self.assertEqual(row["state"]["key"], of_the_customer["state"]["key"])
+		return {"tabs": tabs, "state": row["state"]["key"], "payment": row["payment_state"]["key"]}
+
+	def test_it_is_to_ship_while_its_invoice_is_unpaid(self):
+		_result, order = self.check_out(ACCOUNT)
+
+		told = self.read_as_the_shop(order)
+
+		self.assertEqual(told, {"tabs": ["to_ship"], "state": "to_fulfil", "payment": "pending"})
+
+	def test_collected_in_store_it_is_to_prepare(self):
+		_result, order = self.check_out(ACCOUNT)
+		order.db_set("custom_is_store_pickup", 1)
+
+		told = self.read_as_the_shop(order)
+
+		self.assertEqual(told, {"tabs": ["to_collect"], "state": "to_fulfil", "payment": "pending"})
+
+	def test_half_sent_the_rest_is_still_to_ship(self):
+		_result, order = self.check_out(ACCOUNT)
+		note = make_delivery_note(order.name)
+		note.items[0].qty = 1
+		note.flags.ignore_permissions = True
+		note.insert()
+		note.submit()
+
+		told = self.read_as_the_shop(order)
+
+		self.assertEqual(told, {"tabs": ["to_ship"], "state": "partly_fulfilled", "payment": "pending"})
+
+	def test_held_back_by_the_merchant_it_is_not_to_ship(self):
+		_result, order = self.check_out(ACCOUNT)
+		order.reload()
+		order.update_status("On Hold")
+
+		told = self.read_as_the_shop(order)
+
+		self.assertEqual(told, {"tabs": ["unpaid"], "state": "On Hold", "payment": "pending"})
+
+	def test_what_no_parcel_carries_still_waits_for_its_money(self):
+		_result, order = self.check_out(ACCOUNT)
+		order.db_set("skip_delivery_note", 1)
+		for invoice in invoices_of(order.name):  # an open invoice alone would keep it with the unpaid ones
+			frappe.get_doc("Sales Invoice", invoice).cancel()
+
+		told = self.read_as_the_shop(order)
+
+		self.assertEqual(told, {"tabs": ["unpaid"], "state": "awaiting_payment", "payment": "pending"})
+
+	def test_a_gift_card_sent_by_email_still_waits_for_its_money(self):
+		_result, order = self.check_out(ACCOUNT)
+		order.db_set({"commera_contains_gift_card": 1, "commera_digital_only": 1})
+
+		told = self.read_as_the_shop(order)
+
+		self.assertEqual(told, {"tabs": ["unpaid"], "state": "awaiting_payment", "payment": "pending"})
+
+	def test_an_order_to_pay_before_shipping_is_not_to_ship(self):
+		_result, order = self.check_out(TRANSFER)
+
+		self.assertEqual(self.read_as_the_shop(order)["tabs"], ["unpaid"])

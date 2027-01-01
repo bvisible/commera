@@ -3,10 +3,13 @@
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Coalesce
 from frappe.utils.data import cint, cstr
 
 from commera.catalog.option_rules import DEFAULT_SIZE_VALUE
+from commera.commera_b2b.offline import ACCOUNT
 from commera.orders import lifecycle as upstream
+from commera.orders.digital import needs_shipping
 
 # An order its buyer collects in store climbs the same ladder in its own words: nothing of it ships.
 PICKUP_STEP_SEQUENCE = ("confirmation_pending", "to_fulfil", "delivery_note_drafted", "delivered")
@@ -79,7 +82,7 @@ def name_pickup_stage(key: str) -> str:
 def describe_pickup_state(order, lifecycle, payment_state: dict | None) -> dict:
 	"""`since`: the moment it was ready, so the list says how long it has been waiting."""
 	key = pick_pickup_stage(order, lifecycle)
-	if key == "to_fulfil" and (payment_state or {}).get("key") == "pending":
+	if key == "to_fulfil" and is_pending(payment_state) and not leaves_unpaid(order):
 		return {"key": "awaiting_payment", "label": _("Awaiting payment"), "pickup": True}
 	state = {"key": key, "label": name_pickup_stage(key) or cstr(order.status), "pickup": True}
 	if key == "delivery_note_drafted":
@@ -142,9 +145,36 @@ def owes_no_delivery(order) -> bool:
 	return bool(cint(order.get("skip_delivery_note")))
 
 
-def describe_state_without_delivery(order, key: str, payment_state: dict | None) -> dict | None:
-	"""The words of an order with nothing to deliver, where upstream's speak of a shipment. « Delivered » says it is billed, no
-	more: its cards are sent once it is paid in full."""
+def is_pending(payment_state: dict | None) -> bool:
+	return (payment_state or {}).get("key") == "pending"
+
+
+def leaves_unpaid(order) -> bool:
+	"""On account, the goods leave first and the invoice is paid later: the order is to ship, or to prepare, at once. What no
+	parcel carries (a gift card, a course) waits for the money all the same."""
+	on_account = order.get("custom_ecommerce_payment_mode") == ACCOUNT
+	return on_account and not owes_no_delivery(order) and needs_shipping(order)
+
+
+def is_sent_unpaid(sales_order):
+	"""The same thing as a condition on the list's query, the twin of leaves_unpaid. An order the merchant holds back is not to
+	ship: it stays with the unpaid ones."""
+	return (
+		(Coalesce(sales_order.custom_ecommerce_payment_mode, "") == ACCOUNT)
+		& (sales_order.status != "On Hold")
+		& (Coalesce(sales_order.skip_delivery_note, 0) == 0)
+		& (Coalesce(sales_order.commera_digital_only, 0) == 0)
+	)
+
+
+def describe_own_state(order, key: str, payment_state: dict | None) -> dict | None:
+	"""Before upstream's « Awaiting payment »: an order on account is to ship, unpaid as it is. And the words of an order with
+	nothing to deliver, where upstream's speak of a shipment. « Delivered » says it is billed, no more: its cards are sent once it
+	is paid in full."""
+	if key == "to_fulfil" and is_pending(payment_state):
+		return (
+			{"key": key, "label": _(upstream.get_stage_labels(order)[key])} if leaves_unpaid(order) else None
+		)
 	if not owes_no_delivery(order):
 		return None
 	if key == "delivered":

@@ -267,11 +267,11 @@ def describe_state(order, lifecycle=None, payment_state: dict | None = None):
 	if neo_lifecycle.is_pickup(order):  # //// Neoffice
 		return neo_lifecycle.describe_pickup_state(order, lifecycle, payment_state)
 	key = pick_stage(order, lifecycle)
+	if own := neo_lifecycle.describe_own_state(order, key, payment_state):  # //// Neoffice
+		return own
 	# A confirmed order still waiting for its money sits in the Unpaid tab, so it is not "To ship".
 	if key in ("to_fulfil", "gift_card_unissued") and (payment_state or {}).get("key") == "pending":
 		return {"key": "awaiting_payment", "label": _("Awaiting payment")}
-	if own := neo_lifecycle.describe_state_without_delivery(order, key, payment_state):  # //// Neoffice
-		return own
 	label = get_stage_labels(order).get(key)
 	return {"key": key, "label": _(label or cstr(order.status))}  # //// Neoffice — "On Hold" too
 

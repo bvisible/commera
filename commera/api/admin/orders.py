@@ -25,7 +25,7 @@ from commera.emails.notifications import get_invoice_print_format
 from commera.gift_cards.codes import mask_gift_card_code
 from commera.gift_cards.refunds import read_gift_card_receipt_map
 from commera.gift_cards.settings import is_gift_cards_enabled  # //// Neoffice — see can_read_gift_cards
-from commera.neo_order_access import is_no_exchange, is_waiting_exchange, read_exchange_dues  # //// Neoffice
+from commera.neo_order_access import is_waiting_exchange, read_exchange_dues  # //// Neoffice
 from commera.orders import after_return, exchanges, return_sheet, store_returns  # //// Neoffice
 from commera.orders import neo_pickup as pickup
 from commera.orders.access import NOT_A_PLACEHOLDER  # //// Neoffice
@@ -222,7 +222,7 @@ def count_orders_by_tab(filters: list, or_filters: list | None) -> dict:
 def build_order_tab():
 	"""Each order's one tab, pick_stage in SQL: closed (cancelled, returned, delivered, closed), shipped (all
 	out, not delivered), unpaid (no payment, not COD), else to_ship (incl. unconfirmed COD, part-shipped)."""
-	# //// Neoffice — an order collected in store is never shipped: "to_collect" until it is handed over, then closed.
+	# //// Neoffice — collected in store: "to_collect" until it is handed over, then closed. On account: to ship, unpaid.
 	sales_order = frappe.qb.DocType("Sales Order")
 	# //// Neoffice — the words of a pickup, in the place of upstream's two literals below
 	collected = sales_order.custom_is_store_pickup == 1
@@ -284,8 +284,7 @@ def is_awaiting_payment(sales_order):
 		)  # //// Neoffice — PICKUP
 		& sales_order.name.notin(build_paid_orders_query())
 		& sales_order.name.notin(zero_due_orders_query())
-		& is_no_exchange(sales_order)  # //// Neoffice
-		& paid_elsewhere.is_not_paid_elsewhere(sales_order)  # //// Neoffice
+		& neo_orders.is_held_for_its_money(sales_order)  # //// Neoffice — not on account: « pending » too
 	)
 
 
