@@ -513,6 +513,17 @@ class IntegrationTestThemedRendering(IntegrationTestCase):
 			self.assertIn(expected, unthemed_html)
 			self.assertIn(expected, themed_html)
 
+	# //// Neoffice — a site in maintenance: Frappe draws « message » whatever the address, and the shop took it for its own.
+	def test_what_frappe_says_in_place_of_the_page_asked_is_not_a_page_of_the_shop(self):
+		seed_default_routes()
+		self.activate("Shop Default Theme")
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		for asked in ("/", "/products", "/cart"):
+			with self.subTest(asked=asked):
+				frappe.local.request = Request(EnvironBuilder(path=asked).get_environ())
+				self.assertTrue(ThemePageRenderer(asked.strip("/") or "index").can_render())
+				self.assertFalse(ThemePageRenderer("message", 503).can_render())
+
 	def test_og_card_still_renders_with_no_active_theme(self):
 		from commera.shop_themes.render import render_themed_template
 

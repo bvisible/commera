@@ -210,6 +210,11 @@ class ThemePageRenderer:
 	def get_request_path(self):
 		# The path without its language prefix, not what website_route_rules rewrote it to.
 		# Only a localized request loses its prefix: /ar/private/x stays outside the storefront.
+		# //// Neoffice — Frappe draws its page « message » in place of the page asked (a site in maintenance): the address
+		# //// asked is not what it draws. Upstream reads that address all the same, and a shop in maintenance answered its
+		# //// own home page, from a database an update was changing, instead of the page that says so.
+		if self.path == "message":
+			return self.path
 		if getattr(frappe.local, "request", None):
 			return get_route_path().strip("/")
 		localized = localize_path(self.path)
