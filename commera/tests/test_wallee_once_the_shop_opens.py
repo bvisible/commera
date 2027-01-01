@@ -24,6 +24,11 @@ class TestWalleeOnceTheShopOpens(MigrationCase):  # role-check: ok we run the ta
 		frappe.db.set_global(takeover.PROGRESS, None)  # the site may have been taken over for real
 		SwissGatewayCase.configure_providers(self)
 		self.addCleanup(clear_available_payment_modes)
+		# A new site has none until somebody turns Wallee on.
+		if not frappe.db.exists(PROFILE_DOCTYPE, "Wallee"):
+			frappe.get_doc(
+				{"doctype": PROFILE_DOCTYPE, "name": "Wallee", "gateway_settings": "Wallee Gateway Settings"}
+			).insert(ignore_permissions=True)
 		frappe.db.set_value(PROFILE_DOCTYPE, "Wallee", "enabled", 1)
 		self.account = frappe.get_doc("Wallee Gateway Settings").find_provider()
 		if not frappe.db.exists(ACCOUNT, self.account):
