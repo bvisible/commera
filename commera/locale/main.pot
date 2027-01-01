@@ -51751,3 +51751,971 @@ msgstr ""
 #: commera/commera_swiss_payments/wallee_fields.py
 msgid "Credit / Debit Card"
 msgstr ""
+
+#: commera/commera_b2b/customizations.py:80
+msgid "Customer Groups"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:87
+msgid "Terms of This Method"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:89
+msgid "Minimum Age"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:90
+msgid "Name at the Checkout"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:91
+msgid "Position at the Checkout"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:101
+msgid "Installment Plans"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:107
+msgid "Only for These Countries"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:108
+msgid "Empty: every country."
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:139
+msgid "Freed by a Cancelled Order"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:152
+msgid "Terms of Sale at Checkout"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:153
+msgid "When set, the buyer accepts these terms before paying; the order keeps them."
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:160
+msgid "Lets the customers you give an access read your catalogue, their own prices and your stock at /partner/v1, with a key of their own."
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:167
+msgid "Resellers Make No Catalogue"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:168
+msgid "When set, no reseller makes a catalogue of your products, and their links and feeds stop. Which groups may is chosen on each group."
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:191
+msgid "Quotes Can Be Asked By"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:192
+msgid "Quote requests from the cart, from a product whose price is on request and from one that is sold out."
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:200
+msgid "Announced Answer to a Quote Request"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:207
+msgid "A Quote Is Valid For (Days)"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:217
+msgid "Wholesale Account Refused On"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:225
+msgid "Why the Wholesale Account Was Refused"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:235
+msgid "First Order by Transfer, Then on Invoice"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:242
+msgid "On the Wholesale Page"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:249
+msgid "They Make Their Own Catalogues"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:272
+msgid "Terms Accepted On"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:279
+msgid "Installment Plan"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:288
+msgid "Received By The Partner API"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:299
+msgid "Offline Payment Method"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:308
+msgid "Quote Access Key"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:363
+msgid "Discarded Before It Was Sent"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py:394
+msgid "Birthday"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:7
+msgid "In the Shop"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:10
+msgid "Colours show as dots and swatches. Sizes make no product page of their own."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:17
+msgid "Store Location"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:26
+msgid "Made by a Guest Checkout"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:29
+msgid "A guest checkout with the same email uses this record again, until the customer has an account. Untick it before giving this customer special prices or terms."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:34
+msgid "Wholesale Status"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:35
+msgid "Rejected"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:44
+msgid "Wholesale Business Name"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:52
+msgid "Wholesale Application Notes"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:60
+msgid "Wholesale Price List"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:70
+msgid "Wholesale Account Requested On"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:78
+msgid "Wholesale Account Requested In"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:89
+msgid "Discount Codes Order Discount"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:98
+msgid "Discount Allocations"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:100
+msgid "JSON list of the discounts on this document and their amounts."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:108
+msgid "Fulfilment"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:115
+msgid "Fulfilment Status"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:117
+msgid "Fulfilled"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:126
+msgid "On Hold"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:137
+msgid "Hold Reason"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:147
+msgid "Hold Note"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:157
+msgid "Held At"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:172
+msgid "Tracking Carrier"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:190
+msgid "Tracking URL"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:199
+msgid "Fulfilled At"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:209
+msgid "Delivered At"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:219
+msgid "Label Printed At"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:241
+msgid "Return Remarks"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:250
+msgid "Discount Code Amount Per Unit"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:270
+msgid "Ecommerce"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:276
+msgid "Variant Grid"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:283
+msgid "The first collection is the primary one and sets the Item Group."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:292
+msgid "Sample Product"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:301
+msgid "Package Length (cm)"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:309
+msgid "Package Width (cm)"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:317
+msgid "Package Height (cm)"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:339
+msgid "Market Tax Template"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:340
+msgid "Last template applied by the market, so removing it clears only market taxes."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:349
+msgid "Is Store Pickup?"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:368
+msgid "Analytics Session ID"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:407
+msgid "Hash of the guest shopper's cart cookie; set only on carts started without signing in."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:419
+msgid "Reviewed Checkout"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:421
+msgid "Fingerprint of the checkout a buyer approved for a cash on delivery order an agent started; empty when the shopper paid from the page."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:432
+msgid "Reviewed Total"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:435
+msgid "The cash on delivery total the buyer approved with the reviewed checkout."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:445
+msgid "Buyer PO Number"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:453
+msgid "Wholesale Quote"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:461
+msgid "Quote Status"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:463
+msgid "Superseded"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:471
+msgid "Needed By"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:478
+msgid "Buyer Note"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:485
+msgid "Seller Note"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:491
+msgid "Quoted Shipping Fee"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:499
+msgid "Placed Sales Order"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:509
+msgid "Superseded By Quote"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:521
+msgid "Wholesale Order"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:555
+msgid "Collected By"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:563
+msgid "Phone of Who Collects"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:572
+msgid "Delivery Option"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:574
+msgid "The Shipping Service the customer chose at checkout."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:580
+msgid "Delivery Charge"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:583
+msgid "What the customer was quoted and billed for delivery, stored server-side at selection time. The browser never supplies a price."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:596
+msgid "Shipping Provider"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:598
+msgid "The Shipping Provider Profile that quoted this option."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:604
+msgid "Shipping Service Code"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:606
+msgid "The provider's carrier service code, so fulfilment books exactly what the customer paid for."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:616
+msgid "Handle of the Commera Market the cart was priced in. Empty: the store's prices."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:623
+msgid "Tracking"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:639
+msgid "Discount codes the shopper applied, one per line."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:660
+msgid "Shipping Discount"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:669
+msgid "Shipping Discount Rule"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:688
+msgid "Cart Details"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:695
+msgid "Cart Attributes"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:697
+msgid "JSON object of the shopper's cart-level attributes."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:706
+msgid "Line Attributes"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:708
+msgid "JSON object of the cart line's attributes."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:733
+msgid "Ecommerce Status"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Order Received"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Partially Returned"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Partially Shipped"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Preparing for Shipment"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Waiting for Approval"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:781
+msgid "Ecommerce Payment Mode"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:838
+msgid "Order Access Key"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:840
+msgid "Secret in the private order link emailed to the shopper."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:851
+msgid "Order Access Key Issued On"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:853
+msgid "When the order link was last issued; its full-detail window counts from here."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:866
+msgid "Business Name"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:867
+msgid "Legal name the buyer gave at checkout for the invoice."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:874
+msgid "Buyer Tax ID"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:875
+msgid "Tax ID or GSTIN the buyer gave at checkout. Checked offline before the order."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:884
+msgid "Commera Cart Charge"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:893
+msgid "Commera Plugin Fee"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:896
+msgid "Charged by an installed plugin through its commera_hooks cart_fees hook."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:906
+msgid "Allow Store Pickup"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:914
+msgid "Pickup: Preparation Time (Minutes)"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:918
+msgid "0: the shop promises no time. From 1440 on, it counts days."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:923
+msgid "Pickup: Instructions for the Customer"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:930
+msgid "Pickup: Opening Hours of Its Own"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:938
+msgid "Pickup: Opening Hours"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:31
+msgid "Paid By Gift Card"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:34
+msgid "Gift Card In The Discount"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:46
+msgid "Shop Loyalty Points"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:48
+msgid "Paid With Shop Points"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:59
+msgid "Sold By Invoice"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:62
+msgid "Invoice Row"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:64
+msgid "Sold For"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:65
+msgid "Voided By"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:68
+msgid "Made By The Shop"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:71
+msgid "Imported"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:73
+msgid "Given Because"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:74
+msgid "Switched Off"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:77
+msgid "Valid Until Before"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:105
+msgid "Gives Back For Credit Note"
+msgstr ""
+
+#: commera/commera_loyalty/customizations.py:123
+msgid "Gift Card Balance"
+msgstr ""
+
+#: commera/discounts/customizations.py:43
+msgid "Caps a percentage discount for the whole order. 0 means no cap."
+msgstr ""
+
+#: commera/discounts/customizations.py:58
+msgid "The best tier the subtotal reaches replaces the single value."
+msgstr ""
+
+#: commera/discounts/customizations.py:80
+msgid "An item whose sale price is below its regular price gets no extra discount and does not count towards an order discount."
+msgstr ""
+
+#: commera/discounts/customizations.py:87
+msgid "Applies To and Excluded rows for product discounts; Buys and Gets rows for Buy X Get Y."
+msgstr ""
+
+#: commera/discounts/customizations.py:113
+msgid "Delivery option titles, one per line. Empty means every option."
+msgstr ""
+
+#: commera/discounts/customizations.py:170
+msgid "Stops once this much discount is given. 0 means no budget."
+msgstr ""
+
+#: commera/discounts/customizations.py:185
+msgid "Posted here when Selling Settings > Enable Discount Accounting is on."
+msgstr ""
+
+#: commera/discounts/customizations.py:194
+msgid "Applied by the Online Shop"
+msgstr ""
+
+#: commera/discounts/customizations.py:198
+msgid "The online shop applies this rule to sales documents, and the ERP's own engine skips it. What it applies to is set in the \"Online Shop\" section; \"Apply On\" only mirrors it."
+msgstr ""
+
+#: commera/discounts/customizations.py:206
+msgid "Generated by the Online Shop"
+msgstr ""
+
+#: commera/discounts/customizations.py:209
+msgid "A generated code works once."
+msgstr ""
+
+#: commera/shipping/customizations.py:8
+msgid "Status Before Hold"
+msgstr ""
+
+#: commera/shipping/customizations.py:17
+msgid "Store Shipment"
+msgstr ""
+
+#: commera/shipping/customizations.py:52
+msgid "Shipment Status"
+msgstr ""
+
+#: commera/shipping/customizations.py:65
+msgid "Carrier Status"
+msgstr ""
+
+#: commera/shipping/customizations.py:86
+msgid "Cash On Delivery"
+msgstr ""
+
+#: commera/shipping/customizations.py:92
+msgid "Amount To Collect"
+msgstr ""
+
+#: commera/shipping/customizations.py:100
+msgid "Label Cost Currency"
+msgstr ""
+
+#: commera/shipping/customizations.py:109
+msgid "Carrier Booking"
+msgstr ""
+
+#: commera/shipping/customizations.py:116
+msgid "Carrier Order Reference"
+msgstr ""
+
+#: commera/shipping/customizations.py:125
+msgid "Tracking Reference"
+msgstr ""
+
+#: commera/shipping/customizations.py:134
+msgid "Pickup Reference"
+msgstr ""
+
+#: commera/shipping/customizations.py:148
+msgid "Label URL"
+msgstr ""
+
+#: commera/shipping/customizations.py:158
+msgid "Label Details"
+msgstr ""
+
+#: commera/shipping/customizations.py:168
+msgid "Manifest URL"
+msgstr ""
+
+#: commera/shipping/customizations.py:192
+msgid "Tracking Events"
+msgstr ""
+
+#: commera/shipping/customizations.py:208
+msgid "The ERP Shipping Rule prices this option: weight, size, amount, countries and VAT."
+msgstr ""
+
+#: commera/shipping/customizations.py:234
+msgid "Offer in the Online Shop"
+msgstr ""
+
+#: commera/shipping/customizations.py:250
+msgid "Free Shipping"
+msgstr ""
+
+#: commera/unplaced_payments.py:25
+msgid "Order Not Placed"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:162
+msgid "Bottom Left"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:162
+msgid "Bottom Right"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:162
+msgid "Top Right"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:434
+msgid "Peel-off label"
+msgstr ""
+
+#: commera/shipping/customizations.py
+msgid "Ready To Ship"
+msgstr ""
+
+#: commera/shipping/customizations.py
+msgid "Pickup Scheduled"
+msgstr ""
+
+#: commera/shipping/customizations.py
+msgid "In Transit"
+msgstr ""
+
+#: commera/shipping/customizations.py
+msgid "Out For Delivery"
+msgstr ""
+
+#: commera/shipping/customizations.py
+msgid "Undelivered"
+msgstr ""
+
+#: commera/shipping/customizations.py
+msgid "RTO"
+msgstr ""
+
+#: commera/shipping/customizations.py
+msgid "Lost"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Wholesale Customers"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "One Working Day"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Two Working Days"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "One Week"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Not Announced"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Company of the Request"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Source of the Request"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Lead of the Request"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "CRM Lead of the Request"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Delivery Address Asked For"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Billing Address Asked For"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Country It Was Priced For"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Discount Type"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Amount Off Products"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Amount Off Order"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Buy X Get Y"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Maximum Discount"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Fixed Amount Comes Off"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Each Item"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Once Per Order"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Spend Tiers"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Tiers"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "All Products"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Specific Products"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Specific Collections"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Specific Brands"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Skip Items Already On Sale"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Targets"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Customer Buys"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Buy Quantity Or Amount"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Maximum Uses Per Order"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Customer Gets Quantity"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Discount on Those Items"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Fixed Amount"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Get Value"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Delivery Options"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Off The Delivery Charge (%)"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Skip Rates Above"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Any"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "First Order"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Specific Customers"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Combines With Product Discounts"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Combines With Order Discounts"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Combines With Shipping Discounts"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Total Uses"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Once Per Customer"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Times Used"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Discount Given"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Sales With The Discount"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Reporting And Accounting"
+msgstr ""
+
+#: commera/discounts/customizations.py
+msgid "Discount Account"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Filters on top"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Filters on the side and on top"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Filters on the side"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Filters in a drawer"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Signed-in customers"
+msgstr ""

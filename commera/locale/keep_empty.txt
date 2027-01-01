@@ -1197,3 +1197,19 @@ Since {0}
 since {0}
 {0} minutes
 Copy the link
+# The words of our fields that another app of the fleet already says (01.01.2027)
+Birthday
+Bottom Left
+Bottom Right
+Delivered At
+Fulfilment Status
+Gift Card Balance
+On Hold
+Quote Status
+Rejected
+Superseded
+Top Right
+Tracking URL
+Voided By
+In Transit
+Lost

@@ -47094,3 +47094,603 @@ msgstr "<p>Le sitemap est généré automatiquement et mis en cache pendant 6 he
 #: commera/commera_swiss_payments/wallee_fields.py
 msgid "Credit / Debit Card"
 msgstr "Carte de crédit / de débit"
+
+#: commera/commera_ecommerce/customizations.py:918
+msgid "0: the shop promises no time. From 1440 on, it counts days."
+msgstr "0 : la boutique n'annonce aucun délai. À partir de 1440, on compte en jours."
+
+#: commera/commera_b2b/customizations.py:207
+msgid "A Quote Is Valid For (Days)"
+msgstr "Validité d'un devis (jours)"
+
+#: commera/commera_ecommerce/customizations.py:906
+msgid "Allow Store Pickup"
+msgstr "Autoriser le retrait en magasin"
+
+#: commera/shipping/customizations.py:92
+msgid "Amount To Collect"
+msgstr "Montant à encaisser"
+
+#: commera/commera_ecommerce/customizations.py:368
+msgid "Analytics Session ID"
+msgstr "Identifiant de session analytique"
+
+#: commera/commera_b2b/customizations.py:200
+msgid "Announced Answer to a Quote Request"
+msgstr "Réponse annoncée à une demande de devis"
+
+#: commera/commera_ecommerce/customizations.py:866
+msgid "Business Name"
+msgstr "Raison sociale"
+
+#: commera/commera_ecommerce/customizations.py:478
+msgid "Buyer Note"
+msgstr "Note de l'acheteur"
+
+#: commera/commera_ecommerce/customizations.py:445
+msgid "Buyer PO Number"
+msgstr "Numéro de commande de l'acheteur"
+
+#: commera/commera_ecommerce/customizations.py:874
+msgid "Buyer Tax ID"
+msgstr "Numéro d'identification fiscale de l'acheteur"
+
+#: commera/shipping/customizations.py:109
+msgid "Carrier Booking"
+msgstr "Réservation transporteur"
+
+#: commera/shipping/customizations.py:116
+msgid "Carrier Order Reference"
+msgstr "Référence de commande chez le transporteur"
+
+#: commera/shipping/customizations.py:65
+msgid "Carrier Status"
+msgstr "Statut chez le transporteur"
+
+#: commera/commera_ecommerce/customizations.py:695
+msgid "Cart Attributes"
+msgstr "Attributs du panier"
+
+#: commera/commera_ecommerce/customizations.py:688
+msgid "Cart Details"
+msgstr "Détails du panier"
+
+#: commera/commera_ecommerce/customizations.py:896
+msgid "Charged by an installed plugin through its commera_hooks cart_fees hook."
+msgstr "Facturé par un module installé, par son hook cart_fees de commera_hooks."
+
+#: commera/commera_ecommerce/customizations.py:555
+msgid "Collected By"
+msgstr "Retiré au magasin par"
+
+#: commera/commera_ecommerce/customizations.py:884
+msgid "Commera Cart Charge"
+msgstr "Frais du panier Commera"
+
+#: commera/commera_ecommerce/customizations.py:893
+msgid "Commera Plugin Fee"
+msgstr "Frais du module Commera"
+
+#: commera/commera_ecommerce/customizations.py:572
+msgid "Delivery Option"
+msgstr "Option de livraison"
+
+#: commera/commera_b2b/customizations.py:363
+msgid "Discarded Before It Was Sent"
+msgstr "Abandonné avant envoi"
+
+#: commera/commera_ecommerce/customizations.py:98
+msgid "Discount Allocations"
+msgstr "Répartition des remises"
+
+#: commera/commera_ecommerce/customizations.py:250
+msgid "Discount Code Amount Per Unit"
+msgstr "Montant unitaire de la remise du code"
+
+#: commera/commera_ecommerce/customizations.py:89
+msgid "Discount Codes Order Discount"
+msgstr "Remise sur la commande (codes de remise)"
+
+#: commera/commera_ecommerce/customizations.py:639
+msgid "Discount codes the shopper applied, one per line."
+msgstr "Codes de remise utilisés par l'acheteur, un par ligne."
+
+#: commera/commera_ecommerce/customizations.py:270
+msgid "Ecommerce"
+msgstr "Boutique en ligne"
+
+#: commera/commera_ecommerce/customizations.py:781
+msgid "Ecommerce Payment Mode"
+msgstr "Mode de paiement en ligne"
+
+#: commera/commera_ecommerce/customizations.py:733
+msgid "Ecommerce Status"
+msgstr "Statut boutique en ligne"
+
+#: commera/commera_ecommerce/customizations.py:421
+msgid "Fingerprint of the checkout a buyer approved for a cash on delivery order an agent started; empty when the shopper paid from the page."
+msgstr "Empreinte du paiement approuvé par l'acheteur pour une commande payée à la livraison, lancée par un agent ; vide si le client a payé sur la page."
+
+#: commera/commera_ecommerce/customizations.py:199
+msgid "Fulfilled At"
+msgstr "Préparée et remise au transporteur le"
+
+#: commera/commera_ecommerce/customizations.py:108
+msgid "Fulfilment"
+msgstr "Préparation et envoi"
+
+#: commera/commera_loyalty/customizations.py:34
+msgid "Gift Card In The Discount"
+msgstr "Carte cadeau dans la remise"
+
+#: commera/commera_loyalty/customizations.py:73
+msgid "Given Because"
+msgstr "Motif de l'attribution"
+
+#: commera/commera_loyalty/customizations.py:105
+msgid "Gives Back For Credit Note"
+msgstr "Restitué pour l'avoir"
+
+#: commera/commera_ecommerce/customizations.py:616
+msgid "Handle of the Commera Market the cart was priced in. Empty: the store's prices."
+msgstr "Identifiant du marché Commera dans lequel le panier a été tarifé. Vide : les prix de la boutique."
+
+#: commera/commera_ecommerce/customizations.py:407
+msgid "Hash of the guest shopper's cart cookie; set only on carts started without signing in."
+msgstr "Empreinte du cookie de panier de l'acheteur invité ; renseignée seulement pour les paniers commencés sans connexion."
+
+#: commera/commera_ecommerce/customizations.py:157
+msgid "Held At"
+msgstr "Mis en attente le"
+
+#: commera/commera_ecommerce/customizations.py:147
+msgid "Hold Note"
+msgstr "Note de mise en attente"
+
+#: commera/commera_ecommerce/customizations.py:137
+msgid "Hold Reason"
+msgstr "Motif de la mise en attente"
+
+#: commera/commera_loyalty/customizations.py:62
+msgid "Invoice Row"
+msgstr "Ligne de facture"
+
+#: commera/commera_ecommerce/customizations.py:349
+msgid "Is Store Pickup?"
+msgstr "Retrait en magasin ?"
+
+#: commera/commera_ecommerce/customizations.py:100
+msgid "JSON list of the discounts on this document and their amounts."
+msgstr "Liste JSON des remises de ce document et de leurs montants."
+
+#: commera/commera_ecommerce/customizations.py:708
+msgid "JSON object of the cart line's attributes."
+msgstr "Objet JSON des attributs de la ligne de panier."
+
+#: commera/commera_ecommerce/customizations.py:697
+msgid "JSON object of the shopper's cart-level attributes."
+msgstr "Objet JSON des attributs de niveau panier de l'acheteur."
+
+#: commera/shipping/customizations.py:100
+msgid "Label Cost Currency"
+msgstr "Devise du coût de l'étiquette"
+
+#: commera/shipping/customizations.py:158
+msgid "Label Details"
+msgstr "Détails de l'étiquette"
+
+#: commera/commera_ecommerce/customizations.py:219
+msgid "Label Printed At"
+msgstr "Étiquette imprimée le"
+
+#: commera/shipping/customizations.py:148
+msgid "Label URL"
+msgstr "URL de l'étiquette"
+
+#: commera/commera_ecommerce/customizations.py:340
+msgid "Last template applied by the market, so removing it clears only market taxes."
+msgstr "Dernier modèle appliqué par le marché : le retirer n'efface que les taxes du marché."
+
+#: commera/commera_ecommerce/customizations.py:867
+msgid "Legal name the buyer gave at checkout for the invoice."
+msgstr "Raison sociale donnée par l'acheteur au paiement, pour la facture."
+
+#: commera/commera_b2b/customizations.py:160
+msgid "Lets the customers you give an access read your catalogue, their own prices and your stock at /partner/v1, with a key of their own."
+msgstr "Permet aux clients à qui vous donnez un accès de consulter votre catalogue, leurs prix et votre stock à /partner/v1, avec une clé propre à chacun."
+
+#: commera/commera_ecommerce/customizations.py:706
+msgid "Line Attributes"
+msgstr "Attributs de la ligne"
+
+#: commera/commera_loyalty/customizations.py:68
+msgid "Made By The Shop"
+msgstr "Créé par la boutique"
+
+#: commera/shipping/customizations.py:168
+msgid "Manifest URL"
+msgstr "URL du manifeste"
+
+#: commera/commera_ecommerce/customizations.py:339
+msgid "Market Tax Template"
+msgstr "Modèle de taxes du marché"
+
+#: commera/commera_b2b/customizations.py:90
+msgid "Name at the Checkout"
+msgstr "Nom au paiement"
+
+#: commera/commera_ecommerce/customizations.py:471
+msgid "Needed By"
+msgstr "Date souhaitée"
+
+#: commera/commera_b2b/customizations.py:299
+msgid "Offline Payment Method"
+msgstr "Mode de paiement hors ligne"
+
+#: commera/commera_b2b/customizations.py:242
+msgid "On the Wholesale Page"
+msgstr "Sur la page grossiste"
+
+#: commera/commera_ecommerce/customizations.py:838
+msgid "Order Access Key"
+msgstr "Clé d'accès à la commande"
+
+#: commera/commera_ecommerce/customizations.py:851
+msgid "Order Access Key Issued On"
+msgstr "Clé d'accès émise le"
+
+#: commera/unplaced_payments.py:25
+msgid "Order Not Placed"
+msgstr "Commande non passée"
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Order Received"
+msgstr "Commande reçue"
+
+#: commera/commera_ecommerce/customizations.py:317
+msgid "Package Height (cm)"
+msgstr "Hauteur du colis (cm)"
+
+#: commera/commera_ecommerce/customizations.py:301
+msgid "Package Length (cm)"
+msgstr "Longueur du colis (cm)"
+
+#: commera/commera_ecommerce/customizations.py:309
+msgid "Package Width (cm)"
+msgstr "Largeur du colis (cm)"
+
+#: commera/commera_loyalty/customizations.py:31
+msgid "Paid By Gift Card"
+msgstr "Payé par carte cadeau"
+
+#: commera/commera_loyalty/customizations.py:48
+msgid "Paid With Shop Points"
+msgstr "Payé avec les points de la boutique"
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Partially Returned"
+msgstr "Partiellement retournée"
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Partially Shipped"
+msgstr "Partiellement expédiée"
+
+#: commera/commera_ecommerce/customizations.py:563
+msgid "Phone of Who Collects"
+msgstr "Téléphone de la personne qui retire"
+
+#: commera/shipping/customizations.py:134
+msgid "Pickup Reference"
+msgstr "Référence de retrait"
+
+#: commera/commera_ecommerce/customizations.py:923
+msgid "Pickup: Instructions for the Customer"
+msgstr "Retrait : instructions pour le client"
+
+#: commera/commera_ecommerce/customizations.py:938
+msgid "Pickup: Opening Hours"
+msgstr "Retrait : horaires d'ouverture"
+
+#: commera/commera_ecommerce/customizations.py:930
+msgid "Pickup: Opening Hours of Its Own"
+msgstr "Retrait : ses propres horaires"
+
+#: commera/commera_ecommerce/customizations.py:914
+msgid "Pickup: Preparation Time (Minutes)"
+msgstr "Retrait : délai de préparation (minutes)"
+
+#: commera/commera_ecommerce/customizations.py:499
+msgid "Placed Sales Order"
+msgstr "Commande client passée"
+
+#: commera/commera_b2b/customizations.py:91
+msgid "Position at the Checkout"
+msgstr "Position au paiement"
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Preparing for Shipment"
+msgstr "Préparation de l'expédition"
+
+#: commera/commera_b2b/customizations.py:308
+msgid "Quote Access Key"
+msgstr "Clé d'accès au devis"
+
+#: commera/commera_b2b/customizations.py:192
+msgid "Quote requests from the cart, from a product whose price is on request and from one that is sold out."
+msgstr "Demandes de devis depuis le panier, depuis un produit dont le prix est sur demande et depuis un produit épuisé."
+
+#: commera/commera_ecommerce/customizations.py:491
+msgid "Quoted Shipping Fee"
+msgstr "Frais de livraison proposés"
+
+#: commera/commera_b2b/customizations.py:191
+msgid "Quotes Can Be Asked By"
+msgstr "Devis demandables par"
+
+#: commera/commera_b2b/customizations.py:288
+msgid "Received By The Partner API"
+msgstr "Reçue par l'API partenaire"
+
+#: commera/commera_b2b/customizations.py:167
+msgid "Resellers Make No Catalogue"
+msgstr "Revendeurs sans catalogue"
+
+#: commera/commera_ecommerce/customizations.py:241
+msgid "Return Remarks"
+msgstr "Remarques sur le retour"
+
+#: commera/commera_ecommerce/customizations.py:419
+msgid "Reviewed Checkout"
+msgstr "Paiement vérifié"
+
+#: commera/commera_ecommerce/customizations.py:432
+msgid "Reviewed Total"
+msgstr "Total vérifié"
+
+#: commera/commera_ecommerce/customizations.py:292
+msgid "Sample Product"
+msgstr "Produit d'exemple"
+
+#: commera/commera_ecommerce/customizations.py:840
+msgid "Secret in the private order link emailed to the shopper."
+msgstr "Secret du lien privé de commande envoyé par courriel à l'acheteur."
+
+#: commera/commera_ecommerce/customizations.py:485
+msgid "Seller Note"
+msgstr "Note du vendeur"
+
+#: commera/shipping/customizations.py:52
+msgid "Shipment Status"
+msgstr "Statut de l'expédition"
+
+#: commera/commera_ecommerce/customizations.py:660
+msgid "Shipping Discount"
+msgstr "Remise sur la livraison"
+
+#: commera/commera_ecommerce/customizations.py:669
+msgid "Shipping Discount Rule"
+msgstr "Règle de remise sur la livraison"
+
+#: commera/commera_ecommerce/customizations.py:596
+msgid "Shipping Provider"
+msgstr "Fournisseur de livraison"
+
+#: commera/commera_ecommerce/customizations.py:604
+msgid "Shipping Service Code"
+msgstr "Code du service transporteur"
+
+#: commera/commera_loyalty/customizations.py:46
+msgid "Shop Loyalty Points"
+msgstr "Points de fidélité de la boutique"
+
+#: commera/commera_loyalty/customizations.py:59
+msgid "Sold By Invoice"
+msgstr "Facture de vente du bon"
+
+#: commera/commera_loyalty/customizations.py:64
+msgid "Sold For"
+msgstr "Vendu au prix de"
+
+#: commera/shipping/customizations.py:8
+msgid "Status Before Hold"
+msgstr "Statut avant la mise en attente"
+
+#: commera/commera_ecommerce/customizations.py:17
+msgid "Store Location"
+msgstr "Emplacement du magasin"
+
+#: commera/shipping/customizations.py:17
+msgid "Store Shipment"
+msgstr "Expédié par la boutique en ligne"
+
+#: commera/commera_ecommerce/customizations.py:509
+msgid "Superseded By Quote"
+msgstr "Remplacé par le devis"
+
+#: commera/commera_loyalty/customizations.py:74
+msgid "Switched Off"
+msgstr "Désactivé"
+
+#: commera/commera_ecommerce/customizations.py:875
+msgid "Tax ID or GSTIN the buyer gave at checkout. Checked offline before the order."
+msgstr "Numéro d'identification fiscale ou GSTIN donné par l'acheteur au paiement. Vérifié hors ligne avant la commande."
+
+#: commera/commera_b2b/customizations.py:272
+msgid "Terms Accepted On"
+msgstr "Conditions acceptées le"
+
+#: commera/commera_b2b/customizations.py:152
+msgid "Terms of Sale at Checkout"
+msgstr "Conditions de vente au paiement"
+
+#: commera/commera_ecommerce/customizations.py:435
+msgid "The cash on delivery total the buyer approved with the reviewed checkout."
+msgstr "Montant à payer à la livraison, approuvé par l'acheteur avec le paiement vérifié."
+
+#: commera/commera_ecommerce/customizations.py:283
+msgid "The first collection is the primary one and sets the Item Group."
+msgstr "La première collection de la liste est la principale et fixe le groupe d'articles."
+
+#: commera/commera_ecommerce/customizations.py:606
+msgid "The provider's carrier service code, so fulfilment books exactly what the customer paid for."
+msgstr "Code de service du transporteur, pour que l'exécution enregistre exactement ce que le client a payé."
+
+#: commera/commera_ecommerce/customizations.py:598
+msgid "The Shipping Provider Profile that quoted this option."
+msgstr "Le profil de fournisseur de livraison qui a proposé cette option."
+
+#: commera/commera_ecommerce/customizations.py:574
+msgid "The Shipping Service the customer chose at checkout."
+msgstr "Service de livraison choisi par le client au paiement."
+
+#: commera/commera_b2b/customizations.py:249
+msgid "They Make Their Own Catalogues"
+msgstr "Ils créent leur propre catalogue"
+
+#: commera/commera_ecommerce/customizations.py:172
+msgid "Tracking Carrier"
+msgstr "Transporteur du suivi"
+
+#: commera/shipping/customizations.py:192
+msgid "Tracking Events"
+msgstr "Événements de suivi"
+
+#: commera/shipping/customizations.py:125
+msgid "Tracking Reference"
+msgstr "Numéro de suivi"
+
+#: commera/commera_loyalty/customizations.py:77
+msgid "Valid Until Before"
+msgstr "Valable avant le"
+
+#: commera/commera_ecommerce/customizations.py:276
+msgid "Variant Grid"
+msgstr "Grille de variantes"
+
+#: commera/commera_ecommerce/customizations.py:735
+msgid "Waiting for Approval"
+msgstr "En attente d'approbation"
+
+#: commera/commera_ecommerce/customizations.py:583
+msgid "What the customer was quoted and billed for delivery, stored server-side at selection time. The browser never supplies a price."
+msgstr "Frais de livraison facturés au client, enregistrés côté serveur au moment du choix. Le navigateur ne fournit jamais de prix."
+
+#: commera/commera_b2b/customizations.py:168
+msgid "When set, no reseller makes a catalogue of your products, and their links and feeds stop. Which groups may is chosen on each group."
+msgstr "Si activé, aucun revendeur ne crée de catalogue de vos produits, et leurs liens et flux s'arrêtent. Les groupes autorisés se choisissent sur chaque groupe."
+
+#: commera/commera_b2b/customizations.py:153
+msgid "When set, the buyer accepts these terms before paying; the order keeps them."
+msgstr "Si activé, l'acheteur accepte ces conditions avant de payer ; la commande les conserve."
+
+#: commera/commera_ecommerce/customizations.py:853
+msgid "When the order link was last issued; its full-detail window counts from here."
+msgstr "Date d'émission du dernier lien de commande ; sa période d'affichage complet part de cette date."
+
+#: commera/commera_b2b/customizations.py:217
+msgid "Wholesale Account Refused On"
+msgstr "Refus du compte grossiste le"
+
+#: commera/commera_ecommerce/customizations.py:78
+msgid "Wholesale Account Requested In"
+msgstr "Compte grossiste demandé via"
+
+#: commera/commera_ecommerce/customizations.py:70
+msgid "Wholesale Account Requested On"
+msgstr "Compte grossiste demandé le"
+
+#: commera/commera_ecommerce/customizations.py:52
+msgid "Wholesale Application Notes"
+msgstr "Notes de la demande de compte grossiste"
+
+#: commera/commera_ecommerce/customizations.py:44
+msgid "Wholesale Business Name"
+msgstr "Raison sociale du grossiste"
+
+#: commera/commera_ecommerce/customizations.py:521
+msgid "Wholesale Order"
+msgstr "Commande grossiste"
+
+#: commera/commera_ecommerce/customizations.py:60
+msgid "Wholesale Price List"
+msgstr "Liste de prix grossiste"
+
+#: commera/commera_ecommerce/customizations.py:453
+msgid "Wholesale Quote"
+msgstr "Devis grossiste"
+
+#: commera/commera_ecommerce/customizations.py:34
+msgid "Wholesale Status"
+msgstr "État du compte grossiste"
+
+#: commera/commera_b2b/customizations.py:225
+msgid "Why the Wholesale Account Was Refused"
+msgstr "Motif du refus du compte grossiste"
+
+#: commera/commera_b2b/customizations.py
+msgid "Billing Address Asked For"
+msgstr "Adresse de facturation demandée"
+
+#: commera/commera_b2b/customizations.py
+msgid "Company of the Request"
+msgstr "Entreprise de la demande"
+
+#: commera/commera_b2b/customizations.py
+msgid "Country It Was Priced For"
+msgstr "Pays de calcul des prix"
+
+#: commera/commera_b2b/customizations.py
+msgid "CRM Lead of the Request"
+msgstr "Prospect CRM de la demande"
+
+#: commera/commera_b2b/customizations.py
+msgid "Delivery Address Asked For"
+msgstr "Adresse de livraison demandée"
+
+#: commera/commera_b2b/customizations.py
+msgid "Lead of the Request"
+msgstr "Prospect de la demande"
+
+#: commera/commera_b2b/customizations.py
+msgid "Not Announced"
+msgstr "Aucun délai annoncé"
+
+#: commera/commera_b2b/customizations.py
+msgid "One Week"
+msgstr "1 semaine"
+
+#: commera/commera_b2b/customizations.py
+msgid "One Working Day"
+msgstr "1 jour ouvré"
+
+#: commera/shipping/customizations.py
+msgid "Out For Delivery"
+msgstr "En cours de livraison"
+
+#: commera/shipping/customizations.py
+msgid "Pickup Scheduled"
+msgstr "Enlèvement prévu"
+
+#: commera/shipping/customizations.py
+msgid "Ready To Ship"
+msgstr "Prêt à être expédié"
+
+#: commera/shipping/customizations.py
+msgid "RTO"
+msgstr "Retour à l'expéditeur"
+
+#: commera/commera_b2b/customizations.py
+msgid "Source of the Request"
+msgstr "Origine de la demande"
+
+#: commera/commera_b2b/customizations.py
+msgid "Two Working Days"
+msgstr "2 jours ouvrés"
+
+#: commera/shipping/customizations.py
+msgid "Undelivered"
+msgstr "Non distribué"
+
+#: commera/commera_b2b/customizations.py
+msgid "Wholesale Customers"
+msgstr "Clients grossistes"
