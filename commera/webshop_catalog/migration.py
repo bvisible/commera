@@ -42,7 +42,7 @@ from commera.refunds import is_closed_by_credit_note  # //// Neoffice — as sta
 from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
-from commera.shipping import free_delivery
+from commera.shipping import collected, free_delivery
 from commera.shipping.pricing import clear_enabled_services
 from commera.shipping.rule_services import create_missing_rule_services, fill_empty_texts
 from commera.storefront_cache import bump_catalog, bump_theme
@@ -2447,6 +2447,10 @@ def run_shipping(journal, included, left_out) -> dict:
 	journal.setdefault("shipping", {}).setdefault("created", []).extend(created)
 	# //// Neoffice — an option made before its rule's text was carried gets the text; it is not undone, it was empty.
 	report = {"options": len(created), "texts": len(fill_empty_texts())}
+	# //// Neoffice — a free rule whose buyers come to the shop is a pickup place, not a delivery that announces a parcel.
+	changed, report["unsaid"] = collected.apply_answers()
+	journal["shipping"].setdefault("places", []).extend(changed)
+	report["collected"] = len(journal["shipping"]["places"])
 	if promised := get_promise_no_rule_keeps(get_webshop_settings()):
 		report["not_carried"] = {"free_shipping_from": promised}
 	return report
@@ -2467,6 +2471,7 @@ def get_promise_no_rule_keeps(webshop: dict, offered=()) -> float | None:
 
 def undo_shipping(journal: dict) -> dict:
 	created = journal.get("shipping", {}).get("created", [])
+	collected.close_places(journal.get("shipping", {}).get("places", []), created)  # //// Neoffice
 	removed = remove_documents({"Shipping Service": created}, ("Shipping Service",))
 	clear_enabled_services()
 	return {"removed": removed}

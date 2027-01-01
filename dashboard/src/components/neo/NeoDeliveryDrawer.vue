@@ -3,6 +3,7 @@
      (upstream's editor, saved by its button). Closing with fields typed and not saved asks first. -->
 <script setup>
 import { computed, ref, watch } from 'vue'
+import NeoCollection from './NeoCollection.vue'
 import NeoDrawer from './NeoDrawer.vue'
 import NeoRulesFields from './NeoRulesFields.vue'
 import DeliveryOptionConfig from '../settings/DeliveryOptionConfig.vue'
@@ -68,6 +69,7 @@ async function beforeClose() {
 
 const whoSees = computed(() => {
   if (!rules.value) return ''
+  if (props.option?.collected_at) return __('Collected in store: {0}', [props.option.collected_at])
   const shops = rules.value.shops.length ? __('in {0}', [rules.value.shops.join(', ')]) : __('in every shop')
   return rules.value.customer_groups.length
     ? __('Only a signed-in customer of {0} sees it, {1}.', [rules.value.customer_groups.join(', '), shops])
@@ -82,13 +84,21 @@ const whoSees = computed(() => {
     :title="option ? option.title : __('Add a service')"
     :before-close="beforeClose"
   >
-    <template v-if="option && rules">
+    <NeoCollection
+      v-if="option"
+      :option="option"
+      :disabled="store.readOnly.value"
+      :reload="store.load"
+      @saving="state = 'saving'"
+      @saved="(isSaved) => (state = isSaved ? 'saved' : '')"
+    />
+    <template v-if="option && rules && !option.collected_at">
       <NeoRulesFields :options="rules.options" :shops="rules.shops" :groups="rules.customer_groups" :disabled="store.readOnly.value" @change="saveRules" />
       <p class="neo-help mt-3">{{ __('Nothing ticked: everywhere, for everyone.') }}</p>
     </template>
 
     <!-- neo-settings-page: the window's own side gutters replace the old dialog's. -->
-    <div v-if="!store.readOnly.value" class="neo-settings-page mt-6" @input="isDirty = true" @change="isDirty = true" @click="onClick">
+    <div v-if="!store.readOnly.value && !option?.collected_at" class="neo-settings-page mt-6" @input="isDirty = true" @change="isDirty = true" @click="onClick">
       <DeliveryOptionConfig
         :key="option?.name ?? 'new'"
         :option="option"

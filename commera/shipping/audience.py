@@ -84,9 +84,14 @@ def are_delivered_alike(quotation, *countries: str) -> bool:
 
 
 def is_shut_out(quotation) -> bool:
-	"""Every option is kept to other shops or groups and no open profile quotes: nothing is delivered to this buyer."""
+	"""Every option is kept to other shops or groups, or is a pickup, and no open profile quotes: nothing is delivered to
+	this buyer."""
+	from commera.shipping.collected import only_collects  # it opens places, which read the shop's prices
+
 	services = get_enabled_services()
-	return bool(services) and not get_open_rate_profiles() and not keep_offered(quotation, services)
+	if not services:
+		return only_collects()
+	return not get_open_rate_profiles() and not keep_offered(quotation, services)
 
 
 def is_kept_from(quotation, title: str) -> bool:

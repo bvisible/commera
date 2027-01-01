@@ -12,6 +12,7 @@ from commera.referral_links import apply_link_code  # //// Neoffice — a link t
 from commera.sdk import account, checkout, shop
 from commera.sdk.cart import get_open_cart_quotation  # //// Neoffice
 from commera.sdk.format import url
+from commera.shipping.collected import only_collects  # //// Neoffice
 from commera.taxes import get_store_tax_context
 from commera.utils import get_country_list
 from commera.www.cart.checkout import get_checkout_prefill
@@ -84,6 +85,8 @@ def get_context(context):
 		"provider_fields": actions.get_provider_fields(),  # //// Neoffice — the methods whose card is typed in the page
 		# //// Neoffice — the shop writes to its buyers after the order: the page says it, and that they may refuse
 		"follow_up_notice": follow_ups.are_on(),
+		# //// Neoffice — no delivery is offered any more: the order is collected, and nothing else is proposed
+		"collects_only": bool(context.pickup_locations) and only_collects(),
 		"sign_in_url": f"{url('/account/login')}?redirect-to={url('/cart/checkout')}",
 	}
 	context.checkout_config["collector"] = get_collector_prefill(

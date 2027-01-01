@@ -267,6 +267,8 @@ doc_events = {
 		"on_trash": "commera.shipping.rule_services.release_rule_service",
 		"after_rename": "commera.shipping.rule_services.follow_renamed_rule",
 	},
+	# An option whose buyers come to the shop is never offered as a delivery (shipping/collected.py).
+	"Shipping Service": {"before_validate": "commera.shipping.collected.keep_it_off"},
 	# A refund the provider confirms or gives up later is told to the shop (commera/refunds.py)
 	"Gateway Refund": {
 		"before_validate": "commera.side_jobs.keep_a_place",

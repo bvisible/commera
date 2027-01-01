@@ -144,6 +144,7 @@ CLASSES = {
 	"delivery_options.save_delivery_option_rules": "B",
 	"delivery_options.save_shipping_rule_row": "B",
 	"delivery_options.toggle_delivery_option": "B",
+	"neo_delivery_options.save_delivery_option_collection": "B",  # //// Neoffice — delivered, or collected in store
 	"discounts.create_codes": "B",
 	"discounts.delete_discount": "B",
 	"erpnext_import.publish_imported_products": "B",

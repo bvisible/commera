@@ -1,3 +1,4 @@
+from commera.shipping.neo_customizations import NEO_FIELDS  # //// Neoffice
 from commera.shipping.status import SHIPMENT_STATUSES
 
 CUSTOM_FIELDS = {
@@ -197,45 +198,7 @@ CUSTOM_FIELDS = {
 			"read_only": 1,
 		},
 	],
-	# //// Neoffice — an ERP selling rule is a delivery option of the shop, priced by the rule itself.
-	"Shipping Service": [
-		{
-			"fieldname": "custom_shipping_rule",
-			"fieldtype": "Link",
-			"label": "Shipping Rule",
-			"insert_after": "backup_charge",
-			"options": "Shipping Rule",
-			"description": "The ERP Shipping Rule prices this option: weight, size, amount, countries and VAT.",
-		},
-		# //// Neoffice — the shops and customer groups an option is offered to; none means every one.
-		{
-			"fieldname": "neo_shops",
-			# //// Neoffice — a plain Table: a Table MultiSelect needs a Link field in its child (commera_b2b/customizations.py).
-			"fieldtype": "Table",
-			"label": "Shops",
-			"insert_after": "custom_shipping_rule",
-			"options": "Commera Shop Link",
-			"hidden": 1,
-		},
-		{
-			"fieldname": "neo_customer_groups",
-			"fieldtype": "Table MultiSelect",
-			"label": "Customer Groups",
-			"insert_after": "neo_shops",
-			"options": "Commera Customer Group Link",
-			"hidden": 1,
-		},
-	],
-	# //// Neoffice — the merchant keeps a rule out of the shop without disabling it in the ERP.
-	"Shipping Rule": [
-		{
-			"fieldname": "custom_offer_in_shop",
-			"fieldtype": "Check",
-			"label": "Offer in the Online Shop",
-			"insert_after": "disabled",
-			"default": "1",
-		},
-	],
+	**NEO_FIELDS,  # //// Neoffice — what the shop adds to a delivery option and to a rule of the ERP
 	"Shipping Rule Condition": [
 		{
 			"fieldname": "shipping_service",

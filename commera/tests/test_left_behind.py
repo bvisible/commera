@@ -15,7 +15,7 @@ from commera.api.admin.integrations import save_profile
 from commera.api.admin.payments import get_payment_integration
 from commera.commera_b2b import method_rules
 from commera.roles import COMMERA_ADMIN
-from commera.shipping import free_delivery, rule_services
+from commera.shipping import collected, free_delivery, rule_services
 from commera.shipping.pricing import get_enabled_services
 from commera.tests.test_dashboard_refuses_the_others import acting_as
 from commera.tests.test_free_delivery_kept import ShopWithRules
@@ -453,6 +453,8 @@ class TestTheRestOfTheShop(Reading, MigrationCase):
 
 	def test_a_free_delivery_no_rule_gives_is_said_until_a_rule_gives_it(self):
 		self.set_old(free_shipping_from=100)
+		# The free deliveries of the site itself are asked about too (test_collected_in_store.py).
+		self.enterContext(patch.object(collected, "get_unsaid", return_value=[]))
 		with patch.object(free_delivery, "get_product_threshold", return_value=None):
 			self.run_migration("shipping")
 			[line] = self.ask_home()

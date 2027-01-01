@@ -8,7 +8,11 @@ export const isLeftBehindOpen = ref(false)
 
 const asks = (line) => line.to_do
 
-export const titleLeftBehind = (lines) => (lines.some(asks) ? __('Finish bringing your shop over') : __('What was not brought over'))
+export const titleLeftBehind = (lines) => {
+  // Said of any shop, brought over or not: it takes no order until this is settled.
+  if (lines.some(({ key }) => key?.startsWith('no_place:'))) return __('Nobody can order in your shop')
+  return lines.some(asks) ? __('Finish bringing your shop over') : __('What was not brought over')
+}
 
 // What asks for something first.
 export const groupLeftBehind = (lines) =>

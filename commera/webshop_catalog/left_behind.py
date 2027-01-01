@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, fmt_money
 
+from commera.shipping import collected
 from commera.webshop_catalog import former_notices, payment_methods, takeover
 
 # Beside the journal, which holds the whole takeover and is too long to be read at each visit of Home.
@@ -30,12 +31,18 @@ STAYS_OFF = frozenset(
 WEBHOOK, AUDIENCE = "to_enter:webhook_secret", "audience:resellers_only"
 INVOICE, INSTALMENTS = "on_account", "instalments"
 # The rules a merchant sets on the screen of the payments; the two others have no field there.
+NO_PLACE = "no_place"
 RULES_TO_SET = ("customer_groups", "terms", "minimum_age")
 ASKS_THE_MERCHANT = frozenset(
 	{*STAYS_OFF, WEBHOOK, AUDIENCE, *(f"{rule}:refused" for rule in RULES_TO_SET)}
-	| {"free_shipping_from", "measurement", "notice:goes_on"}
+	| {"free_shipping_from", "free_delivery", NO_PLACE, "measurement", "notice:goes_on"}
 )
-TABS = {"free_shipping_from": "shipping", "measurement": "analytics"}
+TABS = {
+	"free_shipping_from": "shipping",
+	"free_delivery": "shipping",
+	NO_PLACE: "pickup",
+	"measurement": "analytics",
+}
 
 
 def get_sentences() -> dict[str, str]:
@@ -95,6 +102,12 @@ def get_sentences() -> dict[str, str]:
 		"filters": _("These filters of the product lists do not come over: {0}."),
 		"free_shipping_from": _(
 			"The former shop promised free delivery from {0} and no delivery rule gives it. Set this amount on one of them."
+		),
+		"free_delivery": _(
+			"{0} costs nothing and is offered as a delivery. Say in its settings whether the order is sent, or collected in store."
+		),
+		NO_PLACE: _(
+			"Your orders are only collected in store, and no place takes your buyers: nobody can order. Open a pickup location."
 		),
 		"measurement": _("Google Analytics does not take the identifier {0}. Enter one that starts with G-."),
 		"manufacturer_variants": _(
@@ -202,7 +215,8 @@ def get_label(fieldname: str) -> str:
 
 def read_shipping(report: dict) -> list[dict]:
 	promised = (report.get("not_carried") or {}).get("free_shipping_from")
-	return [{"code": "free_shipping_from", "amount": promised}] if promised else []
+	notes = [{"code": "free_shipping_from", "amount": promised}] if promised else []
+	return notes + [{"code": "free_delivery", "name": option} for option in report.get("unsaid", [])]
 
 
 def read_products(report: dict) -> list[dict]:
@@ -292,7 +306,8 @@ def get_lines() -> list[dict]:
 	"""What Home still says of a takeover: a line leaves once it is settled. Home opens without it if it cannot be read."""
 	try:
 		notes = [note for step in read_kept().values() for note in step]
-		return describe([left for note in notes if (left := get_what_is_left(note))])
+		left = [left for note in notes if (left := get_what_is_left(note))]
+		return describe(([{"code": NO_PLACE}] if collected.has_no_place() else []) + left)
 	except Exception:
 		frappe.log_error("What a takeover left behind could not be read")
 		return []
@@ -326,6 +341,8 @@ def get_what_is_left(note: dict) -> dict | None:
 		from commera.webshop_catalog import migration
 
 		return note if migration.get_promise_no_rule_keeps({code: note["amount"]}) else None
+	if code == "free_delivery":
+		return note if note["name"] in collected.get_unsaid() else None
 	if code == "measurement":
 		return None if frappe.db.get_single_value(ANALYTICS_SETTINGS, "ga4_measurement_id") else note
 	if codes := note.get("codes"):

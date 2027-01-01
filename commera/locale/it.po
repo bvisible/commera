@@ -49343,3 +49343,82 @@ msgstr "Non consegnato"
 #: commera/commera_b2b/customizations.py
 msgid "Wholesale Customers"
 msgstr "Clienti grossisti"
+
+#: commera/api/admin/neo_delivery_options.py
+#, python-brace-format
+msgid "{0} has a price: only a free option can be a pickup."
+msgstr "{0} ha un prezzo: solo un'opzione gratuita può essere un ritiro in negozio."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} is collected in store. To offer it as a delivery again, choose \"Sent to the buyer\" in its settings."
+msgstr "{0} prevede il ritiro in negozio. Per rimettere quest'opzione in consegna, scelga «Spedito all'acquirente» nelle sue impostazioni."
+
+#: commera/shipping/collected.py
+msgid "Choose the place where your buyers collect their order."
+msgstr "Scelga il luogo in cui i suoi acquirenti ritirano l'ordine."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} has no address: enter it in Settings, under Pickup locations. Your buyers must know where to come."
+msgstr "{0} non ha un indirizzo: lo inserisca nelle Impostazioni, alla voce «Punti di ritiro». I suoi acquirenti devono sapere dove recarsi."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "Say first how your buyers get their order with {0}."
+msgstr "Indichi prima come i suoi acquirenti ricevono l'ordine con {0}."
+
+#: commera/webshop_catalog/left_behind.py
+#, python-brace-format
+msgid "{0} costs nothing and is offered as a delivery. Say in its settings whether the order is sent, or collected in store."
+msgstr "L'opzione {0} non costa nulla e viene proposta come consegna. Indichi nelle impostazioni se l'ordine viene spedito o ritirato in negozio."
+
+#: dashboard/src/components/home/NeoFreeDeliveries.vue
+msgid "Sent, or collected in store?"
+msgstr "Spedito o ritirato in negozio?"
+
+#: dashboard/src/components/home/NeoFreeDeliveries.vue
+msgid "These deliveries cost nothing. If the buyers come for their order, choose the place: the shop then says so at checkout and by email."
+msgstr "Queste consegne non costano nulla. Se gli acquirenti vengono a ritirare l'ordine, scelga il luogo: il negozio lo indica poi alla cassa e via e-mail."
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "How the buyers get their order"
+msgstr "Come gli acquirenti ricevono l'ordine"
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "This option is no longer offered as a delivery: the buyers choose the place at checkout."
+msgstr "Questa opzione non è più proposta come consegna: gli acquirenti scelgono il luogo alla cassa."
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "Address, hours and instructions"
+msgstr "Indirizzo, orari e istruzioni"
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue
+#, python-brace-format
+msgid "Collected in store: {0}"
+msgstr "Ritiro in negozio: {0}"
+
+#: dashboard/src/data/collection.js
+msgid "Sent to the buyer"
+msgstr "Spedito all'acquirente"
+
+#: commera/shipping/neo_customizations.py
+msgid "Collected in Store at"
+msgstr "Ritiro in negozio presso"
+
+#: commera/shipping/neo_customizations.py
+msgid "The buyers collect their order at this place: the option is not offered as a delivery."
+msgstr "Gli acquirenti ritirano l'ordine in questo luogo: l'opzione non è proposta come consegna."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} is kept to some shops or customer groups, and a pickup is open to everyone. Untick them first."
+msgstr "L'opzione {0} è riservata ad alcuni negozi online o a determinati gruppi di clienti, mentre il ritiro in negozio è aperto a tutti. Tolga prima le spunte."
+
+#: commera/webshop_catalog/left_behind.py
+msgid "Your orders are only collected in store, and no place takes your buyers: nobody can order. Open a pickup location."
+msgstr "I suoi ordini si ritirano solo in negozio, e nessun punto di ritiro accoglie gli acquirenti: nessuno può ordinare. Apra un punto di ritiro."
+
+#: dashboard/src/data/leftBehind.js
+msgid "Nobody can order in your shop"
+msgstr "Nessuno può ordinare nel suo negozio"

@@ -860,19 +860,36 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			// The cart changed beside the page: what is left has no delivery any more, or has one again.
 			// (A cart read again without that change tells it too, and what the buyer was typing was lost.)
 			this.$watch('nothing_to_ship', (now, before) => {
-				if (now !== before && this.state) this.restore_state();
+				if (now === before) return;
+				if (this.state) this.restore_state();
+				else this.choose_delivery();
 			});
 			// The total moves while the page is busy with what moved it: read again once it is over.
 			for (const moved of ['total', 'busy']) {
 				this.$watch(moved, () => this.follow_the_total());
 			}
 			this.$watch('state', () => this.follow_the_cart());
+			this.choose_delivery();
 			await upstream.call('init', this);
+		},
+
+		// Before any address is typed: a shop that delivers nothing hands the order over (shipping/collected.py), and an
+		// order with nothing to ship is only billed.
+		choose_delivery() {
+			if (!this.config.collects_only) return;
+			this.delivery_method = this.nothing_to_ship ? 'ship' : 'pickup';
 		},
 
 		restore_state() {
 			upstream.call('restore_state', this);
-			if (!this.nothing_to_ship) return;
+			if (!this.nothing_to_ship) {
+				// A cart given an address before the shop stopped delivering has its place to choose.
+				if (this.config.collects_only && !this.state.is_store_pickup) {
+					this.delivery_method = 'pickup';
+					this.editing_address = true;
+				}
+				return;
+			}
 			// The last article to carry was taken out: what is left is not collected in store, nor sent elsewhere.
 			const { is_store_pickup, billing_address, shipping_address } = this.state;
 			const billed = billing_address ?? shipping_address;

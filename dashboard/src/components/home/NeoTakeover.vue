@@ -1,11 +1,13 @@
 <!-- //// Neoffice — added file (no upstream equivalent): Home's button that brings the former shop over -->
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Button, Dialog, Skeleton, toast } from 'frappe-ui'
+import NeoFreeDeliveries from './NeoFreeDeliveries.vue'
 import NeoLeftBehind from './NeoLeftBehind.vue'
 import { canPublish } from '../../data/boot'
 import { trySubmit, useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
+import { isAnswered } from '../../data/collection'
 import { callShops } from '../../data/shops'
 import { count } from '../../data/format'
 import { sayDuration, siteToAnswerFor } from '../../data/takeover'
@@ -20,12 +22,23 @@ const isAsking = ref(false)
 const startAction = useAdminAction('takeover.start_takeover')
 // Asked with the window, not with Home: it checks every product of the former shop.
 const leftBehind = useAdminRead('takeover.get_left_behind', { immediate: false, quiet: true })
+// What only the merchant knows of a free delivery: sent, or collected in store. Not read, it is asked on Home afterwards.
+const deliveries = useAdminRead('takeover.get_free_deliveries', { immediate: false, quiet: true })
+const questions = computed(() => deliveries.data ?? [])
+const choices = reactive({})
+watch(questions, (asked) => {
+  for (const { rule, answer } of asked) choices[rule] ??= answer
+})
+const isHeldBack = computed(
+  () => ((leftBehind.loading || deliveries.loading) && !isLate.value) || !isAnswered(questions.value, choices),
+)
 const PATIENCE = 10_000
 const isLate = ref(false)
 let patience = null
 
 function ask() {
   leftBehind.reload()
+  deliveries.reload()
   isAsking.value = true
   isLate.value = false
   clearTimeout(patience)
@@ -33,7 +46,7 @@ function ask() {
 }
 
 async function start(close) {
-  if (!(await trySubmit(startAction, {}))) return
+  if (!(await trySubmit(startAction, questions.value.length ? { deliveries: { ...choices } } : {}))) return
   close()
   emit('change')
 }
@@ -103,7 +116,7 @@ onBeforeUnmount(() => {
     v-model:open="isAsking"
     :title="__('Bring your shop over?')"
     icon="lucide-store"
-    :actions="[{ label: __('Bring my shop over'), variant: 'solid', disabled: leftBehind.loading && !isLate, onClick: ({ close }) => start(close) }]"
+    :actions="[{ label: __('Bring my shop over'), variant: 'solid', disabled: isHeldBack, onClick: ({ close }) => start(close) }]"
   >
     <p class="m-0 text-p-base text-ink-gray-7">
       {{ __('The products, categories, addresses and settings of the former shop come into the new one, which then opens to visitors.') }}
@@ -112,6 +125,7 @@ onBeforeUnmount(() => {
       {{ sayDuration(takeover.products) }}
       <template v-if="takeover.old_shop_serves && !closure.closed">{{ __('Your former shop keeps selling meanwhile.') }}</template>
     </p>
+    <NeoFreeDeliveries v-if="questions.length" :questions="questions" :choices="choices" @choose="(rule, place) => (choices[rule] = place)" />
     <div v-if="leftBehind.loading" class="mt-5 flex flex-col gap-3" role="status" :aria-label="__('Looking for what will not come over')">
       <Skeleton v-for="row in 3" :key="row" class="h-9 w-full rounded-lg" />
     </div>

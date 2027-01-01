@@ -166,6 +166,32 @@ test('an order that was collected in store asks for an address once nothing is l
 	assert.equal(form.editing_address, true);
 });
 
+// //// Neoffice — added test
+test('a shop that delivers nothing proposes the pickup alone, even to a cart that had an address', () => {
+	const form = make_page().checkout({
+		saved_addresses: [],
+		phone_countries,
+		pickup_titles: { A: 'A', B: 'B' },
+		collects_only: true,
+	});
+	// A guest buys gift cards, and then something to carry.
+	form.$store = { cart: { cart: { lines: [{}] } } };
+	form.choose_delivery();
+	assert.equal(form.delivery_method, 'ship');
+	form.$store = { cart: { cart: { lines: [{}], delivery_from: null } } };
+	form.choose_delivery();
+	assert.equal(form.delivery_method, 'pickup');
+
+	form.state = { shipping_address: address, billing_address: address };
+	form.restore_state();
+	assert.equal(form.delivery_method, 'pickup');
+	assert.equal(form.editing_address, true);
+
+	form.state = { is_store_pickup: true, store: 'A' };
+	form.restore_state();
+	assert.equal(form.editing_address, false);
+});
+
 test('the page follows a cart whose last article to carry is taken out', async () => {
 	const page = make_page();
 	page.commera = { checkout: { get: async () => null } };

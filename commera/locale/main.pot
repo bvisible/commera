@@ -52719,3 +52719,82 @@ msgstr ""
 #: commera/webshop_catalog/fields.py
 msgid "Signed-in customers"
 msgstr ""
+
+#: commera/api/admin/neo_delivery_options.py
+#, python-brace-format
+msgid "{0} has a price: only a free option can be a pickup."
+msgstr ""
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} is collected in store. To offer it as a delivery again, choose \"Sent to the buyer\" in its settings."
+msgstr ""
+
+#: commera/shipping/collected.py
+msgid "Choose the place where your buyers collect their order."
+msgstr ""
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} has no address: enter it in Settings, under Pickup locations. Your buyers must know where to come."
+msgstr ""
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "Say first how your buyers get their order with {0}."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py
+#, python-brace-format
+msgid "{0} costs nothing and is offered as a delivery. Say in its settings whether the order is sent, or collected in store."
+msgstr ""
+
+#: dashboard/src/components/home/NeoFreeDeliveries.vue
+msgid "Sent, or collected in store?"
+msgstr ""
+
+#: dashboard/src/components/home/NeoFreeDeliveries.vue
+msgid "These deliveries cost nothing. If the buyers come for their order, choose the place: the shop then says so at checkout and by email."
+msgstr ""
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "How the buyers get their order"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "This option is no longer offered as a delivery: the buyers choose the place at checkout."
+msgstr ""
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "Address, hours and instructions"
+msgstr ""
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue
+#, python-brace-format
+msgid "Collected in store: {0}"
+msgstr ""
+
+#: dashboard/src/data/collection.js
+msgid "Sent to the buyer"
+msgstr ""
+
+#: commera/shipping/neo_customizations.py
+msgid "Collected in Store at"
+msgstr ""
+
+#: commera/shipping/neo_customizations.py
+msgid "The buyers collect their order at this place: the option is not offered as a delivery."
+msgstr ""
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} is kept to some shops or customer groups, and a pickup is open to everyone. Untick them first."
+msgstr ""
+
+#: commera/webshop_catalog/left_behind.py
+msgid "Your orders are only collected in store, and no place takes your buyers: nobody can order. Open a pickup location."
+msgstr ""
+
+#: dashboard/src/data/leftBehind.js
+msgid "Nobody can order in your shop"
+msgstr ""

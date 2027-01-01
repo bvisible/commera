@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as Vue from 'vue'
+import { addressOf, collectionChoices, isAnswered } from '../../src/data/collection.js'
 import { buildHomeTasks } from '../../src/data/home.js'
 import { groupLeftBehind, isLeftBehindOpen, settlingRoute, titleLeftBehind } from '../../src/data/leftBehind.js'
 import { sayDuration } from '../../src/data/takeover.js'
@@ -23,18 +24,32 @@ const frame = {
   },
 }
 const NeoLeftBehind = loadComponent('components/home/NeoLeftBehind', { groupLeftBehind, __: words })
-const reads = (view) => (text) => Boolean(findNode(view.root, (node) => node.text.includes(text)))
+const Select = {
+  props: ['label', 'description', 'options', 'modelValue'],
+  render() {
+    return h('select', { options: this.options, value: this.modelValue, choose: (value) => this.$emit('update:modelValue', value) }, [this.label, this.description])
+  },
+}
+const NeoFreeDeliveries = loadComponent('components/home/NeoFreeDeliveries', { Select, addressOf, collectionChoices, __: words })
+const readsIn = (view) => (text) => Boolean(findNode(view.root, (node) => node.text.includes(text)))
 
-function openTakeover(request, takeover, closure) {
+function openTakeover(request, takeover, closure, free = []) {
   const asked = []
+  const sent = []
   const read = reactive({ data: null, loading: false, error: null, ...request, reload: () => asked.push('takeover.get_left_behind') })
+  const deliveries = reactive({ data: null, loading: false, error: null, reload: () => (deliveries.data = free) })
+  const reads = { 'takeover.get_left_behind': read, 'takeover.get_free_deliveries': deliveries }
   const NeoTakeover = loadComponent('components/home/NeoTakeover', {
-    Button: shell, Dialog: frame, Skeleton: { render: () => h('skeleton') }, toast: {}, NeoLeftBehind, canPublish: true, trySubmit: async () => true,
-    useAdminAction: () => ({}), useAdminRead: () => read, errorMessage: String, callShops: async () => ({}), siteToAnswerFor: () => null, sayDuration, __: words,
+    Button: shell, Dialog: frame, Skeleton: { render: () => h('skeleton') }, toast: {}, NeoFreeDeliveries, NeoLeftBehind, canPublish: true, isAnswered,
+    trySubmit: async (action, params) => sent.push(params), useAdminAction: () => ({}), useAdminRead: (method) => reads[method], errorMessage: String, callShops: async () => ({}), siteToAnswerFor: () => null, sayDuration, __: words,
   })
   const view = mount({ render: () => h(NeoTakeover, { takeover: { status: 'waiting', ...takeover }, closure }) })
   findNode(view.root, (node) => node.type === 'button' && findNode(node, (each) => each.text.includes('Bring my shop over'))).props.onClick()
-  return { asked, read, says: reads(view), action: () => findNode(view.root, (node) => node.type === 'action') }
+  return {
+    asked, read, sent, says: readsIn(view),
+    action: () => findNode(view.root, (node) => node.type === 'action'),
+    question: (title) => findNode(view.root, (node) => node.type === 'select' && findNode(node, (each) => each.text === title)),
+  }
 }
 
 test('the window asks what will not come over when it opens, and waits for the answer', async () => {
@@ -57,6 +72,37 @@ test('the window says how long it takes, and that the former shop sells meanwhil
   assert.ok(small.says('This takes a few minutes.') && !small.says('keeps selling'))
   const closed = openTakeover({ data: [] }, { products: 9, old_shop_serves: true }, { closed: { by: 'every_shop', ends: null } })
   assert.ok(!closed.says('keeps selling'), 'the merchant closed it')
+})
+
+const FREE = [
+  { rule: 'R1', title: 'Counter', text: 'Come and get it', places: [{ value: 'Shop - ZZ', label: 'Shop', address: 'Rue du Test 7, 1950 Sion' }], answer: null },
+  { rule: 'R2', title: 'Gift', text: '', places: [], answer: '' },
+]
+
+test('the takeover waits until the merchant says how the buyers of a free delivery get their order', async () => {
+  const view = openTakeover({ data: [] }, {}, {}, FREE)
+  await nextTick()
+  assert.ok(view.says('Sent, or collected in store?') && view.says('Come and get it'))
+  assert.equal(view.action().props.disabled, true, 'nothing is chosen in the place of the merchant')
+  assert.equal(view.question('Counter').props.value, null)
+  assert.equal(view.question('Gift').props.value, '', 'answered the last time')
+  assert.deepEqual(view.question('Counter').props.options.map(({ label }) => label), ['Sent to the buyer', 'Collected in store: Shop'])
+
+  assert.ok(!view.says('Rue du Test 7'))
+  view.question('Counter').props.choose('Shop - ZZ')
+  await nextTick()
+  assert.ok(view.says('Rue du Test 7'), 'the address the buyers will read')
+  assert.equal(view.action().props.disabled, false)
+  await view.action().props.onClick({ close() {} })
+  assert.deepEqual(view.sent, [{ deliveries: { R1: 'Shop - ZZ', R2: '' } }])
+})
+
+test('a former shop without a free delivery is asked nothing', async () => {
+  const view = openTakeover({ data: [] })
+  await nextTick()
+  assert.ok(!view.says('Sent, or collected in store?'))
+  await view.action().props.onClick({ close() {} })
+  assert.deepEqual(view.sent, [{}])
 })
 
 test('a read that lasts does not hold the merchant back', async (t) => {
@@ -88,6 +134,8 @@ test('what the takeover left has its card, which names the first thing to do, an
   assert.equal(card([lost, toDo, lost]).description, `${toDo.text} There are 2 more points.`)
   assert.equal(card([lost, toDo]).title, 'Finish bringing your shop over')
   assert.equal(card([lost]).title, 'What was not brought over')
+  const closed = { key: 'no_place:', text: 'No place takes your buyers.', to_do: true }
+  assert.equal(card([closed, toDo]).title, 'Nobody can order in your shop')
   card([lost]).onAction()
   assert.equal(isLeftBehindOpen.value, true)
   assert.equal(card([]), undefined)
@@ -100,7 +148,7 @@ test('on Home a line leads to its method, and what only the administrator can do
   })
   isLeftBehindOpen.value = true
   const view = mount({ render: () => h(Drawer, { lines: [PAYPAL, STRIPE, LOST] }) })
-  assert.ok(reads(view)('Your administrator does this.'))
+  assert.ok(readsIn(view)('Your administrator does this.'))
   const doors = []
   findNode(view.root, (node) => (node.type === 'button' && doors.push(node), false))
   assert.equal(doors.length, 1)

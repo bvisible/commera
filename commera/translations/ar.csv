@@ -9655,3 +9655,19 @@ Only a buyer who collects the order in store sees it.,لا يراها إلا م�
 Another method has the same name: the buyer cannot tell them apart,توجد طريقة دفع أخرى بالاسم نفسه: لا يستطيع المشتري التمييز بينهما
 Your administrator switches it on and off. The rest is yours to change.,يتولى المسؤول تفعيل هذه الطريقة أو إيقافها. أما بقية الإعدادات فيمكنك تعديلها.
 Your administrator changes them there.,يغيّرها المسؤول هناك.
+{0} has a price: only a free option can be a pickup.,للخيار {0} سعر: لا يمكن أن يكون الاستلام من المتجر إلا خيارًا مجانيًا.
+"{0} is collected in store. To offer it as a delivery again, choose ""Sent to the buyer"" in its settings.",{0}: الاستلام من المتجر. لإعادة هذا الخيار إلى التوصيل، اختر «يُرسل إلى المشتري» في إعداداته.
+Choose the place where your buyers collect their order.,اختر المكان الذي يستلم فيه المشترون طلبهم.
+"{0} has no address: enter it in Settings, under Pickup locations. Your buyers must know where to come.",لا يوجد عنوان للخيار {0}: أدخله في الإعدادات ضمن «مواقع الاستلام». يجب أن يعرف المشترون أين يتوجهون.
+Say first how your buyers get their order with {0}.,حدّد أولًا كيف يحصل المشترون على طلبهم مع {0}.
+"{0} costs nothing and is offered as a delivery. Say in its settings whether the order is sent, or collected in store.",الخيار {0} بلا تكلفة ويُعرض كتوصيل. حدّد في إعداداته إن كان الطلب يُرسل أم يُستلم من المتجر.
+"Sent, or collected in store?",يُرسل أم يُستلم من المتجر؟
+"These deliveries cost nothing. If the buyers come for their order, choose the place: the shop then says so at checkout and by email.",هذه التوصيلات بلا تكلفة. إذا جاء المشترون لاستلام طلبهم، فاختر المكان: يُعلِم المتجر بذلك عند الدفع وبالبريد الإلكتروني.
+How the buyers get their order,كيف يحصل المشترون على طلبهم
+This option is no longer offered as a delivery: the buyers choose the place at checkout.,لم يعد هذا الخيار يُعرض كتوصيل: يختار المشترون المكان عند الدفع.
+"Address, hours and instructions",العنوان وساعات العمل والتعليمات
+Collected in store: {0},الاستلام من المتجر: {0}
+Sent to the buyer,يُرسل إلى المشتري
+"{0} is kept to some shops or customer groups, and a pickup is open to everyone. Untick them first.",الخيار {0} مقصور على بعض المتاجر أو بعض مجموعات العملاء، بينما الاستلام من المتجر مفتوح للجميع. ألغِ تحديد الخانات أولًا.
+"Your orders are only collected in store, and no place takes your buyers: nobody can order. Open a pickup location.",لا تُستلم طلباتك إلا من المتجر، ولا يوجد أي موقع استلام يستقبل المشترين: لا يستطيع أحد الطلب. أضِف موقع استلام.
+Nobody can order in your shop,لا يستطيع أحد الطلب في متجرك

@@ -106,11 +106,11 @@ const askForRuleMessage = __(
       </div>
       <div class="neo-set" role="list">
         <div v-for="option in options" :key="option.name" class="neo-set__row" role="listitem">
-          <span class="neo-line__mark" aria-hidden="true"><span class="lucide-package size-5" /></span>
+          <span class="neo-line__mark" aria-hidden="true"><span :class="option.collected_at ? 'lucide-store' : 'lucide-package'" class="size-5" /></span>
           <div class="neo-set__text">
             <p class="neo-line__name m-0">{{ option.title }}</p>
-            <p class="neo-line__meta m-0">{{ meta(option) }}</p>
-            <p class="neo-set__where">{{ where(option) }}</p>
+            <p class="neo-line__meta m-0">{{ option.collected_at ? __('Collected in store: {0}', [option.collected_at]) : meta(option) }}</p>
+            <p v-if="!option.collected_at" class="neo-set__where">{{ where(option) }}</p>
             <div v-if="option.without_vat" class="neo-note neo-note--warn neo-note--act mt-2 w-full" data-without-vat>
               <p>{{ option.may_change_rule ? fillRuleMessage : askForRuleMessage }}</p>
               <Button
@@ -132,8 +132,9 @@ const askForRuleMessage = __(
               :aria-label="__('Configure {0}', [option.title])"
               @click="open(option.name)"
             />
+            <span v-if="option.collected_at" class="neo-pill neo-pill--muted">{{ __('Store pickup') }}</span>
             <Switch
-              v-if="!store.readOnly.value"
+              v-else-if="!store.readOnly.value"
               size="sm"
               :aria-label="__('Offer {0} at checkout', [option.title])"
               :model-value="Boolean(option.enabled)"

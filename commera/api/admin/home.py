@@ -16,6 +16,7 @@ from commera.commera_payment_gateways.connectors import get_connector_class, get
 from commera.neo_core import offers_cash_on_delivery  # //// Neoffice
 from commera.onboarding import is_gst_setup_failed
 from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
+from commera.shipping.collected import only_collects  # //// Neoffice
 from commera.shipping.providers import get_enabled_profiles, is_offline_provider
 from commera.shipping.rule_services import get_services_priced_by_a_rule  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
@@ -63,7 +64,7 @@ def has_shipping(settings) -> bool:
 			service.provider in providers and not is_offline_provider(service.provider)
 		):
 			return True
-	return False
+	return only_collects()  # //// Neoffice — left_behind says when no place takes its buyers
 
 
 def has_stock(warehouse):

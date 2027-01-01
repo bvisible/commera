@@ -107,7 +107,7 @@
 
 				<div x-show="editing_address" class="flex flex-col gap-5">
 					{% if pickup_locations %}
-					<div x-show="!nothing_to_ship" role="radiogroup" class="grid grid-cols-2 gap-2">{# //// Neoffice — nothing_to_ship #}
+					<div x-show="!nothing_to_ship && !config.collects_only" role="radiogroup" class="grid grid-cols-2 gap-2">{# //// Neoffice — nothing_to_ship, and a shop that only hands over in store #}
 						<label class="choice-card items-center text-md">
 							<input type="radio" name="delivery_method" value="ship" x-model="delivery_method" class="size-4">
 							{{ icon("truck", "size-5") }}{{ _("Ship") }}

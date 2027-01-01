@@ -49281,3 +49281,82 @@ msgstr "Nicht zugestellt"
 #: commera/commera_b2b/customizations.py
 msgid "Wholesale Customers"
 msgstr "Grosskunden"
+
+#: commera/api/admin/neo_delivery_options.py
+#, python-brace-format
+msgid "{0} has a price: only a free option can be a pickup."
+msgstr "{0} kostet etwas: Nur eine kostenlose Option kann eine Abholung im Shop sein."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} is collected in store. To offer it as a delivery again, choose \"Sent to the buyer\" in its settings."
+msgstr "{0} wird im Shop abgeholt. Um die Option wieder als Lieferung anzubieten, wählen Sie in ihren Einstellungen «An den Käufer versendet»."
+
+#: commera/shipping/collected.py
+msgid "Choose the place where your buyers collect their order."
+msgstr "Wählen Sie den Ort, an dem Ihre Käufer ihre Bestellung abholen."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} has no address: enter it in Settings, under Pickup locations. Your buyers must know where to come."
+msgstr "{0} hat keine Adresse: Tragen Sie sie in den Einstellungen unter «Abholorte» ein. Ihre Käufer müssen wissen, wohin sie kommen sollen."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "Say first how your buyers get their order with {0}."
+msgstr "Legen Sie zuerst fest, wie Ihre Käufer ihre Bestellung bei {0} erhalten."
+
+#: commera/webshop_catalog/left_behind.py
+#, python-brace-format
+msgid "{0} costs nothing and is offered as a delivery. Say in its settings whether the order is sent, or collected in store."
+msgstr "{0} kostet nichts und wird als Lieferung angeboten. Legen Sie in den Einstellungen fest, ob die Bestellung versendet oder im Shop abgeholt wird."
+
+#: dashboard/src/components/home/NeoFreeDeliveries.vue
+msgid "Sent, or collected in store?"
+msgstr "Versendet oder im Shop abgeholt?"
+
+#: dashboard/src/components/home/NeoFreeDeliveries.vue
+msgid "These deliveries cost nothing. If the buyers come for their order, choose the place: the shop then says so at checkout and by email."
+msgstr "Diese Lieferungen kosten nichts. Wenn die Käufer ihre Bestellung abholen, wählen Sie den Ort: Der Shop weist dann an der Kasse und per E-Mail darauf hin."
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "How the buyers get their order"
+msgstr "Wie die Käufer ihre Bestellung erhalten"
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "This option is no longer offered as a delivery: the buyers choose the place at checkout."
+msgstr "Diese Option wird nicht mehr als Lieferung angeboten: Die Käufer wählen den Ort an der Kasse."
+
+#: dashboard/src/components/neo/NeoCollection.vue
+msgid "Address, hours and instructions"
+msgstr "Adresse, Öffnungszeiten und Hinweise"
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue
+#, python-brace-format
+msgid "Collected in store: {0}"
+msgstr "Abholung im Shop: {0}"
+
+#: dashboard/src/data/collection.js
+msgid "Sent to the buyer"
+msgstr "An den Käufer versendet"
+
+#: commera/shipping/neo_customizations.py
+msgid "Collected in Store at"
+msgstr "Abholung im Shop bei"
+
+#: commera/shipping/neo_customizations.py
+msgid "The buyers collect their order at this place: the option is not offered as a delivery."
+msgstr "Die Käufer holen ihre Bestellung an diesem Ort ab: Die Option wird nicht als Lieferung angeboten."
+
+#: commera/shipping/collected.py
+#, python-brace-format
+msgid "{0} is kept to some shops or customer groups, and a pickup is open to everyone. Untick them first."
+msgstr "Die Option {0} ist auf einige Shops oder Kundengruppen beschränkt, eine Abholung im Shop steht dagegen allen offen. Entfernen Sie zuerst die Häkchen."
+
+#: commera/webshop_catalog/left_behind.py
+msgid "Your orders are only collected in store, and no place takes your buyers: nobody can order. Open a pickup location."
+msgstr "Ihre Bestellungen werden nur im Shop abgeholt, und kein Abholort nimmt Ihre Käufer auf: Niemand kann bestellen. Richten Sie einen Abholort ein."
+
+#: dashboard/src/data/leftBehind.js
+msgid "Nobody can order in your shop"
+msgstr "Niemand kann in Ihrem Shop bestellen"
