@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 
 from commera.api.admin import neo_delivery_options as options_api
 from commera.api.admin import takeover as takeover_api
@@ -39,6 +40,12 @@ SETTINGS = "Commera Settings"
 
 class CollectedCase(RuleServiceTestCase):
 	def setUp(self):
+		# The former shop's own field, which a site that never had that shop lacks.
+		if not frappe.get_meta("Shipping Rule").has_field("description"):
+			create_custom_field(
+				"Shipping Rule",
+				{"fieldname": "description", "label": "Description", "fieldtype": "Small Text"},
+			)
 		super().setUp()
 		create_user(MERCHANT, COMMERA_ADMIN)
 		create_user(CUSTOMER, "Customer")
