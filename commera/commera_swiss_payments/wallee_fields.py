@@ -9,6 +9,7 @@ from contextlib import contextmanager
 
 import frappe
 from bwh_payments_core.currency import to_minor_units
+from frappe import _, _lt
 from frappe.utils import get_url
 from frappe.utils.data import add_to_date, cstr, get_datetime
 
@@ -93,12 +94,16 @@ def read_form(mode: str, transaction: str, provider: str) -> dict | None:
 	}
 
 
-def get_title(method: dict) -> str | None:
+# What Wallee tells in English alone. The others are brands, or words the ERP has.
+CARD_TITLE = _lt("Credit / Debit Card")
+
+
+def get_title(method: dict) -> str:
 	"""In the buyer's language when the merchant wrote it at Wallee, whose own name for the method is not for a buyer."""
 	titles = method.get("resolved_title") or {}
 	language = cstr(frappe.local.lang)[:2]
 	spoken = [title for locale, title in titles.items() if locale[:2] == language]
-	return next(iter([*spoken, *titles.values()]), None) or method.get("name")
+	return next(iter(spoken), None) or _(next(iter(titles.values()), None) or cstr(method.get("name")))
 
 
 def describe_buyer(request, customer: dict) -> dict:

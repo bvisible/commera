@@ -51747,3 +51747,7 @@ msgstr ""
 #: commera/commera_ecommerce/customizations.py
 msgid "Name Shown in the Shop"
 msgstr ""
+
+#: commera/commera_swiss_payments/wallee_fields.py
+msgid "Credit / Debit Card"
+msgstr ""

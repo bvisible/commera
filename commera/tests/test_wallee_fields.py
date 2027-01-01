@@ -6,12 +6,13 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import frappe
+from frappe.tests import UnitTestCase
 from frappe.utils.data import add_days
 
 from commera import invoice_payments
 from commera.checkout import neo_payments
 from commera.checkout import payments as checkout_payments
-from commera.commera_swiss_payments import actions
+from commera.commera_swiss_payments import actions, wallee_fields
 from commera.commera_swiss_payments.actions import get_payment_action, page_draws_forms
 from commera.tests import test_swiss_payments as swiss
 
@@ -190,9 +191,8 @@ class TestTheFieldsAreThePayments(
 
 	def test_the_title_of_a_method_is_the_buyers(self):
 		quotation = self.make_cart()
-		for lang, title in (("fr", "Carte"), ("de", "Card")):
-			with self.subTest(lang=lang), patch.object(frappe.local, "lang", lang):
-				self.assertEqual(self.open_fields(quotation)["methods"], [{"id": 7, "name": title}])
+		with patch.object(frappe.local, "lang", "fr"):
+			self.assertEqual(self.open_fields(quotation)["methods"], [{"id": 7, "name": "Carte"}])
 
 	def test_only_an_account_that_draws_in_the_page_has_fields(self):
 		quotation = self.make_cart()
@@ -287,6 +287,20 @@ class TestTheTwoAppsTogether(WalleeFieldsCase):  # role-check: ok the cart is th
 			frappe.db.get_value("Payment Intent", request.order_ref, "provider_intent_id"), drawn
 		)
 		self.assertEqual(get_payment_action(quotation.name, True)["embed"]["transaction"], drawn)
+
+
+class TestTheNameOfAMethodOfWallee(UnitTestCase):
+	def test_the_merchants_own_words_else_ours(self):
+		translated = patch.object(wallee_fields, "_", side_effect=lambda words: f"{words}, translated")
+		with translated, patch.object(frappe.local, "lang", "fr"):
+			for titles, shown in (
+				({"en-US": "Card", "fr-FR": "Carte"}, "Carte"),
+				({"en-US": "Credit / Debit Card"}, "Credit / Debit Card, translated"),
+				(None, "Card (simulated), translated"),
+			):
+				with self.subTest(titles=titles):
+					method = {"id": 7, "name": "Card (simulated)", "resolved_title": titles}
+					self.assertEqual(wallee_fields.get_title(method), shown)
 
 
 class TestAPaymentLeftOpenHoldsNoCart(
