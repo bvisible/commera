@@ -117,10 +117,13 @@ const whoSees = computed(() => {
       <div class="rounded-lg border border-outline-gray-2 bg-surface-base p-3">
         <p class="m-0 flex items-center gap-2 text-base-medium">
           <span class="size-4 shrink-0 rounded-full border-[5px] border-ink-gray-9" aria-hidden="true" />
-          {{ option?.title || __('Standard delivery') }}
+          {{ option?.collected_at || option?.title || __('Standard delivery') }}
         </p>
-        <p v-if="option?.delivery_time" class="neo-help mt-2">{{ option.delivery_time }}</p>
-        <p v-if="option?.description" class="neo-help mt-2">{{ option.description }}</p>
+        <!-- Collected in store, the buyer chooses the place: the option's own words are read nowhere. -->
+        <template v-if="!option?.collected_at">
+          <p v-if="option?.delivery_time" class="neo-help mt-2">{{ option.delivery_time }}</p>
+          <p v-if="option?.description" class="neo-help mt-2">{{ option.description }}</p>
+        </template>
       </div>
       <p v-if="whoSees" class="neo-note mt-3">{{ whoSees }}</p>
       <p v-if="state" class="mt-auto pt-3" aria-live="polite">

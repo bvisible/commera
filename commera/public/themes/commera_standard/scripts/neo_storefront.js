@@ -856,6 +856,13 @@ globalThis.checkout = extend_component(checkout, (state, config) => {
 			return Boolean(cart) && cart.delivery_from === undefined;
 		},
 
+		// What the order summary calls it: as chosen on the page, or as saved.
+		get is_pickup() {
+			return this.editing_address
+				? this.delivery_method === 'pickup'
+				: Boolean(this.state?.is_store_pickup);
+		},
+
 		async init() {
 			// The cart changed beside the page: what is left has no delivery any more, or has one again.
 			// (A cart read again without that change tells it too, and what the buyer was typing was lost.)

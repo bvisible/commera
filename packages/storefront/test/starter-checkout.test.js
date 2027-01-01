@@ -192,6 +192,24 @@ test('a shop that delivers nothing proposes the pickup alone, even to a cart tha
 	assert.equal(form.editing_address, false);
 });
 
+// //// Neoffice — added
+test('the order summary calls a pickup by its name, from the moment it is chosen', () => {
+	const form = make_checkout_form(make_page());
+	form.editing_address = true;
+	form.delivery_method = 'ship';
+	assert.equal(form.is_pickup, false);
+	form.delivery_method = 'pickup';
+	assert.equal(form.is_pickup, true);
+
+	// Saved as a delivery, and the buyer opens the address again to come for it instead.
+	form.state = { is_store_pickup: false };
+	assert.equal(form.is_pickup, true);
+	form.editing_address = false;
+	assert.equal(form.is_pickup, false);
+	form.state = { is_store_pickup: true };
+	assert.equal(form.is_pickup, true);
+});
+
 test('the page follows a cart whose last article to carry is taken out', async () => {
 	const page = make_page();
 	page.commera = { checkout: { get: async () => null } };
