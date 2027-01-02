@@ -110,7 +110,6 @@ def get_bin_quantity(item_code, warehouse):
 	from erpnext.accounts.doctype.pos_invoice.pos_invoice import get_pos_reserved_qty
 
 	# commera.catalog.grid, which it imports, reads this engine.
-	from commera.catalog.stock import get_held_qtys
 	from commera.webshop_catalog import stock
 
 	if not warehouse or not frappe.db.get_value("Item", item_code, "is_stock_item"):
@@ -120,7 +119,7 @@ def get_bin_quantity(item_code, warehouse):
 		held = frappe.db.get_value(
 			"Bin", {"item_code": item_code, "warehouse": leaf}, ["actual_qty", "reserved_qty"]
 		) or (0, 0)
-		unconfirmed = get_held_qtys([item_code], leaf).get(item_code, 0)
+		unconfirmed = stock.get_held_units([item_code], leaf).get(item_code, 0)
 		if flt(held[0]) <= 0 and flt(held[1]) <= 0 and not unconfirmed:
 			continue
 		taken = (

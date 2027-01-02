@@ -74,6 +74,19 @@ def count_free_units(item_codes: list, leaf: str, leaf_stocks: dict) -> dict[str
 	}
 
 
+def has_order_keys() -> bool:
+	"""False where Commera is installed but its shop was never opened: an order has no access key there (the field comes with the
+	shop, commera/customizations.py), so none waits to be confirmed. Webshop still reads its stock through this app."""
+	return frappe.db.has_column("Sales Order", "custom_order_access_key")
+
+
+def get_held_units(item_codes: list, warehouse: str) -> dict[str, float]:
+	"""{item: stock units} the orders not confirmed yet hold in one warehouse."""
+	from commera.catalog.stock import get_held_qtys  # which imports this module
+
+	return get_held_qtys(item_codes, warehouse) if has_order_keys() else {}
+
+
 def get_owed_to_shoppers(item_codes: list, warehouse: str, but_for: str | None = None) -> dict[str, float]:
 	"""{item: stock units} the orders of the shop, open or not confirmed yet, wait for in one warehouse, a bundle's parts included and
 	the order `but_for` left out. An order names one warehouse of a group (order_warehouses.py): what this one lacks comes from the
@@ -88,7 +101,7 @@ def get_owed_to_shoppers(item_codes: list, warehouse: str, but_for: str | None =
 	is_confirmed = (order.docstatus == 1) & order.status.notin(["On Hold", "Closed"])
 	is_open = (
 		(order.order_type == STORE_ORDER_TYPE)
-		& (is_confirmed | is_unconfirmed_order(order))
+		& ((is_confirmed | is_unconfirmed_order(order)) if has_order_keys() else is_confirmed)
 		& (order.name != (but_for or ""))
 		& (line.qty > line.delivered_qty)
 		& (line.delivered_by_supplier == 0)

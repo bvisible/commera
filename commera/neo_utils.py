@@ -101,6 +101,8 @@ def content_field_conditions(word):
 
 def get_warehouse_stocks(item_codes, warehouse):  # upstream's get_available_stocks, asked per warehouse
 	"""Sellable qty per item code — one joined Item+Bin query (plus POS and unconfirmed order checks only when any exist)."""
+	from commera.webshop_catalog.stock import get_held_units  # which the reading of a shop goes through first
+
 	if not warehouse:
 		warehouse = "website_warehouse"
 	if not item_codes:
@@ -127,7 +129,7 @@ def get_warehouse_stocks(item_codes, warehouse):  # upstream's get_available_sto
 		row_by_item_code.update({cstr(row.item_code): row for row in rows})
 
 	pos_reserved_by_item_code = stock.get_pos_reserved_qtys(item_codes, warehouse)
-	held_by_item_code = stock.get_held_qtys(item_codes, warehouse)
+	held_by_item_code = get_held_units(item_codes, warehouse)
 
 	stock_by_item_code = {}
 	for item_code in item_codes:

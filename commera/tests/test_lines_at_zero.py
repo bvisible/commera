@@ -155,6 +155,12 @@ class TestTheAddressGivenAgain(LinesAtZeroCase):
 		cart_sdk.add_discount_code(self.create_code(**whole))
 		self.assert_kept(100, 90)
 
+	def test_a_code_that_gives_the_whole_order_leaves_it_free(self):
+		whole = {"discount_type": "Amount Off Order", "applies_to": "All Products", "value": 100}
+		self.fill(self.item)
+		cart_sdk.add_discount_code(self.create_code(**whole))
+		self.assert_kept(100, 0)
+
 	def test_a_gift_card_pays_its_part(self):
 		card = make_card(30)
 		self.fill(self.item)
