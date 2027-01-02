@@ -372,6 +372,8 @@ class CommeraCart(Document):
 					"items_total": summary["items_total"],
 					"taxes": summary["taxes"],
 					"tax_summary": summary["tax_summary"],
+					# //// Neoffice — said in the cart as at the checkout
+					"rounding_adjustment": summary["rounding_adjustment"],
 				}
 				if inclusive
 				else {}

@@ -61,6 +61,11 @@ asked for before the sums, a gift card, the points and the level of the buyer, a
 			<span class="shrink-0 whitespace-nowrap" x-html="money(fee.amount)"></span>
 		</div>
 	</template>
+	{# The checkout says it after its own rows; the cart said nothing, and its figures did not add up to what it asks. #}
+	<div x-show="cart?.rounding_adjustment" class="flex justify-between gap-3">
+		<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Rounding") }}</span>
+		<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(cart?.rounding_adjustment ?? 0)"></span>
+	</div>
 	{% endif %}
 	{# The rows of the caller: shipping, taxes. #}
 	{% if caller is defined %}{{ caller() }}{% endif %}

@@ -23429,7 +23429,7 @@ msgid "Website revenue"
 msgstr "Umsatz der Website"
 
 msgid "Website stock"
-msgstr "Bestand der Website-Produkte"
+msgstr "Shop-Bestand"
 
 #, python-brace-format
 msgid "What your website earned, and what came back off the top. {0}."

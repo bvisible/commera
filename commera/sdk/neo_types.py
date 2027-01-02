@@ -143,6 +143,8 @@ class NeoPricedCart(TypedDict):
 	# the lowest price of a delivery now: 0 once free, None when only the checkout can tell.
 	# Absent when nothing travels.
 	delivery_from: NotRequired[float | None]
+	# What the rounding adds to the total or takes off it, in a cart whose prices hold their tax.
+	rounding_adjustment: NotRequired[float]
 
 
 class NeoCheckoutSummary(TypedDict):
