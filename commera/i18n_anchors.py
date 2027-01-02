@@ -10,3 +10,6 @@ def _i18n_anchors():
 	_("Tracking", context="Quotation")
 	_("Tracking", context="Sales Order")
 	_("Tracking", context="Shipment")
+	_(
+		"A clean storefront for any catalog"
+	)  # the description of Commera Standard, a record (api/admin/theme.py)

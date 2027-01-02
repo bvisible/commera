@@ -51355,7 +51355,7 @@ msgstr "Choisir le compte de produits"
 
 #: dashboard/src/pages/Inventory.vue:151
 msgid "Select items to add stock"
-msgstr "Sélectionner des articles pour ajouter du stock"
+msgstr "Choisir des articles"
 
 #: dashboard/src/components/settings/GiftCardSettings.vue:351
 msgid "Select liability account"
@@ -53053,3 +53053,27 @@ msgstr "Suivi de l'envoi"
 msgctxt "Shipment"
 msgid "Tracking"
 msgstr "Suivi de l'expédition"
+
+#: commera/gift_cards/redemption.py:135
+msgid "Enter a discount code or gift card code."
+msgstr "Saisissez un code de réduction ou un code de carte cadeau."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:174
+#: dashboard/src/components/settings/cloud/ConnectStoreStep.vue:96
+msgid "Business name"
+msgstr "Raison sociale"
+
+#: commera/orders/lifecycle.py:103
+#: commera/orders/lifecycle.py:104
+#: commera/orders/lifecycle.py:134
+#: commera/orders/shopper_view/pickup.py:55
+#: commera/orders/shopper_view/pickup.py:7
+#: commera/orders/shopper_view/stepper.py:25
+#: dashboard/src/components/order/fulfilmentView.js:18
+#: dashboard/src/components/order/fulfilmentView.js:39
+msgid "Ready for pickup"
+msgstr "Prête à retirer"
+
+#: commera/i18n_anchors.py:14
+msgid "A clean storefront for any catalog"
+msgstr "Une vitrine de boutique épurée pour tout catalogue"

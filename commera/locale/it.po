@@ -39381,7 +39381,7 @@ msgstr "quote_requested"
 #: commera/shipping/swiss_post.py:284
 #, fuzzy
 msgid "Swiss-Express Moon"
-msgstr "Swiss-Express Moon"
+msgstr "Swiss-Express «Luna»"
 
 #: dashboard/src/components/neo/ShopDrawer.vue:160
 msgid "The website's home page"
@@ -53128,7 +53128,7 @@ msgstr "Scegliere il conto di ricavo"
 
 #: dashboard/src/pages/Inventory.vue:151
 msgid "Select items to add stock"
-msgstr "Selezionare articoli per aggiungere scorte"
+msgstr "Selezionare articoli"
 
 #: dashboard/src/components/settings/GiftCardSettings.vue:351
 msgid "Select liability account"
@@ -54918,3 +54918,49 @@ msgstr "Tracciamento"
 msgctxt "Shipment"
 msgid "Tracking"
 msgstr "Tracciamento"
+
+#: commera/gift_cards/redemption.py:135
+msgid "Enter a discount code or gift card code."
+msgstr "Inserire un codice sconto o un codice della carta regalo."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:174
+#: dashboard/src/components/settings/cloud/ConnectStoreStep.vue:96
+msgid "Business name"
+msgstr "Ragione sociale"
+
+#: commera/orders/lifecycle.py:103
+#: commera/orders/lifecycle.py:104
+#: commera/orders/lifecycle.py:134
+#: commera/orders/shopper_view/pickup.py:55
+#: commera/orders/shopper_view/pickup.py:7
+#: commera/orders/shopper_view/stepper.py:25
+#: dashboard/src/components/order/fulfilmentView.js:18
+#: dashboard/src/components/order/fulfilmentView.js:39
+msgid "Ready for pickup"
+msgstr "Pronto per il ritiro"
+
+#: commera/orders/lifecycle.py:106
+#: dashboard/src/components/order/UnfulfilledCard.vue:164
+#: dashboard/src/components/order/fulfilmentView.js:37
+msgid "To prepare"
+msgstr "Da preparare"
+
+#: commera/b2b/quote_emails.py:96
+#: commera/themes/commera_standard/components/cart_contents.html:47
+#: commera/themes/commera_standard/components/quote_page.html:167
+#: commera/themes/commera_standard/components/quote_page.html:186
+#: commera/themes/commera_standard/pages/account/quotes/index.html:109
+#: commera/themes/commera_standard/pages/cart/quote.html:76
+#: commera/themes/commera_standard/pages/cart/quote.html:78
+msgid "On request"
+msgstr "Su richiesta"
+
+#: commera/templates/partials/cart/body.html:211
+#: commera/templates/partials/cart/body.html:71
+#: dashboard/src/pages/QuoteDetail.vue:428
+msgid "1 item"
+msgstr "1 articolo"
+
+#: commera/i18n_anchors.py:14
+msgid "A clean storefront for any catalog"
+msgstr "Una vetrina pulita per ogni catalogo"

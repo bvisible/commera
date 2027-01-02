@@ -1058,6 +1058,7 @@ WITHOUT = {
 	"builder_agent_tools": None,  # see builder_agent_workspace
 	# An account, its roles and its place in the client's offer are given in Neoffice's own users (api/admin/users.py).
 	"user_invitation": None,
+	"website_route_rules": [{"from_route": "/commera/join", "to_route": "/commera-join"}],
 	"builder_agent_context": ["commera.builder_themes.agent_context.get_agent_context"],
 	"jinja": {"methods": ["commera.storefront.frame.get_shop_details"]},  # see shop_name.py
 	"doctype_js": {

@@ -29,7 +29,7 @@ asked for before the sums, a gift card, the points and the level of the buyer, a
 		<input id="discount-code" x-model="code" autocomplete="off" placeholder="{{ _('Code or gift card') if takes_cards else _('Discount code') }}" class="field min-w-0 flex-[1_1_9rem] placeholder:text-base">
 		<button type="submit" :disabled="busy || !code.trim()" :aria-busy="busy === 'apply'" class="button-secondary relative shrink-0">{{ _("Apply") }}{{ spinner("busy === 'apply'", "size-5 text-ink-gray-8") }}</button>
 	</form>
-	<p x-show="error" x-text="error" role="alert" class="text-base text-ink-red-7"></p>
+	<p x-show="error" x-text="error" role="alert" class="text-base text-ink-red-7 [overflow-wrap:anywhere]"></p>
 	{# A code a market switch dropped: listed once, with its reason, and gone from the next cart. #}
 	<template x-for="code_state in removed_codes" :key="code_state.code">
 		<p role="status" class="text-base text-ink-gray-7 [overflow-wrap:anywhere]" data-message="{{ _('The code {0} was removed.') | e }}" x-text="$el.dataset.message.replace('{0}', code_state.code) + (code_state.reason ? ' ' + code_state.reason : '')"></p>
@@ -41,7 +41,7 @@ asked for before the sums, a gift card, the points and the level of the buyer, a
 					<span class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="code_state.code"></bdi></span>
 					<button type="button" @click="remove_code(code_state.code)" :disabled="busy" :aria-busy="busy === 'remove:' + code_state.code" class="relative grid size-10 shrink-0 aria-busy:text-transparent place-items-center rounded-lg text-ink-gray-6 hover:text-ink-gray-9" aria-label="{{ _('Remove discount code') }}">{{ icon("close", "size-4") }}{{ spinner("busy === 'remove:' + code_state.code", "size-4 text-ink-gray-6", overlay=true) }}</button>
 				</span>
-				<p x-show="code_state.reason" x-text="code_state.reason" class="mt-1 text-base text-ink-gray-6"></p>
+				<p x-show="code_state.reason" x-text="code_state.reason" class="mt-1 text-base text-ink-gray-6 [overflow-wrap:anywhere]"></p>
 			</li>
 		</template>
 	</ul>

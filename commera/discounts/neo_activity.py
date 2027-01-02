@@ -80,6 +80,8 @@ def read_version(data: str | None) -> dict:
 	if values := get_pair(changed, "discount_percentage", "discount_amount"):
 		told["value"] = values
 	told.update(read_minimum(changed))
+	# A number never set goes from 0 to nothing when the rule is saved again: nobody removed it.
+	told = {fieldname: pair for fieldname, pair in told.items() if any(pair)}
 	return {
 		"changed": [[fieldname, *pair] for fieldname, pair in told.items()],
 		**{kind: read_rows(data.get(kind)) for kind in ("added", "removed", "row_changed")},
