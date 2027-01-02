@@ -326,6 +326,7 @@ doc_events = {
 			# The merchant's submit of a draft the partner API sent asks for the money, as the cart does.
 			"commera.commera_b2b.partner_api.orders.settle_a_confirmed_draft",
 			"commera.webshop_catalog.former_notices.confirm_what_it_began",
+			"commera.multi_warehouse.events.on_order_submit",  # what a supplier holds is ordered from them
 		],
 		"on_cancel": [
 			"commera.commera_loyalty.orders.give_card_back",
@@ -418,6 +419,7 @@ doc_events = {
 			"commera.commera_loyalty.sales.on_invoice_submit",  # the gift cards of the sale
 			"commera.commera_loyalty.points_orders.hold_again",  # what is left to bill
 			"commera.commera_loyalty.returns.on_submit",  # a return gives back points and card
+			"commera.multi_warehouse.events.on_invoice_submit",  # billed without an order
 		],
 		"before_submit": [
 			"commera.commera_loyalty.returns.before_submit",
@@ -455,6 +457,7 @@ doc_events = {
 			"commera.commera_loyalty.sales.void_unpaid",  # the sale is unpaid again
 		],
 	},
+	"Purchase Receipt": {"on_submit": "commera.multi_warehouse.events.on_receipt_submit"},
 	# The record of the desk's returns window (the theme's): it names the credit note of the return
 	"Customer Return": {"on_change": "commera.orders.return_requests.follow_customer_return"},
 	"Delivery Note": {
