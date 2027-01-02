@@ -112,7 +112,7 @@ def get_available_sizes(product_variant, warehouse):
 	size_attribute = next((name for name in names if is_size_attribute(name)), SIZE_ATTRIBUTE)
 	return sort_by_size_order(
 		sizes,
-		lambda row: next(
+		lambda row: next(  # //// Neoffice — see size_attribute
 			(option["value"] for option in row["options"] if option["name"] == size_attribute), None
 		),
 		size_attribute,  # //// Neoffice

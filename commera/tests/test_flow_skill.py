@@ -40,7 +40,7 @@ READ_APIS = (
 	"commera.api.admin.inventory.get_inventory",
 	"commera.api.admin.inventory.get_stock_movements",
 	"commera.api.admin.discounts.get_discounts",
-	"commera.api.admin.discounts.get_discount",
+	"commera.api.admin.discounts.get_discount",  # //// Neoffice — upstream's gift card is off here (gift_cards/settings.py)
 	"commera.api.admin.analytics.get_revenue_report",
 	"commera.api.admin.analytics.get_inventory_report",
 	"commera.api.admin.analytics.get_storefront_report",
@@ -70,7 +70,7 @@ ASKS_FIRST = (
 DETAIL_APIS = (
 	"commera.api.admin.catalog.get_product",
 	"commera.api.admin.orders.get_order",
-	"commera.api.admin.discounts.get_discount",
+	"commera.api.admin.discounts.get_discount",  # //// Neoffice — upstream's gift card is off here (gift_cards/settings.py)
 )
 
 
@@ -112,7 +112,9 @@ class TestFlowSkill(IntegrationTestCase):
 		for path, _args in skill_api_calls(read_skill_texts()):
 			with self.subTest(path):
 				is_read = path.rpartition(".")[2].startswith(READ_NAMES) and path not in ASKS_FIRST
-				self.assertEqual(call_api.requires_confirmation({"method": path}), not is_read)
+				self.assertEqual(
+					call_api.requires_confirmation({"method": path}), not is_read
+				)  # //// Neoffice — upstream's gift card is off here (gift_cards/settings.py)
 
 	def test_list_and_report_apis_run_in_a_read_only_transaction(self):
 		ctx = ToolContext(session_id="test", agent="test", user=frappe.session.user, read_only=True)
@@ -136,17 +138,21 @@ class TestFlowSkill(IntegrationTestCase):
 				"code": f"zz{frappe.generate_hash(length=6)}",
 			}
 		)["name"]
-		args_by_path = {
+		args_by_path = {  # //// Neoffice — upstream's gift card is off here (gift_cards/settings.py)
 			"commera.api.admin.catalog.get_product": {"item_template": item_template},
 			"commera.api.admin.orders.get_order": {"sales_order": sales_order},
-			"commera.api.admin.discounts.get_discount": {"name": discount},
+			"commera.api.admin.discounts.get_discount": {
+				"name": discount
+			},  # //// Neoffice — upstream's gift card is off here (gift_cards/settings.py)
 		}
 		self.assertEqual(set(args_by_path), set(DETAIL_APIS))
 
 		for path, args in args_by_path.items():
 			with self.subTest(path):
 				writes_before = frappe.db.transaction_writes
-				frappe.get_attr(path)(**args)
+				frappe.get_attr(path)(
+					**args
+				)  # //// Neoffice — upstream's gift card is off here (gift_cards/settings.py)
 				self.assertEqual(frappe.db.transaction_writes, writes_before)
 
 	def test_the_custom_plugin_steps_run_with_flow_tools(self):

@@ -18,7 +18,7 @@ Call `load_skill` with the name:
 | See how the store is doing, sales and stock reports, best sellers, or customers | `commera/customers-and-reports` |
 | Add, change, price, publish, stock, import, or group products, or change attributes and swatches | `commera/products` |
 | Ship, track, take payment for, return, refund, or cancel an order | `commera/orders` |
-| Make or change a discount, code, or free shipping offer | `commera/discounts` |
+| Make or change a discount, code, or free shipping offer | `commera/discounts` | <!-- //// Neoffice — see above: no skill for gift cards -->
 | Set up delivery, taxes, payments, pickup, tracking, logo, contact details, or go live | `commera/store-setup` |
 | Change info pages or the header and footer menus | `commera/storefront-content` |
 | Win back carts, change automatic and order emails, handle reviews | `commera/marketing` |

@@ -129,7 +129,7 @@ class TestCancelCashOnDeliveryOrder(IntegrationTestCase):
 		self.assertEqual(get_cancellation(self.order_name), {**NOTHING_TO_REFUND, "fully_refunded": True})
 		cancel_order(self.order_name)
 
-		self.assertEqual(get_order_state(self.order_name), UNDONE)
+		self.assertEqual(get_order_state(self.order_name), UNDONE)  # //// Neoffice — see UNDONE
 		self.assertEqual(sum(get_payouts(self.order_name)), total)
 		self.assertEqual((self.available(), self.reserved()), (1, 0))
 
@@ -161,7 +161,7 @@ class TestCancelPaidOrder(GiftCardCheckoutBase):
 
 		cancel_order(order.name, expected_version=cancellation["version"])
 
-		self.assertEqual(get_order_state(order.name), UNDONE)
+		self.assertEqual(get_order_state(order.name), UNDONE)  # //// Neoffice — see UNDONE
 		self.assertEqual(self.get_gateway_refunds(payment_request), [100])
 		self.assertEqual(get_payouts(order.name), [100])
 
@@ -235,7 +235,7 @@ class TestCancelPaidOrder(GiftCardCheckoutBase):
 
 		cancel_order(order.name)
 
-		self.assertEqual(get_order_state(order.name), UNDONE)
+		self.assertEqual(get_order_state(order.name), UNDONE)  # //// Neoffice — see UNDONE
 		self.assertEqual(self.get_gateway_refunds(payment_request), [100])
 		self.assertEqual(get_payouts(order.name), [100])
 
@@ -297,7 +297,7 @@ class TestCancelOrderPaidOutsideTheGateway(IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.owner = make_staff_user(COMMERA_ADMIN)
 
-	def test_a_payment_with_no_gateway_session_is_left_to_be_sent_by_hand(self):
+	def test_a_payment_with_no_gateway_session_is_left_to_be_sent_by_hand(self):  # //// Neoffice — see below
 		order = self.make_paid_order()
 		frappe.set_user(self.owner)
 		cancellation = get_cancellation(order.name)
@@ -306,7 +306,7 @@ class TestCancelOrderPaidOutsideTheGateway(IntegrationTestCase):
 
 		cancel_order(order.name, expected_version=cancellation["version"])
 
-		self.assertEqual(get_order_state(order.name), UNDONE)
+		self.assertEqual(get_order_state(order.name), UNDONE)  # //// Neoffice — see UNDONE
 		# //// Neoffice — upstream books the payout at once. Here the order keeps the money until somebody says it was sent.
 		self.assertEqual(get_payouts(order.name), [])
 		create_order_refund(order.name)

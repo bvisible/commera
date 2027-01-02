@@ -280,7 +280,7 @@
 							x-text="$el.dataset.template.replace('{0}', applied_gift_cards.length)"
 						></span>
 					</span>
-					<button type="button" @click="summary_open = true; $nextTick(() => $refs.summary_toggle?.focus())" class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Change", context="Edit a choice") }}</button>
+					<button type="button" @click="summary_open = true; $nextTick(() => $refs.summary_toggle?.focus())" class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Change", context="Edit a choice") }}</button>{# //// Neoffice — the word of a choice, not of coins #}
 				</div>
 				<button type="button" x-show="applied_gift_cards.length === 0" @click="open_code_input()" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-gray-7 hover:text-ink-gray-9">
 					{{ icon("gift", "size-4 shrink-0 text-ink-gray-6") }}

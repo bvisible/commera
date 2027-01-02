@@ -56,7 +56,7 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 		return super().place_split_order(**{"qty": 10, **given})
 
 	def make_cash_order(self, *payments, submit=True):
-		order = make_webshop_order(
+		order = make_webshop_order(  # //// Neoffice — ten pieces, see setUp
 			make_customer(), self.item, qty=10, rate=10, submit=submit, payment_mode="COD"
 		)
 		for amount in payments:
@@ -152,7 +152,7 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 	def test_a_full_gateway_refund_closes_the_order_and_frees_its_stock(self):
 		order, _request = self.place_split_order()
 		order.db_set("contact_email", SHOPPER)
-		self.assertEqual(self.reserved(), 10)
+		self.assertEqual(self.reserved(), 10)  # //// Neoffice — see setUp
 		available = get_available_stock(self.item, self.warehouse)["stock_qty"]
 		self.assertEqual(self.read_tab(order), "to_ship")
 
@@ -160,7 +160,9 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 
 		self.assert_closed(order)
 		self.assertEqual(self.reserved(), 0)
-		self.assertEqual(get_available_stock(self.item, self.warehouse)["stock_qty"], available + 10)
+		self.assertEqual(
+			get_available_stock(self.item, self.warehouse)["stock_qty"], available + 10
+		)  # //// Neoffice — see setUp
 		self.assertEqual(len(self.refund_emails(order)), 1)
 		self.assertIsNone(get_sales_order_refund_status(order.name)["cancellation"])
 		view = self.assert_reads_refunded(order, 100)
@@ -169,11 +171,11 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 
 	def test_a_partial_refund_leaves_the_order_open_until_the_rest_is_refunded(self):
 		order, _request = self.place_split_order()
-		self.refund(order, 40)
+		self.refund(order, 40)  # //// Neoffice — see refund
 		self.assert_open(order)
-		self.assertEqual(self.reserved(), 10)
+		self.assertEqual(self.reserved(), 10)  # //// Neoffice — see setUp
 
-		self.refund(order, 60)
+		self.refund(order, 60)  # //// Neoffice — see refund
 		self.assert_closed(order)
 
 	def test_a_split_refund_closes_after_both_parts_are_back(self):
@@ -294,16 +296,16 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 
 	def test_a_manual_refund_closes_a_fully_paid_order(self):
 		order = self.make_cash_order(60, 40)
-		self.assertEqual(self.reserved(), 10)
-		self.refund(order, 60)
+		self.assertEqual(self.reserved(), 10)  # //// Neoffice — see setUp
+		self.refund(order, 60)  # //// Neoffice — see refund
 		self.assert_open(order)
-		self.refund(order, 40)
+		self.refund(order, 40)  # //// Neoffice — see refund
 		self.assert_closed(order)
 		self.assertEqual(self.reserved(), 0)
 
 	def test_cash_still_due_on_delivery_keeps_the_order_open(self):
 		order = self.make_cash_order(20)
-		self.refund(order, 20)
+		self.refund(order, 20)  # //// Neoffice — see refund
 		self.assertEqual(get_order(order.name)["payment_state"]["key"], "refunded")
 		self.assert_open(order)
 		self.assertEqual(self.read_tab(order), "to_ship")
@@ -333,7 +335,7 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 
 	def test_stock_reservation_entries_are_released(self):
 		frappe.db.set_single_value("Stock Settings", "enable_stock_reservation", 1)
-		self.add_stock(10)
+		self.add_stock(10)  # //// Neoffice — see setUp
 		order, _request = self.place_split_order()
 		for row in order.items:
 			row.db_set("reserve_stock", 1)
@@ -370,11 +372,11 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 
 	def assert_staff_refunds_leave_other_checkouts_free(self, order):
 		self.assert_other_checkouts_can_pay()
-		self.refund(order, 40)
+		self.refund(order, 40)  # //// Neoffice — see refund
 		self.assert_open(order)
 		self.assert_other_checkouts_can_pay()
 
-		self.refund(order, 60)
+		self.refund(order, 60)  # //// Neoffice — see refund
 		self.assertEqual(self.status_of(order), "Closed")
 		self.assert_other_checkouts_can_pay()
 
@@ -437,7 +439,7 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 	def test_the_cancel_notice_and_email_name_only_the_money_still_to_go_back(self):
 		order, _request = self.place_split_order()
 		order.db_set("contact_email", SHOPPER)
-		self.refund(order, 30)
+		self.refund(order, 30)  # //// Neoffice — see refund
 		view, _row = self.read_shopper(order)
 		self.assertIn("70", view["cancel_notice"])
 		self.assertNotIn("100", view["cancel_notice"])
@@ -474,14 +476,14 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 		self.assertEqual(view["hero_subline"], "Your refund is being processed")
 		self.assertEqual(row["next_step"], "Refund pending")
 
-	def test_a_shopper_is_not_offered_to_cancel_cash_the_store_still_holds(self):
+	def test_a_shopper_is_not_offered_to_cancel_cash_the_store_still_holds(self):  # //// Neoffice — see below
 		order = self.make_cash_order(100)
 		shopper = self.create_shopper()
 		order.db_set("owner", shopper)
 		for refunded, can_cancel in ((0, False), (40, False)):
 			with self.subTest(refunded=refunded):
 				if refunded:
-					self.refund(order, refunded)
+					self.refund(order, refunded)  # //// Neoffice — see refund
 				view, _row = self.read_shopper(order)
 				# //// Neoffice — upstream refuses the call as well. Here the order keeps the money, for the store to give back.
 				self.assertEqual(view["can_cancel"], can_cancel)
@@ -493,7 +495,7 @@ class TestCloseRefundedOrders(GiftCardCheckoutBase):
 				shopper = self.create_shopper()
 				order.db_set("owner", shopper)
 				if payments:
-					self.refund(order, sum(payments))
+					self.refund(order, sum(payments))  # //// Neoffice — see refund
 				self.assertTrue(self.read_shopper(order)[0]["can_cancel"])
 				frappe.set_user(shopper)
 				cancel_shopper_order(order.name)

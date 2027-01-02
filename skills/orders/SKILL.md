@@ -58,7 +58,7 @@ Read the order again before each change. A teammate may have shipped it.
 - **Refund**: read `get_sales_order_refund_status` first. When `can_refund` is false, give the `reason`. When it is true:
   1. State the customer, order, and amount, up to `total_refundable`, and wait for a clear yes to that amount. A refund cannot be undone.
   2. When `manual` is true, nothing is sent: the call only records money the user has already given back. Ask first whether they paid it.
-  3. Call `commera.api.admin.refunds.create_order_refund(order_id, amount, expected_version)` with its `version`. Leave out `amount` for everything left.
+  3. Call `commera.api.admin.refunds.create_order_refund(order_id, amount, expected_version)` with its `version`. Leave out `amount` for everything left. <!-- //// Neoffice — see above: no refund to a gift card of upstream's -->
 - **Cancel an order**: there is no safe API for staff yet. Do not cancel the Sales Order yourself. If it was paid, refund it first, because cancelling does not return the money. Then link the order so the user can cancel it in ERPNext.
 
 ## Links

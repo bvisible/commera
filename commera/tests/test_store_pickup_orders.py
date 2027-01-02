@@ -13,7 +13,7 @@ from commera.checkout.cod import COD_PAYMENT_MODE
 from commera.checkout.placement import place_cod_order
 from commera.emails.notifications import get_order_context, render_customer_email
 from commera.gift_cards.products import create_gift_card_product
-from commera.orders.fulfilment_actions import (
+from commera.orders.fulfilment_actions import (  # //// Neoffice — a pickup is made ready, then handed over (neo_pickup)
 	deliver_package,
 	fulfil_order_items,
 )
@@ -159,7 +159,7 @@ class TestStorePickupOrders(checkout_tests.GiftCardCheckoutBase):
 		)
 		self.assertTrue(subline.startswith("Since "), subline)
 		# //// Neoffice — upstream: the hours of the whole shop. Each place has its own here (shipping/pickup_places.py).
-		self.assertEqual(self.read_place(order), "ZZ Pickup Counter")
+		self.assertEqual(self.read_place(order), "ZZ Pickup Counter")  # //// Neoffice — see read_place
 
 		self.hand_over(order, delivery_note)  # //// Neoffice
 		detail = self.read_owner(order)
@@ -269,11 +269,11 @@ class TestStorePickupOrders(checkout_tests.GiftCardCheckoutBase):
 			"Dynamic Link", {"link_doctype": "Warehouse", "link_name": self.store}, "parent"
 		)
 		frappe.db.set_value("Address", address, "address_title", "ZZ Renamed Counter")
-		self.assertEqual(self.read_place(order), "ZZ Renamed Counter")
+		self.assertEqual(self.read_place(order), "ZZ Renamed Counter")  # //// Neoffice — see read_place
 
 		frappe.delete_doc("Address", address, force=True)
 		name = frappe.db.get_value("Warehouse", self.store, "warehouse_name")
-		self.assertEqual(self.read_place(order), name)
+		self.assertEqual(self.read_place(order), name)  # //// Neoffice — see read_place
 		self.assertEqual(self.read_owner(order)["pickup_store"]["lines"], [])
 
 		frappe.db.set_value("Sales Order", order.name, "custom_store", "ZZ Gone - ZZ")
@@ -282,7 +282,7 @@ class TestStorePickupOrders(checkout_tests.GiftCardCheckoutBase):
 		frappe.db.set_value("Sales Order", order.name, "custom_store", "")
 		frappe.clear_document_cache("Sales Order", order.name)
 		self.assertIsNone(self.read_owner(order)["pickup_store"])
-		self.assertIsNone(self.read_place(order))
+		self.assertIsNone(self.read_place(order))  # //// Neoffice — see read_place
 
 	def test_emails_and_prints_name_the_store_and_never_a_shipping_address(self):
 		order = self.place_paid()

@@ -261,7 +261,7 @@
 				{% endif %}
 				{# //// Neoffice — the theme's own sentence speaks of a delivery: a shop that sells nothing online has none, nor what is not shipped. #}
 				{% set own_sentences = ("Delivery options and shipping rates are shown at checkout.", "Delivery and return options are shown at checkout.") %}
-				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not ((product.catalogue_only or not page.shipped) and block.settings.text in own_sentences) %}
+				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not ((product.catalogue_only or not page.shipped) and block.settings.text in own_sentences) %}{# //// Neoffice — our panels: no « if » around them #}
 				{% call panel("block-" ~ loop.index, _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title, block.editor_attributes) %}<p dir="auto" class="max-w-[62ch]">{{ _("Delivery options and shipping rates are shown at checkout.") if block.settings.text in own_sentences else block.settings.text | e }}</p>{% endcall %}
 				{% endfor %}
 			</div>

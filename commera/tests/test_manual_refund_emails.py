@@ -53,7 +53,7 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 		for amount, method in payments or ((100, "Bank transfer"),):
 			record_payment(order.name, amount, method)
 		if to_give_back:
-			credit_part_of(order, to_give_back)
+			credit_part_of(order, to_give_back)  # //// Neoffice
 		return order
 
 	def refund_emails(self, order):
@@ -81,7 +81,7 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 		self.assertIn("Original payment", email["html"])
 
 	def test_the_webhook_does_not_carry_the_email_flag(self):
-		order = self.make_bank_order(to_give_back=30)
+		order = self.make_bank_order(to_give_back=30)  # //// Neoffice — see make_bank_order
 		create_order_refund(order.name, 30)
 		event = frappe.get_doc("Commera Event", {"reference_name": order.name, "event": "order_refunded"})
 		data = frappe.parse_json(event.data)
@@ -102,7 +102,7 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 		self.assertNotIn(MANUAL_REFUND_EMAIL_FLAG, payload["data"])
 
 	def test_two_partial_bank_refunds_send_one_email_each_with_their_own_amount(self):
-		order = self.make_bank_order(to_give_back=75)
+		order = self.make_bank_order(to_give_back=75)  # //// Neoffice — see make_bank_order
 
 		create_order_refund(order.name, 30)
 		[first] = self.refund_emails(order)
@@ -121,7 +121,7 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 		self.assert_manual_email(email, order, 100, "UPI, Bank transfer")
 
 	def test_a_retried_refund_sends_no_second_email(self):
-		order = self.make_bank_order(to_give_back=50)
+		order = self.make_bank_order(to_give_back=50)  # //// Neoffice — see make_bank_order
 		version = get_sales_order_refund_status(order.name)["version"]
 
 		create_order_refund(order.name, 50, expected_version=version)
@@ -131,7 +131,7 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 		self.assertEqual(len(self.refund_emails(order)), 1)
 
 	def test_a_refund_that_is_rolled_back_sends_nothing(self):
-		order = self.make_bank_order(to_give_back=50)
+		order = self.make_bank_order(to_give_back=50)  # //// Neoffice — see make_bank_order
 		frappe.db.savepoint("before_refund")
 		with patch("commera.events.outbox.enqueue_app_deliveries"):
 			create_order_refund(order.name, 50)
@@ -162,7 +162,7 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 		self.assertEqual(self.refund_emails(order), [])
 
 	def test_a_refund_recorded_before_this_change_is_never_emailed(self):
-		order = self.make_bank_order(to_give_back=50)
+		order = self.make_bank_order(to_give_back=50)  # //// Neoffice — see make_bank_order
 		with patch("commera.events.outbox.enqueue_app_deliveries"):
 			refund = create_order_refund(order.name, 50)["payment_entry"]
 		event = frappe.get_doc("Commera Event", {"reference_name": order.name, "event": "order_refunded"})
@@ -182,7 +182,9 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 		self.assertEqual(self.refund_emails(order), [])
 
 	def test_a_refund_on_a_payment_shared_by_two_orders_emails_only_its_own_order(self):
-		order = self.make_bank_order((40, "Bank transfer"), to_give_back=25)
+		order = self.make_bank_order(
+			(40, "Bank transfer"), to_give_back=25
+		)  # //// Neoffice — see make_bank_order
 		sibling = make_webshop_order(order.customer, make_item(), rate=100, submit=True)
 		sibling.db_set("contact_email", SHOPPER)
 		record_payment(sibling.name, 100, "Bank transfer")
@@ -265,7 +267,7 @@ class TestManualRefundEmails(GiftCardCheckoutBase):
 			frappe.db.count(
 				"Payment Entry", {"party": order.customer, "payment_type": "Pay", "docstatus": 1}
 			),
-			0,
+			0,  # //// Neoffice — see above
 		)
 		self.assertEqual(
 			[email["subject"] for email in self.get_queued_emails(order.name)],

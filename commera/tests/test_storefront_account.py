@@ -413,13 +413,13 @@ class TestStorefrontAccount(IntegrationTestCase):
 		old_key = reset_order_access_key(sales_order)
 		reset_order_access_key(sales_order)
 		frappe.set_user("Guest")
-		theme_pages.IntegrationTestCommeraStandardCatalog.setUp(self)
+		theme_pages.IntegrationTestCommeraStandardCatalog.setUp(self)  # //// Neoffice
 		pages = []
 		# //// Neoffice — upstream: (order, None) too. With no key a visitor signs in here (test_return_sheet.py).
 		for order_id, key in ((order, old_key), ("ZZ-MISSING", old_key)):
 			form = {"order_id": order_id, "key": key} if key else {"order_id": order_id}
 			with self.subTest(form=form):
-				status, html = theme_pages.IntegrationTestCommeraStandardCatalog.render(
+				status, html = theme_pages.IntegrationTestCommeraStandardCatalog.render(  # //// Neoffice
 					self, "pages/account/orders/detail.html", "/en/account/orders/detail", **form
 				)
 				self.assertEqual(status, 403)
