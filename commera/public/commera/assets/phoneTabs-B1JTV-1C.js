@@ -1,0 +1,1 @@
+import{h as e}from"./translation-BQIfO529.js";import{i as t,r as n,s as r}from"./nav-9zbS4XGJ.js";var i=e?[r.home,r.orders,n,r.products]:t.flatMap(e=>e.items).filter(e=>e.to).slice(0,4);export{i as t};
