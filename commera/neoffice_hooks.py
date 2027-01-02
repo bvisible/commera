@@ -859,6 +859,11 @@ neoffice_comeback_rows = ["commera.neoffice_comeback.rows"]
 # product list settings.
 neoffice_document_settings_sections = ["commera.neoffice_settings.document_settings_sections"]
 
+# The sign-in code of our fork of Frappe, outside the shop's own pages: a shop for businesses offers no account to an unknown
+# address there either, and the e-mail speaks for the shop. Both were the webshop's, and left with it.
+passwordless_signup_closed = ["commera.shop.is_business_only"]
+passwordless_brand = ["commera.storefront.access.get_store_name"]
+
 # What an entry of the site's menus opens on this shop (builder.site_menu.link_types).
 site_menu_link_types = ["commera.site_menu_links.kinds"]
 
