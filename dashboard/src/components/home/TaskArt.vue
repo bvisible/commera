@@ -24,9 +24,9 @@ const METHOD_DELAYS = ['delay-0', 'delay-75', 'delay-150']
 
 const productIcons = computed(() => (SAMPLE_PRODUCTS[props.store.category] ?? SAMPLE_PRODUCTS.Other).slice(0, 3))
 const methods = computed(() => [
-  { label: 'UPI', on: false },
+  { label: 'TWINT', on: false }, //// Neoffice — upstream draws UPI
   { label: __('Card'), on: false },
-  { label: 'COD', on: props.store.codEnabled },
+  { label: __('Invoice'), on: false }, //// Neoffice — upstream draws COD, which none of our shops offers
 ])
 const swatches = computed(() => [props.store.primaryColor, null, null])
 </script>

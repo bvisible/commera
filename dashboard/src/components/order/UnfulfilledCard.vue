@@ -27,8 +27,7 @@ const props = defineProps({
   pickup: { type: Object, default: null },
 })
 
-//// Neoffice — `ready`: see `pickup`
-const emit = defineEmits(['mark-processing', 'fulfil-now', 'add-to-package', 'print-packing-slip', 'ready'])
+const emit = defineEmits(['mark-processing', 'fulfil-now', 'add-to-package', 'print-packing-slip', 'ready']) //// Neoffice — `ready`: see `pickup`
 
 const isPhone = usePageQuery('(max-width: 639px)')
 const buttonSize = computed(() => (isPhone.value ? 'lg' : 'sm'))
@@ -82,8 +81,7 @@ function toggleAll() {
 const remaining = computed(() =>
   allPicked.value && !waiting.value ? 0 : Math.max(Math.round((count.value - picked.value) * 1e6) / 1e6, 0),
 )
-//// Neoffice — "all" is all that can leave today: with units still at the supplier the picks are sent as
-//// they are, so the server never packs what has not arrived.
+//// Neoffice — with units still at the supplier the picks are sent as they are: the server never packs what has not come.
 const target = () => (splitting.value && picked.value && (somePicked.value || waiting.value) ? pickList.value : null)
 const markProcessing = () => emit('mark-processing', target())
 const fulfilNow = () => emit('fulfil-now', target())
@@ -91,7 +89,6 @@ const addTo = (id) => emit('add-to-package', { deliveryNote: id, items: target()
 const markReady = () => emit('ready', target()) //// Neoffice — see `pickup`
 //// Neoffice — the same: its lines are set aside in part, never split into parcels
 const splitLabel = computed(() => (props.pickup ? __('Prepare a part', null, 'Store pickup') : __('Split into packages')))
-////
 
 const addMenu = computed(() =>
   packing.value.map((pkg) => ({
@@ -123,7 +120,6 @@ const splitHint = computed(() => {
       ? __('The rest stays to prepare: {0}.', [unitsLabel(remaining.value)], 'Store pickup')
       : __('Pick what is ready now.', null, 'Store pickup')
   }
-  ////
   if (!picked.value) return __('Pick the items or quantities to pack together.')
   if (allPicked.value && !waiting.value) return __('Packs all items into one package.') //// Neoffice — unless some are awaited
   if (props.isStorePickup) {

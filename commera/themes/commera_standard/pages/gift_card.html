@@ -54,8 +54,7 @@
 {% block uncontained_body %}
 <section
 	x-data='gift_card_view({{ card_payload | tojson }})'
-	{# //// Neoffice — upstream: py-6 md:py-12. The room under a page is the token every page of the shop has. #}
-	class="section-x pt-6 pb-[var(--section-gap)] md:pt-12"
+	class="section-x py-6 md:py-12"
 >
 	<div class="mx-auto flex max-w-xl flex-col gap-6">
 		<p class="sr-only" role="status" aria-live="polite" x-text="announcement"></p>

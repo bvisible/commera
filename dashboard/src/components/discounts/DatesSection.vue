@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { DatePicker } from 'frappe-ui'
+import { DAY_FORMAT } from '../../data/neoGiftCards.js' //// Neoffice
 import FormSection from '../FormSection.vue'
 import OptionalFieldButton from './OptionalFieldButton.vue'
 import Reveal from './Reveal.vue'
@@ -8,7 +9,7 @@ import Reveal from './Reveal.vue'
 const discount = defineModel('discount', { type: Object, required: true })
 defineProps({ errors: { type: Object, default: () => ({}) } })
 
-const DATE_FORMAT = 'MMM D, YYYY'
+const DATE_FORMAT = DAY_FORMAT //// Neoffice — the day first: upstream's read « janv. 2, 2027 »
 
 // null is no end date; an empty string is one asked for and not picked yet, which a save points out.
 const showsEnd = computed({

@@ -6338,7 +6338,7 @@ msgstr "Elle a quitté notre boutique aujourd'hui. Utilisez le numéro de suivi 
 #: dashboard/src/components/settings/webhooks/WebhookDetail.vue:207
 #: dashboard/src/components/storefront/NavigationEditor.vue:127
 msgid "It may have been deleted."
-msgstr "Il a peut-être été supprimé."
+msgstr "Cet élément a peut-être été supprimé."
 
 #: dashboard/src/components/onboarding/OnboardingFlow.vue:263
 msgid "It may still finish. Check again in a minute, or reload the page."
@@ -35162,12 +35162,12 @@ msgstr "{0} sur {1}"
 #: dashboard/src/data/home.js:58
 #, python-brace-format
 msgid "{0} products out of {1} are ready. The last one lacks a text, a photo or a title of its own."
-msgstr "{0} produits sur {1} sont prêts. Le dernier manque encore d'un texte, d'une photo ou d'un titre qui lui est propre."
+msgstr "Prêts : {0} sur {1}. Le dernier manque encore d'un texte, d'une photo ou d'un titre qui lui est propre."
 
 #: dashboard/src/data/home.js:59
 #, python-brace-format
 msgid "{0} products out of {1} are ready. The other {2} lack a text, a photo or a title of their own."
-msgstr "{0} produits sur {1} sont prêts. Les {2} autres manquent d'un texte, d'une photo ou d'un titre qui leur est propre."
+msgstr "Prêts : {0} sur {1}. Les {2} autres manquent d'un texte, d'une photo ou d'un titre qui leur est propre."
 
 #: commera/themes/commera_standard/components/macros/product_card.html:11
 #, python-brace-format
