@@ -1,0 +1,1 @@
+[data-slot=content-body]:has([data-colour-editor])>:not([data-slot=footer]){display:none}

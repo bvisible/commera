@@ -1,0 +1,1 @@
+import{G as e}from"./InputError-BF-y91TY.js";import{Ct as t,G as n,Rn as r,Xn as i}from"./vue.runtime.esm-bundler-C57Ks2ut.js";t(),r();function a(t){let r=e({nonce:i()});return n(()=>t?.value||r.nonce?.value)}export{a as t};

@@ -1,0 +1,1 @@
+var e=`/assets/commera/commera/assets/commera-BBq66n5F.svg`;export{e as t};

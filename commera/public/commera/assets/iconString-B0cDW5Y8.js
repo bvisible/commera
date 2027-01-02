@@ -1,0 +1,1 @@
+function e(e){return typeof e==`string`&&e.startsWith(`lucide-`)}function t(e){return typeof e!=`string`||!e||e.startsWith(`lucide-`)?!1:!/[a-zA-Z0-9]/.test(e)}function n(n,r,i){typeof i==`string`&&i&&(e(i)||t(i))}function r(e,t,n){}export{n as i,e as n,r,t};

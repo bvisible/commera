@@ -1,0 +1,1 @@
+import{Rn as e,Xn as t}from"./vue.runtime.esm-bundler-C57Ks2ut.js";import{s as n}from"./translation-BQIfO529.js";e();var r=t(n(`storefront_published`,!1));function i(){window.open(`/`,`_blank`,`noopener`)}export{i as n,r as t};

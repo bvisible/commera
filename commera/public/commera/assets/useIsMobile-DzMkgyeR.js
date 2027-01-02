@@ -1,1 +1,0 @@
-import{t as e}from"./pageWidth-n3myOa-q.js";var t=`(max-width: 639.98px)`;function n(e,t){return e===`mobile`?t:!!e}function r(){return e(t)}export{r as n,n as t};
