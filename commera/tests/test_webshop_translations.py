@@ -54,3 +54,22 @@ class TestFieldLabels(IntegrationTestCase):
 			"Run `bench generate-pot-file --app commera` and translate the new strings.",
 		)
 		self.assertEqual(sorted(texts - french - get_left_empty("fr")), [])
+
+	def test_the_tracking_of_a_document_is_said_under_its_name(self):
+		"""The bare word is left empty, for the other apps: the section stood in English on an order (02.01.2027)."""
+		with open(LOCALE_DIR / "fr.po", "rb") as po:
+			french = {(message.id, message.context) for message in read_po(po) if message.string}
+		documents = {
+			doctype
+			for module in MODULES
+			for by_doctype in (
+				module.FIELDS.values() if hasattr(module, "FIELDS") else [module.CUSTOM_FIELDS]
+			)
+			for doctypes, fields_of_it in by_doctype.items()
+			for doctype in ([doctypes] if isinstance(doctypes, str) else doctypes)
+			for field in fields_of_it
+			if field.get("label") == "Tracking" and not field.get("hidden")
+		}
+
+		self.assertIn("Shipment", documents)
+		self.assertEqual({doctype for doctype in documents if ("Tracking", doctype) not in french}, set())

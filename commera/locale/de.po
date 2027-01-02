@@ -54856,3 +54856,18 @@ msgstr "Enthält eine Geschenkkarte"
 #: commera/gift_cards/customizations.py
 msgid "Digital Only"
 msgstr "Nur digital"
+
+#: commera/i18n_anchors.py:13
+msgctxt "Quotation"
+msgid "Tracking"
+msgstr "Sendungsverfolgung"
+
+#: commera/i18n_anchors.py:14
+msgctxt "Sales Order"
+msgid "Tracking"
+msgstr "Sendungsverfolgung"
+
+#: commera/i18n_anchors.py:15
+msgctxt "Shipment"
+msgid "Tracking"
+msgstr "Sendungsverfolgung"

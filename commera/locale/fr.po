@@ -53038,3 +53038,18 @@ msgstr "Contient une carte cadeau"
 #: commera/gift_cards/customizations.py
 msgid "Digital Only"
 msgstr "Numérique uniquement"
+
+#: commera/i18n_anchors.py:13
+msgctxt "Quotation"
+msgid "Tracking"
+msgstr "Suivi de l'envoi"
+
+#: commera/i18n_anchors.py:14
+msgctxt "Sales Order"
+msgid "Tracking"
+msgstr "Suivi de l'envoi"
+
+#: commera/i18n_anchors.py:15
+msgctxt "Shipment"
+msgid "Tracking"
+msgstr "Suivi de l'expédition"

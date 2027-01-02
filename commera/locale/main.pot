@@ -62598,3 +62598,18 @@ msgstr ""
 #: commera/gift_cards/customizations.py
 msgid "Digital Only"
 msgstr ""
+
+#: commera/i18n_anchors.py:13
+msgctxt "Quotation"
+msgid "Tracking"
+msgstr ""
+
+#: commera/i18n_anchors.py:14
+msgctxt "Sales Order"
+msgid "Tracking"
+msgstr ""
+
+#: commera/i18n_anchors.py:15
+msgctxt "Shipment"
+msgid "Tracking"
+msgstr ""
