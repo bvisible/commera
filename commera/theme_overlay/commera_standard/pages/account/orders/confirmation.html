@@ -8,7 +8,8 @@
 {# //// Neoffice — the gift cards it bought, and what is left on the one that paid. #}
 {% from "components/neo/gift_card.html" import bought_cards, cards_due, left_on_card %}
 
-{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endblock %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>
+	<script defer src="{{ shop_theme_asset_url('scripts/confetti.js') }}"></script>{% endblock %}
 
 {% block uncontained_body %}
 <section x-data='order_confirmation({{ confirmation_config | tojson }})' class="section-x pt-6 md:pt-10"><div class="mx-auto flex max-w-2xl flex-col">
@@ -20,12 +21,17 @@
 
 	<div x-cloak x-show="status === 'paid' || is_refunded" class="flex flex-col gap-8">
 		<div class="flex flex-col items-start gap-4">
-			<span class="grid size-12 place-items-center rounded-full bg-brand text-on-brand">{{ icon("check", "size-6") }}</span>
-			<h1 class="page-title" aria-live="polite">
-				<span x-show="status === 'paid'">{{ _("Thank you for your order") }}</span>
-				<span x-show="status === 'partially_refunded'">{{ _("Partly refunded") }}</span>
-				<span x-show="status === 'refunded'">{{ _("Refunded") }}</span>
-			</h1>
+			{# //// Neoffice — the check mark beside the title, centred on it; upstream puts it above (asked on 02.01.2027). #}
+			<div class="flex items-center gap-3 md:gap-4">
+				<span data-order-check class="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand md:size-12">{{ icon("check", "size-6") }}</span>
+				<h1 class="page-title min-w-0" aria-live="polite">
+					<span x-show="status === 'paid'">{{ _("Thank you for your order") }}</span>
+					<span x-show="status === 'partially_refunded'">{{ _("Partly refunded") }}</span>
+					<span x-show="status === 'refunded'">{{ _("Refunded") }}</span>
+				</h1>
+			</div>
+			{# //// Neoffice — one burst of confetti for an order placed (scripts/confetti.js). #}
+			<template x-if="status === 'paid'"><span hidden x-data="neo_confetti(order?.name)"></span></template>
 			<!-- //// Neoffice — "Order" alone is read as a sorting order in French. -->
 			<p x-show="order" class="text-p-md text-ink-gray-6">{{ _("Order", context="Shop order") }} <span class="text-ink-gray-9"><bdi x-text="order?.name"></bdi></span></p>
 			<p x-show="!order && !is_refunded" class="text-p-md text-ink-gray-6">{{ _("Your payment is received. Your order number will be in your confirmation email.") }}</p>
