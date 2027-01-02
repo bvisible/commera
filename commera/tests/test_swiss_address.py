@@ -12,7 +12,7 @@ from frappe.utils.jinja import get_jenv
 
 from commera.checkout.addresses import add_party_address
 from commera.localization import street
-from commera.localization.address_states import get_address_format, get_state_codes
+from commera.localization.address_states import get_address_format, normalize_state
 from commera.orders.snapshot import read_shipping_addresses
 from commera.sdk import account
 from commera.sdk.checkout import get_address_input
@@ -24,7 +24,7 @@ from commera.tests.test_order_access import make_website_user
 
 STARTER_THEME = Path(__file__).resolve().parents[1] / "themes" / "commera_standard"
 COUNTRIES = [{"name": "Switzerland", "title": "Switzerland"}, {"name": "France", "title": "France"}]
-SWISS_FORM = {"house_number": True, "cantons": {"VD": "Vaud", "GE": "Geneve"}}
+SWISS_FORM = {"house_number": True, "cantons": {"VD": "Vaud", "GE": "Genève"}}
 
 
 def get_starter_environment():
@@ -205,12 +205,16 @@ class TestSwissAddress(IntegrationTestCase):
 		frappe.set_user("Administrator")
 
 	def test_the_cantons_are_named_by_their_two_letters_in_the_spelling_of_the_list(self):
-		codes = get_state_codes("Switzerland")
+		codes = street.get_form_config()["cantons"]
 
 		self.assertEqual(len(codes), 26)
-		self.assertEqual((codes["VD"], codes["GE"], codes["ZH"]), ("Vaud", "Geneve", "Zurich"))
-		self.assertLessEqual(set(codes.values()), set(get_address_format("Switzerland")["states"]))
-		self.assertEqual(get_state_codes(None), {})
+		self.assertEqual((codes["VD"], codes["GE"], codes["ZH"]), ("Vaud", "Genève", "Zürich"))
+		self.assertEqual(set(codes.values()), set(get_address_format("Switzerland")["states"]))
+
+	def test_a_canton_is_accepted_with_or_without_its_accents_and_kept_with_them(self):
+		for typed in ("Genève", "Geneve", "GENÈVE", " genève "):
+			self.assertEqual(normalize_state("Switzerland", typed), "Genève")
+		self.assertEqual(normalize_state("Switzerland", "Graubunden"), "Graubünden")
 
 	def test_the_form_asks_for_a_canton_and_an_npa(self):
 		swiss = get_address_format("Switzerland")

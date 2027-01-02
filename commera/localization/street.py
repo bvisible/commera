@@ -5,6 +5,7 @@ the number in `custom_house_number`), postal code before or after the town. And 
 import re
 
 import frappe
+import pycountry
 from frappe import _
 from frappe.utils import cstr
 
@@ -172,8 +173,14 @@ def add_form_values(values: dict, address: dict, current=None) -> None:
 	validate_postcode(values, current)
 
 
+def get_cantons() -> dict[str, str]:
+	"""{two letters: canton}, accents kept: « Genève » is what an address of the ERP says, and a list of « Geneve » left the
+	canton of its customer empty. The two letters are what GeoAdmin answers."""
+	return {
+		canton.code.split("-", 1)[1]: canton.name for canton in pycountry.subdivisions.get(country_code="CH")
+	}
+
+
 def get_form_config() -> dict:
 	"""What a storefront address form needs to ask for a Swiss address."""
-	from commera.localization.address_states import get_state_codes
-
-	return {"house_number": has_house_number_field(), "cantons": get_state_codes(SWITZERLAND)}
+	return {"house_number": has_house_number_field(), "cantons": get_cantons()}

@@ -8,10 +8,11 @@ import pycountry
 from frappe import _
 from frappe.utils.caching import site_cache
 
+from commera.localization import street  # //// Neoffice
 from commera.localization.digits import to_ascii_digits
 
 INDIA = "India"
-SWISS_CODE = "ch"  # //// Neoffice — see get_address_format and get_state_codes
+SWISS_CODE = "ch"  # //// Neoffice — see get_address_format and get_states
 INDIA_EXCLUDED_STATES = ("Other Countries", "Other Territory")
 PHONE_PATTERN = re.compile(r"\+(\d{1,4})\s+([\d\s().-]+)")
 
@@ -65,6 +66,8 @@ def get_states(country: str | None, code: str | None) -> tuple[list[str], str | 
 		return sorted(state for state in STATE_NUMBERS if state not in INDIA_EXCLUDED_STATES), "State"
 	if not code:
 		return [], None
+	if code == SWISS_CODE:  # //// Neoffice — a canton keeps its accents, as the addresses of the ERP write it
+		return sorted(street.get_cantons().values()), None
 	subdivisions = [
 		subdivision
 		for subdivision in pycountry.subdivisions.get(country_code=code.upper()) or []
@@ -76,21 +79,6 @@ def get_states(country: str | None, code: str | None) -> tuple[list[str], str | 
 	state_type = Counter(subdivision.type for subdivision in subdivisions).most_common(1)[0][0]
 	states = {get_plain_name(english.gettext(subdivision.name)) for subdivision in subdivisions}
 	return sorted(states), state_type
-
-
-# //// Neoffice — the canton codes of an address form (VD → Vaud), spelled as `get_states` lists them so a code
-# picked from the GeoAdmin answer is always a value `normalize_state` accepts. Added function.
-@site_cache(maxsize=16)
-def get_state_codes(country: str | None) -> dict[str, str]:
-	code = get_country_code(country)
-	if not code:
-		return {}
-	english = gettext.translation("iso3166-2", pycountry.LOCALES_DIR, languages=["en"], fallback=True)
-	return {
-		subdivision.code.split("-", 1)[1]: get_plain_name(english.gettext(subdivision.name))
-		for subdivision in pycountry.subdivisions.get(country_code=code.upper()) or []
-		if subdivision.parent_code is None
-	}
 
 
 def get_plain_name(name: str) -> str:
