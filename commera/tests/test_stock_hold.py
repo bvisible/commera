@@ -38,6 +38,9 @@ class TestStockHold(IntegrationTestCase):
 		cls.warehouse = commera_settings.ecommerce_warehouse
 
 	def setUp(self):
+		# //// Neoffice — two tests here commit, and with them what the earlier ones had listed: published products without an
+		# //// address, which every page of the shop then failed on for the rest of the suite. Each test undoes its own.
+		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
 		ensure_fiscal_year()
 		self.item = self.create_item(sale_rate=None, stock_qty=1)
