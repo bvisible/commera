@@ -7,7 +7,7 @@ import { __, translation } from './data/translation'
 import { loadNeofficeTheme } from './utils/neofficeChrome' //// Neoffice
 import './data/dateLocale' //// Neoffice — relative and long dates in the user's language
 import { scrollFade } from './utils/scrollFade'
-import { installTelemetry } from './telemetry'
+//// Neoffice — './telemetry' is not installed, see below
 import { getSocket } from './socket'
 import './style.css'
 import App from './App.vue'
@@ -38,6 +38,6 @@ app.config.globalProperties.$socket = getSocket()
 app.use(router)
 app.use(FrappeUI)
 app.use(translation)
-installTelemetry(app, router)
+//// Neoffice — no installTelemetry(app, router): even switched off, it runs a script of Frappe Cloud in every page.
 app.directive('scroll-fade', scrollFade)
 app.mount('#app')
