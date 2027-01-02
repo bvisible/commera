@@ -108,6 +108,12 @@ def is_unconfirmed_order(sales_order):
 def has_unconfirmed_orders() -> bool:
 	from commera.storefront.cache import get_epoch_cached
 
+	# //// Neoffice — the access key field is created by the migrate of a site that runs the shop; on a site where Commera
+	# is installed but asleep (the webshop CI lane) the column is missing and the query failed. No column: no such order.
+	# Remove when upstream no longer reads this field or the field is created on install everywhere.
+	if not frappe.db.has_column("Sales Order", "custom_order_access_key"):
+		return False
+
 	sales_order = frappe.qb.DocType("Sales Order")
 	return bool(
 		get_epoch_cached(
